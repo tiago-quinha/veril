@@ -311,9 +311,24 @@ function executeEmpiricalComputation(
   const safeFallbackBurn = targetMonthlySpend ? (targetMonthlySpend * 0.5) / 30 : 20.0
   const histDailyVariableBurn = pastExpenses.length > 0 ? (pastVariableTotal / histDaysCount) : (currentDailyVariableBurn > 0 ? currentDailyVariableBurn : safeFallbackBurn)
 
-  // 6. Invariant: Heavy Current Cycle Alpha (alpha >= 0.65)
+  // 6. Invariant: Heavy Current Cycle Alpha (alpha >= 0.65) with Cold-Start Stabilization
+  const currentVariableCount = currentExpenses.filter((e: any) => 
+    parseFloat(e.amount) < 0 && 
+    new Date(e.date) <= today && 
+    !recurringNames.has((e.merchant || "").trim().toUpperCase()) && 
+    !e.is_anomaly
+  ).length
+
+  // On Days 1-3, if active cycle variable data is very sparse (<= 2 transactions),
+  // smoothly stabilize currentDailyVariableBurn toward historical baseline to prevent Day 1-2 extrapolation collapse
+  let stabilizedCurrentBurn = currentDailyVariableBurn
+  if (effectiveElapsed <= 3 && currentVariableCount <= 2 && histDailyVariableBurn > 0) {
+    const dataConfidence = Math.max(0.2, (effectiveElapsed / 4) * (Math.max(1, currentVariableCount) / 2))
+    stabilizedCurrentBurn = dataConfidence * currentDailyVariableBurn + (1 - dataConfidence) * histDailyVariableBurn
+  }
+
   const alpha = Math.min(1.0, 0.65 + 0.35 * (effectiveElapsed / totalDaysInCycle))
-  const blendedDailyBurn = alpha * currentDailyVariableBurn + (1 - alpha) * histDailyVariableBurn
+  const blendedDailyBurn = alpha * stabilizedCurrentBurn + (1 - alpha) * histDailyVariableBurn
 
   // 7. Natural Language Conversational Overrides
   let dailyBurnAdjustment = 0

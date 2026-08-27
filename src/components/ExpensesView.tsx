@@ -189,7 +189,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     if (!currentCycle) return 1
     const today = new Date()
     const start = new Date(currentCycle.startDate)
-    return Math.max(1, Math.floor((today.getTime() - start.getTime()) / 86400000))
+    const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
+    const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+    const diffDays = Math.floor((todayUtc - startUtc) / (1000 * 60 * 60 * 24))
+    return Math.max(1, diffDays + 1)
   }, [currentCycle])
 
   const spendingLimit = profile?.target_monthly_spend || 1500

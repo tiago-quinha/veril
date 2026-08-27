@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useTransition } from "react"
+import { useState, useEffect, useTransition, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
@@ -43,22 +43,60 @@ export function BudgetsView({
 }: BudgetsViewProps) {
   const router = useRouter()
   const { user } = useSystem()
+  const [isPending, startTransition] = useTransition()
+  const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "")
   const [categories, setCategories] = useState(initialCategories)
   const [budgets, setBudgets] = useState(initialBudgets)
   const [editingBudgets, setEditingBudgets] = useState<{ [key: string]: string }>({})
+
+  useEffect(() => {
+    if (currentCycleId) {
+      setSelectedCycleId(currentCycleId)
+    }
+  }, [currentCycleId])
+
+  const currentCycle = useMemo(() => {
+    return cycles.find(c => c.id === selectedCycleId) || cycles[0]
+  }, [cycles, selectedCycleId])
+
+  const currentIndex = useMemo(() => {
+    return cycles.findIndex(c => c.id === (currentCycle?.id || ""))
+  }, [cycles, currentCycle])
+  
+  // Calculate month and year for budget savings
+  const startDate = currentCycle ? new Date(currentCycle.startDate) : new Date()
+  const cycleMonth = startDate.getMonth() // 0-indexed
+  const cycleYear = startDate.getFullYear()
+
+  // Dynamic cycle expenses filter
+  const cycleExpenses = useMemo(() => {
+    if (!currentCycle) return expenses
+    const startStr = currentCycle.startDate
+    const endStr = currentCycle.endDate
+    return expenses.filter(exp => {
+      if (exp.date < startStr) return false
+      if (endStr && exp.date >= endStr) return false
+      return true
+    })
+  }, [expenses, currentCycle])
 
   // Sync state if props change
   useEffect(() => {
     setCategories(initialCategories)
     setBudgets(initialBudgets)
+  }, [initialBudgets, initialCategories])
+
+  useEffect(() => {
     setEditingBudgets(
-      initialCategories.reduce((acc, cat) => {
-        const budget = initialBudgets.find(b => b.category_id === cat.id)
+      categories.reduce((acc, cat) => {
+        const cycleBudget = budgets.find(b => b.category_id === cat.id && b.month === cycleMonth + 1 && b.year === cycleYear)
+        const fallbackBudget = budgets.find(b => b.category_id === cat.id)
+        const budget = cycleBudget || fallbackBudget
         acc[cat.id] = budget ? budget.amount.toString() : "0"
         return acc
       }, {} as { [key: string]: string })
     )
-  }, [initialBudgets, initialCategories])
+  }, [categories, budgets, cycleMonth, cycleYear])
 
   // New Budget Targets state
   const [isAdding, setIsAdding] = useState(false)
@@ -171,28 +209,11 @@ export function BudgetsView({
     }
   }
 
-  const [isPending, startTransition] = useTransition()
-  const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "")
-
-  useEffect(() => {
-    if (currentCycleId) {
-      setSelectedCycleId(currentCycleId)
-    }
-  }, [currentCycleId])
-
-  const currentCycle = cycles.find(c => c.id === selectedCycleId) || cycles[0]
-  const currentIndex = cycles.findIndex(c => c.id === (currentCycle?.id || ""))
-  
-  // Calculate month and year for budget savings
-  const startDate = currentCycle ? new Date(currentCycle.startDate) : new Date()
-  const cycleMonth = startDate.getMonth() // 0-indexed
-  const cycleYear = startDate.getFullYear()
-
   const handleCycleSelect = (newCycleId: string) => {
     setSelectedCycleId(newCycleId)
-    if (typeof window !== "undefined") {
-      window.history.replaceState(null, '', `/budgets?cycleId=${newCycleId}`)
-    }
+    startTransition(() => {
+      router.push(`/budgets?cycleId=${newCycleId}`, { scroll: false })
+    })
   }
 
   const navigateCycle = (direction: 'prev' | 'next') => {
@@ -391,11 +412,13 @@ export function BudgetsView({
         )}
 
         {categories.map((cat) => {
-          const budget = budgets.find(b => b.category_id === cat.id)
+          const cycleBudget = budgets.find(b => b.category_id === cat.id && b.month === cycleMonth + 1 && b.year === cycleYear)
+          const fallbackBudget = budgets.find(b => b.category_id === cat.id)
+          const budget = cycleBudget || fallbackBudget
           const budgetAmount = budget ? parseFloat(budget.amount) : 0
           
-          // Calculate net pocket balance (inflows > 0, outflows < 0)
-          const netBalance = expenses
+          // Calculate net pocket balance for this cycle (inflows > 0, outflows < 0)
+          const netBalance = cycleExpenses
             .filter(exp => exp.category_id === cat.id)
             .reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
           

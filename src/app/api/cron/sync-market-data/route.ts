@@ -198,7 +198,9 @@ async function handleSync(req: Request) {
 
       // Trigger Asset Surge/Drop alert for significant 24h market moves (>= 3.5%)
       if (asset.user_id && Math.abs(quote.change24h) >= 3.5) {
-        notifyAssetSurge(adminDb, asset.user_id, sym, quote.change24h, finalPrice, targetCurrency).catch(console.error);
+        const qty = Number(asset.quantity) || 0;
+        const holdingValuation = parseFloat((qty * finalPrice).toFixed(2));
+        notifyAssetSurge(adminDb, asset.user_id, sym, quote.change24h, finalPrice, targetCurrency, holdingValuation).catch(console.error);
       }
 
       updatedCount++;
@@ -217,7 +219,12 @@ async function handleSync(req: Request) {
     const todayDate = nowIso.split("T")[0];
     const snapshotPromises = Array.from(userGroups.entries()).map(async ([userId, _userAssets]) => {
       try {
-        const [{ data: latestBalance }, { data: refreshedAssets }] = await Promise.all([
+        const [{ data: userProfile }, { data: latestBalance }, { data: refreshedAssets }] = await Promise.all([
+          adminDb
+            .from("profiles")
+            .select("currency")
+            .eq("id", userId)
+            .maybeSingle(),
           adminDb
             .from("account_balance")
             .select("amount")
@@ -227,9 +234,11 @@ async function handleSync(req: Request) {
             .maybeSingle(),
           adminDb
             .from("portfolio_assets")
-            .select("quantity, current_price, buy_price")
+            .select("quantity, current_price, buy_price, metadata, symbol, asset_name, asset_type")
             .eq("user_id", userId),
         ]);
+
+        const currSymbol = userProfile?.currency === "USD" ? "$" : userProfile?.currency === "GBP" ? "£" : "€";
 
         const liquid = latestBalance?.amount || 0;
         let totalVal = 0;
@@ -307,7 +316,7 @@ async function handleSync(req: Request) {
         if (peakSnap && peakSnap.length >= 2) {
           const secondHighest = parseFloat(peakSnap[1]?.closing_valuation || 0);
           if (currVal > secondHighest && (currVal - secondHighest) >= 100) {
-            notifyPortfolioATH(adminDb, userId, currVal, "€").catch(console.error);
+            notifyPortfolioATH(adminDb, userId, currVal, currSymbol).catch(console.error);
           }
         }
 
@@ -321,15 +330,35 @@ async function handleSync(req: Request) {
           .limit(1);
 
         const prevVal = previousSnaps && previousSnaps.length > 0 ? parseFloat(previousSnaps[0].closing_valuation || 0) : 0;
-        const dayChangeAmount = prevVal > 0 ? currVal - prevVal : 0;
-        const dayChangePercent = prevVal > 0 ? ((currVal - prevVal) / prevVal) * 100 : 0;
+        let dayChangeAmount = 0;
+        let dayChangePercent = 0;
 
-        // Find top mover asset among user's holdings
+        if (prevVal > 0) {
+          dayChangeAmount = parseFloat((currVal - prevVal).toFixed(2));
+          dayChangePercent = parseFloat((((currVal - prevVal) / prevVal) * 100).toFixed(2));
+        } else {
+          // Precise sum across individual 24h asset price moves
+          let sum24hDelta = 0;
+          (refreshedAssets || []).forEach((a: any) => {
+            const q = Number(a.quantity) || 0;
+            const cp = Number(a.current_price) || 0;
+            const ch = Number(a.metadata?.change24h) || 0;
+            if (ch !== 0) {
+              const prevP = cp / (1 + ch / 100);
+              sum24hDelta += (q * cp) - (q * prevP);
+            }
+          });
+          dayChangeAmount = parseFloat(sum24hDelta.toFixed(2));
+          const prevBase = currVal - dayChangeAmount;
+          dayChangePercent = prevBase > 0 ? parseFloat(((dayChangeAmount / prevBase) * 100).toFixed(2)) : 0;
+        }
+
+        // Find top mover asset among user's holdings (requiring >= 0.1% move)
         let topMover: { symbol: string; change24h: number } | null = null;
         (refreshedAssets || []).forEach((a: any) => {
           const meta = a.metadata || {};
           const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
-          if (!topMover || Math.abs(ch) > Math.abs(topMover.change24h)) {
+          if (Math.abs(ch) >= 0.1 && (!topMover || Math.abs(ch) > Math.abs(topMover.change24h))) {
             topMover = { symbol: a.symbol || a.asset_name || "", change24h: ch };
           }
         });
@@ -342,7 +371,7 @@ async function handleSync(req: Request) {
           dayChangeAmount, 
           dayChangePercent, 
           topMover, 
-          "€"
+          currSymbol
         ).catch(console.error);
       } catch (snapErr) {
         console.error(`[Cron Market Sync] Snapshot error for user ${userId}:`, snapErr);
@@ -355,38 +384,42 @@ async function handleSync(req: Request) {
     let wrapSummary = "Daily market session closed";
 
     let targetUserId = userId;
-    if (!targetUserId) {
-      const { data: fallbackProfiles } = await adminDb
-        .from("profiles")
-        .select("id")
-        .order("updated_at", { ascending: false })
-        .limit(1);
-      if (fallbackProfiles && fallbackProfiles.length >= 1) {
-        targetUserId = fallbackProfiles[0].id;
-      }
-    }
 
     if (targetUserId) {
-      const { data: userAssets } = await adminDb
-        .from("portfolio_assets")
-        .select("id, symbol, asset_name, quantity, current_price, buy_price, metadata")
-        .eq("user_id", targetUserId);
+      const [{ data: userProfile }, { data: userAssets }] = await Promise.all([
+        adminDb
+          .from("profiles")
+          .select("currency")
+          .eq("id", targetUserId)
+          .maybeSingle(),
+        adminDb
+          .from("portfolio_assets")
+          .select("id, symbol, asset_name, quantity, current_price, buy_price, metadata")
+          .eq("user_id", targetUserId)
+      ]);
 
+      const userCurrencySymbol = userProfile?.currency === "USD" ? "$" : userProfile?.currency === "GBP" ? "£" : "€";
       let currVal = 0;
       let topMover: { symbol: string; change24h: number } | null = null;
+      let calculated24hSum = 0;
 
       for (const a of (userAssets || [])) {
-        const qty = a.quantity || 0;
-        const price = a.current_price || a.buy_price || 0;
+        const qty = Number(a.quantity) || 0;
+        const price = Number(a.current_price) || Number(a.buy_price) || 0;
         currVal += qty * price;
 
         const meta = (a.metadata || {}) as any;
         const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
-        if (!topMover || Math.abs(ch) > Math.abs(topMover.change24h)) {
+        if (ch !== 0) {
+          const prevPrice = price / (1 + ch / 100);
+          calculated24hSum += (qty * price) - (qty * prevPrice);
+        }
+        if (Math.abs(ch) >= 0.1 && (!topMover || Math.abs(ch) > Math.abs(topMover.change24h))) {
           topMover = { symbol: (a.symbol || a.asset_name || "") as string, change24h: ch };
         }
       }
 
+      currVal = parseFloat(currVal.toFixed(2));
       const todayDate = new Date().toISOString().slice(0, 10);
       const { data: previousSnaps } = await adminDb
         .from("portfolio_snapshots")
@@ -397,15 +430,25 @@ async function handleSync(req: Request) {
         .limit(1);
 
       const prevVal = previousSnaps && previousSnaps.length > 0 ? parseFloat(previousSnaps[0].closing_valuation || 0) : 0;
-      const dayChangeAmount = prevVal > 0 ? currVal - prevVal : 0;
-      const dayChangePercent = prevVal > 0 ? ((currVal - prevVal) / prevVal) * 100 : 0;
+      let dayChangeAmount = 0;
+      let dayChangePercent = 0;
+
+      if (prevVal > 0) {
+        dayChangeAmount = parseFloat((currVal - prevVal).toFixed(2));
+        dayChangePercent = parseFloat((((currVal - prevVal) / prevVal) * 100).toFixed(2));
+      } else {
+        dayChangeAmount = parseFloat(calculated24hSum.toFixed(2));
+        const prevBase = currVal - dayChangeAmount;
+        dayChangePercent = prevBase > 0 ? parseFloat(((dayChangeAmount / prevBase) * 100).toFixed(2)) : 0;
+      }
+
       const isGain = dayChangeAmount >= 0;
       const sign = isGain ? "+" : "-";
       const absChange = Math.abs(dayChangeAmount);
       const absPct = Math.abs(dayChangePercent);
       const emoji = isGain ? "📈" : "📉";
-      wrapTitle = `${emoji} Portfolio Wrap · ${sign}€${absChange.toFixed(2)} (${sign}${absPct.toFixed(1)}%)`;
-      wrapSummary = `Total valuation: €${currVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`;
+      wrapTitle = `${emoji} Portfolio Wrap · ${sign}${userCurrencySymbol}${absChange.toFixed(2)} (${sign}${absPct.toFixed(1)}%)`;
+      wrapSummary = `Total valuation: ${userCurrencySymbol}${currVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`;
       if (topMover && (topMover as any).symbol) {
         const mover = topMover as { symbol: string; change24h: number };
         const moverSign = mover.change24h >= 0 ? "+" : "";

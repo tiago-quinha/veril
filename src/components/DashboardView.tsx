@@ -312,21 +312,40 @@ export function DashboardView({
   }, [viewMode, dataset, balances])
 
   const daysElapsed = useMemo(() => {
-    if (!currentCycle) return 30
+    if (!currentCycle) return 1
     const start = new Date(currentCycle.startDate)
     const end = currentCycle.endDate ? new Date(currentCycle.endDate) : new Date()
-    const diffTime = Math.abs(end.getTime() - start.getTime())
-    return Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)))
+    const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
+    const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+    const diffDays = Math.floor((endUtc - startUtc) / (1000 * 60 * 60 * 24))
+    return Math.max(1, diffDays + 1)
   }, [currentCycle])
 
   const totalDaysInCycle = useMemo(() => {
     if (!currentCycle) return 30
-    if (!currentCycle.endDate) return Math.max(30, daysElapsed)
+    if (currentCycle.endDate) {
+      const start = new Date(currentCycle.startDate)
+      const end = new Date(currentCycle.endDate)
+      const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
+      const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+      return Math.max(1, Math.round((endUtc - startUtc) / (1000 * 60 * 60 * 24)))
+    }
+    // Active cycle: compute average from historical completed cycles
+    const completedCycles = (cycles || []).filter((c: any) => c.endDate && c.startDate)
+    if (completedCycles.length > 0) {
+      const lengths = completedCycles.map((c: any) => {
+        const s = new Date(c.startDate)
+        const e = new Date(c.endDate)
+        return Math.max(1, Math.round((Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate()) - Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate())) / 86400000))
+      })
+      const avgLen = Math.round(lengths.reduce((a: number, b: number) => a + b, 0) / lengths.length)
+      return Math.max(daysElapsed, avgLen)
+    }
+    // Fallback: actual days in start month
     const start = new Date(currentCycle.startDate)
-    const end = new Date(currentCycle.endDate)
-    const diffTime = Math.abs(end.getTime() - start.getTime())
-    return Math.max(1, Math.round(diffTime / (1000 * 60 * 60 * 24)) - 1)
-  }, [currentCycle, daysElapsed])
+    const daysInMonth = new Date(start.getUTCFullYear(), start.getUTCMonth() + 1, 0).getUTCDate()
+    return Math.max(daysElapsed, daysInMonth)
+  }, [currentCycle, daysElapsed, cycles])
   const startDate = currentCycle ? new Date(currentCycle.startDate) : new Date()
   const today = new Date()
 

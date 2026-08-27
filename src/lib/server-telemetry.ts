@@ -120,23 +120,41 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
   const netChange = expenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
   const cycleEndBalance = injectedStartBalance + netChange
 
-  // Date diffs
+  // Calendar-day diffs (midnight-to-midnight boundary)
   const calculateDaysElapsed = () => {
     const start = new Date(currentCycle.startDate)
     const end = currentCycle.endDate ? new Date(currentCycle.endDate) : today
-    const diffTime = Math.abs(end.getTime() - start.getTime())
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-    return Math.max(1, diffDays)
+    const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
+    const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+    const diffDays = Math.floor((endUtc - startUtc) / (1000 * 60 * 60 * 24))
+    return Math.max(1, diffDays + 1)
   }
 
   const daysElapsed = calculateDaysElapsed()
 
   const calculateTotalDays = () => {
-    if (!currentCycle.endDate) return 30
+    if (currentCycle.endDate) {
+      const start = new Date(currentCycle.startDate)
+      const end = new Date(currentCycle.endDate)
+      const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
+      const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+      return Math.max(1, Math.round((endUtc - startUtc) / (1000 * 60 * 60 * 24)))
+    }
+    // For active cycle without endDate: compute average from historical completed cycles
+    const completedCycles = (cycles || []).filter(c => c.endDate && c.startDate)
+    if (completedCycles.length > 0) {
+      const lengths = completedCycles.map(c => {
+        const s = new Date(c.startDate)
+        const e = new Date(c.endDate!)
+        return Math.max(1, Math.round((Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate()) - Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate())) / 86400000))
+      })
+      const avgLen = Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length)
+      return Math.max(daysElapsed, avgLen)
+    }
+    // Fallback: Actual days in starting calendar month (e.g. 31 in Aug, 30 in Sep)
     const start = new Date(currentCycle.startDate)
-    const end = new Date(currentCycle.endDate)
-    const diffTime = Math.abs(end.getTime() - start.getTime())
-    return Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)))
+    const daysInMonth = new Date(start.getUTCFullYear(), start.getUTCMonth() + 1, 0).getUTCDate()
+    return Math.max(daysElapsed, daysInMonth)
   }
 
   const totalDaysInCycle = calculateTotalDays()
@@ -291,13 +309,18 @@ export async function updateAndCacheUserTelemetry(
 
 /**
  * Retrieves precomputed telemetry from profiles.cached_telemetry.
- * Falls back to on-the-fly calculation if missing or stale (>24h).
+ * Automatically invalidates if from a previous calendar day, older than 6 hours, or when forceFresh is requested.
  */
 export async function getUserCachedTelemetry(
   supabase: SupabaseClient,
-  userId: string
+  userId: string,
+  options?: { forceFresh?: boolean; clientDateStr?: string }
 ) {
   try {
+    if (options?.forceFresh) {
+      return await updateAndCacheUserTelemetry(supabase, userId, options.clientDateStr)
+    }
+
     const { data: profile } = await supabase
       .from("profiles")
       .select("cached_telemetry")
@@ -306,19 +329,22 @@ export async function getUserCachedTelemetry(
 
     const cached = profile?.cached_telemetry as any
 
-    if (cached && cached.lastUpdated) {
+    if (cached && cached.lastUpdated && cached.cycleStartDate) {
+      const todayDateStr = (options?.clientDateStr ? new Date(options.clientDateStr) : new Date()).toISOString().slice(0, 10)
+      const lastUpdateDateStr = new Date(cached.lastUpdated).toISOString().slice(0, 10)
       const ageMs = Date.now() - new Date(cached.lastUpdated).getTime()
-      // If snapshot is less than 20 hours old, return instantly (0 heavy queries)
-      if (ageMs < 20 * 60 * 60 * 1000) {
+
+      // Cache is valid ONLY if updated TODAY on the same calendar day AND less than 6 hours old
+      if (lastUpdateDateStr === todayDateStr && ageMs < 6 * 60 * 60 * 1000) {
         return cached
       }
     }
 
-    // Refresh and persist if missing or stale
-    return await updateAndCacheUserTelemetry(supabase, userId)
+    // Refresh and persist if missing, stale, or from a previous calendar day
+    return await updateAndCacheUserTelemetry(supabase, userId, options?.clientDateStr)
   } catch (err) {
     console.error(`[Telemetry Lookup] Error reading cached telemetry for ${userId}:`, err)
-    return await calculateServerTelemetry(supabase, userId)
+    return await calculateServerTelemetry(supabase, userId, options?.clientDateStr)
   }
 }
 

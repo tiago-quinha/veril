@@ -98,7 +98,7 @@ export async function notifyPaydayCaptured(
   const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
 
-  const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId)
+  const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
   const safeDailyBurn = telemetry?.currentDailyVariableBurn || telemetry?.dailyVariableBurn || 45.0
 
   return await sendPushToUser(supabaseAdmin, userId, {
@@ -233,7 +233,7 @@ export async function notifyDailyMorningOutlook(
   const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
 
-  const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId)
+  const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
   if (!telemetry) return
 
   const safeDailyBurn = parseFloat(telemetry.dailyVariableBurn || telemetry.currentDailyVariableBurn || 35.0)
@@ -294,7 +294,8 @@ export async function notifyAssetSurge(
   symbol: string,
   change24h: number,
   currentPrice: number,
-  currency: string = "EUR"
+  currency: string = "EUR",
+  holdingValuation?: number
 ) {
   if (Math.abs(change24h) < 3.5) return
 
@@ -306,16 +307,20 @@ export async function notifyAssetSurge(
   const isGain = change24h > 0
   const emoji = isGain ? "📈" : "📉"
   const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
+  const valDisplay = holdingValuation !== undefined && holdingValuation > 0
+    ? `${currencySymbol}${holdingValuation.toFixed(2)}`
+    : `${currencySymbol}${currentPrice.toFixed(2)}`
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: `${emoji} ${cleanSymbol} ${isGain ? '+' : ''}${change24h.toFixed(1)}% · ${currencySymbol}${currentPrice.toFixed(2)}`,
-    body: `${cleanSymbol} moved ${isGain ? '+' : ''}${change24h.toFixed(1)}% in the last 24h. Holdings value updated in Portfolio.`,
+    title: `${emoji} ${cleanSymbol} ${isGain ? '+' : ''}${change24h.toFixed(1)}% · ${valDisplay}`,
+    body: `${cleanSymbol} moved ${isGain ? '+' : ''}${change24h.toFixed(1)}% in the last 24h (Quote: ${currencySymbol}${currentPrice.toFixed(2)}). Position updated in Portfolio.`,
     url: `/portfolio`,
     data: {
       type: "asset_move",
       symbol: cleanSymbol,
       change24h,
-      currentPrice
+      currentPrice,
+      holdingValuation
     }
   })
 }

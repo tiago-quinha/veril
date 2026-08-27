@@ -157,9 +157,12 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
             // Silent native Android device sync
             if (BankSyncPlugin && session.user.id) {
+              const currentOrigin = typeof window !== "undefined" && window.location.origin.startsWith("http")
+                ? window.location.origin
+                : "https://leger-os.vercel.app"
               BankSyncPlugin.setSyncContext({
                 userId: session.user.id,
-                baseUrl: "https://leger-os.vercel.app"
+                baseUrl: currentOrigin
               }).catch(() => {})
             }
 

@@ -151,17 +151,14 @@ async function handleDispatch(request: NextRequest) {
 
     const supabaseAdmin = getAdminClient()
 
-    // 1. Resolve Target User ID (explicit query param or primary admin fallback)
+    // 1. Resolve Target User ID (strictly explicit query param)
     let targetUserId = queryUserId
-    if (!targetUserId) {
-      const { data: fallbackProfiles } = await supabaseAdmin
-        .from("profiles")
-        .select("id, currency, timezone")
-        .order("updated_at", { ascending: false })
-        .limit(1)
-      if (fallbackProfiles && fallbackProfiles.length >= 1) {
-        targetUserId = fallbackProfiles[0].id
-      }
+
+    // Reject native android requests without userId
+    if (isNativeAndroid && !targetUserId) {
+      return NextResponse.json({
+        error: "Missing userId parameter for native android notification dispatch"
+      }, { status: 400 })
     }
 
     // Optional Bearer token check if CRON_SECRET is configured
@@ -183,7 +180,11 @@ async function handleDispatch(request: NextRequest) {
         .eq("id", targetUserId)
         .single()
 
-      if (profile) targetProfiles = [profile]
+      if (!profile) {
+        return NextResponse.json({ error: `User profile not found for ID: ${targetUserId}` }, { status: 404 })
+      }
+
+      targetProfiles = [profile]
     } else {
       // Scalable query: Fetch users with registered push subscriptions (Server Cron)
       const { data: activeProfiles, error: fetchErr } = await supabaseAdmin
@@ -237,25 +238,13 @@ async function handleDispatch(request: NextRequest) {
     const durationMs = Date.now() - startTime
     const totalDispatches = allDispatchedResults.reduce((acc, curr) => acc + curr.results.length, 0)
 
-    let targetUId = targetUserId
-    if (!targetUId) {
-      const { data: fallbackProfiles } = await supabaseAdmin
-        .from("profiles")
-        .select("id, currency, timezone")
-        .order("updated_at", { ascending: false })
-        .limit(1)
-      if (fallbackProfiles && fallbackProfiles.length >= 1) {
-        targetUId = fallbackProfiles[0].id
-      }
-    }
-
     let titleText = "🌅 Morning Financial Outlook"
     let summaryText = "Safe variable burn active. Tap to view today's financial forecast."
 
-    if (targetUId) {
+    if (targetUserId) {
       const [{ data: userProfile }, telemetry] = await Promise.all([
-        supabaseAdmin.from("profiles").select("currency").eq("id", targetUId).single(),
-        getUserCachedTelemetry(supabaseAdmin, targetUId)
+        supabaseAdmin.from("profiles").select("currency").eq("id", targetUserId).single(),
+        getUserCachedTelemetry(supabaseAdmin, targetUserId, { forceFresh: true })
       ])
       
       if (telemetry) {
@@ -275,8 +264,7 @@ async function handleDispatch(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      title: titleText,
-      summary: summaryText,
+      ...(targetUserId ? { title: titleText, summary: summaryText } : {}),
       processedUsers: targetProfiles.length,
       dispatchedCount: totalDispatches,
       durationMs,
