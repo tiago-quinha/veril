@@ -37,7 +37,33 @@ const GENERIC_MERCHANT_NAMES = new Set([
   "TRANSFERENCIA",
   "DEBITO DIRECTO",
   "OPERACAO MB",
-  "COMPRA CC"
+  "COMPRA CC",
+  "DEVICE INGESTION",
+  "TRANSACTION",
+  "EXPENSE",
+  "SANTANDER",
+  "SANTANDER TOTTA",
+  "SANTANDER OUTFLOW",
+  "SANTANDER BANK",
+  "MILLENNIUM",
+  "MILLENNIUM BCP",
+  "CAIXA GERAL",
+  "CGD",
+  "ACTIVOBANK",
+  "ACTIVO BANK",
+  "NOVOBANCO",
+  "NOVO BANCO",
+  "BANKINTER",
+  "MONTEPIO",
+  "BANCO CTT",
+  "BPI",
+  "MOEY",
+  "REVOLUT",
+  "N26",
+  "WISE",
+  "CHASE",
+  "BARCLAYS",
+  "HSBC"
 ])
 
 export function isUnnamedTransaction(tx: any): boolean {
@@ -45,7 +71,15 @@ export function isUnnamedTransaction(tx: any): boolean {
   const m = (tx.merchant || "").trim().toUpperCase()
   if (!m) return true
   if (GENERIC_MERCHANT_NAMES.has(m)) return true
-  if (m.startsWith("COMPRA CARTAO") || m.startsWith("COMPRA CC") || m.startsWith("MOVIMENTO CONTA")) return true
+  if (
+    m.startsWith("COMPRA CARTAO") || 
+    m.startsWith("COMPRA CC") || 
+    m.startsWith("MOVIMENTO CONTA") || 
+    m.startsWith("TRANSACTION VIA") ||
+    m.startsWith("SANTANDER ") ||
+    m.startsWith("MILLENNIUM ") ||
+    m.startsWith("CGD ")
+  ) return true
   return false
 }
 
@@ -75,23 +109,23 @@ export function UnnamedTransactionResolver({
   const [createRule, setCreateRule] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
 
-  // 2. Compute user's most frequent known merchants for 1-tap suggestion chips
+  // 2. Compute user's most frequent known merchants for 1-tap suggestion chips (Uppercase & Deduplicated)
   const frequentMerchants = useMemo(() => {
-    const counts = new Map<string, { count: number; categoryId: number | null }>()
+    const counts = new Map<string, { name: string; count: number; categoryId: number | null }>()
     expenses.forEach((tx) => {
       if (!isUnnamedTransaction(tx)) {
-        const name = (tx.merchant || "").trim()
-        if (name && name.length > 2 && !GENERIC_MERCHANT_NAMES.has(name.toUpperCase())) {
-          const current = counts.get(name) || { count: 0, categoryId: tx.category_id }
-          counts.set(name, { count: current.count + 1, categoryId: tx.category_id || current.categoryId })
+        const nameUpper = (tx.merchant || "").trim().toUpperCase()
+        if (nameUpper && nameUpper.length > 2 && !GENERIC_MERCHANT_NAMES.has(nameUpper) && !nameUpper.startsWith("COMPRA CARTAO")) {
+          const current = counts.get(nameUpper) || { name: nameUpper, count: 0, categoryId: tx.category_id }
+          counts.set(nameUpper, { name: nameUpper, count: current.count + 1, categoryId: tx.category_id || current.categoryId })
         }
       }
     })
 
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1].count - a[1].count)
+    return Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
       .slice(0, 8)
-      .map(([name, meta]) => ({ name, categoryId: meta.categoryId }))
+      .map((meta) => ({ name: meta.name.toUpperCase(), categoryId: meta.categoryId }))
   }, [expenses])
 
   // 3. Handle query param trigger `?resolveTxId=...`
@@ -134,21 +168,22 @@ export function UnnamedTransactionResolver({
 
   // 4. Smart Auto-Category matching when merchant name is typed or selected
   const handleSelectMerchantName = (name: string, defaultCatId?: number | null) => {
-    setMerchantInput(name)
+    const nameUpper = name.toUpperCase()
+    setMerchantInput(nameUpper)
     if (defaultCatId) {
       setSelectedCategoryId(defaultCatId)
       return
     }
 
     // Attempt match with frequent merchants
-    const found = frequentMerchants.find((m) => m.name.toLowerCase() === name.toLowerCase())
+    const found = frequentMerchants.find((m) => m.name.toUpperCase() === nameUpper)
     if (found?.categoryId) {
       setSelectedCategoryId(found.categoryId)
       return
     }
 
     // Keyword heuristics
-    const lower = name.toLowerCase()
+    const lower = nameUpper.toLowerCase()
     const matchedCategory = categories.find((c) => {
       const cName = c.name.toLowerCase()
       if (lower.includes("continente") || lower.includes("pingo doce") || lower.includes("auchan") || lower.includes("lidl") || lower.includes("supermercado")) {
@@ -322,7 +357,7 @@ export function UnnamedTransactionResolver({
                   <div className="text-right space-y-0.5 font-mono text-xs">
                     <span className="text-[9px] uppercase text-muted-foreground">CAPTURED DATE</span>
                     <div className="text-foreground font-semibold">
-                      {new Date(activeTx.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                      {new Date(activeTx.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/Sept/g, "Sep")}
                     </div>
                   </div>
                 </div>
@@ -343,19 +378,19 @@ export function UnnamedTransactionResolver({
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {frequentMerchants.map((m) => {
-                        const isSelected = merchantInput.toLowerCase() === m.name.toLowerCase()
+                        const isSelected = merchantInput.toUpperCase() === m.name.toUpperCase()
                         return (
                           <button
                             key={m.name}
                             type="button"
                             onClick={() => handleSelectMerchantName(m.name, m.categoryId)}
-                            className={`px-3 py-1.5 text-xs font-mono border transition-all cursor-pointer ${
+                            className={`px-3 py-1.5 text-xs font-mono font-bold uppercase border transition-all cursor-pointer ${
                               isSelected
-                                ? "bg-foreground text-background border-foreground font-bold shadow-sm"
+                                ? "bg-foreground text-background border-foreground shadow-sm"
                                 : "bg-secondary/40 hover:bg-secondary border-border text-foreground"
                             }`}
                           >
-                            {m.name}
+                            {m.name.toUpperCase()}
                           </button>
                         )
                       })}

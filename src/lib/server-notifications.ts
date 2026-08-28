@@ -63,7 +63,7 @@ export async function notifyTransactionCaptured(
   const bankTitle = bankApp ? bankApp.charAt(0).toUpperCase() + bankApp.slice(1) : "Bank Alert"
   const isInflow = amount > 0
 
-  const title = isGenericMerchant ? `${bankTitle} · ${amountStr}` : `${merchantName} · ${amountStr}`
+  const title = isGenericMerchant ? `${bankTitle}: ${amountStr}` : `${merchantName}: ${amountStr}`
   const body = isInflow 
     ? "Inflow received · Tap to identify sender & categorize."
     : isGenericMerchant 

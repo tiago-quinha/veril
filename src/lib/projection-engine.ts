@@ -92,6 +92,16 @@ export function generateProjectionCacheKey(params: ProjectionSimulationParams): 
   const currentCount = params.currentExpenses?.length || 0
   const anomalyCount = (params.pastExpenses || []).filter((e: any) => e.is_anomaly).length + (params.currentExpenses || []).filter((e: any) => e.is_anomaly).length
   
+  // Exact mathematical sum of transaction amounts in active cycle & past cycles
+  const currentSum = Math.round((params.currentExpenses || []).reduce((acc: number, e: any) => acc + (parseFloat(e.amount) || 0), 0) * 100)
+  const pastSum = Math.round((params.pastExpenses || []).reduce((acc: number, e: any) => acc + (parseFloat(e.amount) || 0), 0) * 100)
+
+  // Fingerprint of active cycle items (id + amount + category)
+  const currentFingerprint = (params.currentExpenses || [])
+    .slice(0, 30)
+    .map((e: any) => `${e.id || ''}_${e.amount}_${e.category_id || ''}`)
+    .join('|')
+
   const newestCurrentTime = params.currentExpenses?.length
     ? Math.max(...params.currentExpenses.map(e => new Date(e.date).getTime() || 0))
     : 0
@@ -107,7 +117,20 @@ export function generateProjectionCacheKey(params: ProjectionSimulationParams): 
   const cycleKey = `${params.currentCycle?.startDate}_${params.currentCycle?.endDate}`
   const todayStr = params.today?.toISOString().slice(0, 10) || ""
 
-  return `proj_v3_${cycleKey}_${todayStr}_${pastCount}_${currentCount}_${newestCurrentTime}_${newestPastTime}_anom${anomalyCount}_hl${halfLife}_sb${startBal}_ov${overridesKey.length}_dis${dismissedKey}`
+  return `proj_v4_${cycleKey}_${todayStr}_cSum${currentSum}_pSum${pastSum}_cCnt${currentCount}_pCnt${pastCount}_${newestCurrentTime}_${newestPastTime}_anom${anomalyCount}_hl${halfLife}_sb${startBal}_fp${currentFingerprint.length}_ov${overridesKey.length}_dis${dismissedKey}`
+}
+
+/**
+ * Force-clear in-memory and local storage projection caches
+ */
+export function invalidateProjectionCache() {
+  memoryProjectionCache.clear()
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem("leger_cached_projection_v3")
+      localStorage.removeItem("leger_cached_projection_v4")
+    } catch {}
+  }
 }
 
 /**
@@ -124,7 +147,7 @@ export function runEmpiricalProjection(params: ProjectionSimulationParams): Proj
   // 2. Check LocalStorage Cache (Browser Environment)
   if (typeof window !== "undefined") {
     try {
-      const stored = localStorage.getItem("leger_cached_projection_v3")
+      const stored = localStorage.getItem("leger_cached_projection_v4")
       if (stored) {
         const parsed = JSON.parse(stored) as ProjectionSimulationResult
         if (parsed && parsed.cacheKey === cacheKey) {
@@ -144,7 +167,7 @@ export function runEmpiricalProjection(params: ProjectionSimulationParams): Proj
   memoryProjectionCache.set(cacheKey, result)
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem("leger_cached_projection_v3", JSON.stringify(result))
+      localStorage.setItem("leger_cached_projection_v4", JSON.stringify(result))
     } catch {
       // LocalStorage quota full or private browsing
     }
@@ -244,21 +267,24 @@ function executeEmpiricalComputation(
   // Calibration Confidence (approaches 1.0 as the user logs more transactions)
   const calibrationConfidence = Math.min(1.0, totalVariableTxsCount / 30)
 
+  const todayEnd = new Date(today)
+  todayEnd.setHours(23, 59, 59, 999)
+
   // 4. Current Cycle Actuals
   const currentActualOut = currentExpenses
-    .filter((e: any) => new Date(e.date) <= today && parseFloat(e.amount) < 0)
+    .filter((e: any) => new Date(e.date) <= todayEnd && parseFloat(e.amount) < 0)
     .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
 
   const currentActualIn = currentExpenses
-    .filter((e: any) => new Date(e.date) <= today && parseFloat(e.amount) > 0)
+    .filter((e: any) => new Date(e.date) <= todayEnd && parseFloat(e.amount) > 0)
     .reduce((sum: number, e: any) => sum + parseFloat(e.amount), 0)
 
   const currentRecurringSpent = currentExpenses
-    .filter((e: any) => new Date(e.date) <= today && parseFloat(e.amount) < 0 && recurringNames.has((e.merchant || "").trim().toUpperCase()))
+    .filter((e: any) => new Date(e.date) <= todayEnd && parseFloat(e.amount) < 0 && recurringNames.has((e.merchant || "").trim().toUpperCase()))
     .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
 
   const currentAnomaliesSpent = currentExpenses
-    .filter((e: any) => new Date(e.date) <= today && parseFloat(e.amount) < 0 && e.is_anomaly)
+    .filter((e: any) => new Date(e.date) <= todayEnd && parseFloat(e.amount) < 0 && e.is_anomaly)
     .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
 
   const effectiveElapsed = Math.max(1, Math.min(daysElapsed, totalDaysInCycle))
@@ -384,19 +410,21 @@ function executeEmpiricalComputation(
   for (let i = 0; i <= totalDaysInCycle; i++) {
     const d = new Date(currentCycle.startDate)
     d.setDate(d.getDate() + i)
+    const dEnd = new Date(d)
+    dEnd.setHours(23, 59, 59, 999)
     const dateStr = d.toISOString().slice(0, 10)
 
-    if (i <= daysElapsed && d <= today) {
-      // Historical actuals within the active cycle
+    if (i <= daysElapsed && dEnd <= todayEnd) {
+      // Historical actuals within the active cycle up to end of day i
       dailySpend[i] = currentExpenses
-        .filter((e: any) => new Date(e.date) <= d && parseFloat(e.amount) < 0)
+        .filter((e: any) => new Date(e.date) <= dEnd && parseFloat(e.amount) < 0)
         .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
 
       dailySpendOptimistic[i] = dailySpend[i]
       dailySpendPessimistic[i] = dailySpend[i]
 
       dailyInflow[i] = currentExpenses
-        .filter((e: any) => new Date(e.date) <= d && parseFloat(e.amount) > 0)
+        .filter((e: any) => new Date(e.date) <= dEnd && parseFloat(e.amount) > 0)
         .reduce((sum: number, e: any) => sum + parseFloat(e.amount), 0)
     } else {
       // Forward projection

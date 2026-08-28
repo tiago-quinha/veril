@@ -33,8 +33,15 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
   Loader2,
   Briefcase,
+  CalendarDays,
+  Globe,
+  ArrowUpDown,
+  LayoutList,
+  LayoutGrid,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tilt } from "@/components/unlumen-ui/tilt";
@@ -485,6 +492,84 @@ export function PortfolioView({
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
   const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null);
+
+  const [sortMode, setSortMode] = useState<"valuation_desc" | "valuation_asc" | "pnl_desc" | "pnl_asc" | "cost_desc" | "name_asc">("valuation_desc");
+  const [isSortOpen, setIsSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+
+  const [holdingsView, setHoldingsView] = useState<"broker" | "compact">("broker");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("leger_portfolio_holdings_view");
+      if (saved === "broker" || saved === "compact") {
+        setHoldingsView(saved);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutsideToolbar = (e: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setIsSortOpen(false);
+      }
+    };
+    if (isSortOpen) {
+      document.addEventListener("mousedown", handleClickOutsideToolbar);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutsideToolbar);
+    };
+  }, [isSortOpen]);
+
+  const filteredAssets = useMemo(() => {
+    let list = assets.filter((a) => {
+      if (activeTab !== "all" && a.asset_type !== activeTab) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchesName = (a.asset_name || "").toLowerCase().includes(q);
+        const matchesSymbol = (a.symbol || "").toLowerCase().includes(q);
+        const matchesInst = (a.institution || "").toLowerCase().includes(q);
+        if (!matchesName && !matchesSymbol && !matchesInst) return false;
+      }
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      const qtyA = Number(a.quantity || 0);
+      const buyPA = Number(a.buy_price || 0);
+      const currPA = Number(a.current_price || buyPA);
+      const valA = qtyA * currPA;
+      const invA = qtyA * buyPA;
+      const pnlA = valA - invA;
+      const pnlPctA = invA > 0 ? (pnlA / invA) * 100 : 0;
+
+      const qtyB = Number(b.quantity || 0);
+      const buyPB = Number(b.buy_price || 0);
+      const currPB = Number(b.current_price || buyPB);
+      const valB = qtyB * currPB;
+      const invB = qtyB * buyPB;
+      const pnlB = valB - invB;
+      const pnlPctB = invB > 0 ? (pnlB / invB) * 100 : 0;
+
+      switch (sortMode) {
+        case "valuation_desc":
+          return valB - valA;
+        case "valuation_asc":
+          return valA - valB;
+        case "pnl_desc":
+          return pnlPctB - pnlPctA;
+        case "pnl_asc":
+          return pnlPctA - pnlPctB;
+        case "cost_desc":
+          return invB - invA;
+        case "name_asc":
+          return (a.asset_name || "").localeCompare(b.asset_name || "");
+        default:
+          return valB - valA;
+      }
+    });
+  }, [assets, activeTab, searchQuery, sortMode]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<PortfolioAsset | null>(null);
@@ -1010,7 +1095,37 @@ export function PortfolioView({
   }, [assets, liquidBalance, currentCycle, currentIndex, snapshots]);
 
   const [selectedChartMode, setSelectedChartMode] = useState<string>("all");
+  const [isSelectorOpen, setIsSelectorOpen] = useState<boolean>(false);
+  const selectorRef = useRef<HTMLDivElement>(null);
+  const [viewMode, setViewMode] = useState<"graph" | "calendar" | "all-time">("graph");
   const chartSectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (selectorRef.current && !selectorRef.current.contains(event.target as Node)) {
+        setIsSelectorOpen(false);
+      }
+    };
+    if (isSelectorOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isSelectorOpen]);
+
+  const currentModeLabel = useMemo(() => {
+    if (selectedChartMode === "all") return "TOTAL PORTFOLIO VALUATION";
+    if (selectedChartMode === "compare") return "MULTI-ASSET COMPARISON (ALL)";
+    if (selectedChartMode === "stock_etf") return "STOCKS & ETFS";
+    if (selectedChartMode === "crypto") return "CRYPTO";
+    if (selectedChartMode === "commodity") return "COMMODITIES";
+    const found = assets.find((a) => a.id === selectedChartMode);
+    if (found) {
+      return found.symbol ? `${found.symbol.toUpperCase()} - ${found.asset_name}` : found.asset_name;
+    }
+    return "TOTAL PORTFOLIO VALUATION";
+  }, [selectedChartMode, assets]);
 
   const handleSelectAssetChart = (mode: string) => {
     setSelectedChartMode(mode);
@@ -1027,7 +1142,7 @@ export function PortfolioView({
       if (!dateStr) return "";
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
     };
 
     // Determine earliest active acquisition / snapshot date
@@ -1428,18 +1543,76 @@ export function PortfolioView({
     }
   }, [selectedChartMode, assets, snapshots, currentCycle, expenses, injectedStartBalance, liquidBalance, metrics]);
 
+  // All-Time Chart Data across full history
+  const allTimeChartData = useMemo(() => {
+    const formatChartDate = (dateStr: string) => {
+      if (!dateStr) return "";
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
+    };
+
+    if (!snapshots || snapshots.length === 0) {
+      if (assets.length === 0) return [];
+      const todayStr = new Date().toISOString().split("T")[0];
+      return [{
+        date: todayStr,
+        dateLabel: formatChartDate(todayStr),
+        valuation: metrics.totalValuation,
+        actualValuation: metrics.totalValuation,
+        minValuation: metrics.totalValuation,
+        maxValuation: metrics.totalValuation,
+        closingValuation: metrics.totalValuation,
+        projectionValuation: null,
+        invested: metrics.totalInvested,
+        gainLoss: metrics.totalPnL,
+        dayReturn: 0,
+        dayReturnPct: 0
+      }];
+    }
+
+    const sorted = [...snapshots]
+      .filter((s) => s.snapshot_date)
+      .sort((a, b) => (a.snapshot_date > b.snapshot_date ? 1 : -1));
+
+    return sorted.map((s, idx) => {
+      const dStr = s.snapshot_date.split("T")[0];
+      const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
+      const prevVal = idx > 0 ? Number(sorted[idx - 1].closing_valuation) || Number(sorted[idx - 1].total_net_worth) || val : val;
+      const dayReturn = idx > 0 ? parseFloat((val - prevVal).toFixed(2)) : 0;
+      const dayReturnPct = prevVal > 0 && idx > 0 ? parseFloat((((val - prevVal) / prevVal) * 100).toFixed(2)) : 0;
+
+      return {
+        date: dStr,
+        dateLabel: formatChartDate(dStr),
+        valuation: val,
+        actualValuation: val,
+        minValuation: Number(s.min_valuation) || val,
+        maxValuation: Number(s.max_valuation) || val,
+        closingValuation: val,
+        projectionValuation: null,
+        invested: Number(s.invested_capital) || 0,
+        gainLoss: Number(s.total_gain_loss) || 0,
+        dayReturn,
+        dayReturnPct
+      };
+    });
+  }, [snapshots, assets, metrics]);
+
+  const activeDisplayChartData = viewMode === "all-time" ? allTimeChartData : chartData;
+
   // Clean dynamic integer vertical domain with dynamic zoom and increments (no commas or decimals)
   const { yAxisDomain, yAxisTicks, yAxisTickFormatter } = useMemo(() => {
     const vals: number[] = [];
     if (selectedChartMode === "compare") {
-      chartData.forEach((d: any) => {
+      activeDisplayChartData.forEach((d: any) => {
         assets.forEach((a) => {
           const v = d[`asset_${a.id}`];
           if (v != null && !isNaN(v) && v > 0) vals.push(v);
         });
       });
     } else {
-      chartData.forEach((d: any) => {
+      activeDisplayChartData.forEach((d: any) => {
         if (d.actualValuation != null && !isNaN(d.actualValuation) && d.actualValuation > 0) vals.push(d.actualValuation);
         if (d.projectionValuation != null && !isNaN(d.projectionValuation) && d.projectionValuation > 0) vals.push(d.projectionValuation);
         if (d.minValuation != null && !isNaN(d.minValuation) && d.minValuation > 0) vals.push(d.minValuation);
@@ -1483,31 +1656,41 @@ export function PortfolioView({
       yAxisTicks: ticks,
       yAxisTickFormatter: (val: number) => step < 1 ? `${currencySymbol}${val.toFixed(1)}` : `${currencySymbol}${Math.round(val)}`,
     };
-  }, [chartData, currencySymbol, selectedChartMode, assets]);
+  }, [activeDisplayChartData, currencySymbol, selectedChartMode, assets]);
 
   const isChartEmpty = useMemo(() => {
     if (assets.length === 0 && (!snapshots || snapshots.length === 0)) return true;
     if (selectedChartMode === "compare") {
       return assets.length === 0;
     }
-    return chartData.every(
+    return activeDisplayChartData.every(
       (d) => d.actualValuation == null && d.projectionValuation == null && d.valuation == null
     );
-  }, [chartData, assets, snapshots, selectedChartMode]);
+  }, [activeDisplayChartData, assets, snapshots, selectedChartMode]);
 
-  const filteredAssets = useMemo(() => {
-    return assets.filter((asset) => {
-      const matchesTab = activeTab === "all" || asset.asset_type === activeTab;
-      const query = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !query ||
-        asset.asset_name.toLowerCase().includes(query) ||
-        (asset.symbol && asset.symbol.toLowerCase().includes(query)) ||
-        (asset.institution && asset.institution.toLowerCase().includes(query));
+  const portfolioXAxisTicks = useMemo(() => {
+    if (!activeDisplayChartData || activeDisplayChartData.length === 0) return [];
+    const n = activeDisplayChartData.length;
+    if (n <= 4) {
+      return activeDisplayChartData.map((d: any) => d.dateLabel);
+    }
 
-      return matchesTab && matchesSearch;
-    });
-  }, [assets, activeTab, searchQuery]);
+    // Always include first day (index 0) and last day (index n - 1)
+    // Plus at least 2 in the middle (2 on mobile, 3 on desktop)
+    const numMiddle = isMobile ? 2 : 3;
+    const step = (n - 1) / (numMiddle + 1);
+
+    const tickIndices = [0];
+    for (let k = 1; k <= numMiddle; k++) {
+      const idx = Math.round(k * step);
+      if (idx > 0 && idx < n - 1 && !tickIndices.includes(idx)) {
+        tickIndices.push(idx);
+      }
+    }
+    tickIndices.push(n - 1);
+
+    return tickIndices.map((idx: number) => activeDisplayChartData[idx]?.dateLabel).filter(Boolean);
+  }, [activeDisplayChartData, isMobile]);
 
   // Filtered Presets
   const filteredPresets = useMemo(() => {
@@ -1529,15 +1712,16 @@ export function PortfolioView({
         currentCycleId={selectedCycleId}
         route="/portfolio"
         onCycleChange={handleCycleSelect}
+        disabled={viewMode === "all-time"}
       >
         <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-10 md:space-y-12 pb-36 md:pb-8 w-full">
       {/* 1. Header (Matching Dashboard Layout) */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 border-b border-foreground/10 pb-6 md:pb-8 relative">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground flex-wrap">
+      <header className="flex items-center justify-between gap-4 pb-3 md:pb-4 relative border-b border-border">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-muted-foreground flex-wrap">
             <div className="flex items-center gap-1.5">
-              <Briefcase className="h-3.5 w-3.5" />
-              <span>Portfolio Valuation</span>
+              {viewMode === "all-time" ? <Globe className="h-3.5 w-3.5" /> : <Briefcase className="h-3.5 w-3.5" />}
+              <span>{viewMode === "all-time" ? "Global Portfolio History" : "Active Paycheck Cycle"}</span>
             </div>
             <span className="text-muted-foreground/30">•</span>
             {isAdmin ? (
@@ -1562,6 +1746,8 @@ export function PortfolioView({
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
             {isPending ? (
               <Skeleton className="h-10 w-64 rounded-none" />
+            ) : viewMode === "all-time" ? (
+              "All-Time"
             ) : currentCycle ? (
               currentCycle.label.replace("Cycle: ", "")
             ) : (
@@ -1570,7 +1756,7 @@ export function PortfolioView({
           </h1>
         </div>
 
-        {cycles.length > 0 && (
+        {cycles.length > 0 && viewMode !== "all-time" && (
           <div className="hidden md:flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0 font-mono">
             <button 
               onClick={() => navigateCycle('prev')} 
@@ -1592,41 +1778,18 @@ export function PortfolioView({
         )}
       </header>
 
-      {/* 2. Portfolio Valuation Graph FIRST (Clean Dashboard Layout) */}
-      <section ref={chartSectionRef} className="space-y-4 border border-border ledger-border p-4 md:p-6 bg-card/20 relative scroll-mt-6 overflow-hidden min-w-0 w-full" data-no-swipe="true">
-        {!isLoading && !isPro && (
-          <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center">
-            <ProLockOverlay
-              title="PORTFOLIO TRAJECTORY & ANALYTICS"
-              description="Upgrade to LEGER_OS PRO to unlock multi-asset historical valuation charts and holdings analytics."
-            />
-          </div>
-        )}
-
-        {/* Clean Header Bar with Title on Left and Filter Tabs on Right */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-border/40 pb-4 min-w-0 w-full">
-          <h2 className="text-lg sm:text-xl md:text-2xl font-bold uppercase tracking-tighter font-sans min-w-0 break-words">
-            {selectedChartMode === "all"
-              ? "Total Portfolio Trajectory"
-              : selectedChartMode === "compare"
-              ? "Multi-Asset Holdings Comparison"
-              : selectedChartMode === "stock_etf"
-              ? "Stocks & ETFs Trajectory"
-              : selectedChartMode === "crypto"
-              ? "Crypto Assets Trajectory"
-              : selectedChartMode === "commodity"
-              ? "Commodities Trajectory"
-              : assets.find((a) => a.id === selectedChartMode)?.asset_name.toUpperCase() || "Asset Performance"}
-          </h2>
-
-          {/* Quick Category Filters + Individual Asset Dropdown */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 z-10 w-full sm:w-auto min-w-0 max-w-full">
-            <div className="grid grid-cols-5 w-full sm:w-auto border border-border ledger-border bg-card font-mono text-[8px] xs:text-[8.5px] sm:text-[9px] p-0.5 divide-x divide-border/60">
+      {/* 2. Trajectories (Exact Dashboard Structure) */}
+      <section ref={chartSectionRef} className="space-y-4 md:space-y-6">
+        {/* Controls Row: Mode Tabs on Left + View Modes on Right, Full-Width Compact Dropdown Below */}
+        <div className="space-y-2 w-full">
+          <div className="flex flex-row items-center justify-between gap-3 md:gap-4 overflow-x-auto pb-1 sm:pb-0 scrollbar-hide w-full">
+            {/* Left: Simplified Mode Tabs */}
+            <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0">
               <button
                 onClick={() => setSelectedChartMode("all")}
                 className={cn(
-                  "flex items-center justify-center text-center px-1 sm:px-3 py-1.5 sm:py-1 uppercase font-bold transition-all cursor-pointer select-none truncate",
-                  selectedChartMode === "all" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                  "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all cursor-pointer",
+                  selectedChartMode === "all" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
                 )}
               >
                 Total
@@ -1634,280 +1797,482 @@ export function PortfolioView({
               <button
                 onClick={() => setSelectedChartMode("compare")}
                 className={cn(
-                  "flex items-center justify-center text-center px-1 sm:px-3 py-1.5 sm:py-1 uppercase font-bold transition-all cursor-pointer select-none truncate",
-                  selectedChartMode === "compare" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                  "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all border-l border-border cursor-pointer",
+                  selectedChartMode === "compare" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
                 )}
               >
                 Compare
               </button>
-              <button
-                onClick={() => setSelectedChartMode("stock_etf")}
-                className={cn(
-                  "flex items-center justify-center text-center px-1 sm:px-3 py-1.5 sm:py-1 uppercase font-bold transition-all cursor-pointer select-none truncate",
-                  selectedChartMode === "stock_etf" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Stocks
-              </button>
-              <button
-                onClick={() => setSelectedChartMode("crypto")}
-                className={cn(
-                  "flex items-center justify-center text-center px-1 sm:px-3 py-1.5 sm:py-1 uppercase font-bold transition-all cursor-pointer select-none truncate",
-                  selectedChartMode === "crypto" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Crypto
-              </button>
-              <button
-                onClick={() => setSelectedChartMode("commodity")}
-                className={cn(
-                  "flex items-center justify-center text-center px-1 sm:px-3 py-1.5 sm:py-1 uppercase font-bold transition-all cursor-pointer select-none truncate",
-                  selectedChartMode === "commodity" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <span className="hidden md:inline">Commodities</span>
-                <span className="md:hidden">Cmdt</span>
-              </button>
             </div>
 
-            {/* Individual Asset Selector Dropdown */}
-            {assets.length > 0 && (
-              <select
-                value={selectedChartMode}
-                onChange={(e) => setSelectedChartMode(e.target.value)}
-                className="w-full sm:w-auto h-8 sm:h-7 px-2 border border-border bg-card text-foreground font-mono text-[9px] uppercase outline-none cursor-pointer rounded-none min-w-0 max-w-full"
+            {/* Right: ONLY the 3 View Mode Icons hugging the right side */}
+            <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0 ml-auto">
+              <button
+                onClick={() => {
+                  setViewMode("graph");
+                  localStorage.removeItem("leger_pro_graph_dismissed_until");
+                }}
+                className={cn(
+                  "px-3.5 md:px-4 py-2 transition-all cursor-pointer",
+                  viewMode === "graph" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                )}
+                aria-label="Graph View"
+                title="Graph View"
               >
-                <option value="all">Total Portfolio Valuation</option>
-                <option value="compare">Multi-Asset Comparison (All)</option>
-                <option value="stock_etf">Stocks & ETFs</option>
-                <option value="crypto">Crypto</option>
-                <option value="commodity">Commodities</option>
-                <optgroup label="Individual Holdings">
-                  {assets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.symbol ? `${a.symbol.toUpperCase()} - ${a.asset_name}` : a.asset_name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            )}
+                <TrendingUp className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => setViewMode("calendar")}
+                className={cn(
+                  "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
+                  viewMode === "calendar" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                )}
+                aria-label="Calendar View"
+                title="Calendar View"
+              >
+                <CalendarDays className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => {
+                  setViewMode("all-time");
+                  localStorage.removeItem("leger_pro_graph_dismissed_until");
+                }}
+                className={cn(
+                  "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
+                  viewMode === "all-time" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                )}
+                aria-label="All-Time View"
+                title="All-Time Global History"
+              >
+                <Globe className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
+
+          {/* Full-Width Trigger Button with Compact Floating Popup Menu */}
+          {assets.length > 0 && (
+            <div ref={selectorRef} className="relative w-full">
+              <button
+                type="button"
+                onClick={() => setIsSelectorOpen(!isSelectorOpen)}
+                className="w-full h-7 sm:h-7.5 px-3 bg-card border border-border ledger-border flex items-center justify-between text-foreground font-mono text-[9px] uppercase tracking-wider cursor-pointer hover:bg-muted/40 transition-colors select-none"
+              >
+                <span className="truncate text-left">{currentModeLabel}</span>
+                <ChevronDown className={cn("h-3 w-3 text-muted-foreground transition-transform duration-200 shrink-0 ml-2", isSelectorOpen && "rotate-180")} />
+              </button>
+
+              {/* Compact Floating Popup Menu (Fluid spring unfold) */}
+              <AnimatePresence>
+                {isSelectorOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, scaleY: 0.85, y: -4, transformOrigin: "top" }}
+                    animate={{ opacity: 1, scaleY: 1, y: 0, transformOrigin: "top" }}
+                    exit={{ opacity: 0, scaleY: 0.9, y: -4, transformOrigin: "top" }}
+                    transition={{ type: "spring", stiffness: 420, damping: 28, mass: 0.6 }}
+                    className="absolute top-full left-0 mt-1 w-full max-w-[280px] sm:max-w-[320px] bg-card/95 backdrop-blur-xl border border-border ledger-border shadow-2xl z-50 p-1 font-mono text-[9px] uppercase tracking-wider max-h-[280px] overflow-y-auto space-y-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChartMode("all");
+                        setIsSelectorOpen(false);
+                      }}
+                      className={cn(
+                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
+                        selectedChartMode === "all" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
+                      )}
+                    >
+                      <span>TOTAL PORTFOLIO VALUATION</span>
+                      {selectedChartMode === "all" && <Check className="h-3 w-3 shrink-0 ml-2" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChartMode("compare");
+                        setIsSelectorOpen(false);
+                      }}
+                      className={cn(
+                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
+                        selectedChartMode === "compare" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
+                      )}
+                    >
+                      <span>MULTI-ASSET COMPARISON (ALL)</span>
+                      {selectedChartMode === "compare" && <Check className="h-3 w-3 shrink-0 ml-2" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChartMode("stock_etf");
+                        setIsSelectorOpen(false);
+                      }}
+                      className={cn(
+                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
+                        selectedChartMode === "stock_etf" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
+                      )}
+                    >
+                      <span>STOCKS & ETFS</span>
+                      {selectedChartMode === "stock_etf" && <Check className="h-3 w-3 shrink-0 ml-2" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChartMode("crypto");
+                        setIsSelectorOpen(false);
+                      }}
+                      className={cn(
+                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
+                        selectedChartMode === "crypto" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
+                      )}
+                    >
+                      <span>CRYPTO</span>
+                      {selectedChartMode === "crypto" && <Check className="h-3 w-3 shrink-0 ml-2" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedChartMode("commodity");
+                        setIsSelectorOpen(false);
+                      }}
+                      className={cn(
+                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
+                        selectedChartMode === "commodity" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
+                      )}
+                    >
+                      <span>COMMODITIES</span>
+                      {selectedChartMode === "commodity" && <Check className="h-3 w-3 shrink-0 ml-2" />}
+                    </button>
+
+                    <div className="pt-1.5 pb-0.5 px-2.5 text-[8px] font-bold text-muted-foreground border-t border-border/40 tracking-widest">
+                      INDIVIDUAL HOLDINGS
+                    </div>
+
+                    {assets.map((a) => {
+                      const isSelected = selectedChartMode === a.id;
+                      const label = a.symbol ? `${a.symbol.toUpperCase()} - ${a.asset_name}` : a.asset_name;
+                      return (
+                        <button
+                          key={a.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedChartMode(a.id);
+                            setIsSelectorOpen(false);
+                          }}
+                          className={cn(
+                            "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer truncate",
+                            isSelected ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
+                          )}
+                        >
+                          <span className="truncate">{label}</span>
+                          {isSelected && <Check className="h-3 w-3 shrink-0 ml-2" />}
+                        </button>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
         </div>
 
-        {/* Multi-Asset Comparison Color Legend */}
-        {selectedChartMode === "compare" && assets.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {assets.map((a, idx) => {
-              const color = ASSET_LINE_COLORS[idx % ASSET_LINE_COLORS.length];
-              const currVal = (Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0);
-              return (
-                <div key={a.id} className="flex items-center gap-1.5 bg-secondary/30 px-2 py-0.5 border border-border/60 font-mono text-[9px]">
-                  <span className="h-2 w-2 rounded-xs shrink-0" style={{ backgroundColor: color }} />
-                  <span className="font-bold uppercase text-foreground">{a.symbol?.toUpperCase() || a.asset_name}</span>
-                  <span className="text-muted-foreground font-bold">({currencySymbol}{format2Decimals(currVal)})</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Recharts Area Chart */}
-        <div className="h-[300px] md:h-[350px] w-full mt-4 md:mt-0 cursor-pointer relative" data-no-swipe="true">
-          {/* Empty State Overlay when no active positions exist in cycle */}
-          {isChartEmpty && (
-            <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
-              <div className="max-w-md w-full space-y-4">
-                <div className="w-11 h-11 rounded-none bg-secondary/40 border border-border flex items-center justify-center mx-auto text-foreground shadow-sm">
-                  <TrendingUp className="h-5 w-5" />
-                </div>
-                <div className="space-y-1.5">
-                  <h3 className="text-sm sm:text-base font-bold font-mono uppercase tracking-wider text-foreground">
-                    Portfolio Engine Calibrated
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    You have no active assets or recorded positions in this cycle yet. Add your first position or select a market preset to generate your net worth trajectory.
-                  </p>
-                </div>
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setIsCustomMode(false);
-                      setIsAddModalOpen(true);
-                    }}
-                    className="w-full sm:w-auto h-11 rounded-none bg-foreground text-background hover:bg-foreground/90 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2 px-5 shadow-sm"
-                  >
-                    <Plus className="h-4 w-4" /> Add Position
-                  </Button>
-                </div>
-              </div>
+        {/* Chart Card Box */}
+        <div className="min-h-[290px] md:min-h-[350px] h-fit w-full border border-border ledger-border p-4 sm:p-6 bg-card/30 relative overflow-hidden flex flex-col items-center justify-center" data-no-swipe="true">
+          {!isLoading && !isPro && (
+            <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center">
+              <ProLockOverlay
+                title="PORTFOLIO TRAJECTORY & ANALYTICS"
+                description="Upgrade to LEGER_OS PRO to unlock multi-asset historical valuation charts and holdings analytics."
+              />
             </div>
           )}
 
-          <ResponsiveContainer width="100%" height="100%">
-            <RechartsAreaChart data={chartData} margin={{ top: 12, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="activeGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.15}/>
-                  <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0.0}/>
-                </linearGradient>
-                <linearGradient id="projectionGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.06}/>
-                  <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0.0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-              <XAxis
-                dataKey="dateLabel"
-                axisLine={false}
-                tickLine={false}
-                interval={isMobile ? Math.max(1, Math.floor(chartData.length / 3)) : Math.max(1, Math.floor(chartData.length / 6))}
-                style={{ fontSize: "9px", fontFamily: "var(--font-geist-mono)", fill: "#86868B" }}
-                dy={10}
-              />
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                domain={yAxisDomain}
-                ticks={yAxisTicks}
-                allowDataOverflow={true}
-                style={{ fontSize: "9px", fontFamily: "var(--font-geist-mono)", fill: "#86868B" }}
-                tickFormatter={yAxisTickFormatter}
-              />
-              <RechartsTooltip 
-                content={<CustomPortfolioTooltip formatCurrency={formatCurrency} selectedChartMode={selectedChartMode} assets={assets} />}
-                cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
-                position={isMobile ? { y: 0 } : undefined}
-                wrapperStyle={{ pointerEvents: "none", zIndex: 40 }}
-              />
-              {/* Multi-Asset Comparison Lines (Dedicated Compare Mode) */}
-              {selectedChartMode === "compare" && assets.map((a, idx) => {
-                const color = ASSET_LINE_COLORS[idx % ASSET_LINE_COLORS.length];
-                return (
-                  <RechartsArea
-                    key={`compare_${a.id}`}
-                    type="stepAfter"
-                    dataKey={`asset_${a.id}`}
-                    stroke={color}
-                    strokeWidth={2}
-                    fill="none"
-                    name={a.symbol?.toUpperCase() || a.asset_name}
-                    connectNulls={false}
-                    baseValue="dataMin"
-                    isAnimationActive={true}
-                    animationBegin={0}
-                    animationDuration={1000}
-                    animationEasing="ease-out"
-                  />
-                );
-              })}
-              {/* Intraday High/Low Range Channel (Total Mode Only) - Colored High/Low Points */}
-              {selectedChartMode === "all" && (
-                <RechartsArea
-                  type="stepAfter"
-                  dataKey="maxValuation"
-                  stroke="none"
-                  fill="none"
-                  name="Day High (Max)"
-                  connectNulls={false}
-                  baseValue="dataMin"
-                  isAnimationActive={true}
-                  activeDot={(props: any) => {
-                    const { cx, cy, payload } = props;
-                    if (!payload || payload.maxValuation == null) return null;
+          {viewMode === "calendar" ? (
+            <div className="w-full">
+              <div className="w-full grid grid-cols-7 border-t border-l border-border ledger-border bg-card/20">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+                  <div key={day} className="p-2 border-r border-b border-border text-center bg-secondary/20 font-mono font-bold text-[9px] uppercase tracking-wider text-muted-foreground">
+                    {day}
+                  </div>
+                ))}
+                {Array.from({ length: chartData.length }, (_, i) => {
+                  const pt = chartData[i];
+                  if (!pt) return null;
+                  const date = new Date(pt.date);
+                  const isFirst = i === 0;
+                  const dayOfWeek = date.getDay();
+                  const adjustedDayOfWeek = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+
+                  const cells = [];
+                  if (isFirst) {
+                    for (let j = 0; j < adjustedDayOfWeek; j++) {
+                      cells.push(
+                        <div key={`empty-${j}`} className="border-r border-b border-border bg-secondary/5 h-20 md:h-24" />
+                      );
+                    }
+                  }
+
+                  const todayStr = new Date().toISOString().split("T")[0];
+                  const isToday = pt.date === todayStr;
+                  const hasVal = pt.actualValuation != null;
+                  const returnSign = (pt.dayReturn || 0) >= 0;
+
+                  cells.push(
+                    <div
+                      key={pt.date}
+                      className={cn(
+                        "border-r border-b border-border h-20 md:h-24 p-2 relative group hover:bg-secondary/30 transition-all duration-300 select-none flex flex-col justify-between",
+                        isToday ? "bg-foreground/5 shadow-inner" : "bg-card/40",
+                        hasVal && pt.dayReturn && pt.dayReturn > 0 && "bg-emerald-500/[0.03]",
+                        hasVal && pt.dayReturn && pt.dayReturn < 0 && "bg-destructive/[0.03]"
+                      )}
+                    >
+                      {hasVal && pt.dayReturn != null && pt.dayReturn !== 0 && (
+                        <div
+                          className={cn(
+                            "absolute top-0 left-0 w-full h-0.5 opacity-60",
+                            returnSign ? "bg-emerald-500" : "bg-destructive"
+                          )}
+                        />
+                      )}
+                      <span className="text-[9px] md:text-[10px] font-mono text-muted-foreground">
+                        {date.getUTCDate()}
+                      </span>
+                      {hasVal ? (
+                        <div className="space-y-0.5">
+                          <div className="text-[9px] md:text-[10px] font-mono font-bold text-foreground">
+                            <PrivacyValue>{currencySymbol}{format2Decimals(pt.actualValuation ?? 0)}</PrivacyValue>
+                          </div>
+                          {pt.dayReturn != null && pt.dayReturn !== 0 && (
+                            <div className={cn("text-[8px] font-mono font-semibold", returnSign ? "text-emerald-500" : "text-destructive")}>
+                              <PrivacyValue>{returnSign ? "+" : ""}{currencySymbol}{format2Decimals(pt.dayReturn)}</PrivacyValue>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[8px] font-mono text-muted-foreground/40">—</span>
+                      )}
+                    </div>
+                  );
+                  return cells;
+                })}
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Multi-Asset Comparison Color Legend */}
+              {selectedChartMode === "compare" && assets.length > 0 && (
+                <div className="w-full flex flex-wrap items-center gap-2 pb-3 mb-2 border-b border-border/30">
+                  {assets.map((a, idx) => {
+                    const color = ASSET_LINE_COLORS[idx % ASSET_LINE_COLORS.length];
+                    const currVal = (Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0);
                     return (
-                      <circle
-                        key={`max-dot-${cx}-${cy}`}
-                        cx={cx}
-                        cy={cy}
-                        r={4.5}
-                        fill="#10b981"
-                        stroke="#09090b"
-                        strokeWidth={2}
-                      />
+                      <div key={a.id} className="flex items-center gap-1.5 bg-secondary/30 px-2 py-0.5 border border-border/60 font-mono text-[9px]">
+                        <span className="h-2 w-2 rounded-xs shrink-0" style={{ backgroundColor: color }} />
+                        <span className="font-bold uppercase text-foreground">{a.symbol?.toUpperCase() || a.asset_name}</span>
+                        <span className="text-muted-foreground font-bold">({currencySymbol}{format2Decimals(currVal)})</span>
+                      </div>
                     );
-                  }}
-                />
+                  })}
+                </div>
               )}
-              {selectedChartMode === "all" && (
-                <RechartsArea
-                  type="stepAfter"
-                  dataKey="minValuation"
-                  stroke="none"
-                  fill="none"
-                  name="Day Low (Min)"
-                  connectNulls={false}
-                  baseValue="dataMin"
-                  isAnimationActive={true}
-                  activeDot={(props: any) => {
-                    const { cx, cy, payload } = props;
-                    if (!payload || payload.minValuation == null) return null;
-                    return (
-                      <circle
-                        key={`min-dot-${cx}-${cy}`}
-                        cx={cx}
-                        cy={cy}
-                        r={4.5}
-                        fill="#f43f5e"
-                        stroke="#09090b"
-                        strokeWidth={2}
+
+              {/* Recharts Area Chart */}
+              <div className="h-[300px] md:h-[350px] w-full cursor-pointer relative" data-no-swipe="true">
+                {/* Empty State Overlay when no active positions exist in cycle */}
+                {isChartEmpty && (
+                  <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+                    <div className="max-w-md w-full space-y-4">
+                      <div className="w-11 h-11 rounded-none bg-secondary/40 border border-border flex items-center justify-center mx-auto text-foreground shadow-sm">
+                        <TrendingUp className="h-5 w-5" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <h3 className="text-sm sm:text-base font-bold font-mono uppercase tracking-wider text-foreground">
+                          Portfolio Engine Calibrated
+                        </h3>
+                        <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+                          Add your first stock, crypto, or commodity holding to begin generating daily valuation curves.
+                        </p>
+                      </div>
+                      <Button
+                        onClick={() => {
+                          setIsCustomMode(false);
+                          setIsAddModalOpen(true);
+                        }}
+                        className="w-full sm:w-auto h-11 rounded-none bg-foreground text-background hover:bg-foreground/90 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2 px-5 shadow-sm"
+                      >
+                        <Plus className="h-4 w-4" /> Add Position
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                <ResponsiveContainer width="100%" height="100%">
+                  <RechartsAreaChart data={activeDisplayChartData} margin={{ top: 12, right: 10, left: -20, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="activeGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.15}/>
+                        <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0.0}/>
+                      </linearGradient>
+                      <linearGradient id="projectionGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.06}/>
+                        <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0.0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                    <XAxis
+                      dataKey="dateLabel"
+                      ticks={portfolioXAxisTicks}
+                      interval={0}
+                      axisLine={false}
+                      tickLine={false}
+                      style={{ fontSize: "9px", fontFamily: "var(--font-geist-mono)", fill: "#86868B" }}
+                      dy={10}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      domain={yAxisDomain}
+                      ticks={yAxisTicks}
+                      allowDataOverflow={true}
+                      style={{ fontSize: "9px", fontFamily: "var(--font-geist-mono)", fill: "#86868B" }}
+                      tickFormatter={yAxisTickFormatter}
+                    />
+                    <RechartsTooltip 
+                      content={<CustomPortfolioTooltip formatCurrency={formatCurrency} selectedChartMode={selectedChartMode} assets={assets} />}
+                      cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
+                      position={isMobile ? { y: 0 } : undefined}
+                      wrapperStyle={{ pointerEvents: "none", zIndex: 40 }}
+                    />
+                    {/* Multi-Asset Comparison Lines (Dedicated Compare Mode) */}
+                    {selectedChartMode === "compare" && assets.map((a, idx) => {
+                      const color = ASSET_LINE_COLORS[idx % ASSET_LINE_COLORS.length];
+                      return (
+                        <RechartsArea
+                          key={`compare_${a.id}`}
+                          type="stepAfter"
+                          dataKey={`asset_${a.id}`}
+                          stroke={color}
+                          strokeWidth={2}
+                          fill="none"
+                          name={a.symbol?.toUpperCase() || a.asset_name}
+                          connectNulls={false}
+                          baseValue="dataMin"
+                          isAnimationActive={true}
+                          animationBegin={0}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                      );
+                    })}
+                    {/* Intraday High/Low Range Channel (Total Mode Only) - Colored High/Low Points */}
+                    {selectedChartMode === "all" && (
+                      <RechartsArea
+                        type="stepAfter"
+                        dataKey="maxValuation"
+                        stroke="none"
+                        fill="none"
+                        name="Day High (Max)"
+                        connectNulls={false}
+                        baseValue="dataMin"
+                        isAnimationActive={true}
+                        activeDot={(props: any) => {
+                          const { cx, cy, payload } = props;
+                          if (!payload || payload.maxValuation == null) return null;
+                          return (
+                            <circle
+                              key={`max-dot-${cx}-${cy}`}
+                              cx={cx}
+                              cy={cy}
+                              r={4.5}
+                              fill="#10b981"
+                              stroke="#09090b"
+                              strokeWidth={2}
+                            />
+                          );
+                        }}
                       />
-                    );
-                  }}
-                />
-              )}
-              {selectedChartMode !== "compare" && (
-                <RechartsArea
-                  type="stepAfter"
-                  dataKey="actualValuation"
-                  stroke="var(--foreground)"
-                  strokeWidth={2}
-                  fill="url(#activeGradient)"
-                  fillOpacity={1}
-                  name="Closing Valuation"
-                  connectNulls={false}
-                  baseValue="dataMin"
-                  isAnimationActive={true}
-                  animationBegin={0}
-                  animationDuration={1000}
-                  animationEasing="ease-out"
-                  activeDot={(props: any) => {
-                    const { cx, cy } = props;
-                    return (
-                      <circle
-                        key={`actual-dot-${cx}-${cy}`}
-                        cx={cx}
-                        cy={cy}
-                        r={5}
-                        fill="var(--foreground)"
-                        stroke="#09090b"
-                        strokeWidth={2}
+                    )}
+                    {selectedChartMode === "all" && (
+                      <RechartsArea
+                        type="stepAfter"
+                        dataKey="minValuation"
+                        stroke="none"
+                        fill="none"
+                        name="Day Low (Min)"
+                        connectNulls={false}
+                        baseValue="dataMin"
+                        isAnimationActive={true}
+                        activeDot={(props: any) => {
+                          const { cx, cy, payload } = props;
+                          if (!payload || payload.minValuation == null) return null;
+                          return (
+                            <circle
+                              key={`min-dot-${cx}-${cy}`}
+                              cx={cx}
+                              cy={cy}
+                              r={4.5}
+                              fill="#f43f5e"
+                              stroke="#09090b"
+                              strokeWidth={2}
+                            />
+                          );
+                        }}
                       />
-                    );
-                  }}
-                />
-              )}
-              {selectedChartMode !== "compare" && (
-                <RechartsArea
-                  type="monotone"
-                  dataKey="projectionValuation"
-                  stroke="var(--foreground)"
-                  strokeOpacity={0.5}
-                  strokeWidth={1.5}
-                  strokeDasharray="5 5"
-                  fill="url(#projectionGradient)"
-                  fillOpacity={1}
-                  name="Projection"
-                  connectNulls={false}
-                  baseValue="dataMin"
-                  isAnimationActive={true}
-                  animationBegin={0}
-                  animationDuration={1000}
-                  animationEasing="ease-out"
-                />
-              )}
-              </RechartsAreaChart>
-          </ResponsiveContainer>
+                    )}
+                    {selectedChartMode !== "compare" && (
+                      <RechartsArea
+                        type="stepAfter"
+                        dataKey="actualValuation"
+                        stroke="var(--foreground)"
+                        strokeWidth={2}
+                        fill="url(#activeGradient)"
+                        fillOpacity={1}
+                        name="Closing Valuation"
+                        connectNulls={false}
+                        baseValue="dataMin"
+                        isAnimationActive={true}
+                        animationBegin={0}
+                        animationDuration={1000}
+                        animationEasing="ease-out"
+                        activeDot={(props: any) => {
+                          const { cx, cy } = props;
+                          return (
+                            <circle
+                              key={`actual-dot-${cx}-${cy}`}
+                              cx={cx}
+                              cy={cy}
+                              r={5}
+                              fill="var(--foreground)"
+                              stroke="#09090b"
+                              strokeWidth={2}
+                            />
+                          );
+                        }}
+                      />
+                    )}
+                    {selectedChartMode !== "compare" && viewMode !== "all-time" && (
+                      <RechartsArea
+                        type="monotone"
+                        dataKey="projectionValuation"
+                        stroke="var(--foreground)"
+                        strokeOpacity={0.5}
+                        strokeWidth={1.5}
+                        strokeDasharray="5 5"
+                        fill="url(#projectionGradient)"
+                        fillOpacity={1}
+                        name="Projection"
+                        connectNulls={false}
+                        baseValue="dataMin"
+                        isAnimationActive={true}
+                        animationBegin={0}
+                        animationDuration={1000}
+                        animationEasing="ease-out"
+                      />
+                    )}
+                  </RechartsAreaChart>
+                </ResponsiveContainer>
+              </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -2035,7 +2400,76 @@ export function PortfolioView({
       </div>
 
       {/* 4. Full-Width Holdings Cards List */}
-      <div className="space-y-2.5">
+      <div className="space-y-3">
+        {/* Sort & Change View Toolbar */}
+        <div className="flex items-center justify-between pt-1 pb-1">
+          {/* Left: Sort */}
+          <div ref={sortRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsSortOpen(!isSortOpen)}
+              className="flex items-center gap-1.5 text-xs font-mono font-medium text-muted-foreground hover:text-foreground cursor-pointer select-none transition-colors py-1"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span className="uppercase tracking-wider">Sort</span>
+            </button>
+
+            <AnimatePresence>
+              {isSortOpen && (
+                <motion.div
+                  initial={{ opacity: 0, scaleY: 0.85, y: -4, transformOrigin: "top" }}
+                  animate={{ opacity: 1, scaleY: 1, y: 0, transformOrigin: "top" }}
+                  exit={{ opacity: 0, scaleY: 0.9, y: -4, transformOrigin: "top" }}
+                  transition={{ type: "spring", stiffness: 420, damping: 28, mass: 0.6 }}
+                  className="absolute top-full left-0 mt-1 w-60 bg-card/95 backdrop-blur-xl border border-border ledger-border shadow-2xl z-50 p-1 font-mono text-[9px] uppercase tracking-wider space-y-0.5"
+                >
+                  {[
+                    { id: "valuation_desc", label: "Valuation (High to Low)" },
+                    { id: "valuation_asc", label: "Valuation (Low to High)" },
+                    { id: "pnl_desc", label: "Return % (High to Low)" },
+                    { id: "pnl_asc", label: "Return % (Low to High)" },
+                    { id: "cost_desc", label: "Invested Capital (High to Low)" },
+                    { id: "name_asc", label: "Alphabetical (A - Z)" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setSortMode(opt.id as any);
+                        setIsSortOpen(false);
+                      }}
+                      className={cn(
+                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
+                        sortMode === opt.id ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
+                      )}
+                    >
+                      <span>{opt.label}</span>
+                      {sortMode === opt.id && <Check className="h-3 w-3 shrink-0 ml-2" />}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Right: Change View (Direct Togglable) */}
+          <button
+            type="button"
+            onClick={() => {
+              const next = holdingsView === "broker" ? "compact" : "broker";
+              setHoldingsView(next);
+              try {
+                localStorage.setItem("leger_portfolio_holdings_view", next);
+              } catch {}
+            }}
+            className="flex items-center gap-1.5 text-xs font-mono font-medium text-muted-foreground hover:text-foreground cursor-pointer select-none transition-colors py-1"
+            title={holdingsView === "broker" ? "Switch to compact summary list" : "Switch to 3-column broker view"}
+          >
+            {holdingsView === "broker" ? <LayoutList className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />}
+            <span className="uppercase tracking-wider">Change View</span>
+          </button>
+        </div>
+
         <div className="flex items-center justify-between border-b border-border/40 pb-2 flex-wrap gap-2">
           <div className="flex items-center gap-3">
             <h2 className="text-xl md:text-2xl font-bold tracking-tighter uppercase font-sans">
@@ -2082,49 +2516,109 @@ export function PortfolioView({
               const isExpanded = expandedAssetId === asset.id;
 
               return (
-                <div
+                <motion.div
+                  layout
                   key={asset.id}
-                  className="bg-card/40 border border-border/80 hover:border-foreground/30 transition-all p-3.5 space-y-2 w-full"
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="bg-card/40 border border-border/80 hover:border-foreground/30 transition-colors p-3.5 space-y-2 w-full overflow-hidden"
                 >
                   <div
                     onClick={() => setExpandedAssetId(isExpanded ? null : asset.id)}
-                    className="flex items-center justify-between cursor-pointer select-none gap-3 w-full"
+                    className="cursor-pointer select-none space-y-2 w-full"
                   >
-                    {/* Left: Square logo/icon + Symbol + Category Pill Badge + 3 @ 130.33 subtext */}
-                    <div className="flex items-center gap-3 min-w-0">
-                      <AssetLogo symbol={asset.symbol} assetType={asset.asset_type} name={asset.asset_name} />
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold font-mono text-sm uppercase text-foreground truncate">
-                            {asset.symbol || asset.asset_name}
-                          </span>
-                          <span className="inline-flex items-center justify-center text-[9px] font-mono leading-none px-2 py-1 rounded-full bg-secondary/60 border border-border/80 text-muted-foreground uppercase shrink-0 font-bold tracking-wider">
-                            {asset.asset_type === "stock_etf" ? "STOCKS" : asset.asset_type.toUpperCase()}
-                          </span>
+                    {/* Top Row */}
+                    <div className="flex items-center justify-between gap-3 w-full">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <AssetLogo symbol={asset.symbol} assetType={asset.asset_type} name={asset.asset_name} />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className={cn(
+                              "font-bold uppercase text-foreground truncate",
+                              holdingsView === "broker" ? "font-sans text-sm md:text-base" : "font-mono text-sm"
+                            )}>
+                              {asset.symbol || asset.asset_name}
+                            </span>
+                            <span className="inline-flex items-center justify-center text-[8.5px] font-mono leading-none px-2 py-0.5 rounded-full bg-secondary/60 border border-border/80 text-muted-foreground uppercase shrink-0 font-bold tracking-wider">
+                              {asset.asset_type === "stock_etf" ? "STOCKS" : asset.asset_type.toUpperCase()}
+                            </span>
+                          </div>
+                          <p className="text-[10.5px] font-mono text-muted-foreground mt-0.5 truncate">
+                            {holdingsView === "broker" && asset.symbol
+                              ? `${asset.symbol.toUpperCase()}, ${asset.asset_name}`
+                              : `${formatSmartQuantity(qty)} @ ${currencySymbol}${formatSmartPrice(buyP)}`}
+                          </p>
                         </div>
-                        <p className="text-[11px] font-mono text-muted-foreground/80 mt-0.5 truncate">
-                          {formatSmartQuantity(qty)} @ <PrivacyValue>{currencySymbol}{formatSmartPrice(buyP)}</PrivacyValue>
-                        </p>
                       </div>
+
+                      {/* Right Action / Summary Metrics */}
+                      <AnimatePresence mode="wait" initial={false}>
+                        {holdingsView !== "broker" && (
+                          <motion.div
+                            key="metrics-summary"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.12, ease: "easeOut" }}
+                            className="text-right shrink-0"
+                          >
+                            <p className="font-mono font-bold text-sm text-foreground">
+                              <PrivacyValue>{currencySymbol}{valuation > 0 && valuation < 0.01 ? formatSmartPrice(valuation) : format2Decimals(valuation)}</PrivacyValue>
+                            </p>
+                            <p
+                              className={cn(
+                                "text-[10px] font-mono font-bold mt-0.5",
+                                pnl >= 0 ? "text-emerald-500" : "text-rose-500"
+                              )}
+                            >
+                              <PrivacyValue>
+                                {pnl >= 0 ? "+" : ""}{format2Decimals(pnl)} ({pnlPercent >= 0 ? "+" : ""}{format2Decimals(pnlPercent)}%)
+                              </PrivacyValue>
+                            </p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
 
-                    {/* Right: Valuation on Top + PnL/Return on Bottom matching screenshot 100% */}
-                    <div className="text-right shrink-0">
-                      <p className="font-mono font-bold text-sm text-foreground">
-                        <PrivacyValue>{currencySymbol}{valuation > 0 && valuation < 0.01 ? formatSmartPrice(valuation) : format2Decimals(valuation)}</PrivacyValue>
-                      </p>
-                      <p
-                        className={cn(
-                          "text-[10px] font-mono font-bold mt-0.5",
-                          pnl >= 0 ? "text-emerald-500" : "text-rose-500"
-                        )}
-                      >
-                        <PrivacyValue>
-                          {pnl >= 0 ? "+" : ""}{format2Decimals(pnl)} ({pnlPercent >= 0 ? "+" : ""}{format2Decimals(pnlPercent)}%)
-                        </PrivacyValue>
-                      </p>
-                    </div>
+                    {/* 3-Column Metrics Row (Clean Smooth Ease-Out Transition) */}
+                    <AnimatePresence initial={false}>
+                      {holdingsView === "broker" && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-border/30 text-xs font-mono">
+                            {/* Col 1: Volume */}
+                            <div>
+                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">Volume</span>
+                              <p className="font-bold text-foreground truncate">{formatSmartQuantity(qty)}</p>
+                              <p className="text-[9.5px] text-muted-foreground/80 truncate">@ <PrivacyValue>{currencySymbol}{formatSmartPrice(buyP)}</PrivacyValue></p>
+                            </div>
+
+                            {/* Col 2: Market Value */}
+                            <div>
+                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">Market Value</span>
+                              <p className="font-bold text-foreground truncate">
+                                <PrivacyValue>{currencySymbol}{valuation > 0 && valuation < 0.01 ? formatSmartPrice(valuation) : format2Decimals(valuation)}</PrivacyValue>
+                              </p>
+                            </div>
+
+                            {/* Col 3: Net Return */}
+                            <div className="text-right">
+                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">Net Return</span>
+                              <p className={cn("font-bold truncate", pnl >= 0 ? "text-emerald-500" : "text-rose-500")}>
+                                <PrivacyValue>{pnl >= 0 ? "+" : ""}{format2Decimals(pnl)} {currencySymbol}</PrivacyValue>
+                              </p>
+                              <p className={cn("text-[9.5px] font-bold truncate", pnlPercent >= 0 ? "text-emerald-500" : "text-rose-500")}>
+                                <PrivacyValue>{pnlPercent >= 0 ? "+" : ""}{format2Decimals(pnlPercent)}%</PrivacyValue>
+                              </p>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   <AnimatePresence>
@@ -2156,12 +2650,6 @@ export function PortfolioView({
                             </span>
                           </div>
                         </div>
-
-                        {asset.notes && (
-                          <p className="text-[11px] text-muted-foreground italic border-t border-border/40 pt-2">
-                            "{asset.notes}"
-                          </p>
-                        )}
 
                         <div className="flex items-center justify-end gap-2 border-t border-border/40 pt-3">
                           <Button
@@ -2203,7 +2691,7 @@ export function PortfolioView({
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </div>
+                </motion.div>
               );
             })
           ) : (

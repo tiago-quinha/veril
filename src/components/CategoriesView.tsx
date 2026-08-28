@@ -389,7 +389,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
       while (tempDate <= dateBoundaries.end && safetyCounter < 120) {
         const key = tempDate.toISOString().split("T")[0]
         dailyBuckets[key] = {
-          label: tempDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }),
+          label: tempDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep"),
           date: new Date(tempDate),
           outflow: 0,
           inflow: 0
@@ -405,7 +405,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         if (!dailyBuckets[key]) {
           const d = new Date(tx.date)
           dailyBuckets[key] = {
-            label: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }),
+            label: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep"),
             date: d,
             outflow: 0,
             inflow: 0

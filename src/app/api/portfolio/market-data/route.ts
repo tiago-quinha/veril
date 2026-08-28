@@ -3,6 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerCookieClient } from "@/lib/supabase-server";
 import { getAdminClient } from "@/lib/supabase-admin";
 import { convertCurrency } from "@/lib/forex";
+import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
 
 // In-memory server cache (15-minute TTL per symbol/id)
 interface CachedPrice {
@@ -315,23 +316,24 @@ export async function POST(req: Request) {
         breakdown[type].count += 1;
       });
 
-      const todayStr = new Date().toISOString().split("T")[0];
+      const hasStocks = (refreshedAssets || []).some((a: any) => a.asset_type === "stock_etf" || a.asset_type === "commodity" || !a.asset_type);
+      const snapshotDate = getEffectiveTradingSessionDate(new Date(), hasStocks);
       const currVal = parseFloat(totalVal.toFixed(2));
 
-      // Fetch existing today snapshot to track intraday min/max range
-      const { data: existingTodaySnap } = await adminDb
+      // Fetch existing snapshot for effective session date to track intraday min/max range
+      const { data: existingSnap } = await adminDb
         .from("portfolio_snapshots")
         .select("min_valuation, max_valuation")
         .eq("user_id", user.id)
-        .eq("snapshot_date", todayStr)
+        .eq("snapshot_date", snapshotDate)
         .maybeSingle();
 
       let minVal = currVal;
       let maxVal = currVal;
 
-      if (existingTodaySnap) {
-        const prevMin = parseFloat(existingTodaySnap.min_valuation);
-        const prevMax = parseFloat(existingTodaySnap.max_valuation);
+      if (existingSnap) {
+        const prevMin = parseFloat(existingSnap.min_valuation);
+        const prevMax = parseFloat(existingSnap.max_valuation);
         if (!isNaN(prevMin) && prevMin > 0) minVal = Math.min(prevMin, currVal);
         if (!isNaN(prevMax) && prevMax > 0) maxVal = Math.max(prevMax, currVal);
       }
@@ -339,7 +341,7 @@ export async function POST(req: Request) {
       await adminDb.from("portfolio_snapshots").upsert(
         {
           user_id: user.id,
-          snapshot_date: todayStr,
+          snapshot_date: snapshotDate,
           total_net_worth: parseFloat((liquidCash + totalVal).toFixed(2)),
           liquid_cash: parseFloat(liquidCash.toFixed(2)),
           invested_capital: parseFloat(totalCost.toFixed(2)),

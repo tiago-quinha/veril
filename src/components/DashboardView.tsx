@@ -58,7 +58,7 @@ interface CurvePoint {
   outflow: number
 }
 
-import { runEmpiricalProjection, triggerBackgroundProjectionRecalc } from "@/lib/projection-engine"
+import { runEmpiricalProjection, triggerBackgroundProjectionRecalc, invalidateProjectionCache } from "@/lib/projection-engine"
 
 function simulateExpertDailyProjection(
   pastExpenses: any[],
@@ -387,6 +387,51 @@ export function DashboardView({
     return () => window.removeEventListener("leger_radar_updated", loadRadarDismissed)
   }, [profile?.subscription_radar_preferences])
 
+  // Realtime Database & In-App Transaction Change Sync
+  useEffect(() => {
+    const handleTransactionInvalidation = () => {
+      invalidateProjectionCache()
+      router.refresh()
+    }
+
+    const channel = supabase
+      .channel("dashboard_live_tx_sync")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "tracker_expense",
+        },
+        handleTransactionInvalidation
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "account_balance",
+        },
+        handleTransactionInvalidation
+      )
+      .subscribe()
+
+    window.addEventListener("leger_transaction_added", handleTransactionInvalidation)
+    window.addEventListener("leger_transaction_updated", handleTransactionInvalidation)
+    window.addEventListener("leger_transaction_deleted", handleTransactionInvalidation)
+    window.addEventListener("leger_expenses_updated", handleTransactionInvalidation)
+    window.addEventListener("leger_telemetry_updated", handleTransactionInvalidation)
+
+    return () => {
+      supabase.removeChannel(channel)
+      window.removeEventListener("leger_transaction_added", handleTransactionInvalidation)
+      window.removeEventListener("leger_transaction_updated", handleTransactionInvalidation)
+      window.removeEventListener("leger_transaction_deleted", handleTransactionInvalidation)
+      window.removeEventListener("leger_expenses_updated", handleTransactionInvalidation)
+      window.removeEventListener("leger_telemetry_updated", handleTransactionInvalidation)
+    }
+  }, [router])
+
   // Predictive Expert Data Analyst Daily Simulation
   const expertProjection = useMemo(() => {
     const past = allPastExpenses || previousExpenses || []
@@ -587,7 +632,7 @@ export function DashboardView({
     for (let i = 0; i <= daysElapsed; i++) {
       const date = new Date(cycleStart)
       date.setDate(date.getDate() + i)
-      const dateLabel = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+      const dateLabel = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).replace(/Sept/g, 'Sep')
       
       const dateEnd = new Date(date)
       dateEnd.setHours(23, 59, 59, 999)
@@ -613,6 +658,28 @@ export function DashboardView({
     }
     return dataPoints
   }, [selectedCategoryForGraph, expenses, currentCycle.startDate, daysElapsed])
+
+  const categoryXAxisTicks = useMemo(() => {
+    if (!categoryGraphData || categoryGraphData.length === 0) return []
+    const n = categoryGraphData.length
+    if (n <= 4) {
+      return categoryGraphData.map((d: any) => d.dateLabel)
+    }
+
+    const numMiddle = 2
+    const step = (n - 1) / (numMiddle + 1)
+
+    const tickIndices = [0]
+    for (let k = 1; k <= numMiddle; k++) {
+      const idx = Math.round(k * step)
+      if (idx > 0 && idx < n - 1 && !tickIndices.includes(idx)) {
+        tickIndices.push(idx)
+      }
+    }
+    tickIndices.push(n - 1)
+
+    return tickIndices.map((idx: number) => categoryGraphData[idx]?.dateLabel).filter(Boolean)
+  }, [categoryGraphData])
 
   const categoryTransactions = useMemo(() => {
     if (!selectedCategoryForGraph) return []
@@ -662,7 +729,7 @@ export function DashboardView({
   const hybridData = useMemo(() => Array.from({ length: totalDaysInCycle + 1 }, (_, i) => {
     const date = new Date(startDate)
     date.setDate(date.getDate() + i)
-    const dateLabel = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+    const dateLabel = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).replace(/Sept/g, 'Sep')
 
     const isSameDay = date.toDateString() === today.toDateString()
     const isPastDay = date < today && !isSameDay
@@ -766,8 +833,8 @@ export function DashboardView({
       dEnd.setHours(23, 59, 59, 999)
       
       const dateLabel = isMultiYear
-        ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })
-        : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+        ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).replace(/Sept/g, 'Sep')
+        : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).replace(/Sept/g, 'Sep')
       
       // Calculate running balance on this day
       const snap = sortedBalances
@@ -1000,6 +1067,27 @@ export function DashboardView({
               )}
             </h1>
           </div>
+
+          {cycles.length > 0 && viewMode !== 'all-time' && (
+            <div className="hidden md:flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0 font-mono">
+              <button 
+                onClick={() => navigateCycle('prev')} 
+                disabled={isPending || currentIndex >= cycles.length - 1} 
+                className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 border-r border-border cursor-pointer disabled:cursor-not-allowed"
+                aria-label="Previous paycheck cycle"
+              >
+                <ChevronLeft className="h-3.5 w-3.5 text-foreground" />
+              </button>
+              <button 
+                onClick={() => navigateCycle('next')} 
+                disabled={isPending || currentIndex <= 0} 
+                className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                aria-label="Next paycheck cycle"
+              >
+                <ChevronRight className="h-3.5 w-3.5 text-foreground" />
+              </button>
+            </div>
+          )}
         </header>
 
         {/* Unnamed Bank Transaction Resolver & Push Alert Banner */}
@@ -1011,92 +1099,70 @@ export function DashboardView({
             
         {/* 2. Trajectories */}
         <section className="space-y-4 md:space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-              <div className="flex items-center gap-3 md:gap-4 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide w-full">
-                <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0">
-                  <button 
-                    onClick={() => setActiveTab('liquidity')}
-                    className={cn(
-                      "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all cursor-pointer",
-                      activeTab === 'liquidity' ? "bg-foreground text-background" : "hover:bg-muted"
-                    )}
-                  >
-                    Liquidity
-                  </button>
-                  <button 
-                    onClick={() => setActiveTab('burn')}
-                    className={cn(
-                      "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all border-l border-border cursor-pointer",
-                      activeTab === 'burn' ? "bg-foreground text-background" : "hover:bg-muted"
-                    )}
-                  >
-                    Burn
-                  </button>
-                </div>
+            <div className="flex flex-row items-center justify-between gap-3 md:gap-4 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide w-full">
+              {/* Left: Tabs */}
+              <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0">
+                <button 
+                  onClick={() => setActiveTab('liquidity')}
+                  className={cn(
+                    "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all cursor-pointer",
+                    activeTab === 'liquidity' ? "bg-foreground text-background" : "hover:bg-muted"
+                  )}
+                >
+                  Liquidity
+                </button>
+                <button 
+                  onClick={() => setActiveTab('burn')}
+                  className={cn(
+                    "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all border-l border-border cursor-pointer",
+                    activeTab === 'burn' ? "bg-foreground text-background" : "hover:bg-muted"
+                  )}
+                >
+                  Burn
+                </button>
+              </div>
 
-                <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0">
-                  <button 
-                    onClick={() => {
-                      setViewMode('graph')
-                      localStorage.removeItem('leger_pro_graph_dismissed_until')
-                    }}
-                    className={cn(
-                      "px-3.5 md:px-4 py-2 transition-all cursor-pointer",
-                      viewMode === 'graph' ? "bg-foreground text-background" : "hover:bg-muted"
-                    )}
-                    aria-label="Cycle Graph view"
-                    title="Cycle Graph View"
-                  >
-                    <TrendingUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button 
-                    onClick={() => setViewMode('calendar')}
-                    className={cn(
-                      "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
-                      viewMode === 'calendar' ? "bg-foreground text-background" : "hover:bg-muted"
-                    )}
-                    aria-label="Calendar view"
-                    title="Calendar View"
-                  >
-                    <CalendarDays className="h-3.5 w-3.5" />
-                  </button>
-                  <button 
-                    onClick={() => {
-                      setViewMode('all-time')
-                      localStorage.removeItem('leger_pro_graph_dismissed_until')
-                    }}
-                    className={cn(
-                      "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
-                      viewMode === 'all-time' ? "bg-foreground text-background" : "hover:bg-muted"
-                    )}
-                    aria-label="All-Time global view"
-                    title="All-Time Global History"
-                  >
-                    <Globe className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                {/* Cycle Navigation Chevrons (Desktop only; on mobile, sticky bottom bar is used) */}
-                {viewMode !== 'all-time' && (
-                  <div className="hidden md:flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0">
-                    <button 
-                      onClick={() => navigateCycle('prev')} 
-                      disabled={isPending || currentIndex >= cycles.length - 1} 
-                      className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 border-r border-border cursor-pointer disabled:cursor-not-allowed"
-                      aria-label="Previous paycheck cycle"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5 text-foreground" />
-                    </button>
-                    <button 
-                      onClick={() => navigateCycle('next')} 
-                      disabled={isPending || currentIndex <= 0} 
-                      className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                      aria-label="Next paycheck cycle"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5 text-foreground" />
-                    </button>
-                  </div>
-                )}
+              {/* Right: ONLY the 3 View Mode Icons hugging the right side */}
+              <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0 ml-auto">
+                <button 
+                  onClick={() => {
+                    setViewMode('graph')
+                    localStorage.removeItem('leger_pro_graph_dismissed_until')
+                  }}
+                  className={cn(
+                    "px-3.5 md:px-4 py-2 transition-all cursor-pointer",
+                    viewMode === 'graph' ? "bg-foreground text-background" : "hover:bg-muted"
+                  )}
+                  aria-label="Cycle Graph view"
+                  title="Cycle Graph View"
+                >
+                  <TrendingUp className="h-3.5 w-3.5" />
+                </button>
+                <button 
+                  onClick={() => setViewMode('calendar')}
+                  className={cn(
+                    "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
+                    viewMode === 'calendar' ? "bg-foreground text-background" : "hover:bg-muted"
+                  )}
+                  aria-label="Calendar view"
+                  title="Calendar View"
+                >
+                  <CalendarDays className="h-3.5 w-3.5" />
+                </button>
+                <button 
+                  onClick={() => {
+                    setViewMode('all-time')
+                    localStorage.removeItem('leger_pro_graph_dismissed_until')
+                  }}
+                  className={cn(
+                    "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
+                    viewMode === 'all-time' ? "bg-foreground text-background" : "hover:bg-muted"
+                  )}
+                  aria-label="All-Time global view"
+                  title="All-Time Global History"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
 
@@ -1748,6 +1814,8 @@ export function DashboardView({
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                   <XAxis 
                     dataKey="dateLabel" 
+                    ticks={categoryXAxisTicks}
+                    interval={0}
                     axisLine={false} 
                     tickLine={false} 
                     style={{ fontSize: '9px', fontFamily: 'var(--font-geist-mono)', fill: '#86868B' }} 

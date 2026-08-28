@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useMemo } from "react"
 import { motion } from "framer-motion"
 import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
@@ -31,11 +31,27 @@ export function DedicatedPushResolver({
   currencySymbol = "€"
 }: DedicatedPushResolverProps) {
   const router = useRouter()
-  const [merchantInput, setMerchantInput] = useState(
-    transaction.merchant && !transaction.merchant.toUpperCase().startsWith("COMPRA") && !transaction.merchant.toUpperCase().startsWith("UNKNOWN")
-      ? transaction.merchant
-      : ""
-  )
+  const [merchantInput, setMerchantInput] = useState(() => {
+    const raw = (transaction?.merchant || "").trim().toUpperCase()
+    const isGenericOrBank = 
+      !raw ||
+      raw.startsWith("COMPRA") || 
+      raw.startsWith("UNKNOWN") || 
+      raw.startsWith("MOVIMENTO") ||
+      raw.startsWith("PAGAMENTO") ||
+      raw.startsWith("TRANSFERENCIA") ||
+      raw.startsWith("DEVICE INGESTION") ||
+      raw.startsWith("TRANSACTION VIA") ||
+      raw.startsWith("SANTANDER") ||
+      raw.startsWith("MILLENNIUM") ||
+      raw.startsWith("CAIXA GERAL") ||
+      raw.startsWith("CGD") ||
+      raw.startsWith("ACTIVOBANK") ||
+      raw.startsWith("REVOLUT") ||
+      raw.startsWith("N26") ||
+      raw.startsWith("WISE")
+    return isGenericOrBank ? "" : transaction.merchant.toUpperCase()
+  })
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(transaction.category_id || null)
   const [createRule, setCreateRule] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -45,22 +61,37 @@ export function DedicatedPushResolver({
     window.location.href = "/"
   }
 
+  // Deduplicate and uppercase 1-tap merchants
+  const deduplicatedMerchants = useMemo(() => {
+    const seen = new Set<string>()
+    const result: { name: string; categoryId: number | null }[] = []
+    for (const m of frequentMerchants) {
+      const upper = (m.name || "").trim().toUpperCase()
+      if (upper && !seen.has(upper)) {
+        seen.add(upper)
+        result.push({ name: upper, categoryId: m.categoryId })
+      }
+    }
+    return result
+  }, [frequentMerchants])
+
   // 1-Tap Frequent Store Selection
   const handleSelectMerchantName = (name: string, defaultCatId?: number | null) => {
-    setMerchantInput(name)
+    const nameUpper = name.toUpperCase()
+    setMerchantInput(nameUpper)
     if (defaultCatId) {
       setSelectedCategoryId(defaultCatId)
       return
     }
 
-    const found = frequentMerchants.find((m) => m.name.toLowerCase() === name.toLowerCase())
+    const found = deduplicatedMerchants.find((m) => m.name.toUpperCase() === nameUpper)
     if (found?.categoryId) {
       setSelectedCategoryId(found.categoryId)
       return
     }
 
     // Heuristics
-    const lower = name.toLowerCase()
+    const lower = nameUpper.toLowerCase()
     const matchedCategory = categories.find((c) => {
       const cName = c.name.toLowerCase()
       if (lower.includes("continente") || lower.includes("pingo doce") || lower.includes("auchan") || lower.includes("lidl") || lower.includes("supermercado")) {
@@ -182,7 +213,7 @@ export function DedicatedPushResolver({
                     Date
                   </span>
                   <div className="text-foreground font-semibold">
-                    {new Date(transaction.date || Date.now()).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                    {new Date(transaction.date || Date.now()).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/Sept/g, "Sep")}
                   </div>
                 </div>
               </div>
@@ -199,27 +230,27 @@ export function DedicatedPushResolver({
             </div>
           )}
 
-          {/* 1-Tap Frequent Stores */}
-          {frequentMerchants.length > 0 && (
+          {/* 1-Tap Frequent Stores (Uppercase & Deduplicated) */}
+          {deduplicatedMerchants.length > 0 && (
             <div className="space-y-1.5 shrink-0">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
                 Frequent Stores (1-Tap):
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {frequentMerchants.map((m) => {
-                  const isSelected = merchantInput.toLowerCase() === m.name.toLowerCase()
+                {deduplicatedMerchants.map((m) => {
+                  const isSelected = merchantInput.toUpperCase() === m.name.toUpperCase()
                   return (
                     <button
                       key={m.name}
                       type="button"
                       onClick={() => handleSelectMerchantName(m.name, m.categoryId)}
-                      className={`px-3 py-1.5 text-xs font-mono border rounded-lg transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 text-xs font-mono font-bold uppercase border rounded-lg transition-all cursor-pointer ${
                         isSelected
-                          ? "bg-foreground text-background border-foreground font-bold shadow-md scale-[1.02]"
+                          ? "bg-foreground text-background border-foreground shadow-md scale-[1.02]"
                           : "bg-secondary/40 hover:bg-secondary border-border text-foreground active:scale-95"
                       }`}
                     >
-                      {m.name}
+                      {m.name.toUpperCase()}
                     </button>
                   )
                 })}

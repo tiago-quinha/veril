@@ -70,9 +70,12 @@ export async function getCycles(supabase: SupabaseClient, userId: string): Promi
           ? new Date(new Date(nextCluster.startDate).getTime() - 86400000)
           : new Date()
 
+        const startMonthStr = startDate.toLocaleDateString('en-GB', { month: 'short' }).replace(/Sept/g, 'Sep')
+        const endMonthStr = endDateForLabel.toLocaleDateString('en-GB', { month: 'short' }).replace(/Sept/g, 'Sep')
+
         return {
           id: `pc-${index + 1}`,
-          label: `Cycle: ${startDate.getUTCDate().toString().padStart(2, '0')} ${startDate.toLocaleDateString('en-GB', { month: 'short' })} - ${nextCluster ? endDateForLabel.getUTCDate().toString().padStart(2, '0') + ' ' + endDateForLabel.toLocaleDateString('en-GB', { month: 'short' }) : 'Present'}`,
+          label: `Cycle: ${startDate.getUTCDate().toString().padStart(2, '0')} ${startMonthStr} - ${nextCluster ? endDateForLabel.getUTCDate().toString().padStart(2, '0') + ' ' + endMonthStr : 'Present'}`,
           startDate: c.startDate,
           endDate: nextCluster ? nextCluster.startDate : null,
           paycheckAmount: c.paycheckAmount
@@ -84,9 +87,11 @@ export async function getCycles(supabase: SupabaseClient, userId: string): Promi
       const initialDateObj = new Date(Date.UTC(firstPcDate.getUTCFullYear(), firstPcDate.getUTCMonth(), 1))
       const initialCycleStart = initialDateObj.toISOString()
       const initialEndObj = new Date(firstPcDate.getTime() - 86400000)
+      const initStartMonth = initialDateObj.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }).replace(/Sept/g, 'Sep')
+      const initEndMonth = initialEndObj.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }).replace(/Sept/g, 'Sep')
       const initialCycle: Cycle = {
           id: "pc-0",
-          label: `Cycle: 01 ${initialDateObj.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })} - ${initialEndObj.getUTCDate().toString().padStart(2, '0')} ${initialEndObj.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })}`,
+          label: `Cycle: 01 ${initStartMonth} - ${initialEndObj.getUTCDate().toString().padStart(2, '0')} ${initEndMonth}`,
           startDate: initialCycleStart,
           endDate: baseCycles[0].startDate,
           paycheckAmount: 0
@@ -135,9 +140,9 @@ export async function getCycles(supabase: SupabaseClient, userId: string): Promi
 
       const isCurrentMonth = i === 0;
       const startDay = "01";
-      const startMonth = monthStart.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+      const startMonth = monthStart.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep");
       const endDay = monthEnd.getUTCDate().toString().padStart(2, "0");
-      const endMonth = monthEnd.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+      const endMonth = monthEnd.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep");
 
       baseCycles.push({
         id: `mo-${current.getFullYear()}-${current.getMonth() + 1}`,

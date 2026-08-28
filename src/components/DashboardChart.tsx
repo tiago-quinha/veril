@@ -23,11 +23,29 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
     return () => window.removeEventListener("resize", handleResize)
   }, [])
 
-  const dynamicInterval = React.useMemo(() => {
-    if (hybridData.length > 180) return isMobile ? Math.floor(hybridData.length / 4) : Math.floor(hybridData.length / 7)
-    if (hybridData.length > 60) return isMobile ? Math.floor(hybridData.length / 5) : Math.floor(hybridData.length / 8)
-    return isMobile ? 10 : 5
-  }, [hybridData.length, isMobile])
+  const dynamicTicks = React.useMemo(() => {
+    if (!hybridData || hybridData.length === 0) return []
+    const n = hybridData.length
+    if (n <= 4) {
+      return hybridData.map(d => d.dateLabel)
+    }
+
+    // Always include first day (index 0) and last day (index n - 1)
+    // Plus at least 2 in the middle (2 on mobile, 3 on desktop)
+    const numMiddle = isMobile ? 2 : 3
+    const step = (n - 1) / (numMiddle + 1)
+
+    const tickIndices = [0]
+    for (let k = 1; k <= numMiddle; k++) {
+      const idx = Math.round(k * step)
+      if (idx > 0 && idx < n - 1 && !tickIndices.includes(idx)) {
+        tickIndices.push(idx)
+      }
+    }
+    tickIndices.push(n - 1)
+
+    return tickIndices.map(idx => hybridData[idx]?.dateLabel).filter(Boolean)
+  }, [hybridData, isMobile])
 
   return (
     <div className="h-[280px] md:h-[320px] w-full mt-4 md:mt-0 cursor-pointer" data-no-swipe="true">
@@ -65,9 +83,10 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
           <XAxis 
             dataKey="dateLabel" 
+            ticks={dynamicTicks}
+            interval={0}
             axisLine={false} 
             tickLine={false} 
-            interval={dynamicInterval} 
             style={{ fontSize: '9px', fontFamily: 'var(--font-geist-mono)', fill: '#86868B' }} 
             dy={10} 
           />

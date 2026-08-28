@@ -42,6 +42,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         .eq("user_id", user.id)
         .single()
       txToResolve = foundTx
+
+      if (!txToResolve) {
+        const { data: latestTx } = await supabase
+          .from("tracker_expense")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("date", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        txToResolve = latestTx
+      }
     }
 
     if (txToResolve) {
@@ -52,24 +63,25 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ])
 
       const categories = categoriesRes.data || []
-      const counts = new Map<string, { count: number; categoryId: number | null }>()
+      const counts = new Map<string, { name: string; count: number; categoryId: number | null }>()
       const genericNames = new Set([
         "UNKNOWN MERCHANT", "COMPRA CARTAO", "COMPRA", "MOVIMENTO", 
-        "PAGAMENTO", "PAGAMENTO SERVICOS", "TRANSFERENCIA", "DEBITO DIRECTO"
+        "PAGAMENTO", "PAGAMENTO SERVICOS", "TRANSFERENCIA", "DEBITO DIRECTO",
+        "DEVICE INGESTION", "TRANSACTION", "EXPENSE", "INCOME"
       ])
       
       ;(recentTxRes.data || []).forEach((tx: any) => {
-        const name = (tx.merchant || "").trim()
-        if (name && name.length > 2 && !genericNames.has(name.toUpperCase())) {
-          const current = counts.get(name) || { count: 0, categoryId: tx.category_id }
-          counts.set(name, { count: current.count + 1, categoryId: tx.category_id || current.categoryId })
+        const nameUpper = (tx.merchant || "").trim().toUpperCase()
+        if (nameUpper && nameUpper.length > 2 && !genericNames.has(nameUpper) && !nameUpper.startsWith("COMPRA CARTAO")) {
+          const current = counts.get(nameUpper) || { name: nameUpper, count: 0, categoryId: tx.category_id }
+          counts.set(nameUpper, { name: nameUpper, count: current.count + 1, categoryId: tx.category_id || current.categoryId })
         }
       })
 
-      const frequentMerchants = Array.from(counts.entries())
-        .sort((a, b) => b[1].count - a[1].count)
+      const frequentMerchants = Array.from(counts.values())
+        .sort((a, b) => b.count - a.count)
         .slice(0, 8)
-        .map(([name, meta]) => ({ name, categoryId: meta.categoryId }))
+        .map((meta) => ({ name: meta.name.toUpperCase(), categoryId: meta.categoryId }))
 
       const currencySymbol = profileRes.data?.currency === "USD" ? "$" : profileRes.data?.currency === "GBP" ? "£" : "€"
 
