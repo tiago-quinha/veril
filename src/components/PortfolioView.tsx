@@ -501,9 +501,16 @@ export function PortfolioView({
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("leger_portfolio_holdings_view");
-      if (saved === "broker" || saved === "compact") {
-        setHoldingsView(saved);
+      const savedView = localStorage.getItem("leger_portfolio_holdings_view");
+      if (savedView === "broker" || savedView === "compact") {
+        setHoldingsView(savedView);
+      }
+      const savedSort = localStorage.getItem("leger_portfolio_sort_mode");
+      if (
+        savedSort &&
+        ["valuation_desc", "valuation_asc", "pnl_desc", "pnl_asc", "cost_desc", "name_asc"].includes(savedSort)
+      ) {
+        setSortMode(savedSort as any);
       }
     } catch {}
   }, []);
@@ -2437,6 +2444,9 @@ export function PortfolioView({
                       onClick={() => {
                         setSortMode(opt.id as any);
                         setIsSortOpen(false);
+                        try {
+                          localStorage.setItem("leger_portfolio_sort_mode", opt.id);
+                        } catch {}
                       }}
                       className={cn(
                         "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
