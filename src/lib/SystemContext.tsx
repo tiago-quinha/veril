@@ -11,6 +11,7 @@ import { FeedbackDrawer } from "@/components/FeedbackDrawer"
 import { toast } from "sonner"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { App } from "@capacitor/app"
+import { Browser } from "@capacitor/browser"
 
 const BankSyncPlugin = typeof window !== "undefined" && Capacitor.isNativePlatform()
   ? registerPlugin<any>("LegerBankSync")
@@ -252,6 +253,10 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== "undefined" && Capacitor.isNativePlatform()) {
       App.addListener("appUrlOpen", async (event: { url: string }) => {
         try {
+          try {
+            await Browser.close()
+          } catch {}
+
           if (event.url.includes("auth/callback") || event.url.includes("code=") || event.url.includes("com.legeros.app")) {
             const { data: { session } } = await supabase.auth.getSession()
             if (session) {
