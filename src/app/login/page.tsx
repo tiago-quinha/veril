@@ -14,7 +14,6 @@ import Link from "next/link"
 import { AuthShowcase } from "@/components/AuthShowcase"
 import { LegerLogo } from "@/components/LegerLogo"
 import { Capacitor } from "@capacitor/core"
-import { Browser } from "@capacitor/browser"
 
 const POP_CULTURE_CHARACTERS = [
   { name: "Joseph Cooper", email: "cooper@endurance.space" },
@@ -174,27 +173,6 @@ export default function LoginPage() {
         ? `${origin}/auth/callback?source=capacitor`
         : `${origin}/auth/callback`
 
-      if (isNative) {
-        // Native In-App Modal OAuth
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: redirectUrl,
-            skipBrowserRedirect: true,
-          },
-        })
-        if (error) throw error
-        if (data?.url) {
-          await Browser.open({
-            url: data.url,
-            windowName: "_self",
-            presentationStyle: "popover",
-          })
-        }
-        return
-      }
-
-      // Standard Web Flow
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
