@@ -226,8 +226,83 @@ export default function LoginPage() {
     <main 
       className="min-h-[100dvh] lg:h-screen lg:max-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#050507] relative overflow-x-hidden lg:overflow-hidden select-none"
     >
-      {/* Lightweight GPU-composited Mobile Ambient Background (Zero CPU lag) */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 lg:hidden bg-[radial-gradient(ellipse_100%_80%_at_50%_0%,rgba(16,185,129,0.14),rgba(5,5,7,1))]" />
+      {/* Optimized Static Mobile Financial Wave Grid (100% Zero CPU Lag, Native Mobile Proportions) */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 lg:hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_80%_at_50%_0%,rgba(16,185,129,0.12),rgba(5,5,7,1))]" />
+        <svg 
+          className="w-full h-full opacity-60" 
+          xmlns="http://www.w3.org/2000/svg" 
+          preserveAspectRatio="none" 
+          viewBox="0 0 390 844"
+        >
+          <defs>
+            <linearGradient id="m-emerald-bright" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(16,185,129,0)" />
+              <stop offset="25%" stopColor="rgba(16,185,129,0.4)" />
+              <stop offset="60%" stopColor="rgba(52,211,153,0.7)" />
+              <stop offset="100%" stopColor="rgba(16,185,129,0)" />
+            </linearGradient>
+            <linearGradient id="m-emerald-subtle" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(16,185,129,0)" />
+              <stop offset="35%" stopColor="rgba(52,211,153,0.35)" />
+              <stop offset="70%" stopColor="rgba(255,255,255,0.25)" />
+              <stop offset="100%" stopColor="rgba(16,185,129,0)" />
+            </linearGradient>
+          </defs>
+
+          {/* Top reference dashed grid */}
+          <path 
+            d="M 0,90 Q 97.5,60 195,90 T 390,90" 
+            fill="none" 
+            stroke="rgba(255,255,255,0.14)" 
+            strokeWidth="0.8" 
+            strokeDasharray="4 4" 
+          />
+
+          {/* Upper Emerald Trajectory (Bright glow) */}
+          <path 
+            d="M 0,220 C 80,180 150,260 220,200 S 330,240 390,210" 
+            fill="none" 
+            stroke="url(#m-emerald-bright)" 
+            strokeWidth="1.8" 
+          />
+
+          {/* Mid Upper Forecast Line */}
+          <path 
+            d="M 0,360 Q 110,400 200,350 T 390,370" 
+            fill="none" 
+            stroke="rgba(52,211,153,0.30)" 
+            strokeWidth="0.9" 
+            strokeDasharray="3 3" 
+          />
+
+          {/* Mid Baseline Reference */}
+          <path 
+            d="M 0,480 C 70,510 140,460 210,490 S 320,460 390,480" 
+            fill="none" 
+            stroke="rgba(255,255,255,0.12)" 
+            strokeWidth="0.75" 
+            strokeDasharray="3 3" 
+          />
+
+          {/* Primary Cash Flow Wave (Smooth S-Curve) */}
+          <path 
+            d="M 0,620 C 100,560 180,680 270,610 S 350,640 390,620" 
+            fill="none" 
+            stroke="url(#m-emerald-subtle)" 
+            strokeWidth="1.6" 
+          />
+
+          {/* Lower Forecast Trajectory */}
+          <path 
+            d="M 0,740 Q 100,710 200,750 T 390,730" 
+            fill="none" 
+            stroke="rgba(16,185,129,0.4)" 
+            strokeWidth="1.2" 
+            strokeDasharray="4 4" 
+          />
+        </svg>
+      </div>
 
       {/* Desktop Only: Financial Wave Morphing SVG Grid */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 hidden lg:block">
