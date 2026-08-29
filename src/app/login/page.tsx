@@ -162,115 +162,22 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const router = useRouter()
-  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
-
-  // Load Google Identity Services (GIS) for native in-app token exchange
-  useEffect(() => {
-    if (typeof window === "undefined" || !googleClientId) return
-
-    // Inject GIS client script if not already present
-    const existingScript = document.getElementById("google-gsi-client")
-    if (!existingScript) {
-      const script = document.createElement("script")
-      script.id = "google-gsi-client"
-      script.src = "https://accounts.google.com/gsi/client"
-      script.async = true
-      script.defer = true
-      script.onload = () => {
-        initGoogleIdentity()
-      }
-      document.body.appendChild(script)
-    } else {
-      initGoogleIdentity()
-    }
-
-    function initGoogleIdentity() {
-      if ((window as any).google?.accounts?.id) {
-        try {
-          (window as any).google.accounts.id.initialize({
-            client_id: googleClientId,
-            callback: async (response: any) => {
-              if (!response?.credential) return
-              setIsGoogleLoading(true)
-              try {
-                const { error } = await supabase.auth.signInWithIdToken({
-                  provider: "google",
-                  token: response.credential,
-                })
-                if (error) throw error
-                toast.success("Welcome to LEGER_OS")
-                window.location.href = "/"
-              } catch (err: any) {
-                toast.error(err.message || "Failed to authenticate with Google")
-                setIsGoogleLoading(false)
-              }
-            },
-            auto_select: false,
-            cancel_on_tap_outside: true,
-          })
-
-          // Render native invisible overlay on login & signup buttons for instant trusted click
-          const loginBtnTarget = document.getElementById("google-native-login-target")
-          if (loginBtnTarget) {
-            (window as any).google.accounts.id.renderButton(loginBtnTarget, {
-              type: "standard",
-              theme: "filled_black",
-              size: "large",
-              text: "continue_with",
-              shape: "rectangular",
-              width: 380,
-            })
-          }
-
-          const signupBtnTarget = document.getElementById("google-native-signup-target")
-          if (signupBtnTarget) {
-            (window as any).google.accounts.id.renderButton(signupBtnTarget, {
-              type: "standard",
-              theme: "filled_black",
-              size: "large",
-              text: "signup_with",
-              shape: "rectangular",
-              width: 380,
-            })
-          }
-        } catch (e) {
-          console.error("GIS initialization error:", e)
-        }
-      }
-    }
-  }, [googleClientId])
 
   const handleGoogleAuth = async () => {
     setIsGoogleLoading(true)
     try {
-      // 1. Preferred Native GIS One-Tap Prompt
-      if (googleClientId && (window as any).google?.accounts?.id) {
-        (window as any).google.accounts.id.prompt((notification: any) => {
-          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-            // Trigger standard OAuth fallback if One-Tap was blocked or dismissed
-            triggerOAuthFallback()
-          }
-        })
-        return
-      }
-
-      // 2. Standard OAuth Fallback
-      await triggerOAuthFallback()
+      const origin = typeof window !== "undefined" ? window.location.origin : ""
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${origin}/auth/callback`,
+        },
+      })
+      if (error) throw error
     } catch (error: any) {
       toast.error(error.message || "Failed to initialize Google Sign-In")
       setIsGoogleLoading(false)
     }
-  }
-
-  const triggerOAuthFallback = async () => {
-    const origin = typeof window !== "undefined" ? window.location.origin : ""
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${origin}/auth/callback`,
-      },
-    })
-    if (error) throw error
   }
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -319,7 +226,11 @@ export default function LoginPage() {
     <main 
       className="min-h-[100dvh] lg:h-screen lg:max-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#050507] relative overflow-x-hidden lg:overflow-hidden select-none"
     >
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+      {/* Lightweight GPU-composited Mobile Ambient Background (Zero CPU lag) */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 lg:hidden bg-[radial-gradient(ellipse_100%_80%_at_50%_0%,rgba(16,185,129,0.14),rgba(5,5,7,1))]" />
+
+      {/* Desktop Only: Financial Wave Morphing SVG Grid */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 hidden lg:block">
         <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1920 1080">
           <defs>
             <linearGradient id="emerald-bright" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -500,14 +411,14 @@ export default function LoginPage() {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500/[0.02] rounded-full blur-3xl pointer-events-none -z-10" />
 
         <div className="w-full max-w-sm xl:max-w-md space-y-4 sm:space-y-5 my-auto py-2 relative z-10">
-          {/* Logo & Mainframe Eyebrow (Prominent Scale) */}
-          <div className="flex flex-col items-center text-center space-y-3">
-            <LegerLogo size={56} variant="blade" className="shadow-2xl transition-transform hover:scale-105 duration-300" />
-            <div className="space-y-1">
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[0.25em] uppercase leading-none text-foreground">
+          {/* Logo & Mainframe Eyebrow (Refined Scale) */}
+          <div className="flex flex-col items-center text-center space-y-2.5">
+            <LegerLogo size={42} variant="blade" className="shadow-2xl transition-transform hover:scale-105 duration-300" />
+            <div className="space-y-0.5">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[0.25em] uppercase leading-none text-foreground">
                 LEGER_OS
               </h1>
-              <p className="text-[10px] sm:text-xs font-mono text-muted-foreground uppercase tracking-[0.25em] font-medium">
+              <p className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.25em] font-medium">
                 Personal Finance Mainframe
               </p>
             </div>
@@ -621,20 +532,17 @@ export default function LoginPage() {
                       </span>
                     </div>
 
-                    {/* Google 1-Tap / GIS Native Button */}
-                    <div className="relative w-full h-8.5 overflow-hidden">
-                      <Button
-                        type="button"
-                        onClick={handleGoogleAuth}
-                        disabled={isGoogleLoading || isLoading}
-                        tabIndex={isSignUp ? -1 : 0}
-                        className="w-full h-8.5 rounded-none bg-secondary/50 hover:bg-secondary border border-border text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-2.5 transition-all hover:border-foreground/50"
-                      >
-                        <GoogleIcon />
-                        <span>{isGoogleLoading ? "Connecting..." : "Continue with Google"}</span>
-                      </Button>
-                      <div id="google-native-login-target" className="absolute inset-0 opacity-[0.001] cursor-pointer flex items-center justify-center scale-[1.3] origin-center z-10" />
-                    </div>
+                    {/* Google OAuth Button (Instant Mobile & Desktop Response) */}
+                    <Button
+                      type="button"
+                      onClick={handleGoogleAuth}
+                      disabled={isGoogleLoading || isLoading}
+                      tabIndex={isSignUp ? -1 : 0}
+                      className="w-full h-8.5 rounded-none bg-secondary/50 hover:bg-secondary border border-border text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-2.5 transition-all hover:border-foreground/50 active:scale-[0.99]"
+                    >
+                      <GoogleIcon />
+                      <span>{isGoogleLoading ? "Connecting..." : "Continue with Google"}</span>
+                    </Button>
                   </CardContent>
 
                   {/* Anchored Footer Bar (Stacked Vertically) */}
@@ -734,19 +642,16 @@ export default function LoginPage() {
                     </form>
 
                     {/* Google Native Sign Up Button */}
-                    <div className="relative w-full h-8 overflow-hidden">
-                      <Button
-                        type="button"
-                        onClick={handleGoogleAuth}
-                        disabled={isGoogleLoading || isLoading}
-                        tabIndex={!isSignUp ? -1 : 0}
-                        className="w-full h-8 rounded-none bg-secondary/50 hover:bg-secondary border border-border text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-2.5 transition-all hover:border-foreground/50"
-                      >
-                        <GoogleIcon />
-                        <span>{isGoogleLoading ? "Connecting..." : "Sign Up with Google"}</span>
-                      </Button>
-                      <div id="google-native-signup-target" className="absolute inset-0 opacity-[0.001] cursor-pointer flex items-center justify-center scale-[1.3] origin-center z-10" />
-                    </div>
+                    <Button
+                      type="button"
+                      onClick={handleGoogleAuth}
+                      disabled={isGoogleLoading || isLoading}
+                      tabIndex={!isSignUp ? -1 : 0}
+                      className="w-full h-8 rounded-none bg-secondary/50 hover:bg-secondary border border-border text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-2.5 transition-all hover:border-foreground/50 active:scale-[0.99]"
+                    >
+                      <GoogleIcon />
+                      <span>{isGoogleLoading ? "Connecting..." : "Sign Up with Google"}</span>
+                    </Button>
 
                     {/* Age Gate & Legal Agreement Notice */}
                     <p className="text-[9px] font-mono text-muted-foreground/75 text-center leading-tight">

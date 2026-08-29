@@ -9,8 +9,12 @@ interface LegerLogoProps {
 }
 
 /**
- * LEGER_OS // Official Brand Logo Mark (Icon 04: Optically Balanced 90° Blade Monolith)
- * Optically centered to counteract the visual weight of the vertical left stem (+24px X compensation).
+ * LEGER_OS // Official Brand Logo Mark (Icon 04: Refined Symmetrical 90° Blade Monolith)
+ * Proportions:
+ * - 240px x 240px arm span with generous 136px breathing room
+ * - 84px uniform cross-section
+ * - 45° precision miter and emerald leading wing
+ * - Pinned optical centroid at (256, 256)
  */
 export function LegerLogo({
   className,
@@ -31,13 +35,13 @@ export function LegerLogo({
         <rect width="512" height="512" fill="#09090B" rx="100" />
         <rect x="16" y="16" width="480" height="480" fill="none" stroke="#27272A" strokeWidth="4" rx="88" />
 
-        <g id="optically-centered-blade">
-          {/* Vertical Stem - Optically Centered */}
-          <polygon points="124,94 236,94 236,406 124,406" fill="#F4F4F5" />
+        <g id="optically-centered-blade-refined">
+          {/* Vertical Stem - Exact 90° */}
+          <polygon points="154,136 238,136 238,376 154,376" fill="#F4F4F5" />
           {/* Horizontal Base */}
-          <polygon points="236,294 388,294 340,406 236,406" fill="#D4D4D8" />
+          <polygon points="238,292 358,292 322,376 238,376" fill="#D4D4D8" />
           {/* Emerald Leading Wing */}
-          <polygon points="388,294 436,294 388,406 340,406" fill="#10B981" />
+          <polygon points="358,292 394,292 358,376 322,376" fill="#10B981" />
         </g>
       </svg>
     )
