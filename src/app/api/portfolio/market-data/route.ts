@@ -11,6 +11,8 @@ interface CachedPrice {
   change24h: number;
   currency: string;
   timestamp: number;
+  nativePrice?: number;
+  nativeCurrency?: string;
 }
 
 const priceCache = new Map<string, CachedPrice>();
@@ -222,6 +224,8 @@ export async function POST(req: Request) {
                     change24h: parseFloat(change24h.toFixed(2)),
                     currency: targetCurrency,
                     timestamp: now,
+                    nativePrice: parseFloat(rawPrice.toFixed(2)),
+                    nativeCurrency: metaCurrency,
                   };
 
                   const cacheKey = `${asset.asset_type}:${sym}`;
@@ -243,6 +247,8 @@ export async function POST(req: Request) {
       const updatedMeta = {
         ...(existingAsset?.metadata || {}),
         change24h: data.change24h,
+        native_price: data.nativePrice ?? existingAsset?.metadata?.native_price,
+        native_currency: data.nativeCurrency ?? existingAsset?.metadata?.native_currency,
         last_synced_at: new Date().toISOString(),
       };
 
@@ -389,7 +395,10 @@ export async function GET(req: Request) {
         ];
 
     const now = Date.now();
-    const resultPrices: Record<string, { price: number; change24h: number; currency: string }> = {};
+    const resultPrices: Record<
+      string,
+      { price: number; change24h: number; currency: string; nativePrice?: number; nativeCurrency?: string }
+    > = {};
     const missingCryptoSymbols: string[] = [];
     const missingStockSymbols: string[] = [];
 
@@ -403,6 +412,8 @@ export async function GET(req: Request) {
           price: cached.price,
           change24h: cached.change24h,
           currency: cached.currency,
+          nativePrice: cached.nativePrice,
+          nativeCurrency: cached.nativeCurrency,
         };
       } else {
         if (isCrypto) {
@@ -492,6 +503,8 @@ export async function GET(req: Request) {
                   change24h: parseFloat(change24h.toFixed(2)),
                   currency: targetCurrency,
                   timestamp: now,
+                  nativePrice: parseFloat(rawPrice.toFixed(2)),
+                  nativeCurrency: metaCurrency,
                 };
 
                 priceCache.set(`stock_etf:${sym}`, priceObj);
@@ -499,6 +512,8 @@ export async function GET(req: Request) {
                   price: priceObj.price,
                   change24h: priceObj.change24h,
                   currency: priceObj.currency,
+                  nativePrice: priceObj.nativePrice,
+                  nativeCurrency: priceObj.nativeCurrency,
                 };
               }
             }

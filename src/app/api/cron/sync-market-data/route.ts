@@ -189,7 +189,10 @@ async function handleSync(req: Request) {
         .update({
           current_price: finalPrice,
           metadata: {
+            ...(asset.metadata || {}),
             change24h: quote.change24h,
+            native_price: quote.rawPrice,
+            native_currency: quote.rawCurrency,
             last_synced_at: nowIso,
             source: "server_cron",
           },

@@ -283,6 +283,8 @@ export async function updateAndCacheUserTelemetry(
       dailyVariableBurn: telemetry.dailyVariableBurn || 35.0,
       currentDailyVariableBurn: telemetry.currentDailyVariableBurn || telemetry.dailyVariableBurn || 35.0,
       projectedSurplus: telemetry.projectedSurplus !== undefined ? telemetry.projectedSurplus : telemetry.netDelta,
+      projectedEndBalance: telemetry.projectedEndBalance !== undefined ? telemetry.projectedEndBalance : (telemetry.currentBalance || 0),
+      currentBalance: telemetry.currentBalance || 0,
       netDelta: telemetry.netDelta || 0,
       spendingLimit: telemetry.spendingLimit || 1500,
       totalIn: telemetry.totalIn || 0,

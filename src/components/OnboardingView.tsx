@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Landmark, Upload, Terminal, Sparkles, ArrowRight, Calendar, Check, Sliders, Smartphone, ShieldCheck, Copy, Apple, Globe, Building2, Zap, CreditCard, Search, Building, LayoutGrid } from "lucide-react"
+import { LegerLogo } from "@/components/LegerLogo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -363,12 +364,12 @@ export function OnboardingView() {
       {/* Top Intentional Header - Expands dynamically to fill available vertical space */}
       <div className="flex-1 flex flex-col items-center justify-center text-center space-y-5 sm:space-y-8 py-4 sm:py-6 min-h-[240px]">
         <motion.div 
-          initial={{ rotate: 0, scale: 0.9 }}
-          animate={{ rotate: 45, scale: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="w-16 h-16 sm:w-20 sm:h-20 bg-foreground flex items-center justify-center ledger-border shadow-2xl"
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="flex items-center justify-center"
         >
-          <Landmark className="h-8 w-8 sm:h-10 sm:w-10 text-background -rotate-45" />
+          <LegerLogo size={72} variant="blade" className="shadow-2xl hover:scale-105 transition-transform" />
         </motion.div>
         
         <div className="space-y-2 sm:space-y-3">

@@ -131,7 +131,13 @@ export async function POST(request: Request) {
     }
 
     // 0.1 Fast-Reject Marketing Campaigns, Loans, Credit Line Promos & OTPs (Layer 1 Deterministic Denylist)
-    const isMarketingOrNonTx = MARKETING_AND_NON_TX_KEYWORDS.some(kw => lowerRaw.includes(kw))
+    const isMarketingOrNonTx = MARKETING_AND_NON_TX_KEYWORDS.some(kw => {
+      if (kw.length <= 4) {
+        const regex = new RegExp(`\\b${kw}\\b`, "i")
+        return regex.test(lowerRaw)
+      }
+      return lowerRaw.includes(kw)
+    })
     if (isMarketingOrNonTx) {
       return NextResponse.json({ 
         success: true, 

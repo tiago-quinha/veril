@@ -374,7 +374,7 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
         <section className="p-4 sm:p-5 bg-amber-500/10 border border-amber-500/30 rounded-none space-y-2.5">
           <div className="flex items-center gap-2 text-amber-500 text-xs font-bold uppercase tracking-wider">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>SILENT SUBSCRIPTION PRICE INCREASE DETECTED</span>
+            <span>SUBSCRIPTION PRICE INCREASE DETECTED</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {radarData.priceIncreases.map((hike, idx) => (

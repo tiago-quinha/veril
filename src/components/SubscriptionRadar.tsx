@@ -246,7 +246,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-2">
           <div className="flex items-center gap-2 text-amber-500 text-xs font-bold uppercase tracking-wider">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>SILENT SUBSCRIPTION PRICE INCREASE DETECTED</span>
+            <span>SUBSCRIPTION PRICE INCREASE DETECTED</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
             {radarData.priceIncreases.map((hike, idx) => (

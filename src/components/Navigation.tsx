@@ -13,6 +13,7 @@ import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 import { FloatingTooltipTrigger } from "@/components/unlumen-ui/floating-tooltip"
 import { SystemSettingsModal } from "@/components/SystemSettingsModal"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { LegerLogo } from "@/components/LegerLogo"
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Home, desc: "Global Overview" },
@@ -126,9 +127,7 @@ export function Navigation() {
           <div className={cn("mb-5 space-y-3", isSidebarCollapsed ? "px-2.5" : "px-5")}>
             <div className={cn("flex items-center", isSidebarCollapsed ? "flex-col gap-2 justify-center" : "justify-between")}>
               <div className="flex items-center gap-3 group cursor-default min-w-0">
-                <div className="w-8 h-8 bg-foreground flex items-center justify-center ledger-border rotate-45 shrink-0 my-1 transition-transform group-hover:scale-105">
-                  <Landmark className="h-4 w-4 text-background -rotate-45" />
-                </div>
+                <LegerLogo size={30} variant="blade" className="transition-transform group-hover:scale-105" />
                 {!isSidebarCollapsed && (
                   <div className="min-w-0">
                     <h1 className="text-base font-bold tracking-tighter uppercase leading-none text-foreground truncate">LEGER_OS</h1>

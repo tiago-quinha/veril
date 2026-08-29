@@ -249,16 +249,14 @@ async function handleDispatch(request: NextRequest) {
       
       if (telemetry) {
         const safeDailyBurn = parseFloat(telemetry.dailyVariableBurn || telemetry.currentDailyVariableBurn || 35.0)
-        const projectedSurplus = parseFloat(telemetry.projectedSurplus !== undefined ? telemetry.projectedSurplus : (telemetry.netDelta || 0))
+        const projectedClose = parseFloat(telemetry.projectedEndBalance !== undefined ? telemetry.projectedEndBalance : (telemetry.currentBalance || 0))
         const velocity = parseFloat(telemetry.velocity || 1.0)
         const daysElapsed = telemetry.daysElapsed || 1
         const totalDays = telemetry.totalDaysInCycle || 30
-        const isSurplus = projectedSurplus >= 0
-        const sign = isSurplus ? "+" : ""
         const currency = userProfile?.currency || targetProfiles[0]?.currency || "EUR"
         const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
-        titleText = `🌅 Morning Outlook · ${currencySymbol}${safeDailyBurn.toFixed(2)}/day · ${sign}${currencySymbol}${projectedSurplus.toFixed(2)}`
-        summaryText = `Day ${daysElapsed} of ${totalDays} · Spending velocity ${velocity.toFixed(2)}x · Safe daily burn ${currencySymbol}${safeDailyBurn.toFixed(2)}`
+        titleText = `🌅 Morning Outlook · ${currencySymbol}${safeDailyBurn.toFixed(2)}/day · Close: ${currencySymbol}${projectedClose.toFixed(2)}`
+        summaryText = `Day ${daysElapsed} of ${totalDays} · Projected Close: ${currencySymbol}${projectedClose.toFixed(2)} · Safe Daily Burn: ${currencySymbol}${safeDailyBurn.toFixed(2)}`
       }
     }
 

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LEGER_OS // Optical Centering Calibration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700;800;900&family=Geist:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: #121215;
+      --border: #27272a;
+      --fg: #f4f4f5;
+      --muted: #71717a;
+      --emerald: #10b981;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 50px 20px 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    header {
+      text-align: center;
+      max-width: 800px;
+      margin-bottom: 50px;
+    }
+    .eyebrow {
+      font-family: 'Geist Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    p.subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 32px;
+      max-width: 1200px;
+      width: 100%;
+      margin-bottom: 60px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      transition: all 0.2s;
+    }
+    .card:hover {
+      border-color: #52525b;
+      transform: translateY(-2px);
+    }
+    .card.active-default {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.06) 0%, #121215 100%);
+      box-shadow: 0 10px 40px rgba(16, 185, 129, 0.1);
+    }
+    .badge {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      font-family: 'Geist Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      background: #18181b;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .badge.pro {
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.1);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    .svg-square {
+      width: 240px;
+      height: 240px;
+      background: #09090b;
+      border: 1px solid var(--border);
+      border-radius: 22%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 28px 0 20px;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.7);
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .card-desc {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+      margin-bottom: 18px;
+      max-width: 280px;
+    }
+    .btn-action {
+      background: #27272a;
+      color: #fafafa;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 11px;
+      font-family: 'Geist Mono', monospace;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .btn-action:hover {
+      background: #3f3f46;
+      color: #fff;
+    }
+    .btn-action.emerald {
+      background: var(--emerald);
+      color: #09090b;
+      border-color: var(--emerald);
+      font-weight: 700;
+    }
+    .btn-action.emerald:hover {
+      background: #059669;
+      color: #fff;
+    }
+    .scale-matrix {
+      max-width: 1000px;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 44px 32px;
+      text-align: center;
+    }
+    .scale-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      margin-top: 32px;
+    }
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .scale-label {
+      font-family: 'Geist Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="eyebrow">LEGER_OS // Optical Balance Calibration</div>
+    <h1>Optical Centering Analysis</h1>
+    <p class="subtitle">Because the solid vertical pillar sits on the left, geometric bounding box centering looks left-heavy to the human eye. We shifted the visual mass to the right for true optical balance.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- Card 1: Optically Balanced +24px (Active Default) -->
+    <div class="card active-default">
+      <div class="badge pro">Active Master • +24px Shift</div>
+      <div class="svg-square">
+        <svg viewBox="0 0 512 512" width="200" height="200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="124,94 236,94 236,406 124,406" fill="#F4F4F5"/>
+          <polygon points="236,294 388,294 340,406 236,406" fill="#D4D4D8"/>
+          <polygon points="388,294 436,294 388,406 340,406" fill="#10B981"/>
+        </svg>
+      </div>
+      <div class="card-title">Optically Balanced (+24px)</div>
+      <div class="card-desc">Visual center of mass sits dead in the center of the icon tile. Perfectly balanced to human perception.</div>
+      <a href="/leger-os-icon-blade.svg" download class="btn-action emerald">Download Active Master</a>
+    </div>
+
+    <!-- Card 2: Enhanced Optical Shift +32px -->
+    <div class="card">
+      <div class="badge">+32px Shift</div>
+      <div class="svg-square">
+        <svg viewBox="0 0 512 512" width="200" height="200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="132,94 244,94 244,406 132,406" fill="#F4F4F5"/>
+          <polygon points="244,294 396,294 348,406 244,406" fill="#D4D4D8"/>
+          <polygon points="396,294 444,294 396,406 348,406" fill="#10B981"/>
+        </svg>
+      </div>
+      <div class="card-title">Enhanced Shift (+32px)</div>
+      <div class="card-desc">Slightly more rightward bias for high-density small display icons (16px/24px).</div>
+      <button class="btn-action" onclick="alert('32px shift viewed')">Preview +32px</button>
+    </div>
+
+    <!-- Card 3: Geometric Bounding Box 0px (Left Heavy) -->
+    <div class="card">
+      <div class="badge">Raw Geometric (0px)</div>
+      <div class="svg-square">
+        <svg viewBox="0 0 512 512" width="200" height="200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="100,100 212,100 212,412 100,412" fill="#F4F4F5"/>
+          <polygon points="212,300 364,300 316,412 212,412" fill="#D4D4D8"/>
+          <polygon points="364,300 412,300 364,412 316,412" fill="#10B981"/>
+        </svg>
+      </div>
+      <div class="card-title">Raw Geometric Bounding Box</div>
+      <div class="card-desc">The previous mathematical bounding box that feels visually pulled to the left due to the vertical pillar mass.</div>
+      <button class="btn-action" onclick="alert('Raw 0px viewed')">Compare Raw</button>
+    </div>
+
+  </div>
+
+  <!-- Multi-Scale Matrix Preview -->
+  <div class="scale-matrix">
+    <div class="eyebrow" style="margin-bottom: 12px;">Responsive Multi-Scale Matrix (+24px Optical Center)</div>
+    <div style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">App Icon & Favicon Scale Matrix</div>
+    <div style="font-size: 13px; color: var(--muted); max-width: 500px; margin: 0 auto 30px;">Checking optical balance across 128px, 64px, 32px, and 16px:</div>
+
+    <div class="scale-row">
+      <!-- 128px -->
+      <div class="scale-item">
+        <div style="width: 128px; height: 128px; background: #09090b; border: 1px solid var(--border); border-radius: 28px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(0,0,0,0.6);">
+          <svg viewBox="0 0 512 512" width="96" height="96" fill="none">
+            <polygon points="124,94 236,94 236,406 124,406" fill="#F4F4F5"/>
+            <polygon points="236,294 388,294 340,406 236,406" fill="#D4D4D8"/>
+            <polygon points="388,294 436,294 388,406 340,406" fill="#10B981"/>
+          </svg>
+        </div>
+        <span class="scale-label">128px Desktop</span>
+      </div>
+
+      <!-- 64px -->
+      <div class="scale-item">
+        <div style="width: 64px; height: 64px; background: #09090b; border: 1px solid var(--border); border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 15px rgba(0,0,0,0.6);">
+          <svg viewBox="0 0 512 512" width="48" height="48" fill="none">
+            <polygon points="124,94 236,94 236,406 124,406" fill="#F4F4F5"/>
+            <polygon points="236,294 388,294 340,406 236,406" fill="#D4D4D8"/>
+            <polygon points="388,294 436,294 388,406 340,406" fill="#10B981"/>
+          </svg>
+        </div>
+        <span class="scale-label">64px Mobile PWA</span>
+      </div>
+
+      <!-- 32px -->
+      <div class="scale-item">
+        <div style="width: 32px; height: 32px; background: #09090b; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 512 512" width="24" height="24" fill="none">
+            <polygon points="124,94 236,94 236,406 124,406" fill="#F4F4F5"/>
+            <polygon points="236,294 388,294 340,406 236,406" fill="#D4D4D8"/>
+            <polygon points="388,294 436,294 388,406 340,406" fill="#10B981"/>
+          </svg>
+        </div>
+        <span class="scale-label">32px Header</span>
+      </div>
+
+      <!-- 16px -->
+      <div class="scale-item">
+        <div style="width: 20px; height: 20px; background: #09090b; border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 512 512" width="14" height="14" fill="none">
+            <polygon points="124,94 236,94 236,406 124,406" fill="#F4F4F5"/>
+            <polygon points="236,294 388,294 340,406 236,406" fill="#D4D4D8"/>
+            <polygon points="388,294 436,294 388,406 340,406" fill="#10B981"/>
+          </svg>
+        </div>
+        <span class="scale-label">16px Favicon</span>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

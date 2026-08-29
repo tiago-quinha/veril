@@ -1,42 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <style>
-    :root {
-      --bg: #09090b;
-      --fg: #fafafa;
-      --accent: #10b981;
-      --border: #222226;
-    }
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #ffffff;
-        --fg: #09090b;
-        --accent: #10b981;
-        --border: #e4e4e7;
-      }
-    }
-    .bg { fill: var(--bg); }
-    .fg { fill: var(--fg); }
-    .accent { fill: var(--accent); }
-    .border { stroke: var(--border); }
-  </style>
-  <!-- Background border container -->
-  <rect x="2" y="2" width="28" height="28" fill="none" stroke-width="1.5" class="border" />
-  
-  <!-- Stylized Cybermatic Landmark (Bank/Ledger) -->
-  <!-- Base of the bank -->
-  <rect x="6" y="22" width="20" height="2" class="fg" />
-  
-  <!-- 3 Pillars (Columns / Bar Chart bars) -->
-  <rect x="8" y="14" width="2" height="7" class="fg" />
-  <rect x="15" y="11" width="2" height="10" class="fg" />
-  <rect x="22" y="13" width="2" height="8" class="fg" />
-  
-  <!-- Pediment / Roof Lintel -->
-  <rect x="6" y="8" width="20" height="2" class="fg" />
-  
-  <!-- Triangular Roof / Tech Chevron -->
-  <path d="M 6 8 L 16 3 L 26 8 Z" class="fg" />
-  
-  <!-- Active Green Node in the center pillar -->
-  <rect x="15" y="15" width="2" height="2" class="accent" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- LEGER_OS // Master App Icon & Favicon (Active Master 90° Blade Monolith) -->
+  <rect width="512" height="512" fill="#09090B" rx="100"/>
+  <rect x="16" y="16" width="480" height="480" fill="none" stroke="#27272A" stroke-width="4" rx="88"/>
+
+  <g id="optically-centered-blade">
+    <!-- Vertical Monolithic Stem (Crisp Bone White) -->
+    <polygon points="124,94 236,94 236,406 124,406" fill="#F4F4F5"/>
+    
+    <!-- Horizontal Base (Titanium Muted) -->
+    <polygon points="236,294 388,294 340,406 236,406" fill="#D4D4D8"/>
+    
+    <!-- Emerald Tipped Leading Wing (45° Symmetrical Miter) -->
+    <polygon points="388,294 436,294 388,406 340,406" fill="#10B981"/>
+  </g>
 </svg>

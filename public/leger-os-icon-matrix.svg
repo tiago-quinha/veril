@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Obsidian Background Void -->
+  <rect width="512" height="512" fill="#09090b" rx="100"/>
+  <!-- Hairline Tactical Border -->
+  <rect x="16" y="16" width="480" height="480" fill="none" stroke="#27272a" stroke-width="4" rx="88"/>
+
+  <!-- Exact 2x2 Matrix Typography (L _ / O S) -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Geist', 'Helvetica Neue', sans-serif" font-weight="900">
+    <text x="96" y="236" font-size="180" fill="#F4F4F5" letter-spacing="-6">L</text>
+    <rect x="290" y="196" width="126" height="38" rx="6" fill="#10B981"/>
+    <text x="96" y="420" font-size="180" fill="#F4F4F5" letter-spacing="-6">O</text>
+    <text x="290" y="420" font-size="180" fill="#10B981" letter-spacing="-6">S</text>
+  </g>
+</svg>

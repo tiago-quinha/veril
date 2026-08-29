@@ -4,8 +4,9 @@ import React, { useState } from "react"
 import { motion } from "framer-motion"
 import { 
   Apple, Smartphone, Zap, ShieldCheck, ArrowRight, Copy, Check, 
-  Terminal, Sparkles, ExternalLink, Cpu, ChevronRight, Play, RefreshCw, Landmark
+  Terminal, Sparkles, ExternalLink, Cpu, ChevronRight, Play, RefreshCw
 } from "lucide-react"
+import { LegerLogo } from "@/components/LegerLogo"
 import { Button } from "@/components/ui/button"
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
@@ -44,9 +45,7 @@ export default function ApplePayShortcutsPage() {
       <header className="border-b border-border bg-card/60 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-[1500px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-8 h-8 bg-foreground flex items-center justify-center ledger-border rotate-45 shrink-0 transition-transform group-hover:scale-105">
-              <Landmark className="h-4 w-4 text-background -rotate-45" />
-            </div>
+            <LegerLogo size={32} variant="blade" className="transition-transform group-hover:scale-105" />
             <div>
               <span className="text-sm font-bold uppercase tracking-tighter block leading-none">LEGER_OS</span>
               <span className="text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">Shortcuts Gateway</span>

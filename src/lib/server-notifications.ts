@@ -237,21 +237,19 @@ export async function notifyDailyMorningOutlook(
   if (!telemetry) return
 
   const safeDailyBurn = parseFloat(telemetry.dailyVariableBurn || telemetry.currentDailyVariableBurn || 35.0)
-  const projectedSurplus = parseFloat(telemetry.projectedSurplus !== undefined ? telemetry.projectedSurplus : (telemetry.netDelta || 0))
+  const projectedClose = parseFloat(telemetry.projectedEndBalance !== undefined ? telemetry.projectedEndBalance : (telemetry.currentBalance || 0))
   const velocity = parseFloat(telemetry.velocity || 1.0)
   const daysElapsed = telemetry.daysElapsed || 1
   const totalDays = telemetry.totalDaysInCycle || 30
 
-  const isSurplus = projectedSurplus >= 0
-
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: `🌅 Morning Outlook · Day ${daysElapsed} of ${totalDays}`,
-    body: `Safe daily burn: ${currencySymbol}${safeDailyBurn.toFixed(2)} · Projected: ${isSurplus ? '+' : ''}${currencySymbol}${projectedSurplus.toFixed(2)} · Velocity: ${velocity.toFixed(2)}x`,
+    title: `🌅 Morning Outlook · Close: ${currencySymbol}${projectedClose.toFixed(2)}`,
+    body: `Safe daily burn: ${currencySymbol}${safeDailyBurn.toFixed(2)}/day · Projected Close: ${currencySymbol}${projectedClose.toFixed(2)} · Day ${daysElapsed} of ${totalDays}`,
     url: `/dashboard`,
     data: {
       type: "morning_outlook",
       safeDailyBurn,
-      projectedSurplus,
+      projectedClose,
       velocity
     }
   })

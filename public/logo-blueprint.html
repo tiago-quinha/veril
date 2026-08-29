@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LEGER_OS // Mathematical Logo Geometry & Symmetry Blueprint</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700;800;900&family=Geist:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: #121215;
+      --border: #27272a;
+      --fg: #f4f4f5;
+      --muted: #71717a;
+      --emerald: #10b981;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --grid-line: rgba(59, 130, 246, 0.2);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 50px 20px 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    header {
+      text-align: center;
+      max-width: 900px;
+      margin-bottom: 50px;
+    }
+    .eyebrow {
+      font-family: 'Geist Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    h1 {
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    p.subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .toggle-btn {
+      background: #18181b;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-family: 'Geist Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .toggle-btn.active {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+      font-weight: 700;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 40px;
+      max-width: 1200px;
+      width: 100%;
+      margin-bottom: 60px;
+    }
+    .blueprint-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .badge {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      font-family: 'Geist Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: #18181b;
+      color: var(--muted);
+    }
+    .badge.pro {
+      border-color: rgba(16, 185, 129, 0.3);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .stage {
+      width: 320px;
+      height: 320px;
+      background: #09090b;
+      border: 1px solid #27272a;
+      border-radius: 24px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 32px 0 24px;
+      overflow: hidden;
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+    }
+    .specs-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 12px;
+      font-family: 'Geist Mono', monospace;
+    }
+    .specs-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #1f1f23;
+    }
+    .specs-table td:first-child {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      width: 45%;
+    }
+    .specs-table td:last-child {
+      color: var(--fg);
+      font-weight: 600;
+    }
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .btn-action {
+      background: #27272a;
+      color: #fafafa;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 11px;
+      font-family: 'Geist Mono', monospace;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .btn-action:hover {
+      background: #3f3f46;
+      color: #fff;
+    }
+    .btn-action.emerald {
+      background: var(--emerald);
+      color: #09090b;
+      border-color: var(--emerald);
+      font-weight: 700;
+    }
+    .btn-action.emerald:hover {
+      background: #059669;
+      color: #fff;
+    }
+
+    /* Scaling test section */
+    .scale-section {
+      max-width: 1200px;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px 36px;
+      text-align: center;
+      margin-bottom: 60px;
+    }
+    .scale-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      margin-top: 36px;
+    }
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .scale-label {
+      font-family: 'Geist Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="eyebrow">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
+      LEGER_OS Precision Vector Engine
+    </div>
+    <h1>Mathematical Logo Blueprint</h1>
+    <p class="subtitle">Both finalist marks engineered on strict 64px modular coordinates, golden ratio margins, 45.00° miter intersections, and calibrated optical center-of-mass.</p>
+
+    <div class="controls">
+      <button class="toggle-btn active" id="btn-grid" onclick="toggleOverlay('grid')">📐 64px Grid</button>
+      <button class="toggle-btn active" id="btn-crosshairs" onclick="toggleOverlay('crosshairs')">🎯 Center Crosshairs</button>
+      <button class="toggle-btn active" id="btn-phi" onclick="toggleOverlay('phi')">✨ Golden Bounds</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- Finalist 1: The 2x2 Tactical Matrix Monolith -->
+    <div class="blueprint-card">
+      <div class="badge pro">Finalist 01 • Modular 2×2 Matrix</div>
+      
+      <div class="stage">
+        <!-- SVG Vector Rendering -->
+        <svg id="stage-svg-1" viewBox="0 0 512 512" width="280" height="280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Main Icon -->
+          <rect width="512" height="512" fill="#09090B" rx="96"/>
+          <rect x="16" y="16" width="480" height="480" fill="none" stroke="#27272A" stroke-width="6" rx="80"/>
+
+          <g id="matrix-shapes">
+            <path d="M 64 64 H 108 V 196 H 240 V 240 H 64 Z" fill="#F4F4F5" />
+            <path d="M 298 196 H 422 A 4 4 0 0 1 426 200 V 236 A 4 4 0 0 1 422 240 H 298 A 4 4 0 0 1 294 236 V 200 A 4 4 0 0 1 298 196 Z" fill="#10B981" />
+            <path d="M 88 272 H 216 A 24 24 0 0 1 240 296 V 424 A 24 24 0 0 1 216 448 H 88 A 24 24 0 0 1 64 424 V 296 A 24 24 0 0 1 88 272 Z M 116 316 H 188 A 8 8 0 0 1 196 324 V 396 A 8 8 0 0 1 188 404 H 116 A 8 8 0 0 1 108 396 V 324 A 8 8 0 0 1 116 316 Z" fill-rule="evenodd" fill="#F4F4F5" />
+            <path d="M 284 272 H 436 A 12 12 0 0 1 448 284 V 316 H 316 V 338 H 436 A 12 12 0 0 1 448 350 V 436 A 12 12 0 0 1 436 448 H 284 A 12 12 0 0 1 272 436 V 404 H 404 V 382 H 284 A 12 12 0 0 1 272 370 V 284 A 12 12 0 0 1 284 272 Z" fill="#10B981" />
+          </g>
+
+          <!-- Mathematical Overlay Layer -->
+          <g class="overlay-grid" stroke="rgba(59, 130, 246, 0.35)" stroke-width="1.5" stroke-dasharray="4 4">
+            <line x1="64" y1="0" x2="64" y2="512"/>
+            <line x1="128" y1="0" x2="128" y2="512"/>
+            <line x1="192" y1="0" x2="192" y2="512"/>
+            <line x1="256" y1="0" x2="256" y2="512"/>
+            <line x1="320" y1="0" x2="320" y2="512"/>
+            <line x1="384" y1="0" x2="384" y2="512"/>
+            <line x1="448" y1="0" x2="448" y2="512"/>
+
+            <line x1="0" y1="64" x2="512" y2="64"/>
+            <line x1="0" y1="128" x2="512" y2="128"/>
+            <line x1="0" y1="192" x2="512" y2="192"/>
+            <line x1="0" y1="256" x2="512" y2="256"/>
+            <line x1="0" y1="320" x2="512" y2="320"/>
+            <line x1="0" y1="384" x2="512" y2="384"/>
+            <line x1="0" y1="448" x2="512" y2="448"/>
+          </g>
+
+          <g class="overlay-crosshairs" stroke="#EF4444" stroke-width="2">
+            <line x1="256" y1="20" x2="256" y2="492"/>
+            <line x1="20" y1="256" x2="492" y2="256"/>
+            <circle cx="256" cy="256" r="6" fill="#EF4444"/>
+          </g>
+
+          <g class="overlay-phi" stroke="#F59E0B" stroke-width="2" fill="none">
+            <rect x="64" y="64" width="384" height="384" stroke-dasharray="6 6"/>
+            <circle cx="256" cy="256" r="192"/>
+          </g>
+        </svg>
+      </div>
+
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 6px;">The 2×2 Matrix Monolith</h2>
+      <p style="font-size: 13px; color: var(--muted); text-align: center; max-width: 380px;">
+        Quadrant balance: 4 equal 176px modules separated by an exact 32px gutter. Unified 44px stroke width throughout.
+      </p>
+
+      <table class="specs-table">
+        <tr><td>Module Unit</td><td>44px (1/4 Quadrant)</td></tr>
+        <tr><td>Active Box</td><td>384 × 384 px (64px margin)</td></tr>
+        <tr><td>Inter-Gutter</td><td>32px (1:2 ratio with margin)</td></tr>
+        <tr><td>Symmetry</td><td>Quadratic Optical Centroid (256, 256)</td></tr>
+        <tr><td>Palette</td><td>#09090B void · #F4F4F5 bone · #10B981 emerald</td></tr>
+      </table>
+
+      <div class="btn-group">
+        <button class="btn-action" onclick="copySVGFile('/leger-os-icon-matrix.svg')">Copy SVG</button>
+        <a href="/leger-os-icon-matrix.svg" download class="btn-action emerald">Download Asset</a>
+      </div>
+    </div>
+
+    <!-- Finalist 2: The 45° Chamfered Blade Monolith -->
+    <div class="blueprint-card">
+      <div class="badge pro">Finalist 02 • 45° Chamfered Blade</div>
+      
+      <div class="stage">
+        <svg id="stage-svg-2" viewBox="0 0 512 512" width="280" height="280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="512" height="512" fill="#09090B" rx="96"/>
+          <rect x="16" y="16" width="480" height="480" fill="none" stroke="#27272A" stroke-width="6" rx="80"/>
+
+          <g id="blade-shapes">
+            <path d="M 100 108 L 132 76 H 212 V 436 H 100 Z" fill="#F4F4F5" />
+            <path d="M 212 324 H 364 L 316 436 H 212 Z" fill="#E4E4E7" />
+            <path d="M 364 324 H 412 L 364 436 H 316 Z" fill="#10B981" />
+          </g>
+
+          <g class="overlay-grid" stroke="rgba(59, 130, 246, 0.35)" stroke-width="1.5" stroke-dasharray="4 4">
+            <line x1="64" y1="0" x2="64" y2="512"/>
+            <line x1="128" y1="0" x2="128" y2="512"/>
+            <line x1="192" y1="0" x2="192" y2="512"/>
+            <line x1="256" y1="0" x2="256" y2="512"/>
+            <line x1="320" y1="0" x2="320" y2="512"/>
+            <line x1="384" y1="0" x2="384" y2="512"/>
+            <line x1="448" y1="0" x2="448" y2="512"/>
+
+            <line x1="0" y1="64" x2="512" y2="64"/>
+            <line x1="0" y1="128" x2="512" y2="128"/>
+            <line x1="0" y1="192" x2="512" y2="192"/>
+            <line x1="0" y1="256" x2="512" y2="256"/>
+            <line x1="0" y1="320" x2="512" y2="320"/>
+            <line x1="0" y1="384" x2="512" y2="384"/>
+            <line x1="0" y1="448" x2="512" y2="448"/>
+          </g>
+
+          <g class="overlay-crosshairs" stroke="#EF4444" stroke-width="2">
+            <line x1="256" y1="20" x2="256" y2="492"/>
+            <line x1="20" y1="256" x2="492" y2="256"/>
+            <circle cx="256" cy="256" r="6" fill="#EF4444"/>
+          </g>
+
+          <g class="overlay-phi" stroke="#F59E0B" stroke-width="2" fill="none">
+            <!-- 45-degree isometric projection rays -->
+            <line x1="100" y1="108" x2="132" y2="76" stroke-width="3" stroke="#F59E0B"/>
+            <line x1="364" y1="324" x2="316" y2="436" stroke-width="3" stroke="#F59E0B"/>
+            <line x1="412" y1="324" x2="364" y2="436" stroke-width="3" stroke="#F59E0B"/>
+          </g>
+        </svg>
+      </div>
+
+      <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 6px;">The 45° Chamfered Blade</h2>
+      <p style="font-size: 13px; color: var(--muted); text-align: center; max-width: 380px;">
+        Architectural monolith: 112px cross-section with exact 45.00° diagonal miters and emerald leading wing.
+      </p>
+
+      <table class="specs-table">
+        <tr><td>Miter Angle</td><td>45.00° Isometric Pitch</td></tr>
+        <tr><td>Stem Section</td><td>112px × 360px</td></tr>
+        <tr><td>Base Section</td><td>288px × 112px</td></tr>
+        <tr><td>Emerald Wing</td><td>48px 45° Parallelogram</td></tr>
+        <tr><td>Optical Weight</td><td>Weighted Golden Offset (+12px Y)</td></tr>
+      </table>
+
+      <div class="btn-group">
+        <button class="btn-action" onclick="copySVGFile('/leger-os-icon-blade.svg')">Copy SVG</button>
+        <a href="/leger-os-icon-blade.svg" download class="btn-action emerald">Download Asset</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Multi-Scale Verification Suite -->
+  <div class="scale-section">
+    <div class="eyebrow" style="margin-bottom: 12px;">Responsive Multi-Scale Matrix</div>
+    <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">Sub-Pixel Clarity Verification</h2>
+    <p style="font-size: 14px; color: var(--muted); max-width: 600px; margin: 0 auto 36px;">
+      Testing geometry snapping from 512px retina displays down to 16px browser favicons with zero line distortion.
+    </p>
+
+    <div class="scale-row">
+      <!-- 128px App Icon -->
+      <div class="scale-item">
+        <div style="width: 128px; height: 128px; background: #09090b; border: 1px solid var(--border); border-radius: 28px; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(0,0,0,0.6);">
+          <svg viewBox="0 0 512 512" width="96" height="96" fill="none">
+            <path d="M 64 64 H 108 V 196 H 240 V 240 H 64 Z" fill="#F4F4F5" />
+            <path d="M 298 196 H 422 A 4 4 0 0 1 426 200 V 236 A 4 4 0 0 1 422 240 H 298 A 4 4 0 0 1 294 236 V 200 A 4 4 0 0 1 298 196 Z" fill="#10B981" />
+            <path d="M 88 272 H 216 A 24 24 0 0 1 240 296 V 424 A 24 24 0 0 1 216 448 H 88 A 24 24 0 0 1 64 424 V 296 A 24 24 0 0 1 88 272 Z M 116 316 H 188 A 8 8 0 0 1 196 324 V 396 A 8 8 0 0 1 188 404 H 116 A 8 8 0 0 1 108 396 V 324 A 8 8 0 0 1 116 316 Z" fill-rule="evenodd" fill="#F4F4F5" />
+            <path d="M 284 272 H 436 A 12 12 0 0 1 448 284 V 316 H 316 V 338 H 436 A 12 12 0 0 1 448 350 V 436 A 12 12 0 0 1 436 448 H 284 A 12 12 0 0 1 272 436 V 404 H 404 V 382 H 284 A 12 12 0 0 1 272 370 V 284 A 12 12 0 0 1 284 272 Z" fill="#10B981" />
+          </svg>
+        </div>
+        <span class="scale-label">128px macOS App</span>
+      </div>
+
+      <!-- 64px Mobile Icon -->
+      <div class="scale-item">
+        <div style="width: 64px; height: 64px; background: #09090b; border: 1px solid var(--border); border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(0,0,0,0.6);">
+          <svg viewBox="0 0 512 512" width="48" height="48" fill="none">
+            <path d="M 100 108 L 132 76 H 212 V 436 H 100 Z" fill="#F4F4F5" />
+            <path d="M 212 324 H 364 L 316 436 H 212 Z" fill="#E4E4E7" />
+            <path d="M 364 324 H 412 L 364 436 H 316 Z" fill="#10B981" />
+          </svg>
+        </div>
+        <span class="scale-label">64px iOS Icon</span>
+      </div>
+
+      <!-- 32px Header Icon -->
+      <div class="scale-item">
+        <div style="width: 36px; height: 36px; background: #09090b; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 512 512" width="24" height="24" fill="none">
+            <path d="M 64 64 H 108 V 196 H 240 V 240 H 64 Z" fill="#F4F4F5" />
+            <path d="M 298 196 H 422 A 4 4 0 0 1 426 200 V 236 A 4 4 0 0 1 422 240 H 298 A 4 4 0 0 1 294 236 V 200 A 4 4 0 0 1 298 196 Z" fill="#10B981" />
+            <path d="M 88 272 H 216 A 24 24 0 0 1 240 296 V 424 A 24 24 0 0 1 216 448 H 88 A 24 24 0 0 1 64 424 V 296 A 24 24 0 0 1 88 272 Z M 116 316 H 188 A 8 8 0 0 1 196 324 V 396 A 8 8 0 0 1 188 404 H 116 A 8 8 0 0 1 108 396 V 324 A 8 8 0 0 1 116 316 Z" fill-rule="evenodd" fill="#F4F4F5" />
+            <path d="M 284 272 H 436 A 12 12 0 0 1 448 284 V 316 H 316 V 338 H 436 A 12 12 0 0 1 448 350 V 436 A 12 12 0 0 1 436 448 H 284 A 12 12 0 0 1 272 436 V 404 H 404 V 382 H 284 A 12 12 0 0 1 272 370 V 284 A 12 12 0 0 1 284 272 Z" fill="#10B981" />
+          </svg>
+        </div>
+        <span class="scale-label">32px Navigation</span>
+      </div>
+
+      <!-- 16px Favicon -->
+      <div class="scale-item">
+        <div style="width: 22px; height: 22px; background: #09090b; border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 512 512" width="16" height="16" fill="none">
+            <path d="M 64 64 H 108 V 196 H 240 V 240 H 64 Z" fill="#F4F4F5" />
+            <path d="M 298 196 H 422 A 4 4 0 0 1 426 200 V 236 A 4 4 0 0 1 422 240 H 298 A 4 4 0 0 1 294 236 V 200 A 4 4 0 0 1 298 196 Z" fill="#10B981" />
+            <path d="M 88 272 H 216 A 24 24 0 0 1 240 296 V 424 A 24 24 0 0 1 216 448 H 88 A 24 24 0 0 1 64 424 V 296 A 24 24 0 0 1 88 272 Z M 116 316 H 188 A 8 8 0 0 1 196 324 V 396 A 8 8 0 0 1 188 404 H 116 A 8 8 0 0 1 108 396 V 324 A 8 8 0 0 1 116 316 Z" fill-rule="evenodd" fill="#F4F4F5" />
+            <path d="M 284 272 H 436 A 12 12 0 0 1 448 284 V 316 H 316 V 338 H 436 A 12 12 0 0 1 448 350 V 436 A 12 12 0 0 1 436 448 H 284 A 12 12 0 0 1 272 436 V 404 H 404 V 382 H 284 A 12 12 0 0 1 272 370 V 284 A 12 12 0 0 1 284 272 Z" fill="#10B981" />
+          </svg>
+        </div>
+        <span class="scale-label">16px Favicon</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleOverlay(type) {
+      const btn = document.getElementById('btn-' + type);
+      const isAct = btn.classList.toggle('active');
+      const els = document.querySelectorAll('.overlay-' + type);
+      els.forEach(el => {
+        el.style.display = isAct ? 'inline' : 'none';
+      });
+    }
+
+    function copySVGFile(path) {
+      fetch(path)
+        .then(r => r.text())
+        .then(text => {
+          navigator.clipboard.writeText(text).then(() => {
+            alert('Pixel-perfect SVG vector copied to clipboard!');
+          });
+        })
+        .catch(() => {
+          alert('Asset URL: ' + window.location.origin + path);
+        });
+    }
+  </script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import { useSystem } from "@/lib/SystemContext";
+import { getCurrencySymbol } from "@/lib/format";
 import { PrivacyValue } from "@/components/ui/privacy-value";
 import { ProLockOverlay } from "@/components/ProLockOverlay";
 import { Button } from "@/components/ui/button";
@@ -457,7 +458,7 @@ export function PortfolioView({
   injectedStartBalance = 0,
 }: PortfolioViewProps) {
   const router = useRouter();
-  const { formatCurrency, currencySymbol, isPro, isAdmin, isLoading } = useSystem();
+  const { formatCurrency, currencySymbol, currency, isPro, isAdmin, isLoading } = useSystem();
 
   const [isPending, startTransition] = useTransition();
   const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "");
@@ -2613,6 +2614,25 @@ export function PortfolioView({
                               <p className="font-bold text-foreground truncate">
                                 <PrivacyValue>{currencySymbol}{valuation > 0 && valuation < 0.01 ? formatSmartPrice(valuation) : format2Decimals(valuation)}</PrivacyValue>
                               </p>
+                              {(() => {
+                                const meta = asset.metadata || {};
+                                const nativeCurr = (meta.native_currency || (asset.currency && asset.currency !== "EUR" ? asset.currency : "")).toUpperCase();
+                                const nativePrice = typeof meta.native_price === "number" && meta.native_price > 0 ? meta.native_price : null;
+                                const userCurr = (currency || "EUR").toUpperCase();
+                                if (nativeCurr && nativeCurr !== userCurr && nativePrice) {
+                                  const nativeSym = getCurrencySymbol(nativeCurr);
+                                  return (
+                                    <p className="text-[9.5px] text-muted-foreground/80 truncate">
+                                      @ <PrivacyValue>{nativeSym}{formatSmartPrice(nativePrice)} / {currencySymbol}{formatSmartPrice(currP)}</PrivacyValue>
+                                    </p>
+                                  );
+                                }
+                                return (
+                                  <p className="text-[9.5px] text-muted-foreground/80 truncate">
+                                    @ <PrivacyValue>{currencySymbol}{formatSmartPrice(currP)}</PrivacyValue>
+                                  </p>
+                                );
+                              })()}
                             </div>
 
                             {/* Col 3: Net Return */}
@@ -2640,26 +2660,45 @@ export function PortfolioView({
                         transition={{ duration: 0.15, ease: "easeOut" }}
                         className="border-t border-border bg-secondary/10 p-3 text-xs font-mono space-y-3 mt-2"
                       >
-                        <div className="grid grid-cols-2 gap-3 text-[11px]">
-                          <div>
-                            <span className="technical-label text-[9px]">BUY PRICE:</span>{" "}
-                            <span className="text-foreground font-bold"><PrivacyValue>{currencySymbol}{formatSmartPrice(buyP)}</PrivacyValue></span>
-                          </div>
-                          <div>
-                            <span className="technical-label text-[9px]">MARKET PRICE:</span>{" "}
-                            <span className="text-foreground font-bold"><PrivacyValue>{currencySymbol}{formatSmartPrice(currP)}</PrivacyValue></span>
-                          </div>
-                          <div>
-                            <span className="technical-label text-[9px]">COST BASIS:</span>{" "}
-                            <span className="text-foreground font-bold"><PrivacyValue>{currencySymbol}{invested > 0 && invested < 0.01 ? formatSmartPrice(invested) : format2Decimals(invested)}</PrivacyValue></span>
-                          </div>
-                          <div>
-                            <span className="technical-label text-[9px]">UNREALIZED RETURN:</span>{" "}
-                            <span className={cn("font-bold", pnl >= 0 ? "text-emerald-500" : "text-rose-500")}>
-                              <PrivacyValue>{pnl >= 0 ? "+" : ""}{currencySymbol}{Math.abs(pnl) > 0 && Math.abs(pnl) < 0.01 ? formatSmartPrice(pnl) : format2Decimals(pnl)}</PrivacyValue>
-                            </span>
-                          </div>
-                        </div>
+                        {(() => {
+                          const meta = asset.metadata || {};
+                          const userCurr = (currency || "EUR").toUpperCase();
+                          const nativeCurr = (meta.native_currency || (asset.currency && asset.currency.toUpperCase() !== userCurr ? asset.currency : userCurr)).toUpperCase();
+                          const nativePrice = typeof meta.native_price === "number" && meta.native_price > 0 ? meta.native_price : currP;
+                          const nativeSym = getCurrencySymbol(nativeCurr);
+
+                          return (
+                            <div className="grid grid-cols-2 gap-3 text-[11px]">
+                              {/* Row 1, Col 1: Buy Price */}
+                              <div>
+                                <span className="technical-label text-[9px]">BUY PRICE:</span>{" "}
+                                <span className="text-foreground font-bold"><PrivacyValue>{currencySymbol}{formatSmartPrice(buyP)}</PrivacyValue></span>
+                              </div>
+
+                              {/* Row 1, Col 2: Market Price (Native / Original Currency) */}
+                              <div>
+                                <span className="technical-label text-[9px]">MARKET PRICE ({nativeCurr}):</span>{" "}
+                                <span className="text-foreground font-bold">
+                                  <PrivacyValue>{nativeSym}{formatSmartPrice(nativePrice)}</PrivacyValue>
+                                </span>
+                              </div>
+
+                              {/* Row 2, Col 1: Cost Basis */}
+                              <div>
+                                <span className="technical-label text-[9px]">COST BASIS:</span>{" "}
+                                <span className="text-foreground font-bold"><PrivacyValue>{currencySymbol}{invested > 0 && invested < 0.01 ? formatSmartPrice(invested) : format2Decimals(invested)}</PrivacyValue></span>
+                              </div>
+
+                              {/* Row 2, Col 2: Market Price (User Selected Currency) */}
+                              <div>
+                                <span className="technical-label text-[9px]">MARKET PRICE ({userCurr}):</span>{" "}
+                                <span className="text-foreground font-bold">
+                                  <PrivacyValue>{currencySymbol}{formatSmartPrice(currP)}</PrivacyValue>
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         <div className="flex items-center justify-end gap-2 border-t border-border/40 pt-3">
                           <Button
