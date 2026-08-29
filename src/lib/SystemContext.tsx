@@ -10,6 +10,7 @@ import { StripeManageDrawer } from "@/components/StripeManageDrawer"
 import { FeedbackDrawer } from "@/components/FeedbackDrawer"
 import { toast } from "sonner"
 import { Capacitor, registerPlugin } from "@capacitor/core"
+import { App } from "@capacitor/app"
 
 const BankSyncPlugin = typeof window !== "undefined" && Capacitor.isNativePlatform()
   ? registerPlugin<any>("LegerBankSync")
@@ -246,11 +247,33 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       if (isMounted) setIsLoading(false)
     })
 
+    // Capacitor Deep Linking Handler (appUrlOpen) for Native OAuth return
+    let appUrlListener: any = null
+    if (typeof window !== "undefined" && Capacitor.isNativePlatform()) {
+      App.addListener("appUrlOpen", async (event: { url: string }) => {
+        try {
+          if (event.url.includes("auth/callback") || event.url.includes("code=") || event.url.includes("com.legeros.app")) {
+            const { data: { session } } = await supabase.auth.getSession()
+            if (session) {
+              setSession(session)
+              setUser(session.user)
+              router.push("/")
+            }
+          }
+        } catch (e) {
+          console.error("Deep link parse error:", e)
+        }
+      }).then((handle) => {
+        appUrlListener = handle
+      })
+    }
+
     return () => {
       isMounted = false
       subscription.unsubscribe()
+      if (appUrlListener) appUrlListener.remove()
     }
-  }, [])
+  }, [router])
 
   // Tablet auto-collapse & localStorage preference sync
   useEffect(() => {

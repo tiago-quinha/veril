@@ -13,6 +13,7 @@ import { toast } from "sonner"
 import Link from "next/link"
 import { AuthShowcase } from "@/components/AuthShowcase"
 import { LegerLogo } from "@/components/LegerLogo"
+import { Capacitor } from "@capacitor/core"
 
 const POP_CULTURE_CHARACTERS = [
   { name: "Joseph Cooper", email: "cooper@endurance.space" },
@@ -166,11 +167,16 @@ export default function LoginPage() {
   const handleGoogleAuth = async () => {
     setIsGoogleLoading(true)
     try {
-      const origin = typeof window !== "undefined" ? window.location.origin : ""
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://leger-os.vercel.app"
+      const isNative = typeof window !== "undefined" && Capacitor.isNativePlatform()
+      const redirectUrl = isNative 
+        ? `${origin}/auth/callback?source=capacitor`
+        : `${origin}/auth/callback`
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${origin}/auth/callback`,
+          redirectTo: redirectUrl,
         },
       })
       if (error) throw error
