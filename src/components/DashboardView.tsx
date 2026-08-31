@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo, useEffect, useTransition } from "react"
+import React, { useState, useMemo, useEffect } from "react"
 import { motion } from "framer-motion"
 import { supabase } from "@/lib/supabase"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -43,7 +43,6 @@ import { useSystem } from "@/lib/SystemContext"
 import { CycleMobileBar } from "@/components/ui/cycle-mobile-bar"
 import { useCycleSwipe } from "@/hooks/useCycleSwipe"
 import { SwipeCycleWrapper } from "@/components/ui/swipe-cycle-wrapper"
-import DashboardLoading from "@/app/loading"
 
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
@@ -164,7 +163,6 @@ export function DashboardView({
 }: DashboardViewProps) {
   const router = useRouter()
   const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "")
-  const [isPending, startTransition] = useTransition()
   const [viewMode, setViewMode] = useState<'graph' | 'calendar' | 'all-time'>('graph')
   const [navigationDirection, setNavigationDirection] = useState<'prev' | 'next' | null>(null)
   const { setAuditPanelOpen, setActiveTransactionId, currencySymbol, language, decayWeight, isPro, isLoading, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly, profile, user, refreshProfile } = useSystem()
@@ -420,7 +418,6 @@ export function DashboardView({
     window.addEventListener("leger_transaction_updated", handleTransactionInvalidation)
     window.addEventListener("leger_transaction_deleted", handleTransactionInvalidation)
     window.addEventListener("leger_expenses_updated", handleTransactionInvalidation)
-    window.addEventListener("leger_telemetry_updated", handleTransactionInvalidation)
 
     return () => {
       supabase.removeChannel(channel)
@@ -428,7 +425,6 @@ export function DashboardView({
       window.removeEventListener("leger_transaction_updated", handleTransactionInvalidation)
       window.removeEventListener("leger_transaction_deleted", handleTransactionInvalidation)
       window.removeEventListener("leger_expenses_updated", handleTransactionInvalidation)
-      window.removeEventListener("leger_telemetry_updated", handleTransactionInvalidation)
     }
   }, [router])
 
@@ -1041,15 +1037,12 @@ export function DashboardView({
       onCycleChange={handleCycleSelect}
       disabled={viewMode === 'all-time'}
     >
-      {isPending ? (
-        <DashboardLoading />
-      ) : (
-        <motion.div
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full"
-        >
+      <motion.div
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full"
+      >
         {/* 1. Header */}
         <header className="flex items-center justify-between gap-4 pb-3 md:pb-4 relative border-b border-border">
           <div className="space-y-1.5">
@@ -1058,13 +1051,9 @@ export function DashboardView({
               <span>{viewMode === 'all-time' ? 'Global Financial History' : 'Active Paycheck Cycle'}</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
-              {isPending ? (
-                <Skeleton className="h-10 w-64 rounded-none" />
-              ) : viewMode === 'all-time' ? (
-                'All-Time'
-              ) : (
-                currentCycle?.label?.replace('Cycle: ', '') || 'Current Cycle'
-              )}
+              {viewMode === 'all-time'
+                ? 'All-Time'
+                : currentCycle?.label?.replace('Cycle: ', '') || 'Current Cycle'}
             </h1>
           </div>
 
@@ -1072,7 +1061,7 @@ export function DashboardView({
             <div className="hidden md:flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0 font-mono">
               <button 
                 onClick={() => navigateCycle('prev')} 
-                disabled={isPending || currentIndex >= cycles.length - 1} 
+                disabled={currentIndex >= cycles.length - 1} 
                 className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 border-r border-border cursor-pointer disabled:cursor-not-allowed"
                 aria-label="Previous paycheck cycle"
               >
@@ -1080,7 +1069,7 @@ export function DashboardView({
               </button>
               <button 
                 onClick={() => navigateCycle('next')} 
-                disabled={isPending || currentIndex <= 0} 
+                disabled={currentIndex <= 0} 
                 className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 aria-label="Next paycheck cycle"
               >
@@ -1882,8 +1871,7 @@ export function DashboardView({
         </DialogContent>
       </Dialog>
 
-        </motion.div>
-      )}
+      </motion.div>
 
       {/* Mobile sticky cycle nav bar (above bottom nav; hidden in all-time view) */}
       {viewMode !== 'all-time' && (
