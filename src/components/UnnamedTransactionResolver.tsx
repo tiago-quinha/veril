@@ -266,31 +266,32 @@ export function UnnamedTransactionResolver({
       {unnamedList.length > 0 && !activeTx && (
         <div className="w-full">
           <button
+            type="button"
             onClick={() => openResolver(unnamedList[0])}
-            className="w-full flex items-center justify-between p-3.5 md:p-4 bg-card/60 hover:bg-card border border-amber-500/30 hover:border-amber-500/60 rounded-none transition-all cursor-pointer group text-left shadow-sm"
+            className="w-full flex items-center justify-between p-3 sm:p-4 bg-card/40 hover:bg-card/80 border border-amber-500/30 hover:border-amber-500/70 transition-all cursor-pointer group text-left shadow-xs rounded-none gap-3"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="h-8 w-8 rounded-none bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
                 <Store className="h-4 w-4 text-amber-500" />
               </div>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-                    {unnamedList.length} Unnamed Bank {unnamedList.length === 1 ? "Transaction" : "Transactions"}
+                    {unnamedList.length} Unnamed {unnamedList.length === 1 ? "Transaction" : "Transactions"}
                   </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 bg-amber-500/15 text-amber-500 border border-amber-500/30 font-bold uppercase">
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 bg-amber-500/15 text-amber-500 border border-amber-500/30 font-bold uppercase shrink-0">
                     Needs Merchant
                   </span>
                 </div>
-                <p className="text-[11px] font-sans text-muted-foreground">
-                  Latest: <span className="font-mono font-bold text-foreground">{currencySymbol}{Math.abs(parseFloat(unnamedList[0].amount)).toFixed(2)}</span> ({unnamedList[0].merchant || "Card debit"}) · Tap to name store & auto-categorize
+                <p className="text-[11px] font-mono text-muted-foreground truncate">
+                  Latest: <span className="font-bold text-foreground">-{currencySymbol}{Math.abs(parseFloat(unnamedList[0].amount)).toFixed(2)}</span> · Tap to identify store & auto-categorize
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 font-mono text-xs text-muted-foreground group-hover:text-foreground transition-colors shrink-0">
-              <span className="hidden sm:inline">Resolve</span>
-              <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase font-bold tracking-wider text-amber-500 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 group-hover:bg-amber-500 group-hover:text-black transition-colors shrink-0">
+              <span>Resolve</span>
+              <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
             </div>
           </button>
         </div>
@@ -300,7 +301,7 @@ export function UnnamedTransactionResolver({
       {mounted && typeof document !== "undefined" && createPortal(
         <AnimatePresence>
           {activeTx && (
-            <div className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/95 backdrop-blur-2xl">
+            <div className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/90 backdrop-blur-md">
               {/* Backdrop Click Dismiss */}
               <motion.div
                 initial={{ opacity: 0 }}
@@ -315,11 +316,11 @@ export function UnnamedTransactionResolver({
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
-                transition={{ type: "spring", damping: 28, stiffness: 300 }}
+                transition={{ type: "spring", damping: 28, stiffness: 320 }}
                 drag="y"
                 dragConstraints={{ top: 0, bottom: 0 }}
                 onDragEnd={(_, info) => {
-                  if (info.offset.y > 120) {
+                  if (info.offset.y > 100 || info.velocity.y > 200) {
                     closeResolver()
                   }
                 }}
@@ -347,15 +348,15 @@ export function UnnamedTransactionResolver({
                 </div>
 
                 {/* Transaction Amount Highlight */}
-                <div className="p-3.5 bg-secondary/20 border border-border flex items-center justify-between">
+                <div className="p-3.5 bg-secondary/20 border border-border flex items-center justify-between rounded-none">
                   <div className="space-y-0.5">
-                    <span className="text-[9px] font-mono uppercase text-muted-foreground">TRANSACTION AMOUNT</span>
+                    <span className="text-[9px] font-mono uppercase text-muted-foreground font-bold">TRANSACTION AMOUNT</span>
                     <div className="text-2xl sm:text-3xl font-mono font-bold tracking-tight text-foreground">
                       -{currencySymbol}{Math.abs(parseFloat(activeTx.amount)).toFixed(2)}
                     </div>
                   </div>
                   <div className="text-right space-y-0.5 font-mono text-xs">
-                    <span className="text-[9px] uppercase text-muted-foreground">CAPTURED DATE</span>
+                    <span className="text-[9px] uppercase text-muted-foreground font-bold">CAPTURED DATE</span>
                     <div className="text-foreground font-semibold">
                       {new Date(activeTx.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/Sept/g, "Sep")}
                     </div>
@@ -398,7 +399,7 @@ export function UnnamedTransactionResolver({
                   </div>
                 )}
 
-                {/* Manual Merchant Input Field (NO autoFocus so keyboard doesn't cover 1-tap options) */}
+                {/* Manual Merchant Input Field */}
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block font-bold">
                     Store / Recipient Name:
@@ -409,7 +410,7 @@ export function UnnamedTransactionResolver({
                       value={merchantInput}
                       onChange={(e) => handleSelectMerchantName(e.target.value)}
                       placeholder="e.g. Continente, Pingo Doce, Uber, Galp..."
-                      className="h-10 rounded-none font-mono text-xs bg-secondary/30 border-border focus-visible:ring-1 focus-visible:ring-foreground"
+                      className="h-10 rounded-none font-mono text-xs bg-secondary/30 border-border focus-visible:ring-1 focus-visible:ring-foreground uppercase"
                     />
                   </div>
                 </div>
@@ -419,7 +420,7 @@ export function UnnamedTransactionResolver({
                   <label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block font-bold">
                     Expense Category:
                   </label>
-                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5 max-h-48 sm:max-h-56 overflow-y-auto p-2 border border-border/50 bg-secondary/15 rounded-xl">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5 max-h-48 sm:max-h-56 overflow-y-auto p-2 border border-border/50 bg-secondary/15 rounded-none">
                     {categories.map((c) => {
                       const isSelected = selectedCategoryId === c.id
                       return (
@@ -427,17 +428,17 @@ export function UnnamedTransactionResolver({
                           key={c.id}
                           type="button"
                           onClick={() => setSelectedCategoryId(c.id)}
-                          className={`p-2.5 sm:p-3 text-left text-xs sm:text-[13px] font-mono border rounded-lg flex items-center gap-2.5 transition-all cursor-pointer truncate ${
+                          className={`p-2.5 text-left text-xs font-mono border flex items-center gap-2.5 transition-all cursor-pointer truncate rounded-none ${
                             isSelected
-                              ? "bg-foreground text-background border-foreground font-bold shadow-sm scale-[1.01]"
-                              : "bg-secondary/30 hover:bg-secondary/60 border-border/70 text-muted-foreground hover:text-foreground active:scale-95"
+                              ? "bg-foreground text-background border-foreground font-bold shadow-sm"
+                              : "bg-secondary/30 hover:bg-secondary/60 border-border/70 text-muted-foreground hover:text-foreground"
                           }`}
                         >
                           <div 
                             className="h-2.5 w-2.5 rounded-full shrink-0 shadow-xs" 
                             style={{ backgroundColor: c.color || "#10b981" }} 
                           />
-                          <span className="truncate">{c.name}</span>
+                          <span className="truncate uppercase">{c.name}</span>
                         </button>
                       )
                     })}
@@ -445,7 +446,7 @@ export function UnnamedTransactionResolver({
                 </div>
 
                 {/* Checkbox: Remember for future auto-categorization */}
-                <div className="flex items-center gap-2 pt-1 cursor-pointer" onClick={() => setCreateRule(!createRule)}>
+                <div className="flex items-center gap-2 pt-1 cursor-pointer select-none" onClick={() => setCreateRule(!createRule)}>
                   <input
                     type="checkbox"
                     checked={createRule}
@@ -463,7 +464,7 @@ export function UnnamedTransactionResolver({
                     type="button"
                     variant="outline"
                     onClick={closeResolver}
-                    className="w-1/3 h-10 rounded-none border-border font-mono text-xs uppercase cursor-pointer"
+                    className="w-1/3 h-10 rounded-none border-border font-mono text-xs uppercase cursor-pointer font-bold"
                   >
                     Cancel
                   </Button>

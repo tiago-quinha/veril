@@ -435,12 +435,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
   const handleFabAddTransactionClick = useCallback(() => {
     setIsAddOpen(true)
   }, [])
-  const [manualAmount, setManualAmount] = useState("")
-  const [manualMerchant, setManualMerchant] = useState("")
-  const [manualCategoryId, setManualCategoryId] = useState("")
-  const [manualDate, setManualDate] = useState(new Date().toISOString().split('T')[0])
-  const [isIncome, setIsIncome] = useState(false)
-  const [isSavingManual, setIsSavingManual] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -1470,56 +1464,38 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
   }
 
-  const handleAddManualExpense = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!manualAmount || !manualMerchant || isSavingManual) {
-      toast.error("Merchant and Amount are required.")
-      return
-    }
-
-    const amtVal = parseFloat(manualAmount)
-    if (isNaN(amtVal) || amtVal <= 0) {
-      toast.error("Please enter a valid positive number for the amount.")
-      return
-    }
-    if (amtVal > 1000000) {
-      toast.error("Amount exceeds realistic limits (max €1,000,000 per transaction).")
-      return
-    }
-    const formattedAmount = isIncome ? Math.abs(amtVal) : -Math.abs(amtVal)
+  const handleAddManualExpense = async (entry: {
+    amount: number
+    merchant: string
+    date: string
+    category_id: number | null
+  }) => {
     const tempId = `temp-${Date.now()}`
     
     const newTx: Expense = {
       id: tempId,
-      amount: formattedAmount,
-      merchant: manualMerchant.toUpperCase(),
-      date: manualDate,
+      amount: entry.amount,
+      merchant: entry.merchant,
+      date: entry.date,
       source: "Manual UI Ingest",
-      raw_text: `Manual Entry: ${manualMerchant.toUpperCase()} [${manualDate}]`,
-      category_id: manualCategoryId ? parseInt(manualCategoryId) : null
+      raw_text: `Manual Entry: ${entry.merchant} [${entry.date}]`,
+      category_id: entry.category_id
     }
 
-    // Optimistically update list state and close overlay drawer instantly
+    // Optimistically update list state and show immediate feedback
     setExpenses(prev => [newTx, ...prev])
-    setIsAddOpen(false)
-    setManualAmount("")
-    setManualMerchant("")
-    setManualCategoryId("")
-    setManualDate(new Date().toISOString().split('T')[0])
-    setIsIncome(false)
     toast.success("Transaction committed successfully.")
 
-    setIsSavingManual(true)
     try {
       const { data, error } = await supabase
         .from("tracker_expense")
         .insert({
-          amount: formattedAmount.toString(),
-          merchant: manualMerchant.toUpperCase(),
-          date: manualDate,
+          amount: entry.amount.toString(),
+          merchant: entry.merchant,
+          date: entry.date,
           source: "Manual UI Ingest",
-          raw_text: `Manual Entry: ${manualMerchant.toUpperCase()} [${manualDate}]`,
-          category_id: manualCategoryId ? parseInt(manualCategoryId) : null
+          raw_text: `Manual Entry: ${entry.merchant} [${entry.date}]`,
+          category_id: entry.category_id
         })
         .select()
 
@@ -1533,8 +1509,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       console.error(err)
       toast.error(`Manual insert failure: ${err.message}`)
       setExpenses(prev => prev.filter(exp => exp.id.toString() !== tempId.toString()))
-    } finally {
-      setIsSavingManual(false)
     }
   }
 
@@ -1566,188 +1540,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 <Plus className="mr-2 h-4 w-4" /> Add Entry
               </Button>
 
-              {mounted && typeof document !== "undefined" && createPortal(
-                <AnimatePresence mode="wait">
-                  {isAddOpen && (
-                    <motion.div
-                      key="expenses-backdrop"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.08 }}
-                      onClick={() => setIsAddOpen(false)}
-                      className="fixed inset-0 z-[100010] bg-background/80 backdrop-blur-sm flex items-end justify-center font-mono p-0 sm:p-6 select-none"
-                    >
-                      <motion.div
-                        key="expenses-drawer"
-                        onClick={(e) => e.stopPropagation()}
-                        initial={{ y: "100%", opacity: 0.95 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={{ y: "100%", opacity: 0 }}
-                        transition={{ type: "spring", damping: 30, stiffness: 450, mass: 0.6 }}
-                        drag="y"
-                        dragListener={false}
-                        dragControls={sheetDragControls}
-                        dragConstraints={{ top: 0, bottom: 0 }}
-                        dragElastic={{ top: 0, bottom: 0.6 }}
-                        onDragEnd={(_, info) => {
-                          if (info.offset.y > 80 || info.velocity.y > 250) {
-                            setIsAddOpen(false);
-                          }
-                        }}
-                        className="w-full max-w-md bg-[#09090b] border-t sm:border border-border text-foreground shadow-2xl flex flex-col overflow-hidden max-h-[92vh] rounded-t-2xl sm:rounded-2xl"
-                      >
-                      {/* Top Drag Handle Bar */}
-                      <div 
-                        onPointerDown={(e) => sheetDragControls.start(e)}
-                        className="w-full flex justify-center py-2.5 cursor-grab active:cursor-grabbing border-b border-border/40 select-none shrink-0 bg-secondary/10 hover:bg-secondary/20 transition-colors touch-none"
-                      >
-                        <div className="w-12 h-1 bg-muted-foreground/40 rounded-full" />
-                      </div>
-
-                      {/* Drawer Header */}
-                      <div 
-                        onPointerDown={(e) => sheetDragControls.start(e)}
-                        className="px-5 py-3 border-b border-border flex items-center justify-between bg-card/40 shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
-                      >
-                        <div>
-                          <h3 className="text-xs uppercase tracking-widest font-mono font-bold">
-                            Add Entry
-                          </h3>
-                          <p className="text-[10px] text-muted-foreground uppercase font-mono mt-0.5">
-                            Register transaction details manually
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setIsAddOpen(false)}
-                          className="p-1.5 hover:bg-secondary border border-transparent hover:border-border transition-all cursor-pointer rounded"
-                        >
-                          <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
-                        </button>
-                      </div>
-
-                      <form onSubmit={handleAddManualExpense} className="p-5 overflow-y-auto space-y-4 font-mono text-xs overscroll-contain">
-                        {/* Segmented Transaction Type Selector */}
-                        <div className="grid grid-cols-2 gap-1 bg-secondary/15 border border-border/80 p-0.5 font-mono text-[9px] uppercase tracking-wider">
-                          <button
-                            type="button"
-                            onClick={() => setIsIncome(false)}
-                            className={cn(
-                              "py-2 px-3 text-center transition-all cursor-pointer font-bold select-none border",
-                              !isIncome 
-                                ? "bg-foreground text-background border-foreground" 
-                                : "text-muted-foreground hover:text-foreground border-transparent hover:bg-secondary/20"
-                            )}
-                          >
-                            Outflow (Debit)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setIsIncome(true)}
-                            className={cn(
-                              "py-2 px-3 text-center transition-all cursor-pointer font-bold select-none border",
-                              isIncome 
-                                ? "bg-emerald-500 text-white border-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.2)]" 
-                                : "text-muted-foreground hover:text-foreground border-transparent hover:bg-secondary/20"
-                            )}
-                          >
-                            Inflow (Income)
-                          </button>
-                        </div>
-
-                        <div className="space-y-1.5">
-                           <Label htmlFor="manualMerchant" className="technical-label">Merchant / Payee</Label>
-                           <Input 
-                              id="manualMerchant" 
-                              type="text" 
-                              required
-                              placeholder="e.g. LIDL" 
-                              value={manualMerchant}
-                              onChange={(e) => setManualMerchant(e.target.value)}
-                              className="rounded-none h-10 sm:h-9 text-base sm:text-xs uppercase"
-                           />
-                        </div>
-                        
-                        <div className="grid grid-cols-2 gap-4">
-                           <div className="space-y-1.5">
-                              <Label htmlFor="manualAmount" className="technical-label">Amount ({currencySymbol})</Label>
-                              <Input 
-                                 id="manualAmount" 
-                                 type="number" 
-                                 step="0.01"
-                                 inputMode="decimal"
-                                 pattern="[0-9]*"
-                                 required
-                                 placeholder="15.50" 
-                                 value={manualAmount}
-                                 onChange={(e) => setManualAmount(e.target.value)}
-                                 className="rounded-none h-10 sm:h-9 text-base sm:text-xs"
-                              />
-                           </div>
-                           <div className="space-y-1.5">
-                              <Label htmlFor="manualDate" className="technical-label">Value Date</Label>
-                              <Input 
-                                 id="manualDate" 
-                                 type="date" 
-                                 required
-                                 value={manualDate}
-                                 onChange={(e) => setManualDate(e.target.value)}
-                                 className="rounded-none h-10 sm:h-9 text-base sm:text-xs"
-                              />
-                           </div>
-                        </div>
-
-                         <div className="space-y-1.5">
-                            <Label htmlFor="manualCategory" className="technical-label">Target Category</Label>
-                            <Select 
-                              value={manualCategoryId || "none"} 
-                              onValueChange={(val) => setManualCategoryId(val === "none" ? "" : (val || ""))}
-                            >
-                              <SelectTrigger className="w-full h-10 sm:h-9 px-2 border border-border bg-secondary/15 rounded-none text-base sm:text-xs uppercase text-foreground">
-                                {manualCategoryId ? (
-                                  (() => {
-                                    const cat = categories.find(c => c.id.toString() === manualCategoryId)
-                                    if (!cat) return <span>Unclassified</span>
-                                    return (
-                                      <div className="flex items-center gap-1.5 overflow-hidden">
-                                        <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                        <span className="truncate uppercase">{cat.name}</span>
-                                      </div>
-                                    )
-                                  })()
-                                ) : (
-                                  <span>Unclassified</span>
-                                )}
-                              </SelectTrigger>
-                              <SelectContent className="bg-[#121215] border border-border font-mono text-xs uppercase">
-                                <SelectItem value="none">Unclassified</SelectItem>
-                                {categories.map((cat) => (
-                                  <SelectItem key={cat.id} value={cat.id.toString()}>
-                                    <div className="flex items-center gap-2">
-                                      <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                      <span>{cat.name}</span>
-                                    </div>
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                         </div>
-
-                        <Button 
-                           type="submit" 
-                           disabled={isSavingManual}
-                           className="w-full rounded-none h-10 font-mono text-[9px] uppercase tracking-widest font-bold bg-foreground text-background hover:bg-foreground/80 mt-2"
-                        >
-                           {isSavingManual ? "Saving..." : "Add Entry"}
-                        </Button>
-                      </form>
-                    </motion.div>
-                  </motion.div>
-                )}
-              </AnimatePresence>,
-              document.body
-            )}
+              <AddTransactionDrawer
+                isOpen={isAddOpen}
+                onClose={() => setIsAddOpen(false)}
+                onAddExpense={handleAddManualExpense}
+                categories={categories}
+                currencySymbol={currencySymbol}
+              />
 
              <MagneticButton 
                onClick={smartCategorize} 
@@ -3158,3 +2957,276 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
     </div>
   )
 })
+
+/**
+ * Isolated Manual Add Transaction Drawer.
+ * Encapsulating form state locally ensures 0ms keystroke input latency without
+ * re-rendering the 3,000-line ExpensesView table during typing.
+ */
+interface AddTransactionDrawerProps {
+  isOpen: boolean
+  onClose: () => void
+  onAddExpense: (newExpense: {
+    amount: number
+    merchant: string
+    date: string
+    category_id: number | null
+  }) => Promise<void>
+  categories: Category[]
+  currencySymbol: string
+}
+
+function AddTransactionDrawer({
+  isOpen,
+  onClose,
+  onAddExpense,
+  categories,
+  currencySymbol,
+}: AddTransactionDrawerProps) {
+  const [manualAmount, setManualAmount] = useState("")
+  const [manualMerchant, setManualMerchant] = useState("")
+  const [manualCategoryId, setManualCategoryId] = useState("")
+  const [manualDate, setManualDate] = useState(new Date().toISOString().split("T")[0])
+  const [isIncome, setIsIncome] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const sheetDragControls = useDragControls()
+
+  useEffect(() => {
+    if (isOpen) {
+      setManualAmount("")
+      setManualMerchant("")
+      setManualCategoryId("")
+      setManualDate(new Date().toISOString().split("T")[0])
+      setIsIncome(false)
+      setIsSaving(false)
+      const orig = document.body.style.overflow
+      document.body.style.overflow = "hidden"
+      return () => {
+        document.body.style.overflow = orig
+      }
+    }
+  }, [isOpen])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!manualAmount.trim() || !manualMerchant.trim() || isSaving) {
+      toast.error("Merchant and Amount are required.")
+      return
+    }
+
+    const amtVal = parseFloat(manualAmount)
+    if (isNaN(amtVal) || amtVal <= 0) {
+      toast.error("Please enter a valid positive number for the amount.")
+      return
+    }
+    if (amtVal > 1000000) {
+      toast.error("Amount exceeds realistic limits (max €1,000,000 per transaction).")
+      return
+    }
+
+    const formattedAmount = isIncome ? Math.abs(amtVal) : -Math.abs(amtVal)
+    const catId = manualCategoryId && manualCategoryId !== "none" ? parseInt(manualCategoryId) : null
+
+    setIsSaving(true)
+    onClose()
+    await onAddExpense({
+      amount: formattedAmount,
+      merchant: manualMerchant.toUpperCase().trim(),
+      date: manualDate,
+      category_id: catId,
+    })
+    setIsSaving(false)
+  }
+
+  if (typeof document === "undefined") return null
+
+  return createPortal(
+    <AnimatePresence mode="wait">
+      {isOpen && (
+        <motion.div
+          key="expenses-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.08 }}
+          onClick={onClose}
+          className="fixed inset-0 z-[100010] bg-background/80 backdrop-blur-sm flex items-end justify-center font-mono p-0 sm:p-6 select-none"
+        >
+          <motion.div
+            key="expenses-drawer"
+            onClick={(e) => e.stopPropagation()}
+            initial={{ y: "100%", opacity: 0.95 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: "100%", opacity: 0 }}
+            transition={{ type: "spring", damping: 30, stiffness: 450, mass: 0.6 }}
+            drag="y"
+            dragListener={false}
+            dragControls={sheetDragControls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 80 || info.velocity.y > 250) {
+                onClose()
+              }
+            }}
+            className="w-full max-w-md bg-[#09090b] border-t sm:border border-border text-foreground shadow-2xl flex flex-col overflow-hidden max-h-[92vh] rounded-t-2xl sm:rounded-2xl"
+          >
+            {/* Top Drag Handle Bar */}
+            <div
+              onPointerDown={(e) => sheetDragControls.start(e)}
+              className="w-full flex justify-center py-2.5 cursor-grab active:cursor-grabbing border-b border-border/40 select-none shrink-0 bg-secondary/10 hover:bg-secondary/20 transition-colors touch-none"
+            >
+              <div className="w-12 h-1 bg-muted-foreground/40 rounded-full" />
+            </div>
+
+            {/* Drawer Header */}
+            <div
+              onPointerDown={(e) => sheetDragControls.start(e)}
+              className="px-5 py-3 border-b border-border flex items-center justify-between bg-card/40 shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
+            >
+              <div>
+                <h3 className="text-xs uppercase tracking-widest font-mono font-bold">
+                  Add Entry
+                </h3>
+                <p className="text-[10px] text-muted-foreground uppercase font-mono mt-0.5">
+                  Register transaction details manually
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 hover:bg-secondary border border-transparent hover:border-border transition-all cursor-pointer rounded"
+              >
+                <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4 font-mono text-xs overscroll-contain">
+              {/* Segmented Transaction Type Selector */}
+              <div className="grid grid-cols-2 gap-1 bg-secondary/15 border border-border/80 p-0.5 font-mono text-[9px] uppercase tracking-wider">
+                <button
+                  type="button"
+                  onClick={() => setIsIncome(false)}
+                  className={cn(
+                    "py-2 px-3 text-center transition-all cursor-pointer font-bold select-none border",
+                    !isIncome
+                      ? "bg-foreground text-background border-foreground"
+                      : "text-muted-foreground hover:text-foreground border-transparent hover:bg-secondary/20"
+                  )}
+                >
+                  Outflow (Debit)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsIncome(true)}
+                  className={cn(
+                    "py-2 px-3 text-center transition-all cursor-pointer font-bold select-none border",
+                    isIncome
+                      ? "bg-emerald-500 text-white border-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.2)]"
+                      : "text-muted-foreground hover:text-foreground border-transparent hover:bg-secondary/20"
+                  )}
+                >
+                  Inflow (Income)
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="manualMerchant" className="technical-label">Merchant / Payee</Label>
+                <Input
+                  id="manualMerchant"
+                  type="text"
+                  required
+                  placeholder="e.g. LIDL"
+                  value={manualMerchant}
+                  onChange={(e) => setManualMerchant(e.target.value)}
+                  className="rounded-none h-10 sm:h-9 text-base sm:text-xs uppercase font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="manualAmount" className="technical-label">Amount ({currencySymbol})</Label>
+                  <Input
+                    id="manualAmount"
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    pattern="[0-9]*"
+                    required
+                    placeholder="15.50"
+                    value={manualAmount}
+                    onChange={(e) => setManualAmount(e.target.value)}
+                    className="rounded-none h-10 sm:h-9 text-base sm:text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="manualDate" className="technical-label">Value Date</Label>
+                  <Input
+                    id="manualDate"
+                    type="date"
+                    required
+                    value={manualDate}
+                    onChange={(e) => setManualDate(e.target.value)}
+                    className="rounded-none h-10 sm:h-9 text-base sm:text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Robust 1-Tap Category Grid */}
+              <div className="space-y-1.5">
+                <Label className="technical-label">Target Category</Label>
+                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto p-1.5 border border-border bg-secondary/10 rounded-none">
+                  <button
+                    type="button"
+                    onClick={() => setManualCategoryId("")}
+                    className={cn(
+                      "p-2 text-left text-[11px] font-mono border flex items-center gap-2 transition-all cursor-pointer truncate rounded-none",
+                      !manualCategoryId || manualCategoryId === ""
+                        ? "bg-foreground text-background border-foreground font-bold shadow-xs"
+                        : "bg-secondary/20 hover:bg-secondary/50 border-border/60 text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <div className="h-2 w-2 rounded-full shrink-0 bg-muted-foreground" />
+                    <span className="truncate uppercase">Unclassified</span>
+                  </button>
+                  {categories.map((cat) => {
+                    const isSelected = manualCategoryId === cat.id.toString()
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setManualCategoryId(cat.id.toString())}
+                        className={cn(
+                          "p-2 text-left text-[11px] font-mono border flex items-center gap-2 transition-all cursor-pointer truncate rounded-none",
+                          isSelected
+                            ? "bg-foreground text-background border-foreground font-bold shadow-xs"
+                            : "bg-secondary/20 hover:bg-secondary/50 border-border/60 text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        <div
+                          className="h-2 w-2 rounded-full shrink-0"
+                          style={{ backgroundColor: cat.color || "#10b981" }}
+                        />
+                        <span className="truncate uppercase">{cat.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isSaving}
+                className="w-full rounded-none h-10 font-mono text-[9px] uppercase tracking-widest font-bold bg-foreground text-background hover:bg-foreground/80 mt-2 cursor-pointer"
+              >
+                {isSaving ? "Saving..." : "Add Entry"}
+              </Button>
+            </form>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body
+  )
+}
+

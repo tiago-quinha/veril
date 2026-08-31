@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useRef, useState, useEffect } from "react"
-import { motion, useMotionValue, animate, AnimatePresence } from "framer-motion"
+import { motion, useMotionValue, useTransform, animate } from "framer-motion"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { shouldPreventSwipe } from "@/hooks/useCycleSwipe"
 import { cn } from "@/lib/utils"
@@ -30,10 +30,18 @@ export function SwipeCycleWrapper({
   disabled = false,
 }: SwipeCycleWrapperProps) {
   const liveDragX = useMotionValue(0)
-  const [dragOffset, setDragOffset] = useState(0)
   const [isSwipingState, setIsSwipingState] = useState(false)
   const [direction, setDirection] = useState<'next' | 'prev'>('next')
   const prevCycleIdRef = useRef(currentCycleId)
+
+  // GPU-accelerated transforms for directional margin chevron arrows (Zero React re-renders on touchmove)
+  const prevArrowOpacity = useTransform(liveDragX, [6, 28], [0, 1])
+  const prevArrowScale = useTransform(liveDragX, [6, 28], [0.8, 1])
+  const prevArrowX = useTransform(liveDragX, [0, 28], [-14, 0])
+
+  const nextArrowOpacity = useTransform(liveDragX, [-28, -6], [1, 0])
+  const nextArrowScale = useTransform(liveDragX, [-28, -6], [1, 0.8])
+  const nextArrowX = useTransform(liveDragX, [-28, 0], [0, 14])
 
   const touchStartX = useRef<number | null>(null)
   const touchStartY = useRef<number | null>(null)
@@ -103,67 +111,53 @@ export function SwipeCycleWrapper({
         touchStartX.current = null
         touchStartY.current = null
         setIsSwipingState(false)
-        setDragOffset(0)
-        animate(liveDragX, 0, { type: "spring", stiffness: 450, damping: 35 })
+        animate(liveDragX, 0, { type: "spring", stiffness: 500, damping: 40 })
         return
       }
     }
 
     if (isHorizontal.current) {
-      // Calibrated rubber-band drag: responsive up to 55px peek
+      // Calibrated rubber-band drag: responsive up to 55px peek (MotionValue only, 0 React re-renders)
       const maxOffset = 55
       const dampedOffset = Math.sign(dx) * Math.min(maxOffset, Math.abs(dx) * 0.32)
       liveDragX.set(dampedOffset)
-      setDragOffset(dampedOffset)
     }
   }
 
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (!isTracking.current || touchStartX.current === null) {
       setIsSwipingState(false)
-      setDragOffset(0)
-      animate(liveDragX, 0, { type: "spring", stiffness: 450, damping: 35 })
+      animate(liveDragX, 0, { type: "spring", stiffness: 500, damping: 40 })
       return
     }
 
     const endX = e.changedTouches[0]?.clientX ?? touchStartX.current
     const dx = endX - touchStartX.current
-    const windowWidth = typeof window !== "undefined" ? window.innerWidth : 390
-    const startX = touchStartX.current
+    const minDistance = 40
 
-    // Edge activation: threshold 45px or strong edge pull
-    const minDistance = 45
-
-    if (Math.abs(dx) >= minDistance) {
+    if (Math.abs(dx) >= minDistance && isHorizontal.current) {
       // Swiping left (Next / Newer Cycle)
       if (dx < 0 && canNext && nextCycle) {
-        const isEdgeInitiated = startX > windowWidth * 0.45 || endX < windowWidth * 0.5
-        if (isEdgeInitiated) {
-          triggerHaptic()
-          setDirection('next')
-          if (onCycleChange) onCycleChange(nextCycle.id)
-          if (typeof window !== "undefined") {
-            window.history.replaceState(null, '', `${route}?cycleId=${nextCycle.id}`)
-          }
+        triggerHaptic()
+        setDirection('next')
+        if (onCycleChange) onCycleChange(nextCycle.id)
+        if (typeof window !== "undefined") {
+          window.history.replaceState(null, '', `${route}?cycleId=${nextCycle.id}`)
         }
       }
       // Swiping right (Prev / Older Cycle)
       else if (dx > 0 && canPrev && prevCycle) {
-        const isEdgeInitiated = startX < windowWidth * 0.55 || endX > windowWidth * 0.5
-        if (isEdgeInitiated) {
-          triggerHaptic()
-          setDirection('prev')
-          if (onCycleChange) onCycleChange(prevCycle.id)
-          if (typeof window !== "undefined") {
-            window.history.replaceState(null, '', `${route}?cycleId=${prevCycle.id}`)
-          }
+        triggerHaptic()
+        setDirection('prev')
+        if (onCycleChange) onCycleChange(prevCycle.id)
+        if (typeof window !== "undefined") {
+          window.history.replaceState(null, '', `${route}?cycleId=${prevCycle.id}`)
         }
       }
     }
 
-    animate(liveDragX, 0, { type: "spring", stiffness: 450, damping: 35 }).then(() => {
+    animate(liveDragX, 0, { type: "spring", stiffness: 500, damping: 40 }).then(() => {
       setIsSwipingState(false)
-      setDragOffset(0)
     })
 
     touchStartX.current = null
@@ -194,39 +188,39 @@ export function SwipeCycleWrapper({
       onTouchEnd={handleTouchEnd}
       className={`relative w-full touch-pan-y overflow-x-clip ${className}`}
     >
-      {/* Clean Centered Directional Arrows on Left/Right Margins */}
-      <AnimatePresence>
-        {isSwipingState && dragOffset > 10 && prevCycle && (
-          <motion.div
-            initial={{ opacity: 0, x: -16, scale: 0.8 }}
-            animate={{ opacity: Math.min(1, dragOffset / 30), x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -16, scale: 0.8 }}
-            transition={{ duration: 0.15 }}
-            className="fixed top-1/2 -translate-y-1/2 left-3 z-50 pointer-events-none flex items-center justify-center h-11 w-11 bg-background/90 border border-border text-foreground shadow-2xl backdrop-blur-md rounded-full"
-          >
-            <ChevronLeft className="h-6 w-6 text-foreground" />
-          </motion.div>
-        )}
+      {/* Clean Centered Directional Arrows on Left/Right Margins (Driven purely by GPU transforms) */}
+      {prevCycle && (
+        <motion.div
+          style={{
+            opacity: isSwipingState ? prevArrowOpacity : 0,
+            scale: prevArrowScale,
+            x: prevArrowX,
+          }}
+          className="fixed top-1/2 -translate-y-1/2 left-3 z-50 pointer-events-none flex items-center justify-center h-11 w-11 bg-background/90 border border-border text-foreground shadow-2xl backdrop-blur-md rounded-full"
+        >
+          <ChevronLeft className="h-6 w-6 text-foreground" />
+        </motion.div>
+      )}
 
-        {isSwipingState && dragOffset < -10 && nextCycle && (
-          <motion.div
-            initial={{ opacity: 0, x: 16, scale: 0.8 }}
-            animate={{ opacity: Math.min(1, Math.abs(dragOffset) / 30), x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 16, scale: 0.8 }}
-            transition={{ duration: 0.15 }}
-            className="fixed top-1/2 -translate-y-1/2 right-3 z-50 pointer-events-none flex items-center justify-center h-11 w-11 bg-background/90 border border-border text-foreground shadow-2xl backdrop-blur-md rounded-full"
-          >
-            <ChevronRight className="h-6 w-6 text-foreground" />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {nextCycle && (
+        <motion.div
+          style={{
+            opacity: isSwipingState ? nextArrowOpacity : 0,
+            scale: nextArrowScale,
+            x: nextArrowX,
+          }}
+          className="fixed top-1/2 -translate-y-1/2 right-3 z-50 pointer-events-none flex items-center justify-center h-11 w-11 bg-background/90 border border-border text-foreground shadow-2xl backdrop-blur-md rounded-full"
+        >
+          <ChevronRight className="h-6 w-6 text-foreground" />
+        </motion.div>
+      )}
 
-      {/* 2. Main Active Cycle Content */}
+      {/* Main Active Cycle Content */}
       <motion.div
         key={currentCycleId}
         initial={{
-          x: direction === 'next' ? 28 : -28,
-          opacity: 0.88,
+          x: direction === 'next' ? 24 : -24,
+          opacity: 0.92,
         }}
         animate={{
           x: 0,
@@ -234,8 +228,8 @@ export function SwipeCycleWrapper({
         }}
         transition={{
           type: "spring",
-          stiffness: 380,
-          damping: 32,
+          stiffness: 400,
+          damping: 34,
           mass: 0.8,
         }}
         style={{ x: isSwipingState ? liveDragX : 0 }}
@@ -250,4 +244,5 @@ export function SwipeCycleWrapper({
     </div>
   )
 }
+
 

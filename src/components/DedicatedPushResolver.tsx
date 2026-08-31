@@ -58,7 +58,7 @@ export function DedicatedPushResolver({
 
   // Navigate to full dashboard
   const handleDismiss = () => {
-    window.location.href = "/"
+    router.replace("/")
   }
 
   // Deduplicate and uppercase 1-tap merchants
@@ -149,8 +149,9 @@ export function DedicatedPushResolver({
       }
 
       toast.success(`Saved: ${cleanMerchant}`)
-      // Smoothly navigate to main application
-      window.location.href = "/"
+      // Smoothly navigate to main application without hard reload
+      router.replace("/")
+      router.refresh()
     } catch (err: any) {
       console.error("[Push Resolver] Save failed:", err)
       toast.error("Failed to update transaction.")

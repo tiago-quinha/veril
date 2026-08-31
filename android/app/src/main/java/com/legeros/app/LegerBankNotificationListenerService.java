@@ -33,46 +33,45 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
 
     private static final String TAG = "LEGER_OS_BANK_SYNC";
 
-    // Known Banking & Payment App Packages (Portugal, Spain, Europe, Global)
-    private static final Set<String> BANK_PACKAGES = new HashSet<>(Arrays.asList(
-        "pt.sibs.android.mbway",           // MB WAY
-        "com.sibs.mbway",                  // MB WAY alias
-        "com.santander.app",               // Santander Portugal / Spain
-        "com.santander.app.es",            // Santander Spain
-        "pt.santandertotta.mobileparticulares", // Santander Totta PT
-        "pt.santander.oneappparticulares", // Santander OneApp Particulares PT
-        "pt.santander.empresas",           // Santander Empresas PT
-        "com.santander.particulares",      // Santander Particulares
-        "com.revolut.revolut",             // Revolut
-        "pt.bcp.ebanking",                 // Millennium BCP
-        "pt.bcp.app",                      // Millennium BCP alias
-        "pt.cgd.mobile",                   // Caixa Geral de Depositos
-        "pt.cgd.caixadirecta",             // CaixaDirecta
-        "com.activobank.mobile",           // ActivoBank
-        "pt.activobank.mobile",            // ActivoBank alias
-        "com.novobanco.nbapp",             // Novo Banco
-        "pt.novobanco.app",                // Novo Banco alias
-        "com.bancoctt.app",                // Banco CTT
-        "pt.bancoctt.app",                 // Banco CTT alias
-        "pt.bpi.bpidireto",                // BPI Direto
-        "com.bankinter.pt",                // Bankinter Portugal
-        "pt.montepio.mobile",              // Montepio
-        "pt.creditoagricola.moey",         // moey!
-        "pt.ca.directa",                   // Credito Agricola
-        "pt.eurobic.mobile",               // EuroBic
-        "com.abanca.mobile.pt",            // Abanca PT
-        "pt.sonae.universo",               // Universo
-        "pt.wizink.app",                   // WiZink
-        "pt.cofidis.mobile",               // Cofidis
-        "com.bbva.bbvacontigo",            // BBVA
-        "com.caixabank.mobile",            // CaixaBank
-        "es.caixabank.caixabanknow",       // CaixaBankNow
-        "de.number26.android",             // N26
-        "com.transferwise.android",        // Wise
-        "com.monzo.android",               // Monzo
-        "com.ing.mobile",                  // ING
-        "com.google.android.apps.walletnfcrel" // Google Wallet / Pay
-    ));
+    // Dynamic package heuristic patterns (Global Banking, Payments, FinTech & Digital Wallets)
+    private static final String[] BANK_PACKAGE_HEURISTICS = {
+        "mbway", "santander", "revolut", "bcp", "cgd", "activobank", "novobanco", "bancoctt",
+        "bpi", "bankinter", "montepio", "moey", "creditoagricola", "eurobic", "abanca",
+        "universo", "wizink", "cofidis", "bbva", "caixabank", "imagin", "sabadell", "openbank",
+        "number26", "n26", "transferwise", "wise", "monzo", "starling", "curve", "paypal",
+        "wallet", "google.pay", "chase", "barclays", "hsbc", "lloyds", "natwest", "citibank",
+        "bankofamerica", "wellsfargo", "capitalone", "americanexpress", "amex", "nubank", "itau",
+        "bradesco", "bancodobrasil", "bancointer", "mercadopago", "bnpparibas", "societegenerale",
+        "creditagricole", "deutschebank", "ing", "abnamro", "rabobank", "intesasanpaolo", "unicredit",
+        "pkobp", "mbank", "postepay", "bank", "banco", "banque", "banking"
+    };
+
+    // Layer 2 Multi-Lingual Anti-Patterns (PT, EN, ES, FR, DE, IT, NL, PL)
+    private static final String[] MARKETING_AND_REWARD_PATTERNS = {
+        // Loans & Credit Offers
+        "crédito pessoal", "credito pessoal", "pré-aprovado", "pre-aprovado", "peça já", "peca ja", "ganhe até", "ganhe ate",
+        "convide um amigo", "oferta especial", "oferta exclusiva", "campanha", "desconto", "taxa de juro", "taeg", "simule já",
+        "limite disponível", "pre-approved", "apply now", "loan offer", "personal loan", "special offer", "exclusive deal",
+        "cashback offer", "préstamo", "prestamo preconcedido", "solicita ya", "promoción", "prêt personnel", "offre spéciale",
+        "kreditangebot", "sonderangebot", "prestito personale", "persoonlijke lening", "pożyczka gotówkowa",
+        
+        // Loyalty Points & Gamification
+        "pontos", "esfera", "recompensas", "recompensa", "clube santander", "santander plus", "programa de pontos",
+        "saldo de pontos", "raspadinha", "roda da sorte", "sorteio", "ganhe prémios", "cupão", "cupao", "cupom", "voucher",
+        "reward points", "loyalty points", "bonus points", "redeem points", "scratch card", "spin the wheel", "win prizes",
+        "canjea tus puntos", "puntos acumulados", "points de fidélité", "treuepunkte", "punti fedeltà", "punkty lojalnościowe",
+        
+        // Security Codes & OTPs
+        "código de validação", "código de segurança", "código de autorização", "codigo de validacao", "codigo de seguranca",
+        "código sms", "código de verificação", "verification code", "security code", "auth code", "one-time password", "otp",
+        "code de sécurité", "sicherheitscode", "bestätigungscode", "codice di sicurezza", "kod weryfikacyjny",
+        
+        // Surveys & Informational Alerts
+        "avalie a app", "pesquisa de satisfação", "pesquisa de satisfacao", "atualize a app", "aviso de privacidade",
+        "termos e condições", "saldo contabilístico", "extrato disponível", "extrato disponivel", "fatura disponível",
+        "rate our app", "satisfaction survey", "statement is ready", "e-statement", "extracto disponible", "relevé disponible",
+        "kontoauszug verfügbar", "estratto conto", "wyciąg jest gotowy"
+    };
 
     private static final String PREFS_NAME = "leger_bank_sync_prefs";
     private static final String KEY_PACKAGES = "selected_bank_packages";
@@ -91,18 +90,6 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             return;
         }
 
-        // Strictly enforce user's selected bank apps from SharedPreferences
-        Set<String> userSelectedPackages = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getStringSet(KEY_PACKAGES, null);
-
-        // If user hasn't selected any packages yet, fallback to default bank registry.
-        // Once user selects apps, ONLY those selected packages are ever captured.
-        boolean isPermittedApp;
-        if (userSelectedPackages != null && !userSelectedPackages.isEmpty()) {
-            isPermittedApp = userSelectedPackages.contains(packageName);
-        } else {
-            isPermittedApp = BANK_PACKAGES.contains(packageName.toLowerCase());
-        }
-
         // Hard block: NEVER process messaging, chat, social media, or system apps under ANY circumstances
         String lowerPkg = packageName.toLowerCase();
         if (lowerPkg.contains("telegram") || lowerPkg.contains("whatsapp") || lowerPkg.contains("discord") ||
@@ -113,8 +100,26 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             return;
         }
 
+        // Strictly enforce user's selected bank apps from SharedPreferences
+        Set<String> userSelectedPackages = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getStringSet(KEY_PACKAGES, null);
+
+        boolean isPermittedApp;
+        if (userSelectedPackages != null && !userSelectedPackages.isEmpty()) {
+            isPermittedApp = userSelectedPackages.contains(packageName);
+        } else {
+            // Dynamic package matching across global banking heuristics
+            boolean matchesHeuristic = false;
+            for (String pattern : BANK_PACKAGE_HEURISTICS) {
+                if (lowerPkg.contains(pattern)) {
+                    matchesHeuristic = true;
+                    break;
+                }
+            }
+            isPermittedApp = matchesHeuristic || BANK_PACKAGES.contains(lowerPkg);
+        }
+
         if (!isPermittedApp) {
-            return; // Ignore any unselected application immediately
+            return; // Ignore any non-banking application immediately
         }
 
         // Extract title and text
@@ -122,6 +127,16 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         String title = extras != null ? extras.getString(Notification.EXTRA_TITLE, "") : "";
         CharSequence textChar = extras != null ? extras.getCharSequence(Notification.EXTRA_TEXT) : "";
         String text = textChar != null ? textChar.toString() : "";
+
+        String combinedLower = (title + " " + text).toLowerCase();
+
+        // Layer 2: Fast multi-lingual rejection of marketing, rewards, loans, scratchcards, and OTP codes
+        for (String pattern : MARKETING_AND_REWARD_PATTERNS) {
+            if (combinedLower.contains(pattern)) {
+                Log.d(TAG, "Locally filtered non-transaction alert [" + pattern + "]: " + title + " - " + text);
+                return;
+            }
+        }
 
         Log.d(TAG, "Bank Notification Captured from: " + packageName + " | Title: " + title + " | Text: " + text);
 
@@ -177,23 +192,41 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                         }
 
                         JSONObject resJson = new JSONObject(responseSb.toString());
-                        String displayTitle = "LEGER_OS · Purchase Captured";
-                        String displayMsg = "Transaction logged to your ledger.";
-                        String txId = "";
 
-                        if (resJson.has("transaction")) {
-                            JSONObject txObj = resJson.getJSONObject("transaction");
-                            String merchant = txObj.optString("merchant", "");
-                            double amount = txObj.optDouble("amount", 0.0);
-                            txId = String.valueOf(txObj.opt("id"));
-                            String formattedAmt = String.format("%.2f", Math.abs(amount));
-                            displayTitle = (merchant.isEmpty() ? "Santander" : merchant) + " · -€" + formattedAmt;
-                            displayMsg = "Transaction logged in LEGER_OS · Tap to view.";
+                        // If server ignored the notification (marketing, non-transaction, duplicate), NEVER display notification
+                        if (resJson.optBoolean("ignored", false) || resJson.optBoolean("deduplicated", false)) {
+                            Log.d(TAG, "Notification was ignored/deduplicated by server: " + resJson.optString("message"));
+                            conn.disconnect();
+                            return;
+                        }
+
+                        if (!resJson.has("transaction") || resJson.isNull("transaction")) {
+                            Log.d(TAG, "No transaction recorded in response, skipping notification.");
+                            conn.disconnect();
+                            return;
+                        }
+
+                        JSONObject txObj = resJson.getJSONObject("transaction");
+                        String merchant = txObj.optString("merchant", "").trim();
+                        double amount = txObj.optDouble("amount", 0.0);
+                        String txId = String.valueOf(txObj.opt("id"));
+                        String formattedAmt = String.format("%.2f", Math.abs(amount));
+
+                        boolean isInflow = amount > 0;
+                        String displayTitle;
+                        String displayMsg;
+
+                        if (merchant.isEmpty() || merchant.equalsIgnoreCase("UNKNOWN MERCHANT") || merchant.startsWith("Compra") || merchant.startsWith("Transaction via")) {
+                            displayTitle = (isInflow ? "Inflow Captured" : "Card Purchase") + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
+                            displayMsg = isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.";
+                        } else {
+                            displayTitle = merchant + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
+                            displayMsg = isInflow ? "Inflow logged in LEGER_OS · Tap to view." : "Transaction logged in LEGER_OS · Tap to view.";
                         }
 
                         showNativeNotification(displayTitle, displayMsg, txId);
                     } catch (Exception parseEx) {
-                        showNativeNotification("LEGER_OS · Purchase Logged", title + " (" + text + ")", "");
+                        Log.e(TAG, "Error parsing LEGER_OS response: " + parseEx.getMessage());
                     }
                 }
 
