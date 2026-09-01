@@ -240,17 +240,17 @@ export async function notifyDailyMorningOutlook(
   const projectedClose = parseFloat(telemetry.projectedEndBalance !== undefined ? telemetry.projectedEndBalance : (telemetry.currentBalance || 0))
   const velocity = parseFloat(telemetry.velocity || 1.0)
   const daysElapsed = telemetry.daysElapsed || 1
-  const totalDays = telemetry.totalDaysInCycle || 30
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: `🌅 Morning Outlook · Close: ${currencySymbol}${projectedClose.toFixed(2)}`,
-    body: `Safe daily burn: ${currencySymbol}${safeDailyBurn.toFixed(2)}/day · Projected Close: ${currencySymbol}${projectedClose.toFixed(2)} · Day ${daysElapsed} of ${totalDays}`,
+    title: `🌅 Morning Outlook · Day ${daysElapsed} of cycle`,
+    body: `Projected Close: ${currencySymbol}${projectedClose.toFixed(2)} · Safe daily burn: ${currencySymbol}${safeDailyBurn.toFixed(2)}/day`,
     url: `/dashboard`,
     data: {
       type: "morning_outlook",
       safeDailyBurn,
       projectedClose,
-      velocity
+      velocity,
+      daysElapsed
     }
   })
 }

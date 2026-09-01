@@ -4,8 +4,6 @@ import { cache } from "./cache"
 import { runEmpiricalProjection } from "./projection-engine"
 
 export async function calculateServerTelemetry(supabase: SupabaseClient, userId: string, clientDateStr?: string) {
-  const today = clientDateStr ? new Date(clientDateStr) : new Date();
-
   const cacheKey = `telemetry:${userId}:${clientDateStr || 'now'}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
@@ -13,7 +11,7 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
   // 1. Fetch user profile
   const { data: profile, error: profileErr } = await supabase
     .from("profiles")
-    .select("paycheck_keyword, target_monthly_spend, target_monthly_income, decay_weight, projection_overrides")
+    .select("paycheck_keyword, target_monthly_spend, target_monthly_income, decay_weight, projection_overrides, subscription_radar_preferences, timezone, currency")
     .eq("id", userId)
     .single()
 
@@ -21,8 +19,45 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
     throw new Error(`Profile not found: ${profileErr?.message || "Unknown error"}`)
   }
 
-  const decayWeight = profile.decay_weight !== undefined && profile.decay_weight !== null ? Number(profile.decay_weight) : 0.0462
+  const userTimezone = profile.timezone || "UTC"
+  
+  // Calculate today in user's local timezone
+  let today: Date
+  if (clientDateStr) {
+    today = new Date(clientDateStr)
+  } else {
+    try {
+      const nowUtc = new Date()
+      const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone: userTimezone,
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        second: "numeric",
+        hour12: false
+      })
+      const parts = formatter.formatToParts(nowUtc)
+      const dateMap: Record<string, string> = {}
+      parts.forEach(p => { dateMap[p.type] = p.value })
+      today = new Date(Date.UTC(
+        parseInt(dateMap.year, 10),
+        parseInt(dateMap.month, 10) - 1,
+        parseInt(dateMap.day, 10),
+        parseInt(dateMap.hour || "0", 10),
+        parseInt(dateMap.minute || "0", 10),
+        parseInt(dateMap.second || "0", 10)
+      ))
+    } catch {
+      today = new Date()
+    }
+  }
+
+  const decayWeight = profile.decay_weight !== undefined && profile.decay_weight !== null ? Number(profile.decay_weight) : 0.12
+  const halfLifeDays = Math.log(2) / (decayWeight || 0.12)
   const overrides = profile.projection_overrides || []
+  const dismissedMerchants = profile.subscription_radar_preferences?.dismissed || []
 
   // 2. Fetch cycles
   const cycles = await getCycles(supabase, userId)
@@ -38,21 +73,16 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
   }
 
   const currentCycle = cycles[0]
-  const startDateStr = currentCycle.startDate
-  const endDateStr = currentCycle.endDate || '9999-12-31'
-
   const dateObj = new Date(currentCycle.startDate)
   const cycleMonth = dateObj.getUTCMonth() + 1
   const cycleYear = dateObj.getUTCFullYear()
 
-  // 3. Fetch data parallel
-  const [expensesRes, categoriesRes, budgetsRes, balancesRes, previousTxRes] = await Promise.all([
+  // 3. Fetch all user transactions, categories, budgets, and balance snapshots in parallel
+  const [allTxRes, categoriesRes, budgetsRes, balancesRes] = await Promise.all([
     supabase
       .from("tracker_expense")
       .select("*")
       .eq("user_id", userId)
-      .gte("date", startDateStr)
-      .lt("date", endDateStr)
       .order("date", { ascending: false }),
     supabase
       .from("categories")
@@ -69,22 +99,39 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
       .from("account_balance")
       .select("*")
       .eq("user_id", userId)
-      .order("date", { ascending: false }),
-    supabase
-      .from("tracker_expense")
-      .select("*")
-      .eq("user_id", userId)
-      .lt("date", startDateStr)
-      .order("date", { ascending: true })
+      .order("date", { ascending: false })
   ])
 
-  const expenses = expensesRes.data || []
+  const allExpenses = allTxRes.data || []
   const categories = categoriesRes.data || []
   const budgets = budgetsRes.data || []
   const balances = balancesRes.data || []
-  const previousTx = previousTxRes.data || []
 
-  // Starting balance calculations
+  // 4. In-Memory Time-Bounded Expense Partitions (Identical to DashboardView.tsx)
+  const cycleStartTime = new Date(currentCycle.startDate).getTime()
+  const cycleEndTime = currentCycle.endDate ? new Date(currentCycle.endDate).getTime() : Infinity
+
+  const expenses = allExpenses.filter(tx => {
+    const t = new Date(tx.date).getTime()
+    return t >= cycleStartTime && t < cycleEndTime
+  })
+
+  const allPastExpenses = allExpenses.filter(tx => {
+    const t = new Date(tx.date).getTime()
+    return t < cycleStartTime
+  })
+
+  const currentIndex = cycles.findIndex(c => c.id === currentCycle.id)
+  const isCurrentCycle = currentIndex === 0 || !currentCycle.endDate
+  const previousCycle = currentIndex !== -1 && currentIndex < cycles.length - 1 ? cycles[currentIndex + 1] : null
+  const previousExpenses = previousCycle ? allExpenses.filter(tx => {
+    const t = new Date(tx.date).getTime()
+    const pStart = new Date(previousCycle.startDate).getTime()
+    const pEnd = previousCycle.endDate ? new Date(previousCycle.endDate).getTime() : Infinity
+    return t >= pStart && t < pEnd
+  }) : []
+
+  // 5. Starting Balance Calculation (Snapshot + Transition Transactions)
   const calculateStartBalance = (cycleStartDateStr: string, allBalances: any[], txs: any[]) => {
     const cycleStartDate = new Date(cycleStartDateStr)
     const snapshot = allBalances
@@ -94,7 +141,7 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
     if (!snapshot) return 0
 
     const snapDate = new Date(snapshot.date)
-    const snapAmount = parseFloat(snapshot.amount)
+    const snapAmount = parseFloat(snapshot.amount) || 0
 
     const transitionTxSum = txs
       .filter(tx => {
@@ -106,41 +153,45 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
     return snapAmount + transitionTxSum
   }
 
-  const injectedStartBalance = calculateStartBalance(currentCycle.startDate, balances, previousTx)
+  const injectedStartBalance = calculateStartBalance(currentCycle.startDate, balances, allPastExpenses)
 
-  // Outflows/inflows
-  const totalOut = expenses
-    .filter(exp => parseFloat(exp.amount) < 0)
-    .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount) || 0), 0)
+  // 6. Outflows, Inflows, and Current Running Balance
+  let totalOut = 0
+  let totalAnomalies = 0
+  let totalIn = 0
+  let netChange = 0
 
-  const totalIn = expenses
-    .filter(exp => parseFloat(exp.amount) > 0)
-    .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount) || 0), 0)
-
-  const netChange = expenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
-  const cycleEndBalance = injectedStartBalance + netChange
-
-  // Calendar-day diffs (midnight-to-midnight boundary)
-  const calculateDaysElapsed = () => {
-    const start = new Date(currentCycle.startDate)
-    const end = currentCycle.endDate ? new Date(currentCycle.endDate) : today
-    const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
-    const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
-    const diffDays = Math.floor((endUtc - startUtc) / (1000 * 60 * 60 * 24))
-    return Math.max(1, diffDays + 1)
+  for (const exp of expenses) {
+    const amt = parseFloat(exp.amount) || 0
+    netChange += amt
+    if (amt < 0) {
+      const absAmt = Math.abs(amt)
+      totalOut += absAmt
+      if (exp.is_anomaly) totalAnomalies += absAmt
+    } else if (amt > 0) {
+      totalIn += amt
+    }
   }
 
-  const daysElapsed = calculateDaysElapsed()
+  const cleanTotalOut = totalOut - totalAnomalies
+  const cycleEndBalance = injectedStartBalance + netChange
+
+  // 7. Calendar Days Elapsed & Total Cycle Days
+  const start = new Date(currentCycle.startDate)
+  const end = currentCycle.endDate ? new Date(currentCycle.endDate) : today
+  const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
+  const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+  const diffDays = Math.floor((endUtc - startUtc) / (1000 * 60 * 60 * 24))
+  const daysElapsed = Math.max(1, diffDays + 1)
 
   const calculateTotalDays = () => {
     if (currentCycle.endDate) {
-      const start = new Date(currentCycle.startDate)
-      const end = new Date(currentCycle.endDate)
-      const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
-      const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
-      return Math.max(1, Math.round((endUtc - startUtc) / (1000 * 60 * 60 * 24)))
+      const s = new Date(currentCycle.startDate)
+      const e = new Date(currentCycle.endDate)
+      const sUtc = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate())
+      const eUtc = Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate())
+      return Math.max(1, Math.round((eUtc - sUtc) / (1000 * 60 * 60 * 24)))
     }
-    // For active cycle without endDate: compute average from historical completed cycles
     const completedCycles = (cycles || []).filter(c => c.endDate && c.startDate)
     if (completedCycles.length > 0) {
       const lengths = completedCycles.map(c => {
@@ -151,56 +202,47 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
       const avgLen = Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length)
       return Math.max(daysElapsed, avgLen)
     }
-    // Fallback: Actual days in starting calendar month (e.g. 31 in Aug, 30 in Sep)
-    const start = new Date(currentCycle.startDate)
-    const daysInMonth = new Date(start.getUTCFullYear(), start.getUTCMonth() + 1, 0).getUTCDate()
+    const s = new Date(currentCycle.startDate)
+    const daysInMonth = new Date(s.getUTCFullYear(), s.getUTCMonth() + 1, 0).getUTCDate()
     return Math.max(daysElapsed, daysInMonth)
   }
 
   const totalDaysInCycle = calculateTotalDays()
 
-  // Run daily simulation
-  const currentIndex = cycles.findIndex(c => c.id === currentCycle.id)
-  const isCurrentCycle = currentIndex === 0 || !currentCycle.endDate
-  
-  const previousCycle = currentIndex !== -1 && currentIndex < cycles.length - 1
-    ? cycles[currentIndex + 1]
-    : null
-
-  let previousExpenses: any[] = []
-  let previousStartBalance = 0
-
-  if (previousCycle) {
-    previousExpenses = previousTx.filter(tx => tx.date >= previousCycle.startDate)
-    previousStartBalance = calculateStartBalance(previousCycle.startDate, balances, previousTx)
-  }
+  // 8. Empirical Mathematical Projection Simulation
+  const pastForProjection = allPastExpenses.length > 0 ? allPastExpenses : previousExpenses
+  const targetMonthlySpend = parseFloat(profile.target_monthly_spend) || 1500
 
   const expertProjection = runEmpiricalProjection({
-    pastExpenses: previousTx,
+    pastExpenses: pastForProjection,
     currentExpenses: expenses,
     currentCycle,
     today,
     daysElapsed,
     totalDaysInCycle,
     overrides,
-    halfLifeDays: 15.0,
-    targetMonthlySpend: parseFloat(profile.target_monthly_spend) || 1500,
-    startingBalance: injectedStartBalance
+    halfLifeDays,
+    targetMonthlySpend,
+    startingBalance: injectedStartBalance,
+    dismissedMerchants
   })
 
   const projectedTotalOut = isCurrentCycle ? expertProjection.projectedTotalSpend : totalOut
   const projectedTotalIn = isCurrentCycle ? expertProjection.projectedTotalInflow : totalIn
+  const projectedSurplus = projectedTotalIn - projectedTotalOut
   const estimatedFinalBalance = isCurrentCycle 
-    ? expertProjection.projectedEndingBalance 
+    ? (injectedStartBalance + projectedTotalIn - projectedTotalOut) 
     : cycleEndBalance
 
-  // Velocity
+  // 9. Velocity
   const timeProgress = Math.min(1, daysElapsed / totalDaysInCycle)
   const baseIncome = currentCycle.paycheckAmount > 0 ? currentCycle.paycheckAmount : 500
   const spendProgress = baseIncome > 0 ? totalOut / baseIncome : 0
   const velocity = timeProgress > 0 ? spendProgress / timeProgress : 0
 
-  // Category summary
+  const safeDailyBurn = expertProjection.blendedDailyBurn || (daysElapsed > 0 ? parseFloat((cleanTotalOut / daysElapsed).toFixed(2)) : 0)
+
+  // 10. Category Breakdown
   const categoriesDetailed = categories.map(cat => {
     const spent = expenses
       .filter(exp => exp.category_id === cat.id && parseFloat(exp.amount) < 0)
@@ -213,10 +255,10 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
       id: cat.id,
       name: cat.name,
       value: spent,
-      limit: limit,
+      limit,
       color: cat.color
     }
-  });
+  })
 
   const spendingByCategory = categoriesDetailed
     .filter(c => c.value > 0)
@@ -226,38 +268,41 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
     .filter(e => parseFloat(e.amount) < 0)
     .sort((a, b) => parseFloat(a.amount) - parseFloat(b.amount))
     .slice(0, 10)
-    .map(e => ({ date: e.date, merchant: e.merchant, amount: parseFloat(e.amount), category_id: e.category_id, is_anomaly: e.is_anomaly }));
+    .map(e => ({ date: e.date, merchant: e.merchant, amount: parseFloat(e.amount), category_id: e.category_id, is_anomaly: e.is_anomaly }))
 
   const recentExpenses = [...expenses]
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 10)
-    .map(e => ({ date: e.date, merchant: e.merchant, amount: parseFloat(e.amount), category_id: e.category_id, is_anomaly: e.is_anomaly }));
+    .map(e => ({ date: e.date, merchant: e.merchant, amount: parseFloat(e.amount), category_id: e.category_id, is_anomaly: e.is_anomaly }))
 
   const result = {
     totalIn,
     totalOut,
+    cleanTotalOut,
+    injectedStartBalance,
     currentBalance: cycleEndBalance,
     velocity,
     daysElapsed,
-    dailyVariableBurn: expertProjection.blendedDailyBurn,
-    currentDailyVariableBurn: expertProjection.currentDailyVariableBurn,
-    spendingLimit: parseFloat(profile.target_monthly_spend) || 1500,
+    totalDaysInCycle,
+    dailyVariableBurn: safeDailyBurn,
+    currentDailyVariableBurn: expertProjection.currentDailyVariableBurn || safeDailyBurn,
+    spendingLimit: targetMonthlySpend,
     categories: spendingByCategory,
     categoriesDetailed,
     netDelta: totalIn - totalOut,
     topExpenses,
     recentExpenses,
-    projectedSurplus: expertProjection.projectedNetCashFlow,
+    projectedSurplus,
     projectedEndBalance: estimatedFinalBalance,
     cycleStartDate: currentCycle.startDate,
     cycleEndDate: currentCycle.endDate
   }
 
-    // Cache lightweight telemetry for short TTL to reduce repeated DB work
+  // Cache lightweight telemetry in memory (30s TTL)
   try {
-    cache.set(cacheKey, result, 30 * 1000); // 30s
+    cache.set(cacheKey, result, 30 * 1000)
   } catch (e) {
-    console.warn("Failed to set telemetry cache:", e);
+    console.warn("Failed to set telemetry cache:", e)
   }
 
   return result
