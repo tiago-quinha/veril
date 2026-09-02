@@ -2171,61 +2171,6 @@ export function PortfolioView({
                         />
                       );
                     })}
-                    {/* Intraday High/Low Range Channel (Total Mode Only) - Colored High/Low Points */}
-                    {selectedChartMode === "all" && (
-                      <RechartsArea
-                        type="stepAfter"
-                        dataKey="maxValuation"
-                        stroke="none"
-                        fill="none"
-                        name="Day High (Max)"
-                        connectNulls={false}
-                        baseValue="dataMin"
-                        isAnimationActive={true}
-                        activeDot={(props: any) => {
-                          const { cx, cy, payload } = props;
-                          if (!payload || payload.maxValuation == null) return null;
-                          return (
-                            <circle
-                              key={`max-dot-${cx}-${cy}`}
-                              cx={cx}
-                              cy={cy}
-                              r={4.5}
-                              fill="#10b981"
-                              stroke="#09090b"
-                              strokeWidth={2}
-                            />
-                          );
-                        }}
-                      />
-                    )}
-                    {selectedChartMode === "all" && (
-                      <RechartsArea
-                        type="stepAfter"
-                        dataKey="minValuation"
-                        stroke="none"
-                        fill="none"
-                        name="Day Low (Min)"
-                        connectNulls={false}
-                        baseValue="dataMin"
-                        isAnimationActive={true}
-                        activeDot={(props: any) => {
-                          const { cx, cy, payload } = props;
-                          if (!payload || payload.minValuation == null) return null;
-                          return (
-                            <circle
-                              key={`min-dot-${cx}-${cy}`}
-                              cx={cx}
-                              cy={cy}
-                              r={4.5}
-                              fill="#f43f5e"
-                              stroke="#09090b"
-                              strokeWidth={2}
-                            />
-                          );
-                        }}
-                      />
-                    )}
                     {selectedChartMode !== "compare" && (
                       <RechartsArea
                         type="stepAfter"
@@ -2242,17 +2187,66 @@ export function PortfolioView({
                         animationDuration={1000}
                         animationEasing="ease-out"
                         activeDot={(props: any) => {
-                          const { cx, cy } = props;
+                          const { cx, cy, payload, yAxis } = props;
+                          const hasRange =
+                            payload &&
+                            typeof payload.maxValuation === "number" &&
+                            typeof payload.minValuation === "number" &&
+                            payload.maxValuation > payload.minValuation;
+
+                          const maxCy = hasRange && yAxis?.scale ? yAxis.scale(payload.maxValuation) : null;
+                          const minCy = hasRange && yAxis?.scale ? yAxis.scale(payload.minValuation) : null;
+
                           return (
-                            <circle
-                              key={`actual-dot-${cx}-${cy}`}
-                              cx={cx}
-                              cy={cy}
-                              r={5}
-                              fill="var(--foreground)"
-                              stroke="#09090b"
-                              strokeWidth={2}
-                            />
+                            <g key={`actual-dot-group-${cx}-${cy}`}>
+                              {/* Intraday High-Low Range Connector */}
+                              {hasRange && maxCy != null && minCy != null && (
+                                <line
+                                  x1={cx}
+                                  y1={maxCy}
+                                  x2={cx}
+                                  y2={minCy}
+                                  stroke="var(--foreground)"
+                                  strokeOpacity={0.4}
+                                  strokeWidth={1.5}
+                                  strokeDasharray="2 2"
+                                />
+                              )}
+                              {/* Day High (Max) Emerald Dot */}
+                              {hasRange && maxCy != null && (
+                                <circle
+                                  key={`max-dot-${cx}-${maxCy}`}
+                                  cx={cx}
+                                  cy={maxCy}
+                                  r={4.5}
+                                  fill="#10b981"
+                                  stroke="#09090b"
+                                  strokeWidth={2}
+                                />
+                              )}
+                              {/* Day Low (Min) Rose Dot */}
+                              {hasRange && minCy != null && (
+                                <circle
+                                  key={`min-dot-${cx}-${minCy}`}
+                                  cx={cx}
+                                  cy={minCy}
+                                  r={4.5}
+                                  fill="#f43f5e"
+                                  stroke="#09090b"
+                                  strokeWidth={2}
+                                />
+                              )}
+                              {/* Closing Valuation Dot */}
+                              <circle
+                                key={`actual-dot-${cx}-${cy}`}
+                                cx={cx}
+                                cy={cy}
+                                r={5}
+                                fill="var(--foreground)"
+                                stroke="#09090b"
+                                strokeWidth={2}
+                              />
+                            </g>
                           );
                         }}
                       />
