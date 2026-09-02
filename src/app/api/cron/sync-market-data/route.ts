@@ -10,6 +10,7 @@ import {
   notifyMarketOpenPulse
 } from "@/lib/server-notifications";
 import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
+import { fetchLiveAssetNews } from "@/lib/market-news";
 
 // CoinGecko symbol mapping
 const CRYPTO_COINGECKO_MAP: Record<string, string> = {
@@ -392,22 +393,33 @@ async function handleSync(req: Request) {
           ).catch(console.error);
         }
 
-        // 2. Breaking Asset News / Catalyst Alert (for holdings moving >= 2.0%)
-        (refreshedAssets || []).forEach((a: any) => {
-          const sym = (a.symbol || a.asset_name || "").toUpperCase();
-          const meta = a.metadata || {};
-          const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
-          if (Math.abs(ch) >= 2.0 && sym) {
+        // 2. Breaking Asset News / Catalyst Alert (fetches real-world headlines for held movers >= 2.0%)
+        const newsPromises = (refreshedAssets || [])
+          .filter((a: any) => {
+            const sym = (a.symbol || a.asset_name || "").toUpperCase();
+            const meta = a.metadata || {};
+            const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
+            return Math.abs(ch) >= 2.0 && Boolean(sym);
+          })
+          .slice(0, 3)
+          .map(async (a: any) => {
+            const sym = (a.symbol || a.asset_name || "").toUpperCase();
+            const meta = a.metadata || {};
+            const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
             const isGain = ch > 0;
             const sign = isGain ? "+" : "";
             const qty = Number(a.quantity) || 0;
             const price = Number(a.current_price) || Number(a.buy_price) || 0;
             const holdingVal = qty * price;
-            const headline = isGain 
+
+            // Fetch live headline from real-time financial news feeds
+            const liveNews = await fetchLiveAssetNews(sym);
+            const headline = liveNews?.headline || (isGain 
               ? `Surges ${sign}${ch.toFixed(1)}% on strong trading momentum`
-              : `Pulls back ${ch.toFixed(1)}% following session volume`;
-            const summary = `${sym} moved ${sign}${ch.toFixed(1)}% today in active markets.`;
-            notifyPortfolioNewsCatalyst(
+              : `Pulls back ${ch.toFixed(1)}% following session volume`);
+            const summary = liveNews?.summary || `${sym} moved ${sign}${ch.toFixed(1)}% today in active markets.`;
+
+            return notifyPortfolioNewsCatalyst(
               adminDb,
               userId,
               sym,
@@ -416,9 +428,10 @@ async function handleSync(req: Request) {
               ch,
               holdingVal,
               currSymbol === "$" ? "USD" : currSymbol === "£" ? "GBP" : "EUR"
-            ).catch(console.error);
-          }
-        });
+            );
+          });
+
+        await Promise.allSettled(newsPromises);
 
         // 3. Evening Session Wrap (cooldown handled inside)
         if (syncType === "wrap" || new Date().getUTCHours() >= 19 || new Date().getUTCHours() <= 2) {
