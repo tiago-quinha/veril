@@ -5,6 +5,10 @@
       "schedule": "30 20 * * *"
     },
     {
+      "path": "/api/cron/sync-market-data?type=midday",
+      "schedule": "30 14 * * *"
+    },
+    {
       "path": "/api/notifications/daily-outlook",
       "schedule": "30 7 * * *"
     }

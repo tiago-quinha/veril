@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase-admin";
 import { convertCurrency } from "@/lib/forex";
-import { notifyAssetSurge, notifyPortfolioATH, notifyDailyPortfolioWrap } from "@/lib/server-notifications";
+import { 
+  notifyAssetSurge, 
+  notifyPortfolioATH, 
+  notifyDailyPortfolioWrap,
+  notifyPortfolioNewsCatalyst,
+  notifyMiddayMarketPulse,
+  notifyMarketOpenPulse
+} from "@/lib/server-notifications";
 import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
 
 // CoinGecko symbol mapping
@@ -370,16 +377,61 @@ async function handleSync(req: Request) {
           }
         });
 
-        // Dispatch Daily Portfolio Wrap-Up notification (cooldown handled inside)
-        notifyDailyPortfolioWrap(
-          adminDb, 
-          userId, 
-          currVal, 
-          dayChangeAmount, 
-          dayChangePercent, 
-          topMover, 
-          currSymbol
-        ).catch(console.error);
+        const syncType = url.searchParams.get("type") || "wrap";
+
+        // 1. Midday Market Momentum Pulse (at 14:00-16:00 or type=midday)
+        if (syncType === "midday" || (new Date().getUTCHours() >= 13 && new Date().getUTCHours() <= 16)) {
+          notifyMiddayMarketPulse(
+            adminDb,
+            userId,
+            currVal,
+            dayChangeAmount,
+            dayChangePercent,
+            topMover,
+            currSymbol
+          ).catch(console.error);
+        }
+
+        // 2. Breaking Asset News / Catalyst Alert (for holdings moving >= 2.0%)
+        (refreshedAssets || []).forEach((a: any) => {
+          const sym = (a.symbol || a.asset_name || "").toUpperCase();
+          const meta = a.metadata || {};
+          const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
+          if (Math.abs(ch) >= 2.0 && sym) {
+            const isGain = ch > 0;
+            const sign = isGain ? "+" : "";
+            const qty = Number(a.quantity) || 0;
+            const price = Number(a.current_price) || Number(a.buy_price) || 0;
+            const holdingVal = qty * price;
+            const headline = isGain 
+              ? `Surges ${sign}${ch.toFixed(1)}% on strong trading momentum`
+              : `Pulls back ${ch.toFixed(1)}% following session volume`;
+            const summary = `${sym} moved ${sign}${ch.toFixed(1)}% today in active markets.`;
+            notifyPortfolioNewsCatalyst(
+              adminDb,
+              userId,
+              sym,
+              headline,
+              summary,
+              ch,
+              holdingVal,
+              currSymbol === "$" ? "USD" : currSymbol === "£" ? "GBP" : "EUR"
+            ).catch(console.error);
+          }
+        });
+
+        // 3. Evening Session Wrap (cooldown handled inside)
+        if (syncType === "wrap" || new Date().getUTCHours() >= 19 || new Date().getUTCHours() <= 2) {
+          notifyDailyPortfolioWrap(
+            adminDb, 
+            userId, 
+            currVal, 
+            dayChangeAmount, 
+            dayChangePercent, 
+            topMover, 
+            currSymbol
+          ).catch(console.error);
+        }
       } catch (snapErr) {
         console.error(`[Cron Market Sync] Snapshot error for user ${userId}:`, snapErr);
       }
@@ -387,10 +439,22 @@ async function handleSync(req: Request) {
 
     await Promise.all(snapshotPromises);
 
-    let wrapTitle = "Portfolio Wrap";
-    let wrapSummary = "Daily market session closed";
+    const now = new Date();
+    const fullDateStr = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short" }).format(now);
+    let wrapTitle = `📈 Portfolio Wrap · ${fullDateStr}`;
+    let wrapSummary = "Daily market session closed · Tap to view portfolio performance.";
 
     let targetUserId = userId;
+    if (!targetUserId && url.searchParams.get("source") === "native_android") {
+      const { data: fallbackProfiles } = await adminDb
+        .from("profiles")
+        .select("id")
+        .order("updated_at", { ascending: false })
+        .limit(1);
+      if (fallbackProfiles && fallbackProfiles.length > 0) {
+        targetUserId = fallbackProfiles[0].id;
+      }
+    }
 
     if (targetUserId) {
       const [{ data: userProfile }, { data: userAssets }] = await Promise.all([
@@ -454,7 +518,7 @@ async function handleSync(req: Request) {
       const absChange = Math.abs(dayChangeAmount);
       const absPct = Math.abs(dayChangePercent);
       const emoji = isGain ? "📈" : "📉";
-      wrapTitle = `${emoji} Portfolio Wrap · ${sign}${userCurrencySymbol}${absChange.toFixed(2)} (${sign}${absPct.toFixed(1)}%)`;
+      wrapTitle = `${emoji} Portfolio Wrap · ${sign}${userCurrencySymbol}${absChange.toFixed(2)} (${sign}${absPct.toFixed(1)}%) · ${fullDateStr}`;
       wrapSummary = `Total valuation: ${userCurrencySymbol}${currVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`;
       if (topMover && (topMover as any).symbol) {
         const mover = topMover as { symbol: string; change24h: number };

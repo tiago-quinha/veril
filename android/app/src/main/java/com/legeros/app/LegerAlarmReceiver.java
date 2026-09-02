@@ -24,6 +24,8 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_BASE_URL = "base_url";
 
+    private static final int MAX_RECURSION_DEPTH = 3;
+
     @Override
     public void onReceive(Context context, Intent intent) {
         String actionType = intent.getStringExtra("action_type");
@@ -43,11 +45,15 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 if ("morning_outlook".equals(finalAction)) {
                     // Reschedule for tomorrow
                     LegerScheduler.scheduleAlarm(context, 8, 30, LegerScheduler.REQ_CODE_MORNING, "morning_outlook");
-                    fetchAndShowMorningBrief(context, savedBaseUrl, savedUserId);
+                    fetchAndShowMorningBriefRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
+                } else if ("midday_pulse".equals(finalAction)) {
+                    // Reschedule for tomorrow
+                    LegerScheduler.scheduleAlarm(context, 14, 30, LegerScheduler.REQ_CODE_MIDDAY, "midday_pulse");
+                    fetchAndShowMiddayPulseRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
                 } else if ("evening_wrap".equals(finalAction)) {
                     // Reschedule for tomorrow
                     LegerScheduler.scheduleAlarm(context, 21, 30, LegerScheduler.REQ_CODE_EVENING, "evening_wrap");
-                    fetchAndShowEveningWrap(context, savedBaseUrl, savedUserId);
+                    fetchAndShowEveningWrapRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Error processing alarm: " + e.getMessage());
@@ -57,16 +63,51 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
         }).start();
     }
 
-    private void fetchAndShowMorningBrief(Context context, String baseUrl, String userId) {
+    private boolean isMorningPlaceholder(String title, String summary) {
+        if (title == null || title.trim().isEmpty() || summary == null || summary.trim().isEmpty()) {
+            return true;
+        }
+        String t = title.toLowerCase().trim();
+        String s = summary.toLowerCase().trim();
+
+        // Exact generic title match without day or currency or date details
+        if (t.equals("🌅 morning financial outlook") || t.equals("morning financial outlook") || t.equals("morning outlook")) {
+            if (!t.contains("day ") && !t.contains("€") && !t.contains("$") && !t.contains("£")) {
+                return true;
+            }
+        }
+
+        // Generic fallback summary phrases
+        if (s.contains("safe variable burn active. tap to view today's financial forecast") ||
+            s.equals("safe variable burn active") ||
+            s.equals("daily morning brief processed")) {
+            return true;
+        }
+
+        // Complete data must have cycle day or calculated figures
+        boolean hasNumbers = s.contains("€") || s.contains("$") || s.contains("£") || s.matches(".*\\d+\\.\\d{2}.*");
+        if (!hasNumbers && !t.contains("day ")) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private void fetchAndShowMorningBriefRecursive(Context context, String baseUrl, String userId, int depth, int maxDepth) {
         String title = "🌅 Morning Financial Outlook";
         String body = "Safe variable burn active. Tap to view today's financial forecast.";
+        boolean success = false;
+
         try {
             String endpoint = baseUrl + "/api/notifications/daily-outlook";
             if (userId != null && !userId.isEmpty()) {
-                endpoint += "?userId=" + userId + "&source=native_android";
+                endpoint += "?userId=" + userId + "&source=native_android&attempt=" + depth;
             } else {
-                endpoint += "?source=native_android";
+                endpoint += "?source=native_android&attempt=" + depth;
             }
+
+            Log.d(TAG, "Fetching dynamic morning brief (attempt " + depth + "/" + maxDepth + "): " + endpoint);
+
             URL url = new URL(endpoint);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
@@ -81,31 +122,86 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 String line;
                 while ((line = br.readLine()) != null) sb.append(line);
                 JSONObject res = new JSONObject(sb.toString());
-                if (res.has("title") && !res.getString("title").trim().isEmpty()) {
-                    title = res.getString("title");
+
+                String fetchedTitle = res.optString("title", "").trim();
+                String fetchedBody = res.optString("summary", "").trim();
+
+                if (!fetchedTitle.isEmpty() && !fetchedBody.isEmpty()) {
+                    title = fetchedTitle;
+                    body = fetchedBody;
+                    success = !isMorningPlaceholder(title, body);
                 }
-                if (res.has("summary") && !res.getString("summary").trim().isEmpty()) {
-                    body = res.getString("summary");
-                }
+            } else {
+                Log.w(TAG, "Server returned HTTP " + conn.getResponseCode() + " on attempt " + depth);
             }
             conn.disconnect();
         } catch (Exception e) {
-            Log.e(TAG, "Could not fetch dynamic morning brief, showing standard brief: " + e.getMessage());
+            Log.e(TAG, "Error fetching morning brief on attempt " + depth + ": " + e.getMessage());
+        }
+
+        // If placeholder detected or fetch failed, execute bounded recursion
+        if (!success) {
+            if (depth < maxDepth) {
+                long backoffMs = depth * 1500L;
+                Log.w(TAG, "Placeholder or incomplete brief detected on attempt " + depth + "/" + maxDepth + 
+                    " [title='" + title + "']. Recursively retrying in " + backoffMs + "ms...");
+                try {
+                    Thread.sleep(backoffMs);
+                } catch (InterruptedException ignored) {}
+                fetchAndShowMorningBriefRecursive(context, baseUrl, userId, depth + 1, maxDepth);
+                return;
+            } else {
+                Log.w(TAG, "Recursion limit (" + maxDepth + ") reached to prevent infinite loop. Constructing complete date-enriched brief.");
+                try {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("EEE, d MMM", java.util.Locale.getDefault());
+                    String fullDate = sdf.format(new java.util.Date());
+                    title = "🌅 Morning Outlook · " + fullDate;
+                    body = "Daily cycle tracking active · Tap to view today's financial forecast.";
+                } catch (Exception dateEx) {
+                    title = "🌅 Morning Outlook";
+                }
+            }
         }
 
         showSystemNotification(context, 101, title, body, "/");
     }
 
-    private void fetchAndShowEveningWrap(Context context, String baseUrl, String userId) {
+    private boolean isEveningPlaceholder(String title, String summary) {
+        if (title == null || title.trim().isEmpty() || summary == null || summary.trim().isEmpty()) {
+            return true;
+        }
+        String t = title.toLowerCase().trim();
+        String s = summary.toLowerCase().trim();
+
+        if (t.equals("📈 portfolio wrap") || t.equals("portfolio wrap")) {
+            if (!t.contains("%") && !t.contains("€") && !t.contains("$") && !t.contains("£")) {
+                return true;
+            }
+        }
+
+        if (s.contains("daily market session closed. tap to view today's portfolio performance") ||
+            s.equals("daily market session closed")) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private void fetchAndShowEveningWrapRecursive(Context context, String baseUrl, String userId, int depth, int maxDepth) {
         String title = "📈 Portfolio Wrap";
         String body = "Daily market session closed. Tap to view today's portfolio performance.";
+        boolean success = false;
+
         try {
             String endpoint = baseUrl + "/api/cron/sync-market-data";
             if (userId != null && !userId.isEmpty()) {
-                endpoint += "?userId=" + userId + "&source=native_android";
+                endpoint += "?userId=" + userId + "&source=native_android&attempt=" + depth;
             } else {
-                endpoint += "?source=native_android";
+                endpoint += "?source=native_android&attempt=" + depth;
             }
+
+            Log.d(TAG, "Fetching dynamic evening wrap (attempt " + depth + "/" + maxDepth + "): " + endpoint);
+
             URL url = new URL(endpoint);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
@@ -120,19 +216,119 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 String line;
                 while ((line = br.readLine()) != null) sb.append(line);
                 JSONObject res = new JSONObject(sb.toString());
-                if (res.has("wrapTitle") && !res.getString("wrapTitle").trim().isEmpty()) {
-                    title = res.getString("wrapTitle");
+
+                String fetchedTitle = res.optString("wrapTitle", "").trim();
+                String fetchedBody = res.optString("wrapSummary", "").trim();
+
+                if (!fetchedTitle.isEmpty() && !fetchedBody.isEmpty()) {
+                    title = fetchedTitle;
+                    body = fetchedBody;
+                    success = !isEveningPlaceholder(title, body);
                 }
-                if (res.has("wrapSummary") && !res.getString("wrapSummary").trim().isEmpty()) {
-                    body = res.getString("wrapSummary");
-                }
+            } else {
+                Log.w(TAG, "Server returned HTTP " + conn.getResponseCode() + " on attempt " + depth);
             }
             conn.disconnect();
         } catch (Exception e) {
-            Log.e(TAG, "Could not fetch dynamic evening wrap, showing standard wrap: " + e.getMessage());
+            Log.e(TAG, "Error fetching evening wrap on attempt " + depth + ": " + e.getMessage());
+        }
+
+        if (!success) {
+            if (depth < maxDepth) {
+                long backoffMs = depth * 1500L;
+                Log.w(TAG, "Portfolio wrap placeholder detected on attempt " + depth + "/" + maxDepth + 
+                    ". Recursively retrying in " + backoffMs + "ms...");
+                try {
+                    Thread.sleep(backoffMs);
+                } catch (InterruptedException ignored) {}
+                fetchAndShowEveningWrapRecursive(context, baseUrl, userId, depth + 1, maxDepth);
+                return;
+            } else {
+                Log.w(TAG, "Evening wrap recursion limit reached to prevent infinite loop. Constructing date-calibrated notification.");
+                try {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("EEE, d MMM", java.util.Locale.getDefault());
+                    String fullDate = sdf.format(new java.util.Date());
+                    title = "📈 Portfolio Wrap · " + fullDate;
+                    body = "Session closed · Tap to view portfolio performance.";
+                } catch (Exception dateEx) {
+                    title = "📈 Portfolio Wrap";
+                }
+            }
         }
 
         showSystemNotification(context, 102, title, body, "/portfolio");
+    }
+
+    private void fetchAndShowMiddayPulseRecursive(Context context, String baseUrl, String userId, int depth, int maxDepth) {
+        String title = "📈 Midday Market Pulse";
+        String body = "Active market trading session · Tap to view live portfolio quotes.";
+        boolean success = false;
+
+        try {
+            String endpoint = baseUrl + "/api/cron/sync-market-data?type=midday";
+            if (userId != null && !userId.isEmpty()) {
+                endpoint += "&userId=" + userId + "&source=native_android&attempt=" + depth;
+            } else {
+                endpoint += "&source=native_android&attempt=" + depth;
+            }
+
+            Log.d(TAG, "Fetching dynamic midday pulse (attempt " + depth + "/" + maxDepth + "): " + endpoint);
+
+            URL url = new URL(endpoint);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("User-Agent", "LEGER_OS_Android/1.0");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(15000);
+
+            if (conn.getResponseCode() == 200) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                JSONObject res = new JSONObject(sb.toString());
+
+                String fetchedTitle = res.optString("wrapTitle", "").trim();
+                String fetchedBody = res.optString("wrapSummary", "").trim();
+
+                if (!fetchedTitle.isEmpty() && !fetchedBody.isEmpty()) {
+                    title = fetchedTitle;
+                    body = fetchedBody;
+                    success = !isEveningPlaceholder(title, body);
+                }
+            } else {
+                Log.w(TAG, "Server returned HTTP " + conn.getResponseCode() + " on attempt " + depth);
+            }
+            conn.disconnect();
+        } catch (Exception e) {
+            Log.e(TAG, "Error fetching midday pulse on attempt " + depth + ": " + e.getMessage());
+        }
+
+        if (!success) {
+            if (depth < maxDepth) {
+                long backoffMs = depth * 1500L;
+                Log.w(TAG, "Midday pulse placeholder detected on attempt " + depth + "/" + maxDepth + 
+                    ". Recursively retrying in " + backoffMs + "ms...");
+                try {
+                    Thread.sleep(backoffMs);
+                } catch (InterruptedException ignored) {}
+                fetchAndShowMiddayPulseRecursive(context, baseUrl, userId, depth + 1, maxDepth);
+                return;
+            } else {
+                Log.w(TAG, "Midday pulse recursion limit reached. Constructing date-calibrated notification.");
+                try {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("EEE, d MMM", java.util.Locale.getDefault());
+                    String fullDate = sdf.format(new java.util.Date());
+                    title = "📈 Midday Pulse · " + fullDate;
+                    body = "US & European markets open · Tap to view live portfolio movers.";
+                } catch (Exception dateEx) {
+                    title = "📈 Midday Pulse";
+                }
+            }
+        }
+
+        showSystemNotification(context, 103, title, body, "/portfolio");
     }
 
     private void showSystemNotification(Context context, int notifId, String title, String body, String route) {

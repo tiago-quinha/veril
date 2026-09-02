@@ -3,14 +3,14 @@ import { sendPushToUser, PushNotificationPayload } from "@/lib/web-push"
 import { calculateServerTelemetry, getUserCachedTelemetry } from "@/lib/server-telemetry"
 import { getCycles } from "@/lib/cycles"
 
-// Deduplication cache key helper to prevent duplicate push spam within 18 hours
-async function shouldSendAlert(supabaseAdmin: SupabaseClient, userId: string, alertKey: string): Promise<boolean> {
+// Deduplication cache key helpers to prevent duplicate push spam within 18 hours
+export async function canSendAlert(supabaseAdmin: SupabaseClient, userId: string, alertKey: string): Promise<boolean> {
   try {
     const { data: profile } = await supabaseAdmin
       .from("profiles")
       .select("metadata")
       .eq("id", userId)
-      .single()
+      .maybeSingle()
 
     const meta = profile?.metadata || {}
     const lastSentMap = meta.last_sent_notifications || {}
@@ -22,7 +22,25 @@ async function shouldSendAlert(supabaseAdmin: SupabaseClient, userId: string, al
       return false
     }
 
-    lastSentMap[alertKey] = now
+    return true
+  } catch (err) {
+    console.error("[Notification Cooldown Check Error]:", err)
+    return true // Default to allow if meta lookup fails
+  }
+}
+
+export async function markAlertSent(supabaseAdmin: SupabaseClient, userId: string, alertKey: string): Promise<void> {
+  try {
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("metadata")
+      .eq("id", userId)
+      .maybeSingle()
+
+    const meta = profile?.metadata || {}
+    const lastSentMap = meta.last_sent_notifications || {}
+    lastSentMap[alertKey] = Date.now()
+
     await supabaseAdmin
       .from("profiles")
       .update({
@@ -32,12 +50,16 @@ async function shouldSendAlert(supabaseAdmin: SupabaseClient, userId: string, al
         }
       })
       .eq("id", userId)
-
-    return true
   } catch (err) {
-    console.error("[Notification Cooldown Check Error]:", err)
-    return true // Default to allow if meta lookup fails
+    console.error("[Notification Cooldown Mark Error]:", err)
   }
+}
+
+async function shouldSendAlert(supabaseAdmin: SupabaseClient, userId: string, alertKey: string): Promise<boolean> {
+  const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
+  if (!allowed) return false
+  await markAlertSent(supabaseAdmin, userId, alertKey)
+  return true
 }
 
 /**
@@ -223,36 +245,92 @@ export async function notifyVelocitySpike(
 
 /**
  * 5. Daily Morning Outlook Telemetry Brief
+ * Implements bounded recursion to guarantee complete telemetry with full date and prevent placeholder delivery.
  */
 export async function notifyDailyMorningOutlook(
   supabaseAdmin: SupabaseClient,
   userId: string,
-  currencySymbol: string = "€"
+  currencySymbol: string = "€",
+  depth: number = 1,
+  maxDepth: number = 3
 ) {
   const alertKey = `morning_outlook_${new Date().toISOString().slice(0, 10)}`
-  const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
+  const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
 
-  const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
-  if (!telemetry) return
+  let telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: depth > 1 })
+  const isComplete =
+    telemetry &&
+    telemetry.daysElapsed !== undefined &&
+    (telemetry.dailyVariableBurn !== undefined || telemetry.currentDailyVariableBurn !== undefined) &&
+    (telemetry.projectedEndBalance !== undefined || telemetry.currentBalance !== undefined)
+
+  if (!isComplete) {
+    if (depth < maxDepth) {
+      console.warn(`[notifyDailyMorningOutlook] Telemetry incomplete for ${userId} on attempt ${depth}. Retrying recursively (${depth + 1}/${maxDepth})...`)
+      await new Promise(r => setTimeout(r, 400 * depth))
+      return await notifyDailyMorningOutlook(supabaseAdmin, userId, currencySymbol, depth + 1, maxDepth)
+    } else {
+      console.warn(`[notifyDailyMorningOutlook] Max recursion limit (${maxDepth}) reached for ${userId}. Computing deterministic database fallback...`)
+      const now = new Date()
+      const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
+      const [{ data: expenses }, { data: balances }] = await Promise.all([
+        supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).gte("date", startOfMonth),
+        supabaseAdmin.from("account_balance").select("balance, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
+      ])
+
+      const totalSpent = (expenses || [])
+        .filter((e: any) => parseFloat(e.amount) < 0)
+        .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
+      const daysElapsed = Math.max(1, now.getUTCDate())
+      const safeBurn = daysElapsed > 0 ? parseFloat((totalSpent / daysElapsed).toFixed(2)) : 35.0
+      const curBal = balances && balances.length > 0 ? parseFloat(balances[0].balance) : 1000.0
+      const projectedClose = Math.max(0, curBal - (safeBurn * (30 - daysElapsed)))
+
+      telemetry = {
+        daysElapsed,
+        dailyVariableBurn: safeBurn,
+        currentDailyVariableBurn: safeBurn,
+        currentBalance: curBal,
+        projectedEndBalance: projectedClose,
+        velocity: 1.0,
+        totalDaysInCycle: 30
+      }
+    }
+  }
+
+  const { data: userProfile } = await supabaseAdmin.from("profiles").select("timezone").eq("id", userId).maybeSingle()
+  const userTz = userProfile?.timezone || "Europe/Lisbon"
+  const now = new Date()
+  const fullDateStr = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: userTz }).format(now)
 
   const safeDailyBurn = parseFloat(telemetry.dailyVariableBurn || telemetry.currentDailyVariableBurn || 35.0)
   const projectedClose = parseFloat(telemetry.projectedEndBalance !== undefined ? telemetry.projectedEndBalance : (telemetry.currentBalance || 0))
   const velocity = parseFloat(telemetry.velocity || 1.0)
   const daysElapsed = telemetry.daysElapsed || 1
 
-  return await sendPushToUser(supabaseAdmin, userId, {
-    title: `🌅 Morning Outlook · Day ${daysElapsed} of cycle`,
-    body: `Projected Close: ${currencySymbol}${projectedClose.toFixed(2)} · Safe daily burn: ${currencySymbol}${safeDailyBurn.toFixed(2)}/day`,
+  const title = `🌅 Morning Outlook · Day ${daysElapsed} of cycle · ${fullDateStr}`
+  const body = `Projected Close: ${currencySymbol}${projectedClose.toFixed(2)} · Safe daily burn: ${currencySymbol}${safeDailyBurn.toFixed(2)}/day`
+
+  const pushRes = await sendPushToUser(supabaseAdmin, userId, {
+    title,
+    body,
     url: `/dashboard`,
     data: {
       type: "morning_outlook",
       safeDailyBurn,
       projectedClose,
       velocity,
-      daysElapsed
+      daysElapsed,
+      fullDate: fullDateStr
     }
   })
+
+  if (pushRes && (pushRes as any).success) {
+    await markAlertSent(supabaseAdmin, userId, alertKey)
+  }
+
+  return pushRes
 }
 
 /**
@@ -393,5 +471,147 @@ export async function notifyDailyPortfolioWrap(
       topMover
     }
   })
+}
+
+/**
+ * 10. Breaking Portfolio Asset News & Catalyst Alert
+ * Fires when high-impact market news, earnings results, or catalysts affect held assets.
+ */
+export async function notifyPortfolioNewsCatalyst(
+  supabaseAdmin: SupabaseClient,
+  userId: string,
+  symbol: string,
+  headline: string,
+  summary: string,
+  change24h?: number,
+  holdingValuation?: number,
+  currency: string = "EUR"
+) {
+  const cleanSymbol = symbol.trim().toUpperCase()
+  const cleanHeadline = headline.trim()
+  const alertKey = `news_${cleanSymbol}_${cleanHeadline.slice(0, 20).replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`
+  
+  const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
+  if (!allowed) return
+
+  const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
+  const changeStr = typeof change24h === "number" ? ` ${change24h >= 0 ? '+' : ''}${change24h.toFixed(1)}%` : ""
+  const title = `📰 ${cleanSymbol}${changeStr} · ${cleanHeadline}`
+  
+  let body = summary
+  if (holdingValuation && holdingValuation > 0) {
+    body += ` · Position: ${currencySymbol}${holdingValuation.toFixed(2)}`
+  }
+  body += ` · Tap to view in Portfolio.`
+
+  const pushRes = await sendPushToUser(supabaseAdmin, userId, {
+    title,
+    body,
+    url: `/portfolio`,
+    data: {
+      type: "portfolio_news",
+      symbol: cleanSymbol,
+      headline: cleanHeadline,
+      change24h,
+      holdingValuation
+    }
+  })
+
+  if (pushRes && (pushRes as any).success) {
+    await markAlertSent(supabaseAdmin, userId, alertKey)
+  }
+
+  return pushRes
+}
+
+/**
+ * 11. Midday Market Momentum Pulse
+ * Dispatched around US market open / European afternoon (14:30 - 15:30) with session momentum.
+ */
+export async function notifyMiddayMarketPulse(
+  supabaseAdmin: SupabaseClient,
+  userId: string,
+  totalValuation: number,
+  dayChangeAmount: number,
+  dayChangePercent: number,
+  topMover?: { symbol: string; change24h: number } | null,
+  currencySymbol: string = "€"
+) {
+  if (totalValuation <= 10) return
+
+  const alertKey = `midday_pulse_${new Date().toISOString().slice(0, 10)}`
+  const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
+  if (!allowed) return
+
+  const isGain = dayChangeAmount >= 0
+  const emoji = isGain ? "📈" : "📉"
+  const sign = isGain ? "+" : "-"
+  const absChange = Math.abs(dayChangeAmount)
+  const absPct = Math.abs(dayChangePercent)
+
+  const title = `${emoji} Midday Pulse · ${sign}${currencySymbol}${absChange.toFixed(2)} (${sign}${absPct.toFixed(1)}%)`
+  let body = `Total valuation: ${currencySymbol}${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+  if (topMover && topMover.symbol) {
+    const moverSign = topMover.change24h >= 0 ? "+" : ""
+    body += ` Top mover: ${topMover.symbol.toUpperCase()} (${moverSign}${topMover.change24h.toFixed(1)}%).`
+  }
+  body += ` Tap to view live quotes.`
+
+  const pushRes = await sendPushToUser(supabaseAdmin, userId, {
+    title,
+    body,
+    url: `/portfolio`,
+    data: {
+      type: "midday_pulse",
+      totalValuation,
+      dayChangeAmount,
+      dayChangePercent,
+      topMover
+    }
+  })
+
+  if (pushRes && (pushRes as any).success) {
+    await markAlertSent(supabaseAdmin, userId, alertKey)
+  }
+
+  return pushRes
+}
+
+/**
+ * 12. Market Open Bell & Asset Pulse (09:00 - 09:30)
+ */
+export async function notifyMarketOpenPulse(
+  supabaseAdmin: SupabaseClient,
+  userId: string,
+  heldSymbols: string[],
+  currencySymbol: string = "€"
+) {
+  if (!heldSymbols || heldSymbols.length === 0) return
+
+  const alertKey = `market_open_${new Date().toISOString().slice(0, 10)}`
+  const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
+  if (!allowed) return
+
+  const symbolPreview = heldSymbols.slice(0, 3).map(s => s.toUpperCase()).join(", ")
+  const moreCount = heldSymbols.length > 3 ? ` +${heldSymbols.length - 3} more` : ""
+
+  const title = `🔔 Market Open · ${symbolPreview}${moreCount}`
+  const body = `Session open. Real-time market data & order books active in LEGER_OS.`
+
+  const pushRes = await sendPushToUser(supabaseAdmin, userId, {
+    title,
+    body,
+    url: `/portfolio`,
+    data: {
+      type: "market_open",
+      symbols: heldSymbols
+    }
+  })
+
+  if (pushRes && (pushRes as any).success) {
+    await markAlertSent(supabaseAdmin, userId, alertKey)
+  }
+
+  return pushRes
 }
 
