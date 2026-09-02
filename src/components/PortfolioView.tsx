@@ -2176,8 +2176,8 @@ export function PortfolioView({
                       <RechartsArea
                         type="stepAfter"
                         dataKey="maxValuation"
-                        stroke="rgba(16, 185, 129, 0.05)"
-                        strokeWidth={1}
+                        stroke="none"
+                        strokeWidth={0}
                         fill="none"
                         name="Day High (Max)"
                         connectNulls={false}
@@ -2204,8 +2204,8 @@ export function PortfolioView({
                       <RechartsArea
                         type="stepAfter"
                         dataKey="minValuation"
-                        stroke="rgba(244, 63, 94, 0.05)"
-                        strokeWidth={1}
+                        stroke="none"
+                        strokeWidth={0}
                         fill="none"
                         name="Day Low (Min)"
                         connectNulls={false}
