@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect, useTransition } from "react"
+import { useState, useMemo, useEffect, useTransition, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRouter } from "next/navigation"
 import { useCycleSwipe } from "@/hooks/useCycleSwipe"
@@ -110,6 +110,24 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("ALL")
   const [datePreset, setDatePreset] = useState<DatePreset>("cycle")
   const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "ALL")
+
+  const chartContainerRef = useRef<HTMLDivElement>(null)
+  const [isTooltipDismissed, setIsTooltipDismissed] = useState(false)
+
+  useEffect(() => {
+    const handlePointerDownOutside = (e: MouseEvent | TouchEvent) => {
+      if (chartContainerRef.current && !chartContainerRef.current.contains(e.target as Node)) {
+        setIsTooltipDismissed(true)
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDownOutside)
+    document.addEventListener("touchstart", handlePointerDownOutside, { passive: true })
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDownOutside)
+      document.removeEventListener("touchstart", handlePointerDownOutside)
+    }
+  }, [])
 
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -962,7 +980,12 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             </div>
           </div>
 
-          <div className="h-[320px] md:h-[350px] w-full border border-border ledger-border p-4 bg-card relative overflow-hidden flex flex-col justify-center">
+          <div 
+            ref={chartContainerRef}
+            onPointerDown={() => setIsTooltipDismissed(false)}
+            onTouchStart={() => setIsTooltipDismissed(false)}
+            className="h-[320px] md:h-[350px] w-full border border-border ledger-border p-4 bg-card relative overflow-hidden flex flex-col justify-center cursor-pointer"
+          >
             {graphData.length === 0 ? (
               <div className="text-center text-muted-foreground font-mono uppercase text-xs">
                 Insufficient data points in selected temporal window.
@@ -1004,10 +1027,10 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                         contentStyle={{ backgroundColor: 'transparent', border: 'none', padding: 0 }}
                         wrapperStyle={{ outline: 'none' }}
                         content={({ active, payload, label }) => {
-                          if (active && payload && payload.length) {
+                          if (!isTooltipDismissed && active && payload && payload.length) {
                             const data = payload[0].payload
                             return (
-                              <div className="bg-card border border-border p-3 font-mono text-[9px] md:text-[10px] space-y-1.5 shadow-sm z-50 text-foreground">
+                              <div className="bg-card/95 backdrop-blur-md border border-border p-3 font-mono text-[9px] md:text-[10px] space-y-1.5 shadow-md z-50 text-foreground max-w-[280px] pointer-events-none select-none">
                                 <p className="font-bold border-b border-border pb-1 uppercase">{label}</p>
                                 <p className="flex justify-between gap-8 uppercase">
                                   <span>Cum. Outflow:</span> 
@@ -1069,10 +1092,10 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                         contentStyle={{ backgroundColor: 'transparent', border: 'none', padding: 0 }}
                         wrapperStyle={{ outline: 'none' }}
                         content={({ active, payload, label }) => {
-                          if (active && payload && payload.length) {
+                          if (!isTooltipDismissed && active && payload && payload.length) {
                             const data = payload[0].payload
                             return (
-                              <div className="bg-card border border-border p-3 font-mono text-[9px] md:text-[10px] space-y-1.5 shadow-sm z-50 text-foreground">
+                              <div className="bg-card/95 backdrop-blur-md border border-border p-3 font-mono text-[9px] md:text-[10px] space-y-1.5 shadow-md z-50 text-foreground max-w-[280px] pointer-events-none select-none">
                                 <p className="font-bold border-b border-border pb-1 uppercase">{label}</p>
                                 <p className="flex justify-between gap-8 uppercase text-destructive font-semibold">
                                   <span>Spend:</span> 

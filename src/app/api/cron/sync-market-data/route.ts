@@ -137,12 +137,15 @@ async function handleSync(req: Request) {
       }
     }
 
-    // 5. Batch fetch Stocks / Commodities from Yahoo Finance
-    if (distinctStocks.length > 0) {
+    // 5. Batch fetch Stocks / Commodities from Yahoo Finance (plus fallback for any crypto/derivatives not found on CoinGecko)
+    const cryptosNeedingFallback = distinctCryptos.filter((sym) => !fetchedQuotes[`crypto:${sym}`]);
+    const symbolsForYahoo = Array.from(new Set([...distinctStocks, ...cryptosNeedingFallback]));
+
+    if (symbolsForYahoo.length > 0) {
       await Promise.allSettled(
-        distinctStocks.map(async (sym) => {
+        symbolsForYahoo.map(async (sym) => {
           try {
-            const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`;
+            const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1m&range=1d&includePrePost=true`;
             const yfRes = await fetch(yfUrl, {
               headers: {
                 "User-Agent":
@@ -153,17 +156,34 @@ async function handleSync(req: Request) {
 
             if (yfRes.ok) {
               const yfData = await yfRes.json();
-              const meta = yfData?.chart?.result?.[0]?.meta;
-              if (meta && typeof meta.regularMarketPrice === "number") {
-                const currentPrice = meta.regularMarketPrice;
-                const prevClose = meta.chartPreviousClose || currentPrice;
+              const res = yfData?.chart?.result?.[0];
+              const meta = res?.meta;
+              const quotes = res?.indicators?.quote?.[0];
+              const closes = quotes?.close || [];
+              const validCloses = closes.filter((c: any) => typeof c === "number" && !isNaN(c));
+              const latestTick = validCloses.length > 0 ? validCloses[validCloses.length - 1] : null;
+
+              const currentPrice = (typeof meta?.postMarketPrice === "number" && meta.postMarketPrice > 0)
+                ? meta.postMarketPrice
+                : (typeof meta?.preMarketPrice === "number" && meta.preMarketPrice > 0)
+                  ? meta.preMarketPrice
+                  : (typeof latestTick === "number" && latestTick > 0)
+                    ? latestTick
+                    : meta?.regularMarketPrice;
+
+              if (typeof currentPrice === "number" && currentPrice > 0) {
+                const prevClose = meta?.chartPreviousClose || meta?.regularMarketPrice || currentPrice;
                 const change24h = prevClose > 0 ? ((currentPrice - prevClose) / prevClose) * 100 : 0;
 
-                fetchedQuotes[`stock_etf:${sym}`] = {
+                const quoteObj = {
                   rawPrice: currentPrice,
-                  rawCurrency: (meta.currency || "USD").toUpperCase(),
+                  rawCurrency: (meta?.currency || "USD").toUpperCase(),
                   change24h: parseFloat(change24h.toFixed(2)),
                 };
+                fetchedQuotes[`stock_etf:${sym}`] = quoteObj;
+                if (cryptosNeedingFallback.includes(sym)) {
+                  fetchedQuotes[`crypto:${sym}`] = quoteObj;
+                }
               }
             }
           } catch (yfErr) {
@@ -179,7 +199,7 @@ async function handleSync(req: Request) {
     const updatePromises = validAssets.map(async (asset: any) => {
       const sym = String(asset.symbol).trim().toUpperCase();
       const lookupKey = asset.asset_type === "crypto" ? `crypto:${sym}` : `stock_etf:${sym}`;
-      const quote = fetchedQuotes[lookupKey];
+      const quote = fetchedQuotes[lookupKey] || fetchedQuotes[`stock_etf:${sym}`] || fetchedQuotes[`crypto:${sym}`];
 
       if (!quote) return;
 
@@ -298,8 +318,13 @@ async function handleSync(req: Request) {
         if (existingSnap) {
           const prevMin = parseFloat(existingSnap.min_valuation);
           const prevMax = parseFloat(existingSnap.max_valuation);
-          if (!isNaN(prevMin) && prevMin > 0) minVal = Math.min(prevMin, currVal);
-          if (!isNaN(prevMax) && prevMax > 0) maxVal = Math.max(prevMax, currVal);
+          // Only retain prevMin/prevMax if within a reasonable intraday band (protect against persistent misinput spikes)
+          if (!isNaN(prevMin) && prevMin > 0 && prevMin >= currVal * 0.85) {
+            minVal = Math.min(prevMin, currVal);
+          }
+          if (!isNaN(prevMax) && prevMax > 0 && prevMax <= currVal * 1.15) {
+            maxVal = Math.max(prevMax, currVal);
+          }
         }
 
         // Upsert snapshot for effective trading session date matching exact schema
@@ -320,7 +345,7 @@ async function handleSync(req: Request) {
           { onConflict: "user_id,snapshot_date" }
         );
 
-        // Check for Portfolio All-Time High Milestone
+        // Check for Portfolio All-Time High Milestone (based on actual closing valuations / white line)
         const { data: peakSnap } = await adminDb
           .from("portfolio_snapshots")
           .select("closing_valuation")
@@ -330,7 +355,7 @@ async function handleSync(req: Request) {
 
         if (peakSnap && peakSnap.length >= 2) {
           const secondHighest = parseFloat(peakSnap[1]?.closing_valuation || 0);
-          if (currVal > secondHighest && (currVal - secondHighest) >= 100) {
+          if (currVal > secondHighest && currVal > 0) {
             notifyPortfolioATH(adminDb, userId, currVal, currSymbol).catch(console.error);
           }
         }

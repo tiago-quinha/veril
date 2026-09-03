@@ -24,21 +24,30 @@ public class MainActivity extends BridgeActivity {
         if (intent != null && intent.hasExtra("resolveTxId")) {
             String resolveTxId = intent.getStringExtra("resolveTxId");
             if (resolveTxId != null && !resolveTxId.isEmpty()) {
-                if (this.bridge != null && this.bridge.getWebView() != null) {
-                    this.bridge.getWebView().postDelayed(() -> {
-                        if (this.bridge != null && this.bridge.getWebView() != null) {
-                            this.bridge.getWebView().evaluateJavascript(
-                                "if (typeof window !== 'undefined') {" +
-                                "  if (!window.location.search.includes('resolveTxId=" + resolveTxId + "')) {" +
-                                "    window.location.href = '/?resolveTxId=" + resolveTxId + "';" +
-                                "  }" +
-                                "}",
-                                null
-                            );
-                        }
-                    }, 300);
-                }
+                String targetPath = "/resolve/" + resolveTxId;
+                postNavigate(targetPath, 4);
             }
+        }
+    }
+
+    private void postNavigate(String targetPath, int retries) {
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().postDelayed(() -> {
+                if (this.bridge != null && this.bridge.getWebView() != null) {
+                    this.bridge.getWebView().evaluateJavascript(
+                        "if (typeof window !== 'undefined') {" +
+                        "  if (!window.location.pathname.includes('" + targetPath + "')) {" +
+                        "    window.location.href = '" + targetPath + "';" +
+                        "  }" +
+                        "}",
+                        (res) -> {
+                            if (retries > 0) {
+                                postNavigate(targetPath, retries - 1);
+                            }
+                        }
+                    );
+                }
+            }, 350);
         }
     }
 }

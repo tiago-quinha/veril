@@ -20,9 +20,10 @@ export async function POST(request: Request) {
     const result = await sendPushToUser(supabaseAdmin, user.id, {
       title: title || "LEGER_OS // Test Alert",
       body: msgBody || "Your Web Push notification pipeline is active and verified.",
-      url: url || (txId ? `/?resolveTxId=${txId}` : "/"),
+      url: url || (txId ? `/resolve/${txId}` : "/"),
       data: {
         txId,
+        url: url || (txId ? `/resolve/${txId}` : "/"),
         amount
       }
     })

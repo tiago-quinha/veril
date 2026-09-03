@@ -50,7 +50,7 @@ export function useWebPush() {
         const extra = action.notification.extra
         const txId = extra?.txId || "demo"
         if (typeof window !== "undefined") {
-          window.location.href = `/?resolveTxId=${txId}`
+          window.location.href = `/resolve/${txId}`
         }
       }).catch(() => {})
 
@@ -58,7 +58,7 @@ export function useWebPush() {
         const data = action.notification.data
         const txId = data?.txId || "demo"
         if (typeof window !== "undefined") {
-          window.location.href = `/?resolveTxId=${txId}`
+          window.location.href = `/resolve/${txId}`
         }
       }).catch(() => {})
 
@@ -122,7 +122,7 @@ export function useWebPush() {
         setPermission(perm)
 
         if (perm === "granted") {
-          const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "BNo8Lg0hY60s_FqM193Nn7B2tq9u_9ZcQ-P5eL1H7Y8QJ0z7w9A6B5C4D3E2F1G0H_I8J7K6L5M4N3O2P1Q"
+          const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "BClc_s98EMDPJeenFi-pIJfHNdUmTlDSbJ1bd-cAZLOIzt0VZq8ubF30RoYJkPAyRrBL9scDp2e7nFqWBOJXl0U"
           const convertedKey = urlBase64ToUint8Array(vapidPublicKey)
 
           const newSub = await reg.pushManager.subscribe({
@@ -228,7 +228,7 @@ export function useWebPush() {
           title: "Santander: -€14.50",
           body: "Tap to identify store & categorize.",
           amount: -14.50,
-          url: "/?resolveTxId=demo"
+          url: "/resolve/demo"
         })
       })
       const data = await res.json()

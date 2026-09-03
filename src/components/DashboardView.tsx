@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo, useEffect } from "react"
+import React, { useState, useMemo, useEffect, useRef } from "react"
 import { motion } from "framer-motion"
 import { supabase } from "@/lib/supabase"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -166,6 +166,24 @@ export function DashboardView({
   const [viewMode, setViewMode] = useState<'graph' | 'calendar' | 'all-time'>('graph')
   const [navigationDirection, setNavigationDirection] = useState<'prev' | 'next' | null>(null)
   const { setAuditPanelOpen, setActiveTransactionId, currencySymbol, language, decayWeight, isPro, isLoading, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly, profile, user, refreshProfile } = useSystem()
+
+  const dashboardChartRef = useRef<HTMLDivElement>(null)
+  const [isDashboardTooltipDismissed, setIsDashboardTooltipDismissed] = useState(false)
+
+  useEffect(() => {
+    const handlePointerDownOutsideDashboardChart = (e: MouseEvent | TouchEvent) => {
+      if (dashboardChartRef.current && !dashboardChartRef.current.contains(e.target as Node)) {
+        setIsDashboardTooltipDismissed(true)
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDownOutsideDashboardChart)
+    document.addEventListener("touchstart", handlePointerDownOutsideDashboardChart, { passive: true })
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDownOutsideDashboardChart)
+      document.removeEventListener("touchstart", handlePointerDownOutsideDashboardChart)
+    }
+  }, [])
 
   useEffect(() => {
     if (currentCycleId) {
@@ -1783,7 +1801,12 @@ export function DashboardView({
               </div>
             </div>
 
-            <div className="h-[220px] md:h-[380px] w-full border border-border ledger-border p-2 bg-card/10">
+            <div 
+              ref={dashboardChartRef}
+              onPointerDown={() => setIsDashboardTooltipDismissed(false)}
+              onTouchStart={() => setIsDashboardTooltipDismissed(false)}
+              className="h-[220px] md:h-[380px] w-full border border-border ledger-border p-2 bg-card/10 cursor-pointer"
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <RechartsAreaChart data={categoryGraphData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
                   <defs>
@@ -1817,26 +1840,53 @@ export function DashboardView({
                     tickFormatter={(val) => `${currencySymbol}${Math.round(val)}`} 
                   />
                   <RechartsTooltip 
-                    content={({ active, payload, label }) => {
-                      if (active && payload && payload.length) {
+                    cursor={isDashboardTooltipDismissed ? false : { stroke: 'var(--border)', strokeWidth: 1 }}
+                    position={{ x: 0, y: 0 }}
+                    wrapperStyle={{ pointerEvents: "none", zIndex: 40, width: "100%", height: "100%", left: 0, top: 0 }}
+                    content={({ active, payload, label, coordinate, viewBox }: any) => {
+                      if (!isDashboardTooltipDismissed && active && payload && payload.length) {
                         const data = payload[0].payload
+                        const chartWidth = viewBox?.width || 360
+                        const isRightHalf = coordinate?.x != null ? coordinate.x > chartWidth / 2 : false
+
                         return (
-                          <div className="bg-card border border-border p-2 font-mono text-[9px] space-y-1.5 shadow-sm z-50">
-                            <p className="font-bold border-b border-border pb-1 uppercase">{label}</p>
-                            <p className="flex justify-between gap-6 uppercase">
-                              <span>Cumulative Spent:</span> 
-                              <span>{currencySymbol}{data.spend.toFixed(2)}</span>
-                            </p>
-                            <p className="flex justify-between gap-6 uppercase text-emerald-500 font-semibold">
-                              <span>Net Profit/Loss:</span> 
-                              <span className={data.netProfitLoss >= 0 ? "text-emerald-500" : "text-destructive"}>
-                                {data.netProfitLoss >= 0 ? "+" : ""}{currencySymbol}{data.netProfitLoss.toFixed(2)}
-                              </span>
-                            </p>
-                            <p className="flex justify-between gap-6 opacity-60 uppercase text-[8px] pt-1 border-t border-border/40">
-                              <span>Budget Limit:</span> 
-                              <span>{currencySymbol}{data.limit.toFixed(2)}</span>
-                            </p>
+                          <div className="relative w-full h-full pointer-events-none">
+                            <motion.div
+                              layout
+                              initial={{ opacity: 0, scale: 0.94, y: -4 }}
+                              animate={{ opacity: 1, scale: 1, y: 0 }}
+                              exit={{ opacity: 0, scale: 0.94, y: -4 }}
+                              transition={{
+                                layout: { type: "spring", stiffness: 320, damping: 28, mass: 0.65 },
+                                opacity: { duration: 0.15 },
+                                scale: { duration: 0.15 },
+                              }}
+                              className={cn(
+                                "absolute top-2.5 z-50 pointer-events-none select-none",
+                                isRightHalf ? "left-2.5 sm:left-3.5" : "right-2.5 sm:right-3.5",
+                                "w-[155px] sm:w-[175px] bg-card/85 backdrop-blur-xl border border-border/80 ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-2.5 font-mono text-[8.5px] sm:text-[9px] space-y-1.5 sm:space-y-2 overflow-hidden"
+                              )}
+                            >
+                              <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
+
+                              <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{label}</p>
+                              <div className="space-y-1 relative z-10">
+                                <p className="flex justify-between gap-4 uppercase">
+                                  <span>Cumulative Spent:</span> 
+                                  <span className="font-bold text-foreground">{currencySymbol}{data.spend.toFixed(2)}</span>
+                                </p>
+                                <p className="flex justify-between gap-4 uppercase text-emerald-500 font-semibold">
+                                  <span>Net Profit/Loss:</span> 
+                                  <span className={data.netProfitLoss >= 0 ? "text-emerald-500" : "text-destructive"}>
+                                    {data.netProfitLoss >= 0 ? "+" : ""}{currencySymbol}{data.netProfitLoss.toFixed(2)}
+                                  </span>
+                                </p>
+                                <p className="flex justify-between gap-4 opacity-60 uppercase text-[8px] pt-1 border-t border-border/40">
+                                  <span>Budget Limit:</span> 
+                                  <span>{currencySymbol}{data.limit.toFixed(2)}</span>
+                                </p>
+                              </div>
+                            </motion.div>
                           </div>
                         )
                       }

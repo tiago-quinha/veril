@@ -242,9 +242,10 @@ export async function POST(request: Request) {
         await sendPushToUser(supabaseAdmin, userId, {
           title: `${bankTitle}: ${amountStr}`,
           body: isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.",
-          url: `/?resolveTxId=${insertedTx.id}`,
+          url: `/resolve/${insertedTx.id}`,
           data: {
             txId: insertedTx.id,
+            url: `/resolve/${insertedTx.id}`,
             amount: finalAmount,
             bankApp: bank_app,
             needsName: true,
@@ -255,9 +256,10 @@ export async function POST(request: Request) {
         await sendPushToUser(supabaseAdmin, userId, {
           title: `${finalMerchant}: ${amountStr}`,
           body: defaultBody,
-          url: `/?resolveTxId=${insertedTx.id}`,
+          url: `/resolve/${insertedTx.id}`,
           data: {
             txId: insertedTx.id,
+            url: `/resolve/${insertedTx.id}`,
             amount: finalAmount,
             merchant: finalMerchant,
             type: isInflow ? "inflow" : "outflow"

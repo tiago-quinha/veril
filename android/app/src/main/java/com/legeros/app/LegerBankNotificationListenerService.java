@@ -115,7 +115,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                     break;
                 }
             }
-            isPermittedApp = matchesHeuristic || BANK_PACKAGES.contains(lowerPkg);
+            isPermittedApp = matchesHeuristic;
         }
 
         if (!isPermittedApp) {

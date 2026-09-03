@@ -21,7 +21,7 @@ self.addEventListener("push", (event) => {
       tag: data.tag || `tx-${data.data?.txId || Date.now()}`,
       renotify: true,
       data: {
-        url: data.url || (data.data?.txId ? `/?resolveTxId=${data.data.txId}` : "/"),
+        url: data.url || (data.data?.txId ? `/resolve/${data.data.txId}` : "/"),
         txId: data.data?.txId,
         amount: data.data?.amount,
         ...data.data,
@@ -52,7 +52,7 @@ self.addEventListener("notificationclick", (event) => {
     return;
   }
 
-  const targetUrl = event.notification.data?.url || "/";
+  const targetUrl = event.notification.data?.url || (event.notification.data?.txId ? `/resolve/${event.notification.data.txId}` : "/");
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {

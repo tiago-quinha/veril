@@ -14,17 +14,19 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams()
   const { profile, isSidebarCollapsed } = useSystem()
 
-  const isPublicPage = 
+  const isStandalonePage = 
     pathname === '/login' || 
     pathname === '/signup' || 
     pathname?.startsWith('/shortcuts') || 
+    pathname?.startsWith('/resolve') || 
     pathname === '/terms' || 
-    pathname === '/privacy'
+    pathname === '/privacy' ||
+    searchParams.get('resolveTxId') !== null
   const isOnboarding = searchParams.get('onboarding') === 'true' || 
                        searchParams.get('force_onboarding') === 'true' || 
                        (pathname === '/' && profile && profile.onboarding_completed === false)
 
-  if (isPublicPage || isOnboarding) {
+  if (isStandalonePage || isOnboarding) {
     return (
       <main id="main-content" className="w-full min-h-screen h-auto overflow-y-auto bg-background">
         {children}

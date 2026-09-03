@@ -95,9 +95,10 @@ export async function notifyTransactionCaptured(
   return await sendPushToUser(supabaseAdmin, userId, {
     title,
     body,
-    url: `/?resolveTxId=${txId}`,
+    url: `/resolve/${txId}`,
     data: {
       txId,
+      url: `/resolve/${txId}`,
       amount,
       merchant: merchantName,
       bankApp,

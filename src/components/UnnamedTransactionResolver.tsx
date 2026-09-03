@@ -128,26 +128,13 @@ export function UnnamedTransactionResolver({
       .map((meta) => ({ name: meta.name.toUpperCase(), categoryId: meta.categoryId }))
   }, [expenses])
 
-  // 3. Handle query param trigger `?resolveTxId=...`
+  // 3. Handle query param trigger `?resolveTxId=...` (Route to dedicated fast-path screen)
   useEffect(() => {
     const resolveTxId = searchParams.get("resolveTxId")
     if (resolveTxId) {
-      if (resolveTxId === "demo") {
-        openResolver({
-          id: "demo",
-          amount: -14.50,
-          merchant: "Santander Outflow",
-          date: new Date().toISOString().split("T")[0],
-          category_id: null
-        })
-      } else {
-        const match = expenses.find((e) => String(e.id) === String(resolveTxId))
-        if (match) {
-          openResolver(match)
-        }
-      }
+      router.replace(`/resolve/${resolveTxId}`)
     }
-  }, [searchParams, expenses])
+  }, [searchParams, router])
 
   const openResolver = (tx: any) => {
     setActiveTx(tx)

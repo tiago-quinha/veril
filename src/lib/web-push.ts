@@ -3,8 +3,8 @@ import { SupabaseClient } from "@supabase/supabase-js"
 
 // Default or environment VAPID keys
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:admin@leger-os.com"
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "BNo8Lg0hY60s_FqM193Nn7B2tq9u_9ZcQ-P5eL1H7Y8QJ0z7w9A6B5C4D3E2F1G0H_I8J7K6L5M4N3O2P1Q"
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "N1o8Lg0hY60s_FqM193Nn7B2tq9u_9ZcQ-P5eL1H7Y8"
+const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "BClc_s98EMDPJeenFi-pIJfHNdUmTlDSbJ1bd-cAZLOIzt0VZq8ubF30RoYJkPAyRrBL9scDp2e7nFqWBOJXl0U"
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "JvYUhBZ_QliWjYN8YwLKssEUrZBAqZzajEtM4eWPsF4"
 
 try {
   webpush.setVapidDetails(
@@ -13,7 +13,7 @@ try {
     VAPID_PRIVATE_KEY
   )
 } catch (e) {
-  // If invalid mock VAPID key in local dev, ignore setVapidDetails crash
+  console.warn("[WebPush] setVapidDetails notice:", e)
 }
 
 export interface PushNotificationPayload {
@@ -73,7 +73,7 @@ async function dispatchPush(
     title: payload.title,
     body: payload.body,
     icon: "/icon-512.svg",
-    url: payload.url || (payload.data?.txId ? `/?resolveTxId=${payload.data.txId}` : "/"),
+    url: payload.url || (payload.data?.txId ? `/resolve/${payload.data.txId}` : "/"),
     data: payload.data || {}
   })
 

@@ -339,24 +339,58 @@ const ASSET_LINE_COLORS = [
   "#84cc16", // Lime
 ];
 
-function CustomPortfolioTooltip({ active, payload, label, formatCurrency, selectedChartMode, assets }: any) {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    const isAllMode = selectedChartMode === "all";
-    const isCompareMode = selectedChartMode === "compare";
-    const hasIntradayRange = typeof data.maxValuation === "number" && typeof data.minValuation === "number" && data.maxValuation > data.minValuation;
+function CustomPortfolioTooltip({ 
+  active, 
+  payload, 
+  label, 
+  formatCurrency, 
+  selectedChartMode, 
+  assets, 
+  isDismissed, 
+  coordinate, 
+  viewBox 
+}: any) {
+  if (isDismissed || !active || !payload || !payload.length) {
+    return null;
+  }
+  const data = payload[0].payload;
+  const isCompareMode = selectedChartMode === "compare";
+  const hasIntradayRange = typeof data.maxValuation === "number" && typeof data.minValuation === "number" && data.maxValuation > data.minValuation;
 
-    if (isCompareMode) {
-      return (
-        <div className="bg-card/95 backdrop-blur-xs border border-border p-2.5 md:p-3 font-mono text-[9px] md:text-[10px] space-y-2 shadow-md z-50 rounded-none min-w-[200px] pointer-events-none select-none">
-          <p className="font-bold border-b border-border pb-1 uppercase tracking-wider">{label} - HOLDINGS</p>
-          <div className="space-y-1.5">
+  // Dynamically move to the opposite/better side:
+  // If dot is on the right half (x > width / 2), dock card on the LEFT.
+  // If dot is on the left half (x <= width / 2), dock card on the RIGHT.
+  const chartWidth = viewBox?.width || 360;
+  const isRightHalf = coordinate?.x != null ? coordinate.x > chartWidth / 2 : false;
+
+  if (isCompareMode) {
+    return (
+      <div className="relative w-full h-full pointer-events-none">
+        <motion.div
+          layout
+          initial={{ opacity: 0, scale: 0.94, y: -4 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.94, y: -4 }}
+          transition={{
+            layout: { type: "spring", stiffness: 320, damping: 28, mass: 0.65 },
+            opacity: { duration: 0.15 },
+            scale: { duration: 0.15 },
+          }}
+          className={cn(
+            "absolute top-2.5 z-50 pointer-events-none select-none",
+            isRightHalf ? "left-2.5 sm:left-3.5" : "right-2.5 sm:right-3.5",
+            "w-[150px] sm:w-[170px] bg-card/85 backdrop-blur-xl border border-border/80 ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-2.5 font-mono text-[8.5px] sm:text-[9px] space-y-1.5 overflow-hidden"
+          )}
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
+          <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{label} - HOLDINGS</p>
+          <div className="space-y-1 relative z-10">
             {assets.map((a: any, idx: number) => {
               const val = data[`asset_${a.id}`];
               if (val == null) return null;
               const color = ASSET_LINE_COLORS[idx % ASSET_LINE_COLORS.length];
               return (
-                <div key={a.id} className="flex items-center justify-between gap-4 text-[9px]">
+                <div key={a.id} className="flex items-center justify-between gap-2 text-[8.5px]">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="h-2 w-2 rounded-xs shrink-0" style={{ backgroundColor: color }} />
                     <span className="font-bold uppercase text-foreground truncate">{a.symbol?.toUpperCase() || a.asset_name}</span>
@@ -366,78 +400,98 @@ function CustomPortfolioTooltip({ active, payload, label, formatCurrency, select
               );
             })}
           </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="bg-card/95 backdrop-blur-xs border border-border p-2 md:p-3 font-mono text-[9px] md:text-[10px] space-y-1.5 md:space-y-2 shadow-md z-50 rounded-none min-w-[190px] pointer-events-none select-none">
-        <p className="font-bold border-b border-border pb-1 uppercase">{label}</p>
-        <div className="space-y-1">
-          <p className="flex justify-between gap-6 md:gap-8 uppercase">
-            <span>{isAllMode ? "Closing / Total:" : "Closing Valuation:"}</span>
-            <span className="font-bold text-foreground">{formatCurrency(data.closingValuation ?? data.actualValuation ?? data.projectionValuation ?? data.valuation)}</span>
-          </p>
-          {hasIntradayRange && (
-            <div className="border-y border-border/40 py-1 space-y-0.5 text-[8.5px] md:text-[9px]">
-              <p className="flex justify-between gap-4 text-emerald-500 uppercase font-semibold">
-                <span>Day High (Max):</span>
-                <span>{formatCurrency(data.maxValuation)}</span>
-              </p>
-              <p className="flex justify-between gap-4 text-rose-500 uppercase font-semibold">
-                <span>Day Low (Min):</span>
-                <span>{formatCurrency(data.minValuation)}</span>
-              </p>
-              <p className="flex justify-between gap-4 opacity-60 uppercase text-[8px]">
-                <span>Intraday Spread:</span>
-                <span>{formatCurrency(data.maxValuation - data.minValuation)}</span>
-              </p>
-            </div>
-          )}
-          {data.invested > 0 && (
-            <p className="flex justify-between gap-6 md:gap-8 opacity-60 uppercase">
-              <span>Cost Basis:</span>
-              <span>{formatCurrency(data.invested)}</span>
-            </p>
-          )}
-          {isAllMode && assets && assets.length > 0 && (
-            <div className="border-t border-border/40 pt-1 space-y-0.5">
-              {assets.map((a: any) => {
-                const val = data[`asset_${a.id}`];
-                if (val == null || val === 0) return null;
-                return (
-                  <p key={a.id} className="flex justify-between gap-4 opacity-50 uppercase text-[8px]">
-                    <span>{a.symbol?.toUpperCase() || a.asset_name}</span>
-                    <span>{formatCurrency(val)}</span>
-                  </p>
-                );
-              })}
-            </div>
-          )}
-          {/* Day Return (Daily / 24H Return) */}
-          {data.dayReturn != null && (
-            <p className="flex justify-between gap-6 md:gap-8 uppercase text-[9px] border-t border-border/40 pt-1">
-              <span>Day Return:</span>
-              <span className={data.dayReturn >= 0 ? "text-emerald-500 font-semibold" : "text-destructive font-semibold"}>
-                {data.dayReturn >= 0 ? "+" : ""}{formatCurrency(data.dayReturn)}
-                {data.dayReturnPct != null && !isNaN(data.dayReturnPct) && ` (${data.dayReturnPct >= 0 ? "+" : ""}${data.dayReturnPct.toFixed(2)}%)`}
-              </span>
-            </p>
-          )}
-
-          {/* Total Unrealized Return */}
-          <p className="flex justify-between gap-6 md:gap-8 uppercase text-[9px] border-t border-border/40 pt-1">
-            <span>Total Return:</span>
-            <span className={data.gainLoss >= 0 ? "text-emerald-500 font-semibold" : "text-destructive font-semibold"}>
-              {data.gainLoss >= 0 ? "+" : ""}{formatCurrency(data.gainLoss)}
-              {data.invested > 0 && ` (${data.gainLoss >= 0 ? "+" : ""}${((data.gainLoss / data.invested) * 100).toFixed(2)}%)`}
-            </span>
-          </p>
-        </div>
+        </motion.div>
       </div>
     );
   }
-  return null;
+
+  const mainVal = formatCurrency(data.closingValuation ?? data.actualValuation ?? data.projectionValuation ?? data.valuation);
+
+  // Vertical card layout: clean vertical stack, floaty spring animation, never overlaps the selected day
+  return (
+    <div className="relative w-full h-full pointer-events-none">
+      <motion.div
+        layout
+        initial={{ opacity: 0, scale: 0.94, y: -4 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.94, y: -4 }}
+        transition={{
+          layout: { type: "spring", stiffness: 320, damping: 28, mass: 0.65 },
+          opacity: { duration: 0.15 },
+          scale: { duration: 0.15 },
+        }}
+        className={cn(
+          "absolute top-2.5 z-50 pointer-events-none select-none",
+          isRightHalf ? "left-2.5 sm:left-3.5" : "right-2.5 sm:right-3.5",
+          "w-[140px] sm:w-[155px] bg-card/85 backdrop-blur-xl border border-border/80 ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-2.5 font-mono text-[8px] sm:text-[8.5px] space-y-1.5 sm:space-y-2 overflow-hidden"
+        )}
+      >
+        <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
+
+        {/* Header: Date + Valuation */}
+        <div className="border-b border-border/70 pb-1 space-y-0.5 relative z-10">
+          <div className="text-[7.5px] sm:text-[8px] uppercase tracking-wider text-muted-foreground font-semibold truncate">
+            {label}
+          </div>
+          <div className="text-xs sm:text-sm font-bold text-foreground font-mono tracking-tight">
+            {mainVal}
+          </div>
+        </div>
+
+        {/* Intraday Range (High & Low) */}
+        {hasIntradayRange && (
+          <div className="border-b border-border/40 pb-1 space-y-0.5 text-[7.5px] sm:text-[8px] relative z-10">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground uppercase">High:</span>
+              <span className="text-emerald-500 font-semibold">{formatCurrency(data.maxValuation)}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground uppercase">Low:</span>
+              <span className="text-rose-500 font-semibold">{formatCurrency(data.minValuation)}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Day Return */}
+        {data.dayReturn != null && (
+          <div className="border-b border-border/40 pb-1 space-y-0.5 relative z-10">
+            <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">Day Return</div>
+            <div className={cn("font-bold font-mono text-[8.5px] sm:text-[9px]", data.dayReturn >= 0 ? "text-emerald-500" : "text-rose-500")}>
+              {data.dayReturn >= 0 ? "+" : ""}{formatCurrency(data.dayReturn)}
+              {data.dayReturnPct != null && !isNaN(data.dayReturnPct) && (
+                <span className="text-[7.5px] font-normal ml-0.5">
+                  ({data.dayReturnPct >= 0 ? "+" : ""}{data.dayReturnPct.toFixed(1)}%)
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Total Return */}
+        {data.gainLoss != null && (
+          <div className="border-b border-border/40 pb-1 space-y-0.5 relative z-10">
+            <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">Total Return</div>
+            <div className={cn("font-bold font-mono text-[8.5px] sm:text-[9px]", data.gainLoss >= 0 ? "text-emerald-500" : "text-rose-500")}>
+              {data.gainLoss >= 0 ? "+" : ""}{formatCurrency(data.gainLoss)}
+              {data.invested > 0 && (
+                <span className="text-[7.5px] font-normal ml-0.5">
+                  ({data.gainLoss >= 0 ? "+" : ""}{((data.gainLoss / data.invested) * 100).toFixed(1)}%)
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Invested Cost Basis */}
+        {data.invested > 0 && (
+          <div className="flex items-center justify-between text-[7.5px] sm:text-[8px] text-muted-foreground/80 pt-0.5 relative z-10">
+            <span className="uppercase">Cost:</span>
+            <span className="font-mono font-medium text-foreground/80">{formatCurrency(data.invested)}</span>
+          </div>
+        )}
+      </motion.div>
+    </div>
+  );
 }
 
 interface PortfolioViewProps {
@@ -529,6 +583,24 @@ export function PortfolioView({
       document.removeEventListener("mousedown", handleClickOutsideToolbar);
     };
   }, [isSortOpen]);
+
+  const chartContainerRef = useRef<HTMLDivElement>(null);
+  const [isTooltipDismissed, setIsTooltipDismissed] = useState(false);
+
+  useEffect(() => {
+    const handlePointerDownOutsideChart = (e: MouseEvent | TouchEvent) => {
+      if (chartContainerRef.current && !chartContainerRef.current.contains(e.target as Node)) {
+        setIsTooltipDismissed(true);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDownOutsideChart);
+    document.addEventListener("touchstart", handlePointerDownOutsideChart, { passive: true });
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDownOutsideChart);
+      document.removeEventListener("touchstart", handlePointerDownOutsideChart);
+    };
+  }, []);
 
   const filteredAssets = useMemo(() => {
     let list = assets.filter((a) => {
@@ -1307,8 +1379,8 @@ export function PortfolioView({
             const snapMin = Number(recordedSnap.min_valuation);
             const snapMax = Number(recordedSnap.max_valuation);
             if (!isNaN(snapClose) && snapClose > 0) dayCloseVal = isToday ? dayValuation : snapClose;
-            if (!isNaN(snapMin) && snapMin > 0) dayMinVal = snapMin;
-            if (!isNaN(snapMax) && snapMax > 0) dayMaxVal = snapMax;
+            if (!isNaN(snapMin) && snapMin > 0) dayMinVal = Math.max(dayCloseVal * 0.85, snapMin);
+            if (!isNaN(snapMax) && snapMax > 0) dayMaxVal = Math.min(dayCloseVal * 1.15, Math.max(dayCloseVal, snapMax));
           }
         }
 
@@ -1595,8 +1667,8 @@ export function PortfolioView({
         dateLabel: formatChartDate(dStr),
         valuation: val,
         actualValuation: val,
-        minValuation: Number(s.min_valuation) || val,
-        maxValuation: Number(s.max_valuation) || val,
+        minValuation: Math.max(val * 0.85, Number(s.min_valuation) || val),
+        maxValuation: Math.min(val * 1.15, Math.max(val, Number(s.max_valuation) || val)),
         closingValuation: val,
         projectionValuation: null,
         invested: Number(s.invested_capital) || 0,
@@ -1650,9 +1722,11 @@ export function PortfolioView({
     else if (spread > 2) step = 1;
     else step = 0.5;
 
-    // Tight dynamic bounds centered around the active holdings
-    const low = Math.max(0, Math.floor((min - (spread === 0 ? step * 2 : step * 0.5)) / step) * step);
-    const high = Math.max(low + step * 2, Math.ceil((max + (spread === 0 ? step * 2 : step * 0.5)) / step) * step);
+    // Dynamic bounds with headroom at top so hover card fits cleanly above the curve
+    const topPadding = step * (isMobile ? 3 : 2);
+    const bottomPadding = spread === 0 ? step * 2 : step * 0.5;
+    const low = Math.max(0, Math.floor((min - bottomPadding) / step) * step);
+    const high = Math.max(low + step * 3, Math.ceil((max + topPadding) / step) * step);
 
     const ticks: number[] = [];
     for (let t = low; t <= high; t += step) {
@@ -1664,7 +1738,7 @@ export function PortfolioView({
       yAxisTicks: ticks,
       yAxisTickFormatter: (val: number) => step < 1 ? `${currencySymbol}${val.toFixed(1)}` : `${currencySymbol}${Math.round(val)}`,
     };
-  }, [activeDisplayChartData, currencySymbol, selectedChartMode, assets]);
+  }, [activeDisplayChartData, currencySymbol, selectedChartMode, assets, isMobile]);
 
   const isChartEmpty = useMemo(() => {
     if (assets.length === 0 && (!snapshots || snapshots.length === 0)) return true;
@@ -2084,7 +2158,13 @@ export function PortfolioView({
               )}
 
               {/* Recharts Area Chart */}
-              <div className="h-[300px] md:h-[350px] w-full cursor-pointer relative" data-no-swipe="true">
+              <div 
+                ref={chartContainerRef}
+                onPointerDown={() => setIsTooltipDismissed(false)}
+                onTouchStart={() => setIsTooltipDismissed(false)}
+                className="h-[300px] md:h-[350px] w-full cursor-pointer relative" 
+                data-no-swipe="true"
+              >
                 {/* Empty State Overlay when no active positions exist in cycle */}
                 {isChartEmpty && (
                   <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
@@ -2145,10 +2225,18 @@ export function PortfolioView({
                       tickFormatter={yAxisTickFormatter}
                     />
                     <RechartsTooltip 
-                      content={<CustomPortfolioTooltip formatCurrency={formatCurrency} selectedChartMode={selectedChartMode} assets={assets} />}
-                      cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
-                      position={isMobile ? { y: 0 } : undefined}
-                      wrapperStyle={{ pointerEvents: "none", zIndex: 40 }}
+                      content={
+                        <CustomPortfolioTooltip 
+                          formatCurrency={formatCurrency} 
+                          selectedChartMode={selectedChartMode} 
+                          assets={assets} 
+                          isDismissed={isTooltipDismissed}
+                          isMobile={isMobile}
+                        />
+                      }
+                      cursor={isTooltipDismissed ? false : { stroke: "var(--border)", strokeWidth: 1 }}
+                      position={{ x: 0, y: 0 }}
+                      wrapperStyle={{ pointerEvents: "none", zIndex: 40, width: "100%", height: "100%", left: 0, top: 0 }}
                     />
                     {/* Multi-Asset Comparison Lines (Dedicated Compare Mode) */}
                     {selectedChartMode === "compare" && assets.map((a, idx) => {
@@ -2184,6 +2272,7 @@ export function PortfolioView({
                         baseValue="dataMin"
                         isAnimationActive={true}
                         activeDot={(props: any) => {
+                          if (isTooltipDismissed) return null;
                           const { cx, cy, payload } = props;
                           if (!payload || payload.maxValuation == null) return null;
                           return (
@@ -2212,6 +2301,7 @@ export function PortfolioView({
                         baseValue="dataMin"
                         isAnimationActive={true}
                         activeDot={(props: any) => {
+                          if (isTooltipDismissed) return null;
                           const { cx, cy, payload } = props;
                           if (!payload || payload.minValuation == null) return null;
                           return (
@@ -2244,6 +2334,7 @@ export function PortfolioView({
                         animationDuration={1000}
                         animationEasing="ease-out"
                         activeDot={(props: any) => {
+                          if (isTooltipDismissed) return null;
                           const { cx, cy } = props;
                           return (
                             <circle
@@ -2558,7 +2649,7 @@ export function PortfolioView({
                           <p className="text-[10.5px] font-mono text-muted-foreground mt-0.5 truncate">
                             {holdingsView === "broker" && asset.symbol
                               ? `${asset.symbol.toUpperCase()}, ${asset.asset_name}`
-                              : `${formatSmartQuantity(qty)} @ ${currencySymbol}${formatSmartPrice(buyP)}`}
+                              : `${formatSmartQuantity(qty)} @ ${currencySymbol}${formatSmartPrice(currP)}`}
                           </p>
                         </div>
                       </div>
@@ -2696,6 +2787,22 @@ export function PortfolioView({
                                 <span className="technical-label text-[9px]">MARKET PRICE ({userCurr}):</span>{" "}
                                 <span className="text-foreground font-bold">
                                   <PrivacyValue>{currencySymbol}{formatSmartPrice(currP)}</PrivacyValue>
+                                </span>
+                              </div>
+
+                              {/* Row 3, Col 1: 24H Market Move */}
+                              <div>
+                                <span className="technical-label text-[9px]">24H MARKET MOVE:</span>{" "}
+                                <span className={cn("font-bold font-mono", (meta.change24h || 0) >= 0 ? "text-emerald-500" : "text-rose-500")}>
+                                  {(meta.change24h || 0) >= 0 ? "+" : ""}{meta.change24h !== undefined ? meta.change24h : 0}%
+                                </span>
+                              </div>
+
+                              {/* Row 3, Col 2: Total Return */}
+                              <div>
+                                <span className="technical-label text-[9px]">ALL-TIME RETURN:</span>{" "}
+                                <span className={cn("font-bold font-mono", pnl >= 0 ? "text-emerald-500" : "text-rose-500")}>
+                                  <PrivacyValue>{pnl >= 0 ? "+" : ""}{format2Decimals(pnl)} {currencySymbol} ({pnlPercent >= 0 ? "+" : ""}{format2Decimals(pnlPercent)}%)</PrivacyValue>
                                 </span>
                               </div>
                             </div>
