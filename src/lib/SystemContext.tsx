@@ -90,16 +90,18 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
   const [isPrivacyMode, setPrivacyMode] = useState(false)
   const [isSidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [chartCurve, setChartCurveState] = useState<ChartCurveType>("natural")
+  const [chartCurve, setChartCurveState] = useState<ChartCurveType>("stepAfter")
 
-  // Load chart curve preference from localStorage / profile
+  // Load chart curve preference from localStorage / profile (defaults to stepAfter)
   useEffect(() => {
     try {
       const saved = localStorage.getItem("leger_chart_curve")
-      if (saved && ["natural", "monotone", "linear", "stepAfter"].includes(saved)) {
+      if (saved && ["stepAfter", "natural", "monotone", "linear"].includes(saved)) {
         setChartCurveState(saved as ChartCurveType)
-      } else if (profile?.chart_curve && ["natural", "monotone", "linear", "stepAfter"].includes(profile.chart_curve)) {
+      } else if (profile?.chart_curve && ["stepAfter", "natural", "monotone", "linear"].includes(profile.chart_curve)) {
         setChartCurveState(profile.chart_curve as ChartCurveType)
+      } else {
+        setChartCurveState("stepAfter")
       }
     } catch {}
   }, [profile?.chart_curve])

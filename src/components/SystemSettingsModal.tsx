@@ -692,10 +692,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
+                    { id: "stepAfter", title: "Stepped", subtitle: "Staircase intervals" },
                     { id: "natural", title: "Natural Curve", subtitle: "Fluid organic spline" },
                     { id: "monotone", title: "Monotone", subtitle: "Balanced smooth curve" },
                     { id: "linear", title: "Linear", subtitle: "Sharp geometric angles" },
-                    { id: "stepAfter", title: "Stepped", subtitle: "Staircase intervals" },
                   ].map((mode) => {
                     const isSelected = chartCurve === mode.id
                     return (

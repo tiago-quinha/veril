@@ -599,10 +599,10 @@ export function SystemConfigView() {
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
                   {[
+                    { id: "stepAfter", title: "Stepped Discrete", subtitle: "Staircase intervals for discrete shifts" },
                     { id: "natural", title: "Natural Curve", subtitle: "Fluid organic spline with natural curves" },
                     { id: "monotone", title: "Monotone Spline", subtitle: "Smooth curve preserving local extrema" },
                     { id: "linear", title: "Linear Geometry", subtitle: "Sharp angular straight line segments" },
-                    { id: "stepAfter", title: "Stepped Discrete", subtitle: "Staircase intervals for discrete shifts" },
                   ].map((mode) => {
                     const isSelected = chartCurve === mode.id
                     return (
