@@ -7,12 +7,16 @@ import { Toaster } from "@/components/ui/sonner"
 import { FloatingTooltipProvider } from "@/components/unlumen-ui/floating-tooltip"
 import { LegerAIAssistant } from "@/components/LegerAIAssistant"
 import { useSystem } from "@/lib/SystemContext"
+import { useWebPush } from "@/hooks/useWebPush"
 import { cn } from "@/lib/utils"
 
 function LayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { profile, isSidebarCollapsed } = useSystem()
+
+  // Initialize global push notification listeners
+  useWebPush()
 
   const isStandalonePage = 
     pathname === '/login' || 

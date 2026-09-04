@@ -128,13 +128,75 @@ export function UnnamedTransactionResolver({
       .map((meta) => ({ name: meta.name.toUpperCase(), categoryId: meta.categoryId }))
   }, [expenses])
 
-  // 3. Handle query param trigger `?resolveTxId=...` (Route to dedicated fast-path screen)
+  // 3. Handle query param trigger, native custom events, and Capacitor plugin checks to auto-open resolver drawer
   useEffect(() => {
+    let isMounted = true
+
+    const triggerResolveById = async (id: string) => {
+      if (!id) return
+      // A. Look up in active expenses array
+      const match = expenses.find((e) => String(e.id) === String(id))
+      if (match) {
+        openResolver(match)
+        return
+      }
+
+      // B. Fetch real-time from Supabase
+      const numId = parseInt(id, 10)
+      let query = supabase.from("tracker_expense").select("*")
+      if (!isNaN(numId)) {
+        query = query.eq("id", numId)
+      } else {
+        query = query.eq("id", id)
+      }
+
+      const { data } = await query.maybeSingle()
+      if (isMounted && data) {
+        openResolver(data)
+      } else if (isMounted && unnamedList.length > 0) {
+        openResolver(unnamedList[0])
+      }
+    }
+
+    // Check URL Search Params
     const resolveTxId = searchParams.get("resolveTxId")
     if (resolveTxId) {
-      router.replace(`/resolve/${resolveTxId}`)
+      triggerResolveById(resolveTxId)
     }
-  }, [searchParams, router])
+
+    // Listen to Native Custom Event
+    const handleNativeEvent = (e: any) => {
+      const detail = e.detail
+      const path = detail?.targetPath || ""
+      const id = path.startsWith("/resolve/") ? path.replace("/resolve/", "") : (detail?.txId || "")
+      if (id) {
+        triggerResolveById(id)
+      } else if (unnamedList.length > 0) {
+        openResolver(unnamedList[0])
+      }
+    }
+    window.addEventListener("legerResolveTx", handleNativeEvent)
+
+    // Check Capacitor Native Plugin Pending
+    if (typeof window !== "undefined" && (window as any).Capacitor?.isNativePlatform?.()) {
+      try {
+        const { Plugins } = (window as any).Capacitor
+        if (Plugins?.LegerBankSync?.getPendingResolveTx) {
+          Plugins.LegerBankSync.getPendingResolveTx().then((res: any) => {
+            if (res?.txId) {
+              Plugins.LegerBankSync.clearPendingResolveTx().catch(() => {})
+              triggerResolveById(res.txId)
+            }
+          }).catch(() => {})
+        }
+      } catch (err) {}
+    }
+
+    return () => {
+      isMounted = false
+      window.removeEventListener("legerResolveTx", handleNativeEvent)
+    }
+  }, [searchParams, expenses, unnamedList])
 
   const openResolver = (tx: any) => {
     setActiveTx(tx)

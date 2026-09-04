@@ -238,33 +238,36 @@ export async function POST(request: Request) {
         ? "Tap to identify store & categorize." 
         : "Transaction logged in LEGER_OS · Tap to view."
 
-      if (isGenericMerchant) {
-        await sendPushToUser(supabaseAdmin, userId, {
-          title: `${bankTitle}: ${amountStr}`,
-          body: isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.",
-          url: `/resolve/${insertedTx.id}`,
-          data: {
-            txId: insertedTx.id,
+      // 8. Trigger Web Push Notification to User Phone / Browser (Skip if source is native_android_listener since Android displays local notification natively)
+      if (source !== "native_android_listener") {
+        if (isGenericMerchant) {
+          await sendPushToUser(supabaseAdmin, userId, {
+            title: `${bankTitle}: ${amountStr}`,
+            body: isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.",
             url: `/resolve/${insertedTx.id}`,
-            amount: finalAmount,
-            bankApp: bank_app,
-            needsName: true,
-            type: isInflow ? "inflow" : "outflow"
-          }
-        })
-      } else {
-        await sendPushToUser(supabaseAdmin, userId, {
-          title: `${finalMerchant}: ${amountStr}`,
-          body: defaultBody,
-          url: `/resolve/${insertedTx.id}`,
-          data: {
-            txId: insertedTx.id,
+            data: {
+              txId: insertedTx.id,
+              url: `/resolve/${insertedTx.id}`,
+              amount: finalAmount,
+              bankApp: bank_app,
+              needsName: true,
+              type: isInflow ? "inflow" : "outflow"
+            }
+          })
+        } else {
+          await sendPushToUser(supabaseAdmin, userId, {
+            title: `${finalMerchant}: ${amountStr}`,
+            body: defaultBody,
             url: `/resolve/${insertedTx.id}`,
-            amount: finalAmount,
-            merchant: finalMerchant,
-            type: isInflow ? "inflow" : "outflow"
-          }
-        })
+            data: {
+              txId: insertedTx.id,
+              url: `/resolve/${insertedTx.id}`,
+              amount: finalAmount,
+              merchant: finalMerchant,
+              type: isInflow ? "inflow" : "outflow"
+            }
+          })
+        }
       }
 
       // Secondary smart notification triggers (non-blocking)

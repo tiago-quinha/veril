@@ -23,6 +23,26 @@ public class LegerBankSyncPlugin extends Plugin {
 
     private static final String PREFS_NAME = "leger_bank_sync_prefs";
     private static final String KEY_PACKAGES = "selected_bank_packages";
+    public static String pendingResolveTxId = null;
+
+    public static void setPendingResolveTxId(String txId) {
+        pendingResolveTxId = txId;
+    }
+
+    @PluginMethod
+    public void getPendingResolveTx(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("txId", pendingResolveTxId);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void clearPendingResolveTx(PluginCall call) {
+        pendingResolveTxId = null;
+        JSObject ret = new JSObject();
+        ret.put("success", true);
+        call.resolve(ret);
+    }
 
     @PluginMethod
     public void getInstalledApps(PluginCall call) {

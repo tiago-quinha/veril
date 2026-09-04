@@ -29,11 +29,14 @@ export default async function ResolvePage({ params }: PageProps) {
       raw_text: "Santander Push: Compra com cartao 14.50 EUR"
     }
   } else {
+    const numId = parseInt(id, 10)
+    const validId = !isNaN(numId) ? numId : id
+
     // 1. Fetch exact transaction by ID for authenticated user
     const { data: foundTx } = await supabase
       .from("tracker_expense")
       .select("*")
-      .eq("id", id)
+      .eq("id", validId)
       .eq("user_id", user.id)
       .maybeSingle()
 
@@ -44,7 +47,7 @@ export default async function ResolvePage({ params }: PageProps) {
       const { data: directTx } = await supabase
         .from("tracker_expense")
         .select("*")
-        .eq("id", id)
+        .eq("id", validId)
         .maybeSingle()
 
       if (directTx && (!directTx.user_id || directTx.user_id === user.id)) {
@@ -52,7 +55,21 @@ export default async function ResolvePage({ params }: PageProps) {
       }
     }
 
-    // 3. Fallback: fetch most recent transaction
+    // 3. Fallback: fetch most recent unnamed transaction
+    if (!txToResolve) {
+      const { data: latestUnnamed } = await supabase
+        .from("tracker_expense")
+        .select("*")
+        .eq("user_id", user.id)
+        .or("merchant.ilike.%unknown%,merchant.ilike.%compra%,merchant.ilike.%movimento%,merchant.ilike.%pagamento%,merchant.ilike.%device ingestion%,merchant.ilike.%santander%,merchant.ilike.%transaction%")
+        .order("date", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      txToResolve = latestUnnamed
+    }
+
+    // 4. Fallback: fetch most recent transaction
     if (!txToResolve) {
       const { data: latestTx } = await supabase
         .from("tracker_expense")
