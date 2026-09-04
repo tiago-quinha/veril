@@ -17,7 +17,7 @@ import {
   Sparkles, Check, X, Sliders, Brain, Smartphone, Shield, ShieldOff, Sun, Moon, 
   LogOut, ShieldAlert, Copy, ChevronDown, Plus, Trash2, Search, Terminal, Zap, 
   Database, FileJson, Rocket, Landmark, Lock, CreditCard, Download, Upload, FileSpreadsheet,
-  MessageSquare, Clock, CheckCircle2, AlertCircle, RefreshCw, Send, MessageCircle
+  MessageSquare, Clock, CheckCircle2, AlertCircle, RefreshCw, Send, MessageCircle, Activity
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
@@ -103,7 +103,9 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     refreshProfile,
     refreshData,
     signOut,
-    openFeedbackDrawer
+    openFeedbackDrawer,
+    chartCurve,
+    setChartCurve
   } = useSystem()
 
   const { theme, setTheme } = useTheme()
@@ -675,6 +677,51 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <span className="text-[9px] font-mono uppercase px-2 py-0.5 font-bold bg-secondary text-foreground border border-border shrink-0">
                     TOGGLE
                   </span>
+                </div>
+              </div>
+
+              {/* Graph Curve Geometry Setting */}
+              <div className="space-y-2 bg-secondary/10 p-3 border border-border">
+                <div className="flex items-center justify-between">
+                  <Label className="text-[10px] uppercase font-mono font-bold text-muted-foreground flex items-center gap-1.5">
+                    <Activity className="h-3.5 w-3.5 text-foreground" /> Graph Curve Geometry
+                  </Label>
+                  <span className="text-[9px] font-mono text-muted-foreground uppercase">
+                    Active: <span className="font-bold text-foreground">{chartCurve}</span>
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    { id: "natural", title: "Natural Curve", subtitle: "Fluid organic spline" },
+                    { id: "monotone", title: "Monotone", subtitle: "Balanced smooth curve" },
+                    { id: "linear", title: "Linear", subtitle: "Sharp geometric angles" },
+                    { id: "stepAfter", title: "Stepped", subtitle: "Staircase intervals" },
+                  ].map((mode) => {
+                    const isSelected = chartCurve === mode.id
+                    return (
+                      <div
+                        key={mode.id}
+                        onClick={() => {
+                          setChartCurve(mode.id as any)
+                          toast.success(`Graph rendering set to ${mode.title}`)
+                        }}
+                        className={cn(
+                          "p-2.5 border cursor-pointer transition-all space-y-1 rounded-none flex flex-col justify-between select-none",
+                          isSelected
+                            ? "bg-foreground/5 border-foreground shadow-xs ring-1 ring-foreground"
+                            : "bg-card border-border hover:bg-secondary/20 opacity-75 hover:opacity-100"
+                        )}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold uppercase tracking-wider text-[9.5px] font-mono">{mode.title}</span>
+                          {isSelected && <Check className="h-3 w-3 text-emerald-500 stroke-[3] shrink-0" />}
+                        </div>
+                        <p className="text-[8.5px] text-muted-foreground font-sans leading-tight">
+                          {mode.subtitle}
+                        </p>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 

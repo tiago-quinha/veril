@@ -14,7 +14,7 @@ interface DashboardChartProps {
 }
 
 export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: DashboardChartProps) {
-  const { currencySymbol } = useSystem()
+  const { currencySymbol, chartCurve } = useSystem()
   // Safe detection of screen width on client side
   const [isMobile, setIsMobile] = React.useState(false)
 
@@ -181,7 +181,7 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
             wrapperStyle={{ pointerEvents: "none", zIndex: 40, width: "100%", height: "100%", left: 0, top: 0 }}
           />
           <Area 
-            type="stepAfter" 
+            type={chartCurve} 
             dataKey={activeTab === 'liquidity' ? "actualBalance" : "actualSpend"} 
             stroke="var(--foreground)" 
             strokeWidth={2} 
@@ -195,7 +195,7 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
             animationEasing="ease-out"
           />
           <Area 
-            type="monotone" 
+            type={chartCurve} 
             dataKey={activeTab === 'liquidity' ? "projectionBalance" : "projectionSpend"} 
             stroke="var(--foreground)" 
             strokeOpacity={0.5} 
@@ -213,7 +213,7 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
           {isPro && (
             <>
               <Area 
-                type="monotone" 
+                type={chartCurve} 
                 dataKey={activeTab === 'liquidity' ? "optimisticBalance" : "optimisticSpend"} 
                 stroke="var(--foreground)" 
                 strokeOpacity={0.15} 
@@ -228,7 +228,7 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
                 animationEasing="ease-out"
               />
               <Area 
-                type="monotone" 
+                type={chartCurve} 
                 dataKey={activeTab === 'liquidity' ? "pessimisticBalance" : "pessimisticSpend"} 
                 stroke="var(--foreground)" 
                 strokeOpacity={0.15} 

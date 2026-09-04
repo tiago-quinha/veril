@@ -96,7 +96,9 @@ export function SystemConfigView() {
     signOut, 
     setSettingsOpen, 
     setSettingsActiveTab, 
-    setSubscriptionOnly 
+    setSubscriptionOnly,
+    chartCurve,
+    setChartCurve
   } = useSystem()
 
   const { theme, setTheme } = useTheme()
@@ -580,6 +582,56 @@ export function SystemConfigView() {
               </CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6 space-y-6">
+              {/* Graph Curve Geometry Setting */}
+              <div className="space-y-3 p-4 bg-secondary/10 border border-border">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-xs uppercase tracking-widest text-foreground font-bold flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-foreground" /> Graph Curve Geometry & Rendering
+                    </Label>
+                    <span className="text-[10px] text-muted-foreground block font-sans mt-0.5">
+                      Dynamically switch spline smoothing across all ledger, projection, portfolio, and category charts.
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-muted-foreground uppercase hidden sm:inline">
+                    Current: <span className="font-bold text-foreground">{chartCurve}</span>
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+                  {[
+                    { id: "natural", title: "Natural Curve", subtitle: "Fluid organic spline with natural curves" },
+                    { id: "monotone", title: "Monotone Spline", subtitle: "Smooth curve preserving local extrema" },
+                    { id: "linear", title: "Linear Geometry", subtitle: "Sharp angular straight line segments" },
+                    { id: "stepAfter", title: "Stepped Discrete", subtitle: "Staircase intervals for discrete shifts" },
+                  ].map((mode) => {
+                    const isSelected = chartCurve === mode.id
+                    return (
+                      <div
+                        key={mode.id}
+                        onClick={() => {
+                          setChartCurve(mode.id as any)
+                          toast.success(`Graph curve style updated to ${mode.title}`)
+                        }}
+                        className={cn(
+                          "p-3.5 border cursor-pointer transition-all space-y-1.5 rounded-none flex flex-col justify-between select-none",
+                          isSelected
+                            ? "bg-foreground/5 border-foreground shadow-sm ring-1 ring-foreground"
+                            : "bg-card border-border hover:bg-secondary/20 opacity-75 hover:opacity-100"
+                        )}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold uppercase tracking-wider text-xs font-mono">{mode.title}</span>
+                          {isSelected && <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[3] shrink-0" />}
+                        </div>
+                        <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
+                          {mode.subtitle}
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
               <form onSubmit={handleSaveProfile} className="space-y-6">
                 {/* Cadence Cards */}
                 <div className="space-y-2">

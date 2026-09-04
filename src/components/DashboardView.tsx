@@ -165,7 +165,32 @@ export function DashboardView({
   const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "")
   const [viewMode, setViewMode] = useState<'graph' | 'calendar' | 'all-time'>('graph')
   const [navigationDirection, setNavigationDirection] = useState<'prev' | 'next' | null>(null)
-  const { setAuditPanelOpen, setActiveTransactionId, currencySymbol, language, decayWeight, isPro, isLoading, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly, profile, user, refreshProfile } = useSystem()
+  const { setAuditPanelOpen, setActiveTransactionId, currencySymbol, language, decayWeight, isPro, isLoading, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly, profile, user, refreshProfile, chartCurve } = useSystem()
+
+  // Optimistic real-time expenses state
+  const [liveAllExpenses, setLiveAllExpenses] = useState<any[]>(() => {
+    return (allExpenses && allExpenses.length > 0) ? allExpenses : initialExpenses
+  })
+
+  useEffect(() => {
+    if (allExpenses && allExpenses.length > 0) {
+      setLiveAllExpenses(allExpenses)
+    } else if (initialExpenses && initialExpenses.length > 0) {
+      setLiveAllExpenses(initialExpenses)
+    }
+  }, [allExpenses, initialExpenses])
+
+  // Listen to global transaction updates across any resolver drawer
+  useEffect(() => {
+    const handleTxUpdated = (e: any) => {
+      const updatedTx = e.detail
+      if (updatedTx?.id) {
+        setLiveAllExpenses(prev => prev.map(item => String(item.id) === String(updatedTx.id) ? { ...item, ...updatedTx } : item))
+      }
+    }
+    window.addEventListener("legerTransactionUpdated", handleTxUpdated)
+    return () => window.removeEventListener("legerTransactionUpdated", handleTxUpdated)
+  }, [])
 
   const dashboardChartRef = useRef<HTMLDivElement>(null)
   const [isDashboardTooltipDismissed, setIsDashboardTooltipDismissed] = useState(false)
@@ -200,8 +225,8 @@ export function DashboardView({
   }, [cycles, currentCycle])
 
   const dataset = useMemo(() => {
-    return (allExpenses && allExpenses.length > 0) ? allExpenses : initialExpenses
-  }, [allExpenses, initialExpenses])
+    return liveAllExpenses
+  }, [liveAllExpenses])
 
   // In-memory instant cycle expenses
   const expenses = useMemo(() => {
@@ -1099,7 +1124,13 @@ export function DashboardView({
 
         {/* Unnamed Bank Transaction Resolver & Push Alert Banner */}
         <div className="empty:hidden">
-          <UnnamedTransactionResolver expenses={expenses} categories={categories} />
+          <UnnamedTransactionResolver 
+            expenses={expenses} 
+            categories={categories} 
+            onTransactionUpdated={(updatedTx) => {
+              setLiveAllExpenses(prev => prev.map(item => String(item.id) === String(updatedTx.id) ? { ...item, ...updatedTx } : item))
+            }}
+          />
         </div>
 
         {/* Core Financial Path */}
@@ -1895,7 +1926,7 @@ export function DashboardView({
                   />
                   <ReferenceLine y={0} stroke="var(--border)" strokeWidth={1} strokeDasharray="3 3" />
                   <RechartsArea 
-                    type="monotone" 
+                    type={chartCurve} 
                     dataKey="spend" 
                     stroke="var(--foreground)" 
                     strokeWidth={2} 
@@ -1905,7 +1936,7 @@ export function DashboardView({
                     name="Cumulative Spent"
                   />
                   <RechartsArea 
-                    type="monotone" 
+                    type={chartCurve} 
                     dataKey="netProfitLoss" 
                     stroke="url(#categoryStrokeGradient)" 
                     strokeWidth={2} 

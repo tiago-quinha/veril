@@ -67,11 +67,17 @@ interface SystemContextType {
   isSubscriptionOnly: boolean
   setSubscriptionOnly: (val: boolean) => void
 
+  // Display & Chart Geometry Preferences
+  chartCurve: "natural" | "monotone" | "linear" | "stepAfter"
+  setChartCurve: (curve: "natural" | "monotone" | "linear" | "stepAfter") => void
+
   // Feedback & Bug Reporting Drawer
   isFeedbackOpen: boolean
   setFeedbackOpen: (val: boolean) => void
   openFeedbackDrawer: (category?: string, context?: string) => void
 }
+
+export type ChartCurveType = "natural" | "monotone" | "linear" | "stepAfter"
 
 const SystemContext = createContext<SystemContextType | undefined>(undefined)
 
@@ -84,6 +90,33 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
   const [isPrivacyMode, setPrivacyMode] = useState(false)
   const [isSidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [chartCurve, setChartCurveState] = useState<ChartCurveType>("natural")
+
+  // Load chart curve preference from localStorage / profile
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("leger_chart_curve")
+      if (saved && ["natural", "monotone", "linear", "stepAfter"].includes(saved)) {
+        setChartCurveState(saved as ChartCurveType)
+      } else if (profile?.chart_curve && ["natural", "monotone", "linear", "stepAfter"].includes(profile.chart_curve)) {
+        setChartCurveState(profile.chart_curve as ChartCurveType)
+      }
+    } catch {}
+  }, [profile?.chart_curve])
+
+  const setChartCurve = (newCurve: ChartCurveType) => {
+    setChartCurveState(newCurve)
+    try {
+      localStorage.setItem("leger_chart_curve", newCurve)
+    } catch {}
+    if (user?.id) {
+      supabase
+        .from('profiles')
+        .update({ chart_curve: newCurve })
+        .eq('id', user.id)
+        .then(() => {})
+    }
+  }
 
   const toggleSidebar = () => {
     setSidebarCollapsed(prev => {
@@ -603,6 +636,8 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       setSettingsActiveTab,
       isSubscriptionOnly,
       setSubscriptionOnly,
+      chartCurve,
+      setChartCurve,
       isFeedbackOpen: feedbackState.isOpen,
       setFeedbackOpen,
       openFeedbackDrawer,

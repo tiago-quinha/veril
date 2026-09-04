@@ -512,7 +512,7 @@ export function PortfolioView({
   injectedStartBalance = 0,
 }: PortfolioViewProps) {
   const router = useRouter();
-  const { formatCurrency, currencySymbol, currency, isPro, isAdmin, isLoading } = useSystem();
+  const { formatCurrency, currencySymbol, currency, isPro, isAdmin, isLoading, chartCurve } = useSystem();
 
   const [isPending, startTransition] = useTransition();
   const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "");
@@ -2244,7 +2244,7 @@ export function PortfolioView({
                       return (
                         <RechartsArea
                           key={`compare_${a.id}`}
-                          type="stepAfter"
+                          type={chartCurve}
                           dataKey={`asset_${a.id}`}
                           stroke={color}
                           strokeWidth={2}
@@ -2262,7 +2262,7 @@ export function PortfolioView({
                     {/* Intraday High/Low Range Channel (Total Mode Only) - Colored High/Low Points */}
                     {selectedChartMode === "all" && (
                       <RechartsArea
-                        type="stepAfter"
+                        type={chartCurve}
                         dataKey="maxValuation"
                         stroke="none"
                         strokeWidth={0}
@@ -2291,7 +2291,7 @@ export function PortfolioView({
                     )}
                     {selectedChartMode === "all" && (
                       <RechartsArea
-                        type="stepAfter"
+                        type={chartCurve}
                         dataKey="minValuation"
                         stroke="none"
                         strokeWidth={0}
@@ -2320,7 +2320,7 @@ export function PortfolioView({
                     )}
                     {selectedChartMode !== "compare" && (
                       <RechartsArea
-                        type="stepAfter"
+                        type={chartCurve}
                         dataKey="actualValuation"
                         stroke="var(--foreground)"
                         strokeWidth={2}
@@ -2352,7 +2352,7 @@ export function PortfolioView({
                     )}
                     {selectedChartMode !== "compare" && viewMode !== "all-time" && (
                       <RechartsArea
-                        type="monotone"
+                        type={chartCurve}
                         dataKey="projectionValuation"
                         stroke="var(--foreground)"
                         strokeOpacity={0.5}

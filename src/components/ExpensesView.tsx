@@ -316,6 +316,18 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
   }, [selectedIds.size])
 
+  // Listen to global transaction updates across any resolver drawer
+  useEffect(() => {
+    const handleTxUpdated = (e: any) => {
+      const updatedTx = e.detail
+      if (updatedTx?.id) {
+        setExpenses(prev => prev.map(item => String(item.id) === String(updatedTx.id) ? { ...item, ...updatedTx } : item))
+      }
+    }
+    window.addEventListener("legerTransactionUpdated", handleTxUpdated)
+    return () => window.removeEventListener("legerTransactionUpdated", handleTxUpdated)
+  }, [])
+
   const filteredExpenses = useMemo(() => {
     return expenses.filter(exp => {
       // 1. Search Query

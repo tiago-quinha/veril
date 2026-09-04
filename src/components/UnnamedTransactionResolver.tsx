@@ -94,14 +94,16 @@ export function UnnamedTransactionResolver({
   const { currencySymbol } = useSystem()
 
   const [mounted, setMounted] = useState(false)
+  const [locallyResolvedIds, setLocallyResolvedIds] = useState<Set<string | number>>(new Set())
+
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  // 1. Identify all transactions needing a store name
+  // 1. Identify all transactions needing a store name (excluding locally resolved ones immediately)
   const unnamedList = useMemo(() => {
-    return expenses.filter(isUnnamedTransaction)
-  }, [expenses])
+    return expenses.filter(tx => !locallyResolvedIds.has(tx.id) && !locallyResolvedIds.has(String(tx.id)) && isUnnamedTransaction(tx))
+  }, [expenses, locallyResolvedIds])
 
   const [activeTx, setActiveTx] = useState<any | null>(null)
   const [merchantInput, setMerchantInput] = useState("")
@@ -295,12 +297,20 @@ export function UnnamedTransactionResolver({
         category_id: cleanCategoryId
       }
 
+      // Optimistically remove from local unnamed banner list immediately
+      setLocallyResolvedIds(prev => new Set([...prev, activeTx.id, String(activeTx.id)]))
+
       if (onTransactionUpdated) {
         onTransactionUpdated(updatedTx)
       }
 
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent('legerTransactionUpdated', { detail: updatedTx }))
+      }
+
       toast.success(`Updated transaction: ${cleanMerchant}`)
       closeResolver()
+      router.refresh()
     } catch (err: any) {
       console.error("[Unnamed Resolver] Save failed:", err)
       toast.error("Failed to update transaction.")

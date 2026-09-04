@@ -94,7 +94,7 @@ type GraphMode = "cumulative" | "daily"
 
 export function CategoriesView({ expenses, categories: initialCategories, cycles, currentCycleId }: CategoriesViewProps) {
   const router = useRouter()
-  const { currencySymbol, setAuditPanelOpen, setActiveTransactionId } = useSystem()
+  const { currencySymbol, setAuditPanelOpen, setActiveTransactionId, chartCurve } = useSystem()
 
   // --- States ---
   const [categories, setCategories] = useState<Category[]>(initialCategories)
@@ -1054,7 +1054,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                       {/* Show category outflow in category's color if single category is selected */}
                       {selectedCategoryId !== "ALL" && (
                         <Area 
-                          type="monotone" 
+                          type={chartCurve} 
                           dataKey="cumOutflow" 
                           stroke={activeColor} 
                           strokeWidth={1.5} 
@@ -1063,7 +1063,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                         />
                       )}
                       <Area 
-                        type="monotone" 
+                        type={chartCurve} 
                         dataKey="cumNet" 
                         stroke="url(#strokeNetGrad)" 
                         strokeWidth={2} 
