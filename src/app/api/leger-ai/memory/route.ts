@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: reason || "Unauthorized" }, { status: 403 });
     }
 
-    const { text } = await request.json();
+    const { text, duration } = await request.json();
     if (!text || !text.trim()) {
       return NextResponse.json({ error: "Text prompt is required" }, { status: 400 });
     }
@@ -71,16 +71,19 @@ export async function POST(request: Request) {
       1. "content": A clean, concise summary of the fact (e.g. "Working hybrid - 30% lower gas spend", "Low grade fever reported", "Saving for Tokyo trip").
       2. "category": If the input relates directly to an expense category in the User's Active Financial Categories above, set "category" to that category name (e.g., "${userCategories[0]?.name || "Transportation"}"). If it is a general health/goal fact without a direct budget category match, set "category" to one of: "goal" | "health" | "financial" | "other".
       3. "categoryId": The numerical ID of the matched User Category if applicable, or null if it's a general context memory.
-      4. "durationDays": A reasonable number of days this fact will remain active/relevant. 
-         CRITICAL PAYCHECK CYCLE DURATION RULE:
-         Current Cycle Status: Day ${daysElapsed} of ${totalDaysInCycle} Total Days (${remainingDaysInCycle} Days Remaining in current cycle).
-         If the user input mentions "this cycle", "for this cycle", "until next paycheck", "the rest of the cycle", or "this month's cycle", set "durationDays" to EXACTLY ${remainingDaysInCycle}.
-         For explicit timeframes:
-         - "on vacation for a week" -> 7
-         - "fever/flu today" -> 5
-         - "rehab for my knee for a month" -> 30
-         - Permanent updates (e.g., "got a dog", "new job", "started hybrid work") -> null (representing infinite/long-term duration)
-      5. "projectionOverride": CRITICAL — If the input implies a QUANTIFIABLE spending change for a specific category, you MUST extract it as a projection override object. This is how the memory actually affects the financial projection engine. Rules:
+      4. "durationMinutes": A reasonable number of minutes this fact will remain active/relevant, or null if permanent.
+         CRITICAL TIMEFRAME & DURATION RULES:
+         - "for 15 minutes" / "15m" / "quick 15 mins" -> 15
+         - "for an hour" / "for 1 hour" / "1h" / "1hr" -> 60
+         - "today" / "for 1 day" / "for 24 hours" / "1d" -> 1440
+         - "for a week" / "for 1 week" / "7 days" / "1w" -> 10080 (7 * 1440)
+         - "for a year" / "for 1 year" / "1y" / "365 days" -> 525600 (365 * 1440)
+         - "this cycle", "for this cycle", "until next paycheck", "the rest of the cycle" -> ${remainingDaysInCycle * 1440} (${remainingDaysInCycle} days)
+         - "on vacation for 10 days" -> 14400 (10 * 1440)
+         - "for a month" / "30 days" -> 43200 (30 * 1440)
+         - Permanent updates (e.g., "got a dog", "new job", "started hybrid work", "permanent lifestyle change") -> null
+      5. "durationDays": Equivalent number of days (fractional or integer, e.g. 0.01 for 15 mins, 0.04 for 1 hour, 1 for 1 day, 7 for 1 week, 365 for 1 year) or null if permanent.
+      6. "projectionOverride": CRITICAL — If the input implies a QUANTIFIABLE spending change for a specific category, you MUST extract it as a projection override object. This is how the memory actually affects the financial projection engine. Rules:
          - If the user says "reducing [category] by X%", "X% less [category]", "cutting [category] in half", etc.:
            Set "projectionOverride" to { "multiplier": <decimal>, "reason": "<short reason>" }
            Examples: "30% less gas" -> multiplier: 0.70. "Cut groceries in half" -> multiplier: 0.50. "Double entertainment spend" -> multiplier: 2.0. "No more uber" -> multiplier: 0.0
@@ -95,6 +98,7 @@ export async function POST(request: Request) {
         "content": "string",
         "category": "string",
         "categoryId": number | null,
+        "durationMinutes": number | null,
         "durationDays": number | null,
         "projectionOverride": { "multiplier": number, "reason": "string" } | { "fixedDelta": number, "reason": "string" } | null
       }
@@ -129,6 +133,26 @@ export async function POST(request: Request) {
     
     const memoryId = `mem_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
+    // Calculate expiration timestamp accurately
+    let calculatedExpiresAt: string | null = null;
+    if (duration === "15mins") {
+      calculatedExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    } else if (duration === "1hour") {
+      calculatedExpiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    } else if (duration === "1day") {
+      calculatedExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    } else if (duration === "1week" || duration === "7days") {
+      calculatedExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    } else if (duration === "1year" || duration === "365days") {
+      calculatedExpiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+    } else if (duration === "permanent") {
+      calculatedExpiresAt = null;
+    } else if (parsed.durationMinutes) {
+      calculatedExpiresAt = new Date(Date.now() + parsed.durationMinutes * 60 * 1000).toISOString();
+    } else if (parsed.durationDays) {
+      calculatedExpiresAt = new Date(Date.now() + parsed.durationDays * 24 * 60 * 60 * 1000).toISOString();
+    }
+
     // Create new structured memory object
     const newMemory: MemoryItem = {
       id: memoryId,
@@ -136,7 +160,7 @@ export async function POST(request: Request) {
       category: parsed.category || "other",
       categoryId: parsed.categoryId || null,
       createdAt: new Date().toISOString(),
-      expiresAt: parsed.durationDays ? new Date(Date.now() + parsed.durationDays * 24 * 60 * 60 * 1000).toISOString() : null,
+      expiresAt: calculatedExpiresAt,
       status: "active"
     };
 

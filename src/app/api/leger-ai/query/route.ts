@@ -613,6 +613,7 @@ export async function POST(request: Request) {
         "newJournalEntry": {
           "content": "string",
           "category": "lifestyle" | "goal" | "health" | "financial" | "other",
+          "durationMinutes": number | null,
           "durationDays": number | null
         } | null
       }
@@ -649,15 +650,23 @@ export async function POST(request: Request) {
           const exists = existingMemories.some((item) => item.content?.toLowerCase() === content?.toLowerCase());
 
           if (content && !exists) {
+            const durationMinutes = typeof parsedRes.newJournalEntry === "object" ? parsedRes.newJournalEntry.durationMinutes : null;
             const durationDays = typeof parsedRes.newJournalEntry === "object" ? parsedRes.newJournalEntry.durationDays : null;
             const category = typeof parsedRes.newJournalEntry === "object" ? parsedRes.newJournalEntry.category : "other";
             
+            let calculatedExpiresAt: string | null = null;
+            if (durationMinutes) {
+              calculatedExpiresAt = new Date(Date.now() + durationMinutes * 60 * 1000).toISOString();
+            } else if (durationDays) {
+              calculatedExpiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+            }
+
             const newFactObj = {
               id: `mem_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
               content,
               category: category || "other",
               createdAt: new Date().toISOString(),
-              expiresAt: durationDays ? new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString() : null,
+              expiresAt: calculatedExpiresAt,
               status: "active"
             };
 

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
   RefreshCcw, History, Calendar, 
-  Clock, Plus, Trash2, Search, Sparkles, Brain, ArrowUp
+  Clock, Plus, Trash2, Search, Sparkles, ArrowUp
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -46,6 +46,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
   const [memories, setMemories] = useState<Memory[]>(initialMemories || [])
   const [activeTab, setActiveTab] = useState<string>("all")
   const [newMemoryText, setNewMemoryText] = useState("")
+  const [selectedDuration, setSelectedDuration] = useState<string>("auto")
   const [isLoading, setIsLoading] = useState(!initialMemories)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -125,13 +126,17 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
       const response = await fetch("/api/leger-ai/memory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: newMemoryText })
+        body: JSON.stringify({ 
+          text: newMemoryText,
+          duration: selectedDuration !== "auto" ? selectedDuration : undefined
+        })
       })
 
       if (response.ok) {
         const data = await response.json()
         setMemories(data.memories || [])
         setNewMemoryText("")
+        setSelectedDuration("auto")
         toast.success("Context applied", {
           description: `AI successfully analyzed and registered: "${data.memory.content}"`
         })
@@ -161,11 +166,15 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
     let expiresAt = selectedMemory.expiresAt
     if (editExpiryOption === "permanent") {
       expiresAt = null
+    } else if (editExpiryOption === "15mins") {
+      expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString()
+    } else if (editExpiryOption === "1hour") {
+      expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString()
     } else if (editExpiryOption === "1day") {
       expiresAt = new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString()
     } else if (editExpiryOption === "3days") {
       expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "7days" || editExpiryOption === "extend7") {
+    } else if (editExpiryOption === "1week" || editExpiryOption === "7days" || editExpiryOption === "extend7") {
       expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     } else if (editExpiryOption === "14days") {
       expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
@@ -173,6 +182,8 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
       expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
     } else if (editExpiryOption === "90days") {
       expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
+    } else if (editExpiryOption === "1year" || editExpiryOption === "365days") {
+      expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
     } else if (editExpiryOption === "custom") {
       const days = parseInt(customDays) || 7
       expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
@@ -463,19 +474,52 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
     if (!expiresAt) return "Permanent"
     
     const expiry = new Date(expiresAt)
-    const diffTime = expiry.getTime() - Date.now()
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    const diffMs = expiry.getTime() - Date.now()
 
-    if (diffDays <= 0) return "Expired"
+    if (diffMs <= 0) return "Expired"
+    
+    // Sub-minute
+    if (diffMs < 60 * 1000) return "Expires in < 1m"
+
+    // Sub-hour (e.g. 15m)
+    if (diffMs < 60 * 60 * 1000) {
+      const mins = Math.ceil(diffMs / (60 * 1000))
+      return `Expires in ${mins}m`
+    }
+
+    // Sub-day (e.g. 1h, 2h)
+    if (diffMs < 24 * 60 * 60 * 1000) {
+      const hours = Math.ceil(diffMs / (60 * 60 * 1000))
+      return `Expires in ${hours}h`
+    }
+
+    // Day level (1d to 7d)
+    const diffDays = Math.ceil(diffMs / (24 * 60 * 60 * 1000))
     if (diffDays === 1) return "Expires tomorrow"
-    return `Expires in ${diffDays}d`
+    if (diffDays <= 7) return `Expires in ${diffDays}d`
+
+    // Week level (1w to 4w)
+    if (diffDays <= 30) {
+      const weeks = Math.ceil(diffDays / 7)
+      return `Expires in ${weeks}w`
+    }
+
+    // Month level (1mo to 11mo)
+    if (diffDays <= 365) {
+      const months = Math.ceil(diffDays / 30)
+      return `Expires in ${months}mo`
+    }
+
+    // Year level (1y+)
+    const years = Math.max(1, Math.round(diffDays / 365))
+    return `Expires in ${years}y`
   }
 
-  // Feature: Check if memory is expiring soon (within 2 days)
+  // Feature: Check if memory is expiring soon (within 24 hours)
   const isExpiringSoon = (mem: Memory): boolean => {
     if (mem.status === "expired" || !mem.expiresAt) return false
     const diffMs = new Date(mem.expiresAt).getTime() - Date.now()
-    return diffMs > 0 && diffMs <= 2 * 24 * 60 * 60 * 1000
+    return diffMs > 0 && diffMs <= 24 * 60 * 60 * 1000
   }
 
   // Toggle expired group visibility
@@ -503,7 +547,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 border-b border-foreground/10 pb-4 md:pb-6 relative">
         <div className="space-y-2">
           <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
-            <Brain className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5" />
             <span>Neural Context Memory</span>
           </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
@@ -542,51 +586,84 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
           className="rounded-none shadow-xl border border-emerald-500/30"
         />
       ) : (
-        <form onSubmit={handleAddMemory} className="relative flex items-center w-full">
-          {/* Clean Animated Placeholder Overlay matching Leger AI */}
-          {!newMemoryText && (
-            <div className="absolute left-4 right-12 pointer-events-none overflow-hidden select-none flex items-center h-full z-10">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={placeholderIdx}
-                  initial={{ opacity: 0, y: 4, filter: "blur(2px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: -4, filter: "blur(2px)" }}
-                  transition={{ duration: 0.28, ease: "easeInOut" }}
-                  className="truncate block text-xs sm:text-[13px] text-muted-foreground/60 font-sans leading-none pointer-events-none"
+        <div className="space-y-2">
+          <form onSubmit={handleAddMemory} className="relative flex items-center w-full">
+            {/* Clean Animated Placeholder Overlay matching Leger AI */}
+            {!newMemoryText && (
+              <div className="absolute left-4 right-12 pointer-events-none overflow-hidden select-none flex items-center h-full z-10">
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={placeholderIdx}
+                    initial={{ opacity: 0, y: 4, filter: "blur(2px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -4, filter: "blur(2px)" }}
+                    transition={{ duration: 0.28, ease: "easeInOut" }}
+                    className="truncate block text-xs sm:text-[13px] text-muted-foreground/60 font-sans leading-none pointer-events-none"
+                  >
+                    {PLACEHOLDER_ROTATION[placeholderIdx]}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+            )}
+
+            <input
+              type="text"
+              value={newMemoryText}
+              onChange={(e) => setNewMemoryText(e.target.value)}
+              disabled={isSubmitting}
+              className="w-full pl-4 pr-12 py-2 border border-border bg-secondary/35 outline-none text-xs sm:text-[13px] rounded-full text-foreground placeholder:text-muted-foreground/60 focus:border-foreground/30 focus:bg-secondary/50 transition-all h-11 relative z-0"
+            />
+
+            <button
+              type="submit"
+              disabled={!newMemoryText.trim() || isSubmitting}
+              className={cn(
+                "absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer z-10 shrink-0",
+                newMemoryText.trim() && !isSubmitting
+                  ? "bg-foreground text-background shadow-md hover:scale-105 active:scale-95"
+                  : "bg-secondary/40 text-muted-foreground/30 cursor-not-allowed"
+              )}
+              title="Ingest Memory"
+            >
+              {isSubmitting ? (
+                <RefreshCcw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ArrowUp className="h-4 w-4 stroke-[2.5]" />
+              )}
+            </button>
+          </form>
+
+          {/* Quick Duration Preset Pills (15m, 1h, 1d, 1w, 1y, Permanent) */}
+          <div className="flex items-center gap-1.5 flex-wrap px-1 select-none">
+            <span className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground/50 mr-0.5">Duration:</span>
+            {[
+              { id: "auto", label: "Auto" },
+              { id: "15mins", label: "15m" },
+              { id: "1hour", label: "1h" },
+              { id: "1day", label: "1d" },
+              { id: "1week", label: "1w" },
+              { id: "1year", label: "1y" },
+              { id: "permanent", label: "Permanent" },
+            ].map(preset => {
+              const isSelected = selectedDuration === preset.id
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setSelectedDuration(preset.id)}
+                  className={cn(
+                    "px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider border cursor-pointer select-none transition-all",
+                    isSelected
+                      ? "bg-foreground text-background border-foreground font-bold"
+                      : "bg-card border-border/50 text-muted-foreground hover:border-border hover:text-foreground"
+                  )}
                 >
-                  {PLACEHOLDER_ROTATION[placeholderIdx]}
-                </motion.span>
-              </AnimatePresence>
-            </div>
-          )}
-
-          <input
-            type="text"
-            value={newMemoryText}
-            onChange={(e) => setNewMemoryText(e.target.value)}
-            disabled={isSubmitting}
-            className="w-full pl-4 pr-12 py-2 border border-border bg-secondary/35 outline-none text-xs sm:text-[13px] rounded-full text-foreground placeholder:text-muted-foreground/60 focus:border-foreground/30 focus:bg-secondary/50 transition-all h-11 relative z-0"
-          />
-
-          <button
-            type="submit"
-            disabled={!newMemoryText.trim() || isSubmitting}
-            className={cn(
-              "absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer z-10 shrink-0",
-              newMemoryText.trim() && !isSubmitting
-                ? "bg-foreground text-background shadow-md hover:scale-105 active:scale-95"
-                : "bg-secondary/40 text-muted-foreground/30 cursor-not-allowed"
-            )}
-            title="Ingest Memory"
-          >
-            {isSubmitting ? (
-              <RefreshCcw className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <ArrowUp className="h-4 w-4 stroke-[2.5]" />
-            )}
-          </button>
-        </form>
+                  {preset.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
       )}
 
       {/* Feature 6: Search + Dynamic Filter Tabs */}
@@ -886,15 +963,18 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
                 <select
                   value={editExpiryOption}
                   onChange={(e) => setEditExpiryOption(e.target.value)}
-                  className="w-full p-2.5 text-xs bg-secondary/30 border border-border/80 focus:outline-none focus:border-foreground/35 rounded-none text-foreground font-mono uppercase"
+                  className="w-full p-2.5 text-xs bg-secondary/30 border border-border/80 focus:outline-none focus:border-foreground/35 rounded-none text-foreground font-mono uppercase cursor-pointer"
                 >
-                  <option value="keep">Keep Current ({selectedMemory.expiresAt ? `Expires: ${new Date(selectedMemory.expiresAt).toLocaleDateString("en-GB")}` : "Permanent"})</option>
+                  <option value="keep">Keep Current ({selectedMemory.expiresAt ? getDurationString(selectedMemory.expiresAt) : "Permanent"})</option>
+                  <option value="15mins">Set Active for 15 Minutes</option>
+                  <option value="1hour">Set Active for 1 Hour</option>
                   <option value="1day">Set Active for 1 Day (24 hrs)</option>
                   <option value="3days">Set Active for 3 Days</option>
-                  <option value="7days">Set Active for 7 Days (1 Week)</option>
+                  <option value="1week">Set Active for 1 Week (7 Days)</option>
                   <option value="14days">Set Active for 14 Days (2 Weeks)</option>
                   <option value="30days">Set Active for 30 Days (1 Month)</option>
                   <option value="90days">Set Active for 90 Days (3 Months)</option>
+                  <option value="1year">Set Active for 1 Year (365 Days)</option>
                   <option value="permanent">Make Permanent (No Expiration)</option>
                   <option value="custom">Custom Duration (In Days)...</option>
                 </select>

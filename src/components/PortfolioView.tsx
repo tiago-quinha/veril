@@ -543,6 +543,7 @@ export function PortfolioView({
   const [assets, setAssets] = useState<PortfolioAsset[]>(initialAssets);
   const [snapshots, setSnapshots] = useState<PortfolioSnapshot[]>([]);
   const [liquidBalance, setLiquidBalance] = useState<number>(initialLiquidBalance);
+  const [selectedTimeframe, setSelectedTimeframe] = useState<"1d" | "1w" | "1y" | "cycle">("cycle");
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
@@ -760,6 +761,26 @@ export function PortfolioView({
     }
   }, []);
 
+  const [intradayData, setIntradayData] = useState<any[] | null>(null);
+  const [intradayLoading, setIntradayLoading] = useState<boolean>(false);
+
+  const fetchIntradayData = useCallback(async () => {
+    try {
+      setIntradayLoading(true);
+      const res = await fetch("/api/portfolio/intraday");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.intradayTicks && Array.isArray(data.intradayTicks) && data.intradayTicks.length > 0) {
+          setIntradayData(data.intradayTicks);
+        }
+      }
+    } catch (err) {
+      console.warn("Failed to load intraday ticks:", err);
+    } finally {
+      setIntradayLoading(false);
+    }
+  }, []);
+
   const syncLiveMarketPrices = useCallback(async (force = false, showToast = false) => {
     try {
       setIsSyncing(true);
@@ -773,7 +794,7 @@ export function PortfolioView({
       });
       if (res.ok) {
         const data = await res.json();
-        await fetchPortfolioData();
+        await Promise.all([fetchPortfolioData(), fetchIntradayData()]);
         if (showToast) {
           toast.success(`Market quotes updated (${data.updatedCount || 0} positions synced).`);
         }
@@ -791,12 +812,13 @@ export function PortfolioView({
     } finally {
       setIsSyncing(false);
     }
-  }, [fetchPortfolioData]);
+  }, [fetchPortfolioData, fetchIntradayData]);
 
   useEffect(() => {
     setMounted(true);
     fetchPortfolioData();
     fetchPresetLivePrices();
+    fetchIntradayData();
     syncLiveMarketPrices(false);
 
     setIsMobile(window.innerWidth < 768);
@@ -834,7 +856,14 @@ export function PortfolioView({
       clearInterval(timer);
       window.removeEventListener("resize", handleResize);
     };
-  }, [fetchPortfolioData, fetchPresetLivePrices, syncLiveMarketPrices]);
+  }, [fetchPortfolioData, fetchPresetLivePrices, fetchIntradayData, syncLiveMarketPrices]);
+
+  // Eagerly fetch intraday candles when user switches to 1D timeframe
+  useEffect(() => {
+    if (selectedTimeframe === "1d" && !intradayData) {
+      fetchIntradayData();
+    }
+  }, [selectedTimeframe, intradayData, fetchIntradayData]);
 
   // Supabase Realtime: Dynamically update UI without refresh whenever portfolio_assets or snapshots change
   useEffect(() => {
@@ -1679,7 +1708,318 @@ export function PortfolioView({
     });
   }, [snapshots, assets, metrics]);
 
-  const activeDisplayChartData = viewMode === "all-time" ? allTimeChartData : chartData;
+  const activeDisplayChartData = useMemo(() => {
+    const formatChartDate = (dateStr: string) => {
+      if (!dateStr) return "";
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
+    };
+
+    // Helper to generate past N days ending at today with full support for compare, total, category, and asset modes
+    const generatePastDaysSlice = (daysCount: number) => {
+      const today = new Date();
+      const todayStr = today.toISOString().split("T")[0];
+      const totalTodayVal = assets.reduce(
+        (sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0),
+        0
+      );
+      const totalInvested = assets.reduce(
+        (sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0),
+        0
+      );
+
+      const snapMap = new Map<string, PortfolioSnapshot>();
+      (snapshots || []).forEach((s) => {
+        if (s.snapshot_date) {
+          snapMap.set(s.snapshot_date.split("T")[0], s);
+        }
+      });
+
+      const rawPoints: any[] = [];
+      for (let i = daysCount - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        const dateStr = d.toISOString().split("T")[0];
+        const dateLabel = formatChartDate(dateStr);
+        const isToday = dateStr === todayStr;
+        const recordedSnap = snapMap.get(dateStr);
+        const snapRatio = recordedSnap?.closing_valuation && totalTodayVal > 0
+          ? Number(recordedSnap.closing_valuation) / totalTodayVal
+          : 1;
+
+        if (selectedChartMode === "compare") {
+          const perAsset: Record<string, number | null> = {};
+          assets.forEach((a) => {
+            const qty = Number(a.quantity) || 0;
+            const buyPrice = Number(a.buy_price) || Number(a.current_price) || 0;
+            const currPrice = Number(a.current_price) || buyPrice;
+            const acqDate = a.created_at ? a.created_at.split("T")[0] : "2020-01-01";
+
+            if (dateStr < acqDate) {
+              perAsset[`asset_${a.id}`] = null;
+            } else if (isToday) {
+              perAsset[`asset_${a.id}`] = parseFloat((qty * currPrice).toFixed(2));
+            } else if (recordedSnap?.closing_valuation) {
+              perAsset[`asset_${a.id}`] = parseFloat((qty * currPrice * snapRatio).toFixed(2));
+            } else {
+              const change24h = Number(a.metadata?.change24h || 0);
+              const factor = 1 - (change24h / 100) * (i / Math.max(1, daysCount));
+              perAsset[`asset_${a.id}`] = parseFloat((qty * currPrice * Math.max(0.1, factor)).toFixed(2));
+            }
+          });
+
+          rawPoints.push({
+            date: dateStr,
+            dateLabel,
+            valuation: 0,
+            actualValuation: null,
+            minValuation: null,
+            maxValuation: null,
+            closingValuation: null,
+            projectionValuation: null,
+            invested: 0,
+            gainLoss: 0,
+            ...perAsset,
+          });
+        } else if (["stock_etf", "crypto", "commodity"].includes(selectedChartMode)) {
+          const categoryAssets = assets.filter((a) => a.asset_type === selectedChartMode);
+          const catInvested = categoryAssets.reduce((sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0), 0);
+          const catTodayVal = categoryAssets.reduce((sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0), 0);
+
+          let val = catTodayVal;
+          if (!isToday) {
+            if (recordedSnap?.asset_breakdown?.[selectedChartMode]?.valuation) {
+              val = Number(recordedSnap.asset_breakdown[selectedChartMode].valuation);
+            } else if (recordedSnap?.closing_valuation && totalTodayVal > 0) {
+              val = catTodayVal * (Number(recordedSnap.closing_valuation) / totalTodayVal);
+            } else {
+              val = catTodayVal * (1 - 0.003 * i);
+            }
+          }
+          val = parseFloat(val.toFixed(2));
+
+          rawPoints.push({
+            date: dateStr,
+            dateLabel,
+            valuation: val,
+            actualValuation: val,
+            minValuation: val,
+            maxValuation: val,
+            closingValuation: val,
+            projectionValuation: null,
+            invested: parseFloat(catInvested.toFixed(2)),
+            gainLoss: parseFloat((val - catInvested).toFixed(2)),
+          });
+        } else if (selectedChartMode !== "all") {
+          // Individual asset mode
+          const targetAsset = assets.find(
+            (a) => String(a.id) === String(selectedChartMode) || (a.symbol && a.symbol.toLowerCase() === selectedChartMode.toLowerCase())
+          );
+          const qty = Number(targetAsset?.quantity) || 0;
+          const buyPrice = Number(targetAsset?.buy_price) || Number(targetAsset?.current_price) || 0;
+          const currPrice = Number(targetAsset?.current_price) || buyPrice;
+          const assetInvested = parseFloat((qty * buyPrice).toFixed(2));
+          const assetTodayVal = parseFloat((qty * currPrice).toFixed(2));
+
+          let val = assetTodayVal;
+          if (!isToday) {
+            if (recordedSnap?.closing_valuation && totalTodayVal > 0) {
+              val = parseFloat((assetTodayVal * snapRatio).toFixed(2));
+            } else {
+              const change24h = Number(targetAsset?.metadata?.change24h || 0);
+              const factor = 1 - (change24h / 100) * (i / Math.max(1, daysCount));
+              val = parseFloat((assetTodayVal * Math.max(0.1, factor)).toFixed(2));
+            }
+          }
+
+          rawPoints.push({
+            date: dateStr,
+            dateLabel,
+            valuation: val,
+            actualValuation: val,
+            minValuation: val,
+            maxValuation: val,
+            closingValuation: val,
+            projectionValuation: null,
+            invested: assetInvested,
+            gainLoss: parseFloat((val - assetInvested).toFixed(2)),
+          });
+        } else {
+          // Total "all" mode
+          let dayVal = totalTodayVal;
+          let minVal = totalTodayVal;
+          let maxVal = totalTodayVal;
+
+          if (!isToday && recordedSnap) {
+            const snapClose = Number(recordedSnap.closing_valuation);
+            const snapMin = Number(recordedSnap.min_valuation);
+            const snapMax = Number(recordedSnap.max_valuation);
+            if (!isNaN(snapClose) && snapClose > 0) dayVal = snapClose;
+            if (!isNaN(snapMin) && snapMin > 0) minVal = snapMin;
+            if (!isNaN(snapMax) && snapMax > 0) maxVal = snapMax;
+          } else if (!isToday) {
+            const change24h = metrics.total24hChange;
+            const prevBase = totalTodayVal - change24h;
+            const dayChangeFactor = prevBase > 0 ? (change24h / prevBase) : 0;
+            dayVal = parseFloat((totalTodayVal - (dayChangeFactor * totalTodayVal * (i / Math.max(1, daysCount)))).toFixed(2));
+            minVal = dayVal;
+            maxVal = dayVal;
+          }
+
+          rawPoints.push({
+            date: dateStr,
+            dateLabel,
+            valuation: dayVal,
+            actualValuation: dayVal,
+            minValuation: minVal,
+            maxValuation: maxVal,
+            closingValuation: dayVal,
+            projectionValuation: null,
+            invested: parseFloat(totalInvested.toFixed(2)),
+            gainLoss: parseFloat((dayVal - totalInvested).toFixed(2)),
+          });
+        }
+      }
+
+      return rawPoints.map((pt, idx) => {
+        let dayReturn: number | null = 0;
+        let dayReturnPct: number | null = 0;
+        if (idx > 0 && pt.valuation != null) {
+          const prev = rawPoints[idx - 1].valuation;
+          if (prev != null && prev > 0) {
+            dayReturn = parseFloat((pt.valuation - prev).toFixed(2));
+            dayReturnPct = parseFloat((((pt.valuation - prev) / prev) * 100).toFixed(2));
+          }
+        }
+        return {
+          ...pt,
+          dayReturn,
+          dayReturnPct,
+        };
+      });
+    };
+
+    // 1. All-time view mode
+    if (viewMode === "all-time") {
+      return allTimeChartData;
+    }
+
+    // 2. 1 Year (365 Days)
+    if (selectedTimeframe === "1y") {
+      if (allTimeChartData && allTimeChartData.length >= 365) {
+        return allTimeChartData.slice(-365);
+      }
+      return generatePastDaysSlice(Math.min(365, Math.max(30, allTimeChartData.length || 30)));
+    }
+
+    // 3. 1 Week (7 Days ending Today)
+    if (selectedTimeframe === "1w") {
+      return generatePastDaysSlice(7);
+    }
+
+    // Helper to format an intraday slice for the active chart mode
+    const formatIntradaySlice = (slice: any[]) => {
+      if (!slice || slice.length === 0) return [];
+      
+      if (selectedChartMode === "all" || selectedChartMode === "compare") {
+        return slice;
+      }
+
+      if (["stock_etf", "crypto", "commodity"].includes(selectedChartMode)) {
+        const categoryAssets = assets.filter((a) => a.asset_type === selectedChartMode);
+        const catInvested = categoryAssets.reduce((sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0), 0);
+
+        return slice.map((pt) => {
+          let catVal = 0;
+          categoryAssets.forEach((a) => {
+            const v = pt[`asset_${a.id}`];
+            if (typeof v === "number") catVal += v;
+          });
+          catVal = parseFloat(catVal.toFixed(2));
+          return {
+            ...pt,
+            valuation: catVal,
+            actualValuation: catVal,
+            minValuation: catVal,
+            maxValuation: catVal,
+            closingValuation: catVal,
+            invested: parseFloat(catInvested.toFixed(2)),
+            gainLoss: parseFloat((catVal - catInvested).toFixed(2)),
+          };
+        });
+      }
+
+      // Individual asset mode
+      const targetAsset = assets.find(
+        (a) => String(a.id) === String(selectedChartMode) || (a.symbol && a.symbol.toLowerCase() === selectedChartMode.toLowerCase())
+      );
+      const assetKey = targetAsset ? `asset_${targetAsset.id}` : "";
+      const assetInvested = targetAsset ? (Number(targetAsset.quantity) || 0) * (Number(targetAsset.buy_price) || 0) : 0;
+
+      return slice.map((pt) => {
+        const aVal = typeof pt[assetKey] === "number" ? pt[assetKey] : pt.valuation;
+        return {
+          ...pt,
+          valuation: aVal,
+          actualValuation: aVal,
+          minValuation: aVal,
+          maxValuation: aVal,
+          closingValuation: aVal,
+          invested: parseFloat(assetInvested.toFixed(2)),
+          gainLoss: parseFloat((aVal - assetInvested).toFixed(2)),
+        };
+      });
+    };
+
+    // 4. 1 Day Intraday
+    if (selectedTimeframe === "1d") {
+      if (intradayData && intradayData.length > 0) {
+        return formatIntradaySlice(intradayData);
+      }
+
+      const todayStr = new Date().toISOString().split("T")[0];
+      const todaySnap = (snapshots || []).find((s) => s.snapshot_date?.startsWith(todayStr));
+      const currentVal = metrics.totalValuation;
+      const currentInv = metrics.totalInvested;
+      const currentPnL = metrics.totalPnL;
+      const minVal = todaySnap?.min_valuation ? Number(todaySnap.min_valuation) : currentVal;
+      const maxVal = todaySnap?.max_valuation ? Number(todaySnap.max_valuation) : currentVal;
+
+      const perAsset: Record<string, number | null> = {};
+      assets.forEach((a) => {
+        perAsset[`asset_${a.id}`] = parseFloat(((Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0)).toFixed(2));
+      });
+
+      const timePoints = [
+        { label: "00:00", val: minVal },
+        { label: "06:00", val: minVal },
+        { label: "12:00", val: maxVal },
+        { label: "18:00", val: currentVal },
+        { label: "Now", val: currentVal },
+      ];
+
+      const fallbackSlice = timePoints.map((tp, idx) => ({
+        date: `${todayStr}T${tp.label}`,
+        dateLabel: tp.label,
+        valuation: tp.val,
+        actualValuation: tp.val,
+        minValuation: minVal,
+        maxValuation: maxVal,
+        closingValuation: tp.val,
+        projectionValuation: null,
+        invested: currentInv,
+        gainLoss: currentPnL,
+        dayReturn: idx > 0 ? parseFloat((tp.val - timePoints[idx - 1].val).toFixed(2)) : 0,
+        dayReturnPct: 0,
+        ...perAsset,
+      }));
+      return formatIntradaySlice(fallbackSlice);
+    }
+
+    // Default: cycle
+    return chartData;
+  }, [selectedTimeframe, viewMode, allTimeChartData, chartData, intradayData, selectedChartMode, metrics, assets, snapshots]);
 
   // Clean dynamic integer vertical domain with dynamic zoom and increments (no commas or decimals)
   const { yAxisDomain, yAxisTicks, yAxisTickFormatter } = useMemo(() => {
@@ -1754,11 +2094,12 @@ export function PortfolioView({
     if (!activeDisplayChartData || activeDisplayChartData.length === 0) return [];
     const n = activeDisplayChartData.length;
     if (n <= 4) {
-      return activeDisplayChartData.map((d: any) => d.dateLabel);
+      const labels = activeDisplayChartData.map((d: any) => d.dateLabel).filter(Boolean);
+      return Array.from(new Set(labels));
     }
 
     // Always include first day (index 0) and last day (index n - 1)
-    // Plus at least 2 in the middle (2 on mobile, 3 on desktop)
+    // Plus 2-3 evenly spaced intermediate ticks
     const numMiddle = isMobile ? 2 : 3;
     const step = (n - 1) / (numMiddle + 1);
 
@@ -1771,7 +2112,11 @@ export function PortfolioView({
     }
     tickIndices.push(n - 1);
 
-    return tickIndices.map((idx: number) => activeDisplayChartData[idx]?.dateLabel).filter(Boolean);
+    const labels = tickIndices
+      .map((idx: number) => activeDisplayChartData[idx]?.dateLabel)
+      .filter(Boolean);
+
+    return Array.from(new Set(labels));
   }, [activeDisplayChartData, isMobile]);
 
   // Filtered Presets
@@ -2194,7 +2539,11 @@ export function PortfolioView({
                 )}
 
                 <ResponsiveContainer width="100%" height="100%">
-                  <RechartsAreaChart data={activeDisplayChartData} margin={{ top: 12, right: 10, left: -20, bottom: 0 }}>
+                  <RechartsAreaChart
+                    key={`chart_${selectedTimeframe}_${selectedChartMode}_${activeDisplayChartData.length}`}
+                    data={activeDisplayChartData}
+                    margin={{ top: 12, right: 10, left: -20, bottom: 0 }}
+                  >
                     <defs>
                       <linearGradient id="activeGradient" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.15}/>
@@ -2207,6 +2556,7 @@ export function PortfolioView({
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis
+                      key={`xaxis_${selectedTimeframe}_${selectedChartMode}_${activeDisplayChartData.length}`}
                       dataKey="dateLabel"
                       ticks={portfolioXAxisTicks}
                       interval={0}
@@ -2371,6 +2721,40 @@ export function PortfolioView({
                     )}
                   </RechartsAreaChart>
                 </ResponsiveContainer>
+              </div>
+
+              {/* Timeframe Selector under graph inside the card (100% Full Width Grid) */}
+              <div className="w-full pt-3 mt-1 border-t border-border/40 select-none">
+                <div className="grid grid-cols-4 w-full gap-1 sm:gap-1.5">
+                  {[
+                    { id: "1d", label: "1D" },
+                    { id: "1w", label: "1W" },
+                    { id: "1y", label: "1Y" },
+                    { id: "cycle", label: "CYCLE" },
+                  ].map((tf) => {
+                    const isActive = selectedTimeframe === tf.id;
+                    return (
+                      <button
+                        key={tf.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTimeframe(tf.id as any);
+                          if (viewMode === "all-time") {
+                            setViewMode("graph");
+                          }
+                        }}
+                        className={cn(
+                          "w-full py-1.5 sm:py-1 text-[8.5px] sm:text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all flex items-center justify-center text-center",
+                          isActive
+                            ? "bg-foreground border-foreground text-background font-black shadow-xs"
+                            : "bg-card/60 border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
+                        )}
+                      >
+                        {tf.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </>
           )}
