@@ -363,6 +363,16 @@ function CustomPortfolioTooltip({
   const chartWidth = viewBox?.width || 360;
   const isRightHalf = coordinate?.x != null ? coordinate.x > chartWidth / 2 : false;
 
+  // Format tooltip header date/time (include day of the week and date if hovering intraday time points)
+  let displayLabel = label;
+  if (data?.date && typeof label === "string" && label.includes(":")) {
+    const d = new Date(data.date);
+    if (!isNaN(d.getTime())) {
+      const dayStr = d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
+      displayLabel = `${dayStr.toUpperCase()} · ${label}`;
+    }
+  }
+
   if (isCompareMode) {
     return (
       <div className="relative w-full h-full pointer-events-none">
@@ -383,7 +393,7 @@ function CustomPortfolioTooltip({
           )}
         >
           <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
-          <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{label} - HOLDINGS</p>
+          <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{displayLabel} - HOLDINGS</p>
           <div className="space-y-1 relative z-10">
             {assets.map((a: any, idx: number) => {
               const val = data[`asset_${a.id}`];
@@ -405,7 +415,7 @@ function CustomPortfolioTooltip({
     );
   }
 
-  const mainVal = formatCurrency(data.closingValuation ?? data.actualValuation ?? data.projectionValuation ?? data.valuation);
+  const mainVal = formatCurrency(data.closingValuation ?? data.actualValuation ?? data.valuation);
 
   // Vertical card layout: clean vertical stack, floaty spring animation, never overlaps the selected day
   return (
@@ -431,7 +441,7 @@ function CustomPortfolioTooltip({
         {/* Header: Date + Valuation */}
         <div className="border-b border-border/70 pb-1 space-y-0.5 relative z-10">
           <div className="text-[7.5px] sm:text-[8px] uppercase tracking-wider text-muted-foreground font-semibold truncate">
-            {label}
+            {displayLabel}
           </div>
           <div className="text-xs sm:text-sm font-bold text-foreground font-mono tracking-tight">
             {mainVal}
@@ -1285,7 +1295,7 @@ export function PortfolioView({
       ? new Date(currentCycle.endDate) 
       : new Date(cycleStartD.getTime() + 30 * 86400000);
 
-    // If earliest active holding is after cycle start, start chart from active date, but end strictly at cycleEndD
+    // If earliest active holding is after cycle start, start chart from active date
     let startD = cycleStartD;
     if (earliestActiveDate) {
       const activeD = new Date(earliestActiveDate);
@@ -1294,10 +1304,12 @@ export function PortfolioView({
       }
     }
 
-    const endD = cycleEndD;
-    const diffDays = Math.round((endD.getTime() - startD.getTime()) / (1000 * 3600 * 24));
+    const todayD = new Date();
+    const todayStr = todayD.toISOString().split("T")[0];
+    // End date is strictly today (present), or cycleEndD if viewing a past completed cycle
+    const endD = cycleEndD < todayD ? cycleEndD : todayD;
+    const diffDays = Math.max(0, Math.round((endD.getTime() - startD.getTime()) / (1000 * 3600 * 24)));
     const cycleDaysCount = Math.max(1, diffDays + 1);
-    const todayStr = new Date().toISOString().split("T")[0];
 
     const snapMap = new Map<string, PortfolioSnapshot>();
     (snapshots || []).forEach((s) => {
@@ -1377,7 +1389,6 @@ export function PortfolioView({
 
         const isPast = dateStr < todayStr;
         const isToday = dateStr === todayStr;
-        const isFuture = dateStr > todayStr;
 
         const dayAssetValuation = assets.reduce(
           (sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0),
@@ -1423,7 +1434,6 @@ export function PortfolioView({
           dayGainLoss,
           isPast,
           isToday,
-          isFuture,
         };
       });
 
@@ -1431,36 +1441,34 @@ export function PortfolioView({
         let dayReturn: number | null = null;
         let dayReturnPct: number | null = null;
 
-        if (pt.isPast || pt.isToday) {
-          if (i === 0) {
-            const prevD = new Date(startD);
-            prevD.setDate(prevD.getDate() - 1);
-            const prevDateStr = prevD.toISOString().split("T")[0];
-            const prevSnap = snapMap.get(prevDateStr);
-            if (prevSnap && !isNaN(Number(prevSnap.closing_valuation)) && Number(prevSnap.closing_valuation) > 0) {
-              const prevClose = Number(prevSnap.closing_valuation);
-              dayReturn = parseFloat((pt.dayCloseVal - prevClose).toFixed(2));
-              dayReturnPct = prevClose > 0 ? parseFloat((((pt.dayCloseVal - prevClose) / prevClose) * 100).toFixed(2)) : 0;
-            } else {
-              dayReturn = 0;
-              dayReturnPct = 0;
-            }
-          } else {
-            const prevClose = rawPoints[i - 1].dayCloseVal;
+        if (i === 0) {
+          const prevD = new Date(startD);
+          prevD.setDate(prevD.getDate() - 1);
+          const prevDateStr = prevD.toISOString().split("T")[0];
+          const prevSnap = snapMap.get(prevDateStr);
+          if (prevSnap && !isNaN(Number(prevSnap.closing_valuation)) && Number(prevSnap.closing_valuation) > 0) {
+            const prevClose = Number(prevSnap.closing_valuation);
             dayReturn = parseFloat((pt.dayCloseVal - prevClose).toFixed(2));
             dayReturnPct = prevClose > 0 ? parseFloat((((pt.dayCloseVal - prevClose) / prevClose) * 100).toFixed(2)) : 0;
+          } else {
+            dayReturn = 0;
+            dayReturnPct = 0;
           }
+        } else {
+          const prevClose = rawPoints[i - 1].dayCloseVal;
+          dayReturn = parseFloat((pt.dayCloseVal - prevClose).toFixed(2));
+          dayReturnPct = prevClose > 0 ? parseFloat((((pt.dayCloseVal - prevClose) / prevClose) * 100).toFixed(2)) : 0;
         }
 
         return {
           date: pt.date,
           dateLabel: pt.dateLabel,
           valuation: pt.dayCloseVal,
-          actualValuation: pt.isPast || pt.isToday ? pt.dayCloseVal : null,
-          minValuation: pt.isPast || pt.isToday ? pt.dayMinVal : null,
-          maxValuation: pt.isPast || pt.isToday ? pt.dayMaxVal : null,
-          closingValuation: pt.isPast || pt.isToday ? pt.dayCloseVal : null,
-          projectionValuation: pt.isToday || pt.isFuture ? pt.dayCloseVal : null,
+          actualValuation: pt.dayCloseVal,
+          minValuation: pt.dayMinVal,
+          maxValuation: pt.dayMaxVal,
+          closingValuation: pt.dayCloseVal,
+          projectionValuation: null,
           invested: pt.dayInvested,
           gainLoss: pt.dayGainLoss,
           dayReturn,
@@ -2034,7 +2042,6 @@ export function PortfolioView({
     } else {
       activeDisplayChartData.forEach((d: any) => {
         if (d.actualValuation != null && !isNaN(d.actualValuation) && d.actualValuation > 0) vals.push(d.actualValuation);
-        if (d.projectionValuation != null && !isNaN(d.projectionValuation) && d.projectionValuation > 0) vals.push(d.projectionValuation);
         if (d.minValuation != null && !isNaN(d.minValuation) && d.minValuation > 0) vals.push(d.minValuation);
         if (d.maxValuation != null && !isNaN(d.maxValuation) && d.maxValuation > 0) vals.push(d.maxValuation);
       });
@@ -2086,9 +2093,18 @@ export function PortfolioView({
       return assets.length === 0;
     }
     return activeDisplayChartData.every(
-      (d) => d.actualValuation == null && d.projectionValuation == null && d.valuation == null
+      (d) => d.actualValuation == null && d.valuation == null
     );
   }, [activeDisplayChartData, assets, snapshots, selectedChartMode]);
+
+  const intradaySessionDate = useMemo(() => {
+    if (selectedTimeframe !== "1d" || !activeDisplayChartData || activeDisplayChartData.length === 0) return null;
+    const sample = activeDisplayChartData[0]?.date || activeDisplayChartData[activeDisplayChartData.length - 1]?.date;
+    if (!sample) return null;
+    const d = new Date(sample);
+    if (isNaN(d.getTime())) return null;
+    return d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" }).replace(/Sept/g, "Sep").toUpperCase();
+  }, [selectedTimeframe, activeDisplayChartData]);
 
   const portfolioXAxisTicks = useMemo(() => {
     if (!activeDisplayChartData || activeDisplayChartData.length === 0) return [];
@@ -2284,7 +2300,14 @@ export function PortfolioView({
                 onClick={() => setIsSelectorOpen(!isSelectorOpen)}
                 className="w-full h-7 sm:h-7.5 px-3 bg-card border border-border ledger-border flex items-center justify-between text-foreground font-mono text-[9px] uppercase tracking-wider cursor-pointer hover:bg-muted/40 transition-colors select-none"
               >
-                <span className="truncate text-left">{currentModeLabel}</span>
+                <span className="truncate text-left flex items-center gap-2">
+                  <span>{currentModeLabel}</span>
+                  {selectedTimeframe === "1d" && intradaySessionDate && (
+                    <span className="text-[8px] font-mono text-muted-foreground font-normal tracking-wider">
+                      · {intradaySessionDate}
+                    </span>
+                  )}
+                </span>
                 <ChevronDown className={cn("h-3 w-3 text-muted-foreground transition-transform duration-200 shrink-0 ml-2", isSelectorOpen && "rotate-180")} />
               </button>
 
@@ -2549,10 +2572,6 @@ export function PortfolioView({
                         <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.15}/>
                         <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0.0}/>
                       </linearGradient>
-                      <linearGradient id="projectionGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.06}/>
-                        <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0.0}/>
-                      </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                     <XAxis
@@ -2698,25 +2717,6 @@ export function PortfolioView({
                             />
                           );
                         }}
-                      />
-                    )}
-                    {selectedChartMode !== "compare" && viewMode !== "all-time" && (
-                      <RechartsArea
-                        type={chartCurve}
-                        dataKey="projectionValuation"
-                        stroke="var(--foreground)"
-                        strokeOpacity={0.5}
-                        strokeWidth={1.5}
-                        strokeDasharray="5 5"
-                        fill="url(#projectionGradient)"
-                        fillOpacity={1}
-                        name="Projection"
-                        connectNulls={false}
-                        baseValue="dataMin"
-                        isAnimationActive={true}
-                        animationBegin={0}
-                        animationDuration={1000}
-                        animationEasing="ease-out"
                       />
                     )}
                   </RechartsAreaChart>
