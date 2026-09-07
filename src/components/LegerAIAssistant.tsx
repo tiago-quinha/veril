@@ -988,6 +988,13 @@ export function LegerAIAssistant() {
   const dragX = useMotionValue(0)
   const dragY = useMotionValue(0)
 
+  // Reset drag position back to the page's default dynamic location on every route change
+  useEffect(() => {
+    dragX.set(0)
+    dragY.set(0)
+    dragControls.set({ x: 0, y: 0 })
+  }, [pathname, dragX, dragY, dragControls])
+
   const handleTriggerDragEnd = (_event: any, _info: any) => {
     if (typeof window === "undefined") return
     const screenWidth = window.innerWidth
@@ -2087,140 +2094,145 @@ export function LegerAIAssistant() {
           )}
         </AnimatePresence>
 
-        {/* 1. Proactive AI Pill Banner (Right-anchored, smooth left-to-right collapse without squishing) */}
-        <AnimatePresence>
-          {isPillExpanded && !isPillDismissed && !isOpen && !isSettingsOpen && pathname !== "/leger-ai" && (
-            <motion.div
-              key="anchored-pill-banner"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{
-                clipPath: ["inset(0% 0% 0% 0% round 9999px)", "inset(0% 0% 0% calc(100% - 48px) round 9999px)"],
-                opacity: [1, 1, 0],
-                transition: { 
-                  duration: 0.44, 
-                  ease: [0.32, 0.72, 0, 1],
-                  times: [0, 0.85, 1]
-                }
-              }}
-              transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
-              className={cn(
-                "fixed z-[99990] right-4 sm:right-6 md:right-6 select-none pointer-events-auto",
-                // Mobile vertical positioning: docked cleanly above lowest active bottom bar
-                isBulkActive || pathname === "/expenses"
-                  ? "bottom-[108px] sm:bottom-24" 
-                  : hasCycleBar || pathname === "/" || pathname === "/budgets" || pathname === "/categories" || pathname === "/portfolio"
-                  ? "bottom-[104px]" 
-                  : "bottom-[68px]",
-                // Mobile horizontal width: full width if no '+' FAB in view, or safe right clearance if FAB is present
-                hasFloatingFab
-                  ? "w-[calc(100vw-96px)] sm:w-[calc(100vw-112px)] md:w-[440px]"
-                  : "w-[calc(100vw-32px)] sm:w-[calc(100vw-48px)] md:w-[440px]",
-                "md:bottom-6"
-              )}
-            >
-              <div className="group flex items-center justify-between gap-2.5 h-12 px-3 bg-card/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-border shadow-[0_12px_40px_rgba(0,0,0,0.5)] rounded-full text-foreground w-full select-none relative overflow-hidden">
-                {/* Left Emblem Avatar Badge */}
-                <button
-                  onClick={handlePillClick}
-                  className="w-8 h-8 rounded-full bg-foreground text-background flex items-center justify-center font-bold text-xs shrink-0 shadow-md cursor-pointer hover:scale-105 transition-transform"
-                >
-                  {!isPro && !isAuthLoading ? (
-                    <Lock className="h-4 w-4" />
-                  ) : (
-                    <Brain className="h-4 w-4 animate-pulse" />
-                  )}
-                </button>
+        {/* Dynamic page-aware layout calculations */}
+        {(() => {
+          const hasFloatingFab = pathname === "/expenses" || pathname === "/radar" || pathname === "/portfolio"
+          const hasCycleBar = pathname === "/" || pathname === "/expenses" || pathname === "/radar" || pathname === "/portfolio" || pathname === "/budgets" || pathname === "/categories"
+          
+          // Dynamic vertical positioning based on active page overlays
+          const bottomOffsetClass = hasFloatingFab
+            ? "bottom-[172px] sm:bottom-28" 
+            : hasCycleBar
+            ? "bottom-[108px] sm:bottom-24" 
+            : "bottom-[68px]"
 
-                {/* Center Natural Context Insight */}
-                <div
-                  onClick={handlePillClick}
-                  className="flex-1 min-w-0 cursor-pointer pr-1"
-                >
-                  <p className="text-xs font-semibold tracking-tight text-foreground truncate w-full">
-                    {pillScenario.banner}
-                  </p>
-                </div>
-
-                {/* Right Action Icons */}
-                <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-border/40">
-                  <button
-                    onClick={handlePillClick}
-                    className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    title="Open Assistant"
-                  >
-                    <ChevronUp className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsPillDismissed(true)
-                      setIsPillExpanded(false)
+          return (
+            <>
+              {/* 1. Proactive AI Pill Banner (Full screen width on mobile, right-anchored left-to-right collapse) */}
+              <AnimatePresence>
+                {isPillExpanded && !isPillDismissed && !isOpen && !isSettingsOpen && pathname !== "/leger-ai" && (
+                  <motion.div
+                    key="anchored-pill-banner"
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{
+                      clipPath: ["inset(0% 0% 0% 0% round 9999px)", "inset(0% 0% 0% calc(100% - 48px) round 9999px)"],
+                      opacity: [1, 1, 0],
+                      transition: { 
+                        duration: 0.44, 
+                        ease: [0.32, 0.72, 0, 1],
+                        times: [0, 0.85, 1]
+                      }
                     }}
-                    className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer"
-                    title="Dismiss"
+                    transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+                    className={cn(
+                      "fixed z-[99990] right-3 sm:right-4 md:right-6 select-none pointer-events-auto",
+                      bottomOffsetClass,
+                      "w-[calc(100vw-24px)] sm:w-[calc(100vw-32px)] md:w-[480px]",
+                      "md:bottom-6"
+                    )}
                   >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                    <div className="group flex items-center justify-between gap-2.5 h-12 px-3 bg-card/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-border shadow-[0_12px_40px_rgba(0,0,0,0.5)] rounded-full text-foreground w-full select-none relative overflow-hidden">
+                      {/* Left Emblem Avatar Badge */}
+                      <button
+                        onClick={handlePillClick}
+                        className="w-8 h-8 rounded-full bg-foreground text-background flex items-center justify-center font-bold text-xs shrink-0 shadow-md cursor-pointer hover:scale-105 transition-transform"
+                      >
+                        {!isPro && !isAuthLoading ? (
+                          <Lock className="h-4 w-4" />
+                        ) : (
+                          <Brain className="h-4 w-4 animate-pulse" />
+                        )}
+                      </button>
 
-                {/* Subtle bottom accent glow */}
-                <div className="absolute bottom-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                      {/* Center Natural Context Insight */}
+                      <div
+                        onClick={handlePillClick}
+                        className="flex-1 min-w-0 cursor-pointer pr-1"
+                      >
+                        <p className="text-xs font-semibold tracking-tight text-foreground truncate w-full">
+                          {pillScenario.banner}
+                        </p>
+                      </div>
 
-        {/* 2. Dynamic Floaty AI Orb Trigger Node (Draggable + Edge Snapping) */}
-        {(!isPillExpanded || isPillDismissed) && !isOpen && !isSettingsOpen && pathname !== "/leger-ai" && (
-          <motion.div
-            key="floaty-ai-orb-trigger"
-            drag
-            dragMomentum={false}
-            dragElastic={0.12}
-            style={{ x: dragX, y: dragY }}
-            animate={dragControls}
-            onDragEnd={handleTriggerDragEnd}
-            whileDrag={{ scale: 1.04, cursor: "grabbing" }}
-            whileHover={{ scale: 1.02 }}
-            className={cn(
-              "fixed pointer-events-auto right-4 sm:right-6 md:right-6 z-[99998] cursor-grab active:cursor-grabbing",
-              isBulkActive || pathname === "/expenses"
-                ? "bottom-[108px] sm:bottom-24" 
-                : hasCycleBar || pathname === "/" || pathname === "/budgets" || pathname === "/categories" || pathname === "/portfolio"
-                ? "bottom-[104px]" 
-                : "bottom-[68px]",
-              "md:bottom-6"
-            )}
-          >
-            <motion.button
-              key="collapsed-pill-btn"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              onClick={() => {
-                userClickedPillRef.current = true
-                setIsOpen(true)
-              }}
-              className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center shadow-2xl relative border border-border border-white/20 select-none overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] cursor-pointer"
-            >
-              {!isPro && !isAuthLoading ? (
-                <div className="relative flex items-center justify-center">
-                  <Brain className="h-5 w-5 text-background/80" />
-                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-md">
-                    <Lock className="h-2.5 w-2.5 text-muted-foreground" />
-                  </span>
-                </div>
-              ) : (
-                <div className="relative">
-                  <Brain className="h-5 w-5 text-background animate-pulse" />
-                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground animate-ping" />
-                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground" />
-                </div>
+                      {/* Right Action Icons */}
+                      <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-border/40">
+                        <button
+                          onClick={handlePillClick}
+                          className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                          title="Open Assistant"
+                        >
+                          <ChevronUp className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIsPillDismissed(true)
+                            setIsPillExpanded(false)
+                          }}
+                          className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer"
+                          title="Dismiss"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      {/* Subtle bottom accent glow */}
+                      <div className="absolute bottom-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* 2. Dynamic Floaty AI Orb Trigger Node (Draggable + Dynamic Starting Placement) */}
+              {(!isPillExpanded || isPillDismissed) && !isOpen && !isSettingsOpen && pathname !== "/leger-ai" && (
+                <motion.div
+                  key={`floaty-ai-orb-${pathname}`}
+                  drag
+                  dragMomentum={false}
+                  dragElastic={0.12}
+                  style={{ x: dragX, y: dragY }}
+                  animate={dragControls}
+                  onDragEnd={handleTriggerDragEnd}
+                  whileDrag={{ scale: 1.04, cursor: "grabbing" }}
+                  whileHover={{ scale: 1.02 }}
+                  className={cn(
+                    "fixed pointer-events-auto right-4 sm:right-6 md:right-6 z-[99998] cursor-grab active:cursor-grabbing",
+                    bottomOffsetClass,
+                    "md:bottom-6"
+                  )}
+                >
+                  <motion.button
+                    key="collapsed-pill-btn"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ duration: 0.25, ease: "easeOut" }}
+                    onClick={() => {
+                      userClickedPillRef.current = true
+                      setIsOpen(true)
+                    }}
+                    className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center shadow-2xl relative border border-border border-white/20 select-none overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] cursor-pointer"
+                  >
+                    {!isPro && !isAuthLoading ? (
+                      <div className="relative flex items-center justify-center">
+                        <Brain className="h-5 w-5 text-background/80" />
+                        <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-md">
+                          <Lock className="h-2.5 w-2.5 text-muted-foreground" />
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="relative">
+                        <Brain className="h-5 w-5 text-background animate-pulse" />
+                        <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground animate-ping" />
+                        <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground" />
+                      </div>
+                    )}
+                  </motion.button>
+                </motion.div>
               )}
-            </motion.button>
-          </motion.div>
-        )}
+            </>
+          )
+        })()}
         
       </div>
     </div>
