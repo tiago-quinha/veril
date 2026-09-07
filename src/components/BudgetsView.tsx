@@ -175,6 +175,10 @@ export function BudgetsView({
         year: cycleYear
       }])
 
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("leger_budget_updated"))
+      }
+
       // Refresh props from server
       router.refresh()
     } catch (err: any) {
@@ -192,6 +196,9 @@ export function BudgetsView({
     setCategories(prev => prev.filter(c => c.id !== catId))
     setBudgets(prev => prev.filter(b => b.category_id !== catId))
     toast.success(`Category "${catName}" deleted`)
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("leger_budget_updated"))
+    }
 
     try {
       const { error } = await supabase
@@ -250,6 +257,9 @@ export function BudgetsView({
       setBudgets(prev => [...prev, { id: tempId, category_id: categoryId, amount, month: cycleMonth + 1, year: cycleYear }])
     }
     toast.success("Budget updated")
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("leger_budget_updated"))
+    }
 
     let error
     let insertedData: any = null
@@ -277,8 +287,14 @@ export function BudgetsView({
       toast.error("Failed to save budget")
       setBudgets(previousBudgets)
       console.error(error)
-    } else if (insertedData) {
-      setBudgets(prev => prev.map(b => b.id.toString().startsWith("temp-bud-") ? insertedData : b))
+    } else {
+      if (insertedData) {
+        setBudgets(prev => prev.map(b => b.id.toString().startsWith("temp-bud-") ? insertedData : b))
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("leger_budget_updated"))
+      }
+      router.refresh()
     }
   }
 

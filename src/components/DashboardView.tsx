@@ -180,6 +180,36 @@ export function DashboardView({
     }
   }, [allExpenses, initialExpenses])
 
+  // Optimistic real-time budgets state
+  const [liveBudgets, setLiveBudgets] = useState<any[]>(() => (budgets && budgets.length > 0) ? budgets : (allBudgets || []))
+
+  useEffect(() => {
+    if (budgets && budgets.length > 0) {
+      setLiveBudgets(budgets)
+    } else if (allBudgets && allBudgets.length > 0) {
+      setLiveBudgets(allBudgets)
+    }
+  }, [budgets, allBudgets])
+
+  // Sync budgets dynamically on window event or when user modifies budgets in /budgets
+  useEffect(() => {
+    const handleBudgetsUpdated = async () => {
+      if (user?.id) {
+        const { data } = await supabase
+          .from("budgets")
+          .select("*")
+          .eq("user_id", user.id)
+        if (data) {
+          setLiveBudgets(data)
+        }
+      }
+      invalidateProjectionCache()
+      router.refresh()
+    }
+    window.addEventListener("leger_budget_updated", handleBudgetsUpdated)
+    return () => window.removeEventListener("leger_budget_updated", handleBudgetsUpdated)
+  }, [user?.id, router])
+
   // Listen to global transaction updates across any resolver drawer
   useEffect(() => {
     const handleTxUpdated = (e: any) => {
@@ -428,15 +458,24 @@ export function DashboardView({
     return () => window.removeEventListener("leger_radar_updated", loadRadarDismissed)
   }, [profile?.subscription_radar_preferences])
 
-  // Realtime Database & In-App Transaction Change Sync
+  // Realtime Database & In-App Transaction and Budget Sync
   useEffect(() => {
-    const handleTransactionInvalidation = () => {
+    const handleDataInvalidation = async () => {
+      if (user?.id) {
+        const { data } = await supabase
+          .from("budgets")
+          .select("*")
+          .eq("user_id", user.id)
+        if (data) {
+          setLiveBudgets(data)
+        }
+      }
       invalidateProjectionCache()
       router.refresh()
     }
 
     const channel = supabase
-      .channel("dashboard_live_tx_sync")
+      .channel("dashboard_live_sync")
       .on(
         "postgres_changes",
         {
@@ -444,7 +483,7 @@ export function DashboardView({
           schema: "public",
           table: "tracker_expense",
         },
-        handleTransactionInvalidation
+        handleDataInvalidation
       )
       .on(
         "postgres_changes",
@@ -453,23 +492,94 @@ export function DashboardView({
           schema: "public",
           table: "account_balance",
         },
-        handleTransactionInvalidation
+        handleDataInvalidation
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "budgets",
+        },
+        handleDataInvalidation
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "profiles",
+        },
+        handleDataInvalidation
       )
       .subscribe()
 
-    window.addEventListener("leger_transaction_added", handleTransactionInvalidation)
-    window.addEventListener("leger_transaction_updated", handleTransactionInvalidation)
-    window.addEventListener("leger_transaction_deleted", handleTransactionInvalidation)
-    window.addEventListener("leger_expenses_updated", handleTransactionInvalidation)
+    window.addEventListener("leger_transaction_added", handleDataInvalidation)
+    window.addEventListener("leger_transaction_updated", handleDataInvalidation)
+    window.addEventListener("leger_transaction_deleted", handleDataInvalidation)
+    window.addEventListener("leger_expenses_updated", handleDataInvalidation)
+    window.addEventListener("leger_budget_updated", handleDataInvalidation)
 
     return () => {
       supabase.removeChannel(channel)
-      window.removeEventListener("leger_transaction_added", handleTransactionInvalidation)
-      window.removeEventListener("leger_transaction_updated", handleTransactionInvalidation)
-      window.removeEventListener("leger_transaction_deleted", handleTransactionInvalidation)
-      window.removeEventListener("leger_expenses_updated", handleTransactionInvalidation)
+      window.removeEventListener("leger_transaction_added", handleDataInvalidation)
+      window.removeEventListener("leger_transaction_updated", handleDataInvalidation)
+      window.removeEventListener("leger_transaction_deleted", handleDataInvalidation)
+      window.removeEventListener("leger_expenses_updated", handleDataInvalidation)
+      window.removeEventListener("leger_budget_updated", handleDataInvalidation)
     }
-  }, [router])
+  }, [router, user?.id])
+
+  // Active cycle dates for dynamic budget resolution
+  const cycleDate = currentCycle ? new Date(currentCycle.startDate) : new Date()
+  const cycleMonth = cycleDate.getMonth() + 1
+  const cycleYear = cycleDate.getFullYear()
+
+  // Dynamic Spending by Category Calculation (sync'ed with active cycle budgets)
+  const spendingByCategory = useMemo(() => categories.map(cat => {
+    const spent = expenses
+      .filter(exp => exp.category_id === cat.id && parseFloat(exp.amount) < 0)
+      .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount) || 0), 0)
+    
+    // Net pocket balance for bidirectional pocket (inflows > 0, outflows < 0)
+    const netBalance = expenses
+      .filter(exp => exp.category_id === cat.id)
+      .reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
+    
+    // Find budget for this category for the active cycle's month/year, with fallback
+    const cycleBudget = liveBudgets.find(b => b.category_id?.toString() === cat.id.toString() && b.month === cycleMonth && b.year === cycleYear)
+    const fallbackBudget = liveBudgets.find(b => b.category_id?.toString() === cat.id.toString())
+    const budget = cycleBudget || fallbackBudget
+    const limit = budget ? parseFloat(budget.amount) : 0
+
+    // Previous spend simulation
+    const prevSpentAtPoint = previousExpenses
+        .filter(e => e.category_id === cat.id && parseFloat(e.amount) < 0)
+        .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount) || 0), 0)
+    
+    return { 
+        id: cat.id,
+        name: cat.name, 
+        value: spent,
+        netBalance,
+        limit, 
+        color: cat.color || "#09090B",
+        prevValue: prevSpentAtPoint 
+    }
+  }).filter(c => c.value > 0 || c.limit > 0 || c.netBalance !== 0).sort((a, b) => b.value - a.value), [categories, expenses, liveBudgets, cycleMonth, cycleYear, previousExpenses])
+
+  // Total sum of category budgets configured for the cycle
+  const totalCategoryBudgets = useMemo(() => {
+    return spendingByCategory.reduce((sum, cat) => sum + (cat.limit || 0), 0)
+  }, [spendingByCategory])
+
+  // Dynamic Effective Monthly Spend Limit (matches category budget sum or profile fallback)
+  const effectiveTargetSpend = useMemo(() => {
+    if (totalCategoryBudgets > 0) {
+      return totalCategoryBudgets
+    }
+    return (profile?.target_monthly_spend ? parseFloat(profile.target_monthly_spend) : null) || targetMonthlySpend || 1500
+  }, [totalCategoryBudgets, profile?.target_monthly_spend, targetMonthlySpend])
 
   // Predictive Expert Data Analyst Daily Simulation
   const expertProjection = useMemo(() => {
@@ -483,11 +593,11 @@ export function DashboardView({
       totalDaysInCycle, 
       overrides, 
       decayWeight || 0.0462, 
-      targetMonthlySpend, 
+      effectiveTargetSpend, 
       injectedStartBalance,
       radarDismissed
     )
-  }, [allPastExpenses, previousExpenses, expenses, currentCycle, today, daysElapsed, totalDaysInCycle, overrides, decayWeight, targetMonthlySpend, injectedStartBalance, radarDismissed])
+  }, [allPastExpenses, previousExpenses, expenses, currentCycle, today, daysElapsed, totalDaysInCycle, overrides, decayWeight, effectiveTargetSpend, injectedStartBalance, radarDismissed])
 
   const projectedTotalOut = useMemo(() => {
     if (!isCurrentCycle) return totalOut
@@ -508,10 +618,10 @@ export function DashboardView({
     if (totalIn > 0) {
       return projectedTotalOut <= totalIn
     }
-    const safeDaily = (targetMonthlySpend || 1500) / Math.max(1, totalDaysInCycle)
+    const safeDaily = (effectiveTargetSpend || 1500) / Math.max(1, totalDaysInCycle)
     const currentBurn = expertProjection.currentDailyVariableBurn || expertProjection.blendedDailyBurn || 0
     return currentBurn <= safeDaily * 1.15
-  }, [totalIn, projectedTotalOut, targetMonthlySpend, totalDaysInCycle, expertProjection])
+  }, [totalIn, projectedTotalOut, effectiveTargetSpend, totalDaysInCycle, expertProjection])
 
   // Velocity Calculation
   const timeProgress = Math.min(1, daysElapsed / totalDaysInCycle)
@@ -523,7 +633,7 @@ export function DashboardView({
     : cycleEndBalance
 
   const inflowPercent = (totalIn / Math.max(1, targetMonthlyIncome)) * 100
-  const outflowPercent = (totalOut / Math.max(1, targetMonthlySpend)) * 100
+  const outflowPercent = (totalOut / Math.max(1, effectiveTargetSpend)) * 100
   const previousCycleEndBalance = useMemo(() => {
     if (cycles.length <= 1 || currentIndex >= cycles.length - 1) {
       return injectedStartBalance
@@ -931,36 +1041,6 @@ export function DashboardView({
     return points
   }, [viewMode, dataset, balances, today])
 
-  const spendingByCategory = useMemo(() => categories.map(cat => {
-    const spent = expenses
-      .filter(exp => exp.category_id === cat.id && parseFloat(exp.amount) < 0)
-      .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount) || 0), 0)
-    
-    // Net pocket balance for bidirectional pocket (inflows > 0, outflows < 0)
-    const netBalance = expenses
-      .filter(exp => exp.category_id === cat.id)
-      .reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
-    
-    // Find budget for this category
-    const budget = budgets.find(b => b.category_id?.toString() === cat.id.toString())
-    const limit = budget ? parseFloat(budget.amount) : 0
-
-    // Previous spend simulation
-    const prevSpentAtPoint = previousExpenses
-        .filter(e => e.category_id === cat.id && parseFloat(e.amount) < 0)
-        .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount) || 0), 0)
-    
-    return { 
-        id: cat.id,
-        name: cat.name, 
-        value: spent,
-        netBalance,
-        limit, 
-        color: cat.color || "#09090B",
-        prevValue: prevSpentAtPoint 
-    }
-  }).filter(c => c.value > 0 || c.limit > 0 || c.netBalance !== 0).sort((a, b) => b.value - a.value), [categories, expenses, budgets, previousExpenses])
-
   useEffect(() => {
     if (typeof window !== "undefined") {
       const topExpenses = expenses
@@ -986,7 +1066,7 @@ export function DashboardView({
         daysRemaining,
         daysLeft: daysRemaining,
         totalDaysInCycle,
-        spendingLimit: targetMonthlySpend,
+        spendingLimit: effectiveTargetSpend,
         categories: spendingByCategory.filter(c => c.value > 0).map(c => ({ name: c.name, value: c.value })),
         netDelta: totalIn - totalOut,
         unclassifiedCount,
@@ -1001,7 +1081,7 @@ export function DashboardView({
       };
       window.dispatchEvent(new Event("leger_telemetry_updated"));
     }
-  }, [totalIn, totalOut, cleanTotalOut, cycleEndBalance, velocity, daysElapsed, totalDaysInCycle, targetMonthlySpend, spendingByCategory, expenses, projectedTotalIn, projectedTotalOut, estimatedFinalBalance, expertProjection])
+  }, [totalIn, totalOut, cleanTotalOut, cycleEndBalance, velocity, daysElapsed, totalDaysInCycle, effectiveTargetSpend, spendingByCategory, expenses, projectedTotalIn, projectedTotalOut, estimatedFinalBalance, expertProjection])
 
   const systemLogs = useMemo(() => {
     const logs = []
@@ -1292,7 +1372,7 @@ export function DashboardView({
                     }}
                     isPro={isPro}
                     targetMonthlyIncome={(profile?.target_monthly_income ? parseFloat(profile.target_monthly_income) : null) || targetMonthlyIncome || 2500}
-                    targetMonthlySpend={(profile?.target_monthly_spend ? parseFloat(profile.target_monthly_spend) : null) || targetMonthlySpend || 1500}
+                    targetMonthlySpend={effectiveTargetSpend}
                   />
 
                   {!isLoading && !isPro && showGraphLock && (
@@ -1436,7 +1516,7 @@ export function DashboardView({
                   : "Total value of all parsed debit transactions, expenses, and system cash outflows in this cycle.",
                 footerLeft: viewMode === 'all-time'
                   ? `ALL-TIME OUTFLOWS`
-                  : `LIMIT: ${currencySymbol}${targetMonthlySpend.toFixed(0)}`,
+                  : `LIMIT: ${currencySymbol}${effectiveTargetSpend.toFixed(0)}`,
                 footerRight: viewMode === 'all-time'
                   ? `AVG/MO: ${currencySymbol}${(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toFixed(0)}`
                   : `CONSUMED: ${outflowPercent.toFixed(1)}%`,
