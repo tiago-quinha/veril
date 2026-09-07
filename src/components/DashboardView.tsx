@@ -1291,6 +1291,8 @@ export function DashboardView({
                       setModalOpen(true)
                     }}
                     isPro={isPro}
+                    targetMonthlyIncome={(profile?.target_monthly_income ? parseFloat(profile.target_monthly_income) : null) || targetMonthlyIncome || 2500}
+                    targetMonthlySpend={(profile?.target_monthly_spend ? parseFloat(profile.target_monthly_spend) : null) || targetMonthlySpend || 1500}
                   />
 
                   {!isLoading && !isPro && showGraphLock && (

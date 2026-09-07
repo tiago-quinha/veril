@@ -11,9 +11,18 @@ interface DashboardChartProps {
   activeTab: 'burn' | 'liquidity'
   onDayClick?: (dateStr: string) => void
   isPro?: boolean
+  targetMonthlyIncome?: number
+  targetMonthlySpend?: number
 }
 
-export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: DashboardChartProps) {
+export function DashboardChart({ 
+  hybridData, 
+  activeTab, 
+  onDayClick, 
+  isPro,
+  targetMonthlyIncome = 2500,
+  targetMonthlySpend = 1500
+}: DashboardChartProps) {
   const { currencySymbol } = useSystem()
   // Safe detection of screen width on client side
   const [isMobile, setIsMobile] = React.useState(false)
@@ -48,6 +57,96 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
 
     return tickIndices.map(idx => hybridData[idx]?.dateLabel).filter(Boolean)
   }, [hybridData, isMobile])
+
+  // Dynamic Y-Axis calculation based on activeTab, hybridData, expected income, and expected spend
+  // All tick increments and values MUST be exact multiples of 10, end on 0, and target ~5 ticks.
+  const { yAxisDomain, yAxisTicks } = React.useMemo(() => {
+    const vals: number[] = []
+    if (hybridData && hybridData.length > 0) {
+      hybridData.forEach((d: any) => {
+        if (activeTab === 'liquidity') {
+          if (d.actualBalance != null && !isNaN(d.actualBalance)) vals.push(Number(d.actualBalance))
+          if (d.projectionBalance != null && !isNaN(d.projectionBalance)) vals.push(Number(d.projectionBalance))
+          if (d.optimisticBalance != null && !isNaN(d.optimisticBalance)) vals.push(Number(d.optimisticBalance))
+          if (d.pessimisticBalance != null && !isNaN(d.pessimisticBalance)) vals.push(Number(d.pessimisticBalance))
+        } else {
+          if (d.actualSpend != null && !isNaN(d.actualSpend)) vals.push(Number(d.actualSpend))
+          if (d.projectionSpend != null && !isNaN(d.projectionSpend)) vals.push(Number(d.projectionSpend))
+          if (d.optimisticSpend != null && !isNaN(d.optimisticSpend)) vals.push(Number(d.optimisticSpend))
+          if (d.pessimisticSpend != null && !isNaN(d.pessimisticSpend)) vals.push(Number(d.pessimisticSpend))
+        }
+      })
+    }
+
+    const CLEAN_STEPS = [10, 20, 30, 40, 50, 100, 150, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 10000, 20000, 50000]
+
+    // Baseline fallback if no transactions or projection points exist yet
+    if (vals.length === 0) {
+      const expectedBaseline = activeTab === 'liquidity' ? (targetMonthlyIncome || 2500) : (targetMonthlySpend || 1500)
+      const rawStep = expectedBaseline / 4
+      const step = CLEAN_STEPS.find(s => s >= rawStep) || 500
+      const high = Math.ceil(expectedBaseline / step) * step
+      const ticks: number[] = []
+      for (let t = 0; t <= high; t += step) {
+        ticks.push(Math.round(t / 10) * 10)
+      }
+      return {
+        yAxisDomain: [0, high],
+        yAxisTicks: ticks
+      }
+    }
+
+    const min = Math.min(...vals)
+    const max = Math.max(...vals)
+    const spread = Math.max(1, max - min)
+
+    // Target ~4 intervals (5 ticks) across the active data spread
+    const rawStep = spread / 4
+    let step = CLEAN_STEPS.find(s => s >= rawStep) || Math.ceil(rawStep / 1000) * 1000
+
+    let low: number
+    if (activeTab === 'burn' || (min >= 0 && min <= step * 0.2)) {
+      low = 0
+    } else {
+      low = Math.floor(min / step) * step
+      if (min >= 0 && low < 0) low = 0
+    }
+
+    let high = Math.ceil(max / step) * step
+
+    // Ensure at least 3-4 intervals (4-5 ticks)
+    if (high === low) {
+      high = low + step * 4
+    } else if ((high - low) / step < 3) {
+      high = low + step * 4
+    }
+
+    // Keep tick count cleanly around ~5 ticks (max 6)
+    while ((high - low) / step > 5) {
+      const currentIdx = CLEAN_STEPS.indexOf(step)
+      if (currentIdx !== -1 && currentIdx < CLEAN_STEPS.length - 1) {
+        step = CLEAN_STEPS[currentIdx + 1]
+        low = activeTab === 'burn' || (min >= 0 && min <= step * 0.2) ? 0 : Math.floor(min / step) * step
+        if (min >= 0 && low < 0) low = 0
+        high = Math.ceil(max / step) * step
+      } else {
+        step += 1000
+        low = activeTab === 'burn' || (min >= 0 && min <= step * 0.2) ? 0 : Math.floor(min / step) * step
+        if (min >= 0 && low < 0) low = 0
+        high = Math.ceil(max / step) * step
+      }
+    }
+
+    const ticks: number[] = []
+    for (let t = low; t <= high + (step / 2); t += step) {
+      ticks.push(Math.round(t / 10) * 10)
+    }
+
+    return {
+      yAxisDomain: [ticks[0], ticks[ticks.length - 1]],
+      yAxisTicks: ticks
+    }
+  }, [hybridData, activeTab, isPro, targetMonthlyIncome, targetMonthlySpend, isMobile])
 
   return (
     <div className="h-[280px] md:h-[320px] w-full mt-4 md:mt-0 cursor-pointer" data-no-swipe="true">
@@ -95,6 +194,9 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
           <YAxis 
             axisLine={false} 
             tickLine={false} 
+            domain={yAxisDomain}
+            ticks={yAxisTicks}
+            allowDataOverflow={true}
             style={{ fontSize: '9px', fontFamily: 'var(--font-geist-mono)', fill: '#86868B' }} 
             tickFormatter={(val) => `${currencySymbol}${Math.round(val)}`} 
           />
@@ -189,6 +291,7 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
             fillOpacity={1} 
             name="Active" 
             connectNulls={true}
+            baseValue="dataMin"
             isAnimationActive={true}
             animationBegin={0}
             animationDuration={350}
@@ -205,6 +308,7 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
             fillOpacity={1} 
             name="Projection" 
             connectNulls={true}
+            baseValue="dataMin"
             isAnimationActive={true}
             animationBegin={0}
             animationDuration={350}
@@ -222,6 +326,7 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
                 fill="none" 
                 name="Optimistic Scenario" 
                 connectNulls={true}
+                baseValue="dataMin"
                 isAnimationActive={true}
                 animationBegin={0}
                 animationDuration={350}
@@ -237,6 +342,7 @@ export function DashboardChart({ hybridData, activeTab, onDayClick, isPro }: Das
                 fill="none" 
                 name="Pessimistic Scenario" 
                 connectNulls={true}
+                baseValue="dataMin"
                 isAnimationActive={true}
                 animationBegin={0}
                 animationDuration={350}
