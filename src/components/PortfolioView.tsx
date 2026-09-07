@@ -2064,23 +2064,26 @@ export function PortfolioView({
     return chartData;
   }, [selectedTimeframe, viewMode, allTimeChartData, chartData, intradayData, selectedChartMode, metrics, assets, snapshots]);
 
-  // Clean dynamic integer vertical domain with dynamic zoom and increments (no commas or decimals)
+  // Clean dynamic integer vertical domain with dynamic zoom and increments strictly as multiples of 10 ending in 0 (~5 ticks)
   const { yAxisDomain, yAxisTicks, yAxisTickFormatter } = useMemo(() => {
     const vals: number[] = [];
     if (selectedChartMode === "compare") {
       activeDisplayChartData.forEach((d: any) => {
         assets.forEach((a) => {
           const v = d[`asset_${a.id}`];
-          if (v != null && !isNaN(v) && v > 0) vals.push(v);
+          if (v != null && !isNaN(v) && v > 0) vals.push(Number(v));
         });
       });
     } else {
       activeDisplayChartData.forEach((d: any) => {
-        if (d.actualValuation != null && !isNaN(d.actualValuation) && d.actualValuation > 0) vals.push(d.actualValuation);
-        if (d.minValuation != null && !isNaN(d.minValuation) && d.minValuation > 0) vals.push(d.minValuation);
-        if (d.maxValuation != null && !isNaN(d.maxValuation) && d.maxValuation > 0) vals.push(d.maxValuation);
+        if (d.actualValuation != null && !isNaN(d.actualValuation) && d.actualValuation > 0) vals.push(Number(d.actualValuation));
+        if (d.minValuation != null && !isNaN(d.minValuation) && d.minValuation > 0) vals.push(Number(d.minValuation));
+        if (d.maxValuation != null && !isNaN(d.maxValuation) && d.maxValuation > 0) vals.push(Number(d.maxValuation));
+        if (d.valuation != null && !isNaN(d.valuation) && d.valuation > 0) vals.push(Number(d.valuation));
       });
     }
+
+    const CLEAN_STEPS = [10, 20, 30, 40, 50, 100, 150, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 10000, 20000, 50000];
 
     if (vals.length === 0) {
       return {
@@ -2092,35 +2095,51 @@ export function PortfolioView({
 
     const min = Math.min(...vals);
     const max = Math.max(...vals);
-    const spread = max - min;
+    const spread = Math.max(1, max - min);
 
-    // Pick dynamic clean step based on spread
-    let step = 1;
-    if (spread > 250) step = 50;
-    else if (spread > 120) step = 25;
-    else if (spread > 50) step = 10;
-    else if (spread > 20) step = 5;
-    else if (spread > 8) step = 2;
-    else if (spread > 2) step = 1;
-    else step = 0.5;
+    // Target ~4 intervals (5 ticks) across the active data spread
+    const rawStep = spread / 4;
+    let step = CLEAN_STEPS.find((s) => s >= rawStep) || Math.ceil(rawStep / 1000) * 1000;
 
-    // Dynamic bounds with headroom at top so hover card fits cleanly above the curve
-    const topPadding = step * (isMobile ? 3 : 2);
-    const bottomPadding = spread === 0 ? step * 2 : step * 0.5;
-    const low = Math.max(0, Math.floor((min - bottomPadding) / step) * step);
-    const high = Math.max(low + step * 3, Math.ceil((max + topPadding) / step) * step);
+    let low = (min >= 0 && min <= step * 0.2) ? 0 : Math.floor(min / step) * step;
+    if (min >= 0 && low < 0) low = 0;
+
+    let high = Math.ceil(max / step) * step;
+
+    // Ensure at least 3-4 intervals (4-5 ticks)
+    if (high === low) {
+      high = low + step * 4;
+    } else if ((high - low) / step < 3) {
+      high = low + step * 4;
+    }
+
+    // Keep tick count cleanly around ~5 ticks (max 6)
+    while ((high - low) / step > 5) {
+      const currentIdx = CLEAN_STEPS.indexOf(step);
+      if (currentIdx !== -1 && currentIdx < CLEAN_STEPS.length - 1) {
+        step = CLEAN_STEPS[currentIdx + 1];
+        low = (min >= 0 && min <= step * 0.2) ? 0 : Math.floor(min / step) * step;
+        if (min >= 0 && low < 0) low = 0;
+        high = Math.ceil(max / step) * step;
+      } else {
+        step += 1000;
+        low = (min >= 0 && min <= step * 0.2) ? 0 : Math.floor(min / step) * step;
+        if (min >= 0 && low < 0) low = 0;
+        high = Math.ceil(max / step) * step;
+      }
+    }
 
     const ticks: number[] = [];
-    for (let t = low; t <= high; t += step) {
-      ticks.push(t);
+    for (let t = low; t <= high + step / 2; t += step) {
+      ticks.push(Math.round(t / 10) * 10);
     }
 
     return {
-      yAxisDomain: [low, high],
+      yAxisDomain: [ticks[0], ticks[ticks.length - 1]],
       yAxisTicks: ticks,
-      yAxisTickFormatter: (val: number) => step < 1 ? `${currencySymbol}${val.toFixed(1)}` : `${currencySymbol}${Math.round(val)}`,
+      yAxisTickFormatter: (val: number) => `${currencySymbol}${Math.round(val)}`,
     };
-  }, [activeDisplayChartData, currencySymbol, selectedChartMode, assets, isMobile]);
+  }, [activeDisplayChartData, currencySymbol, selectedChartMode, assets]);
 
   const isChartEmpty = useMemo(() => {
     if (assets.length === 0 && (!snapshots || snapshots.length === 0)) return true;
