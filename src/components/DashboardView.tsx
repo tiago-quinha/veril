@@ -1897,26 +1897,26 @@ export function DashboardView({
                               className={cn(
                                 "absolute top-2.5 z-50 pointer-events-none select-none",
                                 isRightHalf ? "left-2.5 sm:left-3.5" : "right-2.5 sm:right-3.5",
-                                "w-[155px] sm:w-[175px] bg-card/85 backdrop-blur-xl border border-border/80 ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-2.5 font-mono text-[8.5px] sm:text-[9px] space-y-1.5 sm:space-y-2 overflow-hidden"
+                                "w-[170px] sm:w-[190px] bg-card/90 backdrop-blur-xl border border-border/80 ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-2.5 sm:p-3 font-mono text-[8.5px] sm:text-[9px] space-y-1.5 sm:space-y-2 overflow-hidden"
                               )}
                             >
                               <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
 
                               <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{label}</p>
                               <div className="space-y-1 relative z-10">
-                                <p className="flex justify-between gap-4 uppercase">
+                                <p className="flex justify-between items-center gap-2 uppercase">
                                   <span>Cumulative Spent:</span> 
-                                  <span className="font-bold text-foreground">{currencySymbol}{data.spend.toFixed(2)}</span>
+                                  <span className="font-bold text-foreground shrink-0 whitespace-nowrap">{currencySymbol}{data.spend.toFixed(2)}</span>
                                 </p>
-                                <p className="flex justify-between gap-4 uppercase text-emerald-500 font-semibold">
-                                  <span>Net Profit/Loss:</span> 
-                                  <span className={data.netProfitLoss >= 0 ? "text-emerald-500" : "text-destructive"}>
+                                <p className="flex justify-between items-center gap-2 uppercase text-emerald-500 font-semibold">
+                                  <span>Net Position:</span> 
+                                  <span className={cn("shrink-0 whitespace-nowrap font-bold", data.netProfitLoss >= 0 ? "text-emerald-500" : "text-destructive")}>
                                     {data.netProfitLoss >= 0 ? "+" : ""}{currencySymbol}{data.netProfitLoss.toFixed(2)}
                                   </span>
                                 </p>
-                                <p className="flex justify-between gap-4 opacity-60 uppercase text-[8px] pt-1 border-t border-border/40">
+                                <p className="flex justify-between items-center gap-2 opacity-60 uppercase text-[8px] pt-1 border-t border-border/40">
                                   <span>Budget Limit:</span> 
-                                  <span>{currencySymbol}{data.limit.toFixed(2)}</span>
+                                  <span className="shrink-0 whitespace-nowrap">{currencySymbol}{data.limit.toFixed(2)}</span>
                                 </p>
                               </div>
                             </motion.div>

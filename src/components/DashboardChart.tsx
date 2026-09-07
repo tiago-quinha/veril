@@ -222,53 +222,66 @@ export function DashboardChart({
                       className={cn(
                         "absolute top-2.5 z-50 pointer-events-none select-none",
                         isRightHalf ? "left-2.5 sm:left-3.5" : "right-2.5 sm:right-3.5",
-                        "w-[155px] sm:w-[175px] bg-card/85 backdrop-blur-xl border border-border/80 ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-2.5 font-mono text-[8.5px] sm:text-[9px] space-y-1.5 sm:space-y-2 overflow-hidden"
+                        "w-[170px] sm:w-[190px] bg-card/90 backdrop-blur-xl border border-border/80 ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-2.5 sm:p-3 font-mono text-[8.5px] sm:text-[9px] space-y-1.5 sm:space-y-2 overflow-hidden"
                       )}
                     >
                       <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
 
                       <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{label}</p>
                       <div className="space-y-1 relative z-10">
-                        <p className="flex justify-between gap-4 uppercase">
+                        <p className="flex justify-between items-center gap-2 uppercase">
                           <span>Position:</span> 
-                          <span className="font-bold text-foreground">{currencySymbol}{(data.actualBalance ?? data.projectionBalance)?.toFixed(2)}</span>
+                          <span className="font-bold text-foreground shrink-0 whitespace-nowrap">{currencySymbol}{(data.actualBalance ?? data.projectionBalance)?.toFixed(2)}</span>
                         </p>
                         {data.actualSpend !== null && (
-                          <p className="flex justify-between gap-4 opacity-60 uppercase">
+                          <p className="flex justify-between items-center gap-2 opacity-60 uppercase">
                             <span>Burn:</span> 
-                            <span>{currencySymbol}{data.actualSpend.toFixed(2)}</span>
+                            <span className="shrink-0 whitespace-nowrap">{currencySymbol}{data.actualSpend.toFixed(2)}</span>
                           </p>
                         )}
                         {isPro && data.actualBalance === null && (
                           <>
-                            <p className="flex justify-between gap-4 opacity-45 uppercase text-[8px]">
+                            <p className="flex justify-between items-center gap-2 opacity-45 uppercase text-[8px]">
                               <span>Scenario Max:</span> 
-                              <span>{currencySymbol}{(activeTab === 'liquidity' ? data.optimisticBalance : data.pessimisticSpend)?.toFixed(2)}</span>
+                              <span className="shrink-0 whitespace-nowrap">{currencySymbol}{(activeTab === 'liquidity' ? data.optimisticBalance : data.pessimisticSpend)?.toFixed(2)}</span>
                             </p>
-                            <p className="flex justify-between gap-4 opacity-45 uppercase text-[8px]">
+                            <p className="flex justify-between items-center gap-2 opacity-45 uppercase text-[8px]">
                               <span>Scenario Min:</span> 
-                              <span>{currencySymbol}{(activeTab === 'liquidity' ? data.pessimisticBalance : data.optimisticSpend)?.toFixed(2)}</span>
+                              <span className="shrink-0 whitespace-nowrap">{currencySymbol}{(activeTab === 'liquidity' ? data.pessimisticBalance : data.optimisticSpend)?.toFixed(2)}</span>
                             </p>
                           </>
                         )}
                         {data.scheduledBills && data.scheduledBills.length > 0 && (
                           <div className="border-t border-border/40 pt-1.5 space-y-1">
-                            <div className="flex justify-between gap-4 text-[8px] uppercase tracking-wider text-muted-foreground font-bold">
-                              <span>Scheduled {data.scheduledBills.length === 1 ? "Bill" : "Bills"}:</span>
-                              <span className="text-rose-500 font-semibold">
-                                -{currencySymbol}{data.scheduledBills.reduce((sum: number, b: any) => sum + (Number(b.amount) || 0), 0).toFixed(2)}
-                              </span>
-                            </div>
-                            <div className="space-y-0.5">
-                              {data.scheduledBills.map((bill: any, idx: number) => (
-                                <p key={idx} className="flex justify-between gap-4 opacity-75 uppercase text-[8.5px]">
-                                  <span className="truncate max-w-[110px]">{bill.merchant}</span>
-                                  <span className="font-semibold text-rose-500 shrink-0">
-                                    -{currencySymbol}{Number(bill.amount).toFixed(2)}
+                            {data.scheduledBills.length === 1 ? (
+                              <div className="flex justify-between items-center gap-2 text-[8.5px] uppercase">
+                                <span className="text-muted-foreground font-bold truncate max-w-[95px] sm:max-w-[110px]">
+                                  {data.scheduledBills[0].merchant}
+                                </span>
+                                <span className="text-rose-500 font-semibold shrink-0 whitespace-nowrap">
+                                  -{currencySymbol}{Number(data.scheduledBills[0].amount).toFixed(2)}
+                                </span>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="flex justify-between items-center gap-2 text-[8px] uppercase tracking-wider text-muted-foreground font-bold">
+                                  <span>Scheduled ({data.scheduledBills.length}):</span>
+                                  <span className="text-rose-500 font-semibold shrink-0 whitespace-nowrap">
+                                    -{currencySymbol}{data.scheduledBills.reduce((sum: number, b: any) => sum + (Number(b.amount) || 0), 0).toFixed(2)}
                                   </span>
-                                </p>
-                              ))}
-                            </div>
+                                </div>
+                                <div className="space-y-0.5">
+                                  {data.scheduledBills.map((bill: any, idx: number) => (
+                                    <p key={idx} className="flex justify-between items-center gap-2 opacity-75 uppercase text-[8.5px]">
+                                      <span className="truncate max-w-[95px] sm:max-w-[110px]">{bill.merchant}</span>
+                                      <span className="font-semibold text-rose-500 shrink-0 whitespace-nowrap">
+                                        -{currencySymbol}{Number(bill.amount).toFixed(2)}
+                                      </span>
+                                    </p>
+                                  ))}
+                                </div>
+                              </>
+                            )}
                           </div>
                         )}
                       </div>
