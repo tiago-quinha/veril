@@ -82,21 +82,25 @@ export async function getCycles(supabase: SupabaseClient, userId: string): Promi
         }
       })
       
-      // Add initial opening cycle dynamically based on first paycheck month start
-      const firstPcDate = new Date(baseCycles[0].startDate)
-      const initialDateObj = new Date(Date.UTC(firstPcDate.getUTCFullYear(), firstPcDate.getUTCMonth(), 1))
-      const initialCycleStart = initialDateObj.toISOString()
-      const initialEndObj = new Date(firstPcDate.getTime() - 86400000)
-      const initStartMonth = initialDateObj.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }).replace(/Sept/g, 'Sep')
-      const initEndMonth = initialEndObj.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }).replace(/Sept/g, 'Sep')
-      const initialCycle: Cycle = {
-          id: "pc-0",
-          label: `Cycle: 01 ${initStartMonth} - ${initialEndObj.getUTCDate().toString().padStart(2, '0')} ${initEndMonth}`,
-          startDate: initialCycleStart,
-          endDate: baseCycles[0].startDate,
-          paycheckAmount: 0
+      // Add initial opening cycle dynamically based on first paycheck month start (only if first paycheck is after the 1st)
+      if (baseCycles.length > 0) {
+        const firstPcDate = new Date(baseCycles[0].startDate)
+        if (firstPcDate.getUTCDate() > 1) {
+          const initialDateObj = new Date(Date.UTC(firstPcDate.getUTCFullYear(), firstPcDate.getUTCMonth(), 1))
+          const initialCycleStart = initialDateObj.toISOString()
+          const initialEndObj = new Date(firstPcDate.getTime() - 86400000)
+          const initStartMonth = initialDateObj.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }).replace(/Sept/g, 'Sep')
+          const initEndMonth = initialEndObj.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }).replace(/Sept/g, 'Sep')
+          const initialCycle: Cycle = {
+              id: "pc-0",
+              label: `Cycle: 01 ${initStartMonth} - ${initialEndObj.getUTCDate().toString().padStart(2, '0')} ${initEndMonth}`,
+              startDate: initialCycleStart,
+              endDate: baseCycles[0].startDate,
+              paycheckAmount: 0
+          }
+          baseCycles.unshift(initialCycle)
+        }
       }
-      baseCycles.unshift(initialCycle)
   } else {
       // Logic B: Monthly Fallback
       const { data: anyExpenses } = await supabase

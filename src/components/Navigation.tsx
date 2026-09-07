@@ -195,6 +195,7 @@ export function Navigation() {
                     onClick={() => navigateTo(targetHref)}
                     data-tour={item.name === "Ledger" ? "nav-ledger" : undefined}
                     title={isSidebarCollapsed ? item.name : undefined}
+                    aria-label={item.name}
                     className={cn(
                       "group relative flex items-center w-full transition-all duration-300 border border-transparent cursor-pointer select-none",
                       isSidebarCollapsed 
@@ -230,6 +231,7 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
+                  aria-label="Toggle Safe-Deposit Privacy Mode"
                   className={cn(
                     "flex items-center justify-center py-2 px-1 transition-all text-[8px] font-mono uppercase font-bold gap-1 select-none cursor-pointer",
                     isPrivacyMode
@@ -245,6 +247,7 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                  aria-label="Switch Theme"
                   className="flex items-center justify-center py-2 px-1 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-all text-[8px] font-mono uppercase font-bold gap-1 select-none cursor-pointer"
                   title="Switch Theme"
                 >
@@ -261,6 +264,7 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
+                  aria-label="System Settings"
                   className="flex items-center justify-center py-2 px-1 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-all text-[8px] font-mono uppercase font-bold gap-1 select-none cursor-pointer"
                   title="System Configuration Matrix"
                 >
@@ -273,6 +277,7 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
+                  aria-label="Toggle Safe-Deposit Privacy Mode"
                   className={cn(
                     "h-8 w-8 flex items-center justify-center border transition-all text-[8px] font-mono cursor-pointer select-none",
                     isPrivacyMode
@@ -287,6 +292,7 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                  aria-label="Switch Theme"
                   className="h-8 w-8 flex items-center justify-center border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer select-none"
                   title="Toggle Theme"
                 >
@@ -296,6 +302,7 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
+                  aria-label="System Settings"
                   className="h-8 w-8 flex items-center justify-center border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer select-none"
                   title="System Settings"
                 >
@@ -309,7 +316,7 @@ export function Navigation() {
 
       {/* Mobile Terminal Bottom Bar — rendered inline, fixed positioning handles placement */}
       {mounted && (
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border z-[99999] p-0 shadow-2xl">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border z-[99999] p-0 pb-[env(safe-area-inset-bottom)] shadow-2xl">
           {/* Persistent sliding indicator */}
           <motion.div
             className="absolute top-0 left-0 h-0.5 flex items-center justify-center z-50 pointer-events-none"
@@ -330,6 +337,7 @@ export function Navigation() {
                   key={item.name}
                   onClick={() => navigateTo(targetHref)}
                   data-tour={item.name === "Ledger" ? "nav-ledger-mobile" : undefined}
+                  aria-label={item.name}
                   className={cn(
                     "flex flex-col items-center justify-center w-full h-full transition-colors relative select-none p-0 cursor-pointer",
                     isActive ? "text-foreground font-bold" : "text-muted-foreground hover:text-foreground"
@@ -350,6 +358,7 @@ export function Navigation() {
             {/* System / Menu Trigger */}
             <button
               onClick={() => setSettingsOpen(true)}
+              aria-label="System Settings"
               className={cn(
                 "flex flex-col items-center justify-center w-full h-full text-muted-foreground hover:text-foreground transition-colors select-none p-0 cursor-pointer",
                 isSettingsOpen && "text-foreground font-bold"

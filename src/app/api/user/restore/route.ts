@@ -68,8 +68,10 @@ export async function POST(request: Request) {
         const { error: bErr } = await supabaseAdmin.from("budgets").upsert({
           user_id: user.id,
           category_id: mappedCatId,
-          amount: parseFloat(b.amount || 0)
-        }, { onConflict: "user_id, category_id" })
+          amount: parseFloat(b.amount || 0),
+          month: Number(b.month) || (new Date().getMonth() + 1),
+          year: Number(b.year) || new Date().getFullYear()
+        }, { onConflict: "user_id,category_id,month,year" })
 
         if (!bErr) restoredStats.budgets++
       }
@@ -124,13 +126,24 @@ export async function POST(request: Request) {
     // 4. Incomes Restore
     if (vault.incomes && Array.isArray(vault.incomes)) {
       for (const inc of vault.incomes) {
-        if (!inc.date || !inc.amount) continue
-        const { error: incErr } = await supabaseAdmin.from("income").insert({
+        const incAmount = parseFloat(inc.amount)
+        if (isNaN(incAmount)) continue
+        let m = inc.month
+        let y = inc.year
+        if ((!m || !y) && inc.date) {
+          const d = new Date(inc.date)
+          if (!isNaN(d.getTime())) {
+            m = d.getUTCMonth() + 1
+            y = d.getUTCFullYear()
+          }
+        }
+        if (!m || !y) continue
+        const { error: incErr } = await supabaseAdmin.from("income").upsert({
           user_id: user.id,
-          date: inc.date,
-          amount: parseFloat(inc.amount),
-          source: inc.source || "Salary"
-        })
+          amount: incAmount,
+          month: Number(m),
+          year: Number(y)
+        }, { onConflict: "user_id,month,year" })
         if (!incErr) restoredStats.incomes++
       }
     }
@@ -138,28 +151,50 @@ export async function POST(request: Request) {
     // 5. Account Balance Snapshots
     if (vault.balances && Array.isArray(vault.balances)) {
       for (const bal of vault.balances) {
-        if (!bal.date || bal.balance === undefined) continue
-        const { error: balErr } = await supabaseAdmin.from("account_balance").insert({
+        const balAmount = bal.amount !== undefined ? bal.amount : bal.balance
+        if (!bal.date || balAmount === undefined || isNaN(parseFloat(balAmount))) continue
+        const { error: balErr } = await supabaseAdmin.from("account_balance").upsert({
           user_id: user.id,
           date: bal.date,
-          balance: parseFloat(bal.balance)
-        })
+          amount: parseFloat(balAmount)
+        }, { onConflict: "user_id,date" })
         if (!balErr) restoredStats.balances++
       }
     }
 
-    // 6. Portfolio Assets Restore
+    // 6. Rules Restore
+    const rulesList = vault.merchant_rules || vault.rules
+    if (rulesList && Array.isArray(rulesList)) {
+      for (const r of rulesList) {
+        if (!r.keyword) continue
+        const mappedCatId = r.category_id ? (categoryIdMap.get(r.category_id.toString()) ?? r.category_id) : null
+        const { error: rErr } = await supabaseAdmin.from("merchant_rules").upsert({
+          user_id: user.id,
+          keyword: r.keyword,
+          category_id: mappedCatId
+        }, { onConflict: "user_id,keyword" })
+        if (!rErr) restoredStats.rules++
+      }
+    }
+
+    // 7. Portfolio Assets Restore
     if (vault.portfolio_assets && Array.isArray(vault.portfolio_assets)) {
       for (const asset of vault.portfolio_assets) {
-        if (!asset.symbol || !asset.name) continue
+        const assetName = asset.asset_name || asset.name
+        if (!assetName) continue
+        const buyPrice = parseFloat(asset.buy_price !== undefined ? asset.buy_price : (asset.cost_basis !== undefined ? asset.cost_basis : 0))
+        const curPrice = parseFloat(asset.current_price !== undefined ? asset.current_price : buyPrice)
         const { error: assetErr } = await supabaseAdmin.from("portfolio_assets").insert({
           user_id: user.id,
-          symbol: asset.symbol.toUpperCase(),
-          name: asset.name,
-          asset_class: asset.asset_class || "stocks",
+          asset_name: assetName,
+          symbol: asset.symbol ? String(asset.symbol).toUpperCase() : null,
+          asset_type: asset.asset_type || asset.asset_class || "stock_etf",
           quantity: parseFloat(asset.quantity || 0),
-          buy_price: parseFloat(asset.buy_price || 0),
-          currency: asset.currency || "EUR"
+          buy_price: isNaN(buyPrice) ? 0 : buyPrice,
+          current_price: isNaN(curPrice) ? 0 : curPrice,
+          currency: asset.currency || "EUR",
+          institution: asset.institution || "",
+          notes: asset.notes || ""
         })
         if (!assetErr) restoredStats.portfolioAssets++
       }

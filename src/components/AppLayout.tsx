@@ -48,7 +48,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
         <main 
           id="main-content" 
           className={cn(
-            "flex-1 min-w-0 max-w-full p-3 sm:p-6 md:p-12 h-[calc(100dvh-64px)] md:h-full pb-36 md:pb-12 overflow-y-auto overflow-x-hidden transition-[padding] duration-300",
+            "flex-1 min-w-0 max-w-full h-[calc(100dvh-56px)] md:h-full overflow-y-auto overflow-x-hidden transition-[padding] duration-300",
             isSidebarCollapsed ? "md:pl-16" : "md:pl-64"
           )}
         >

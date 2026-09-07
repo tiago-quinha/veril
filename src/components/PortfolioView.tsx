@@ -727,6 +727,12 @@ export function PortfolioView({
 
   const fetchPresetLivePrices = useCallback(async () => {
     try {
+      if (typeof window !== "undefined") {
+        try {
+          const cachedPrices = sessionStorage.getItem("leger_cache_market_prices");
+          if (cachedPrices) setPresetLivePrices(JSON.parse(cachedPrices));
+        } catch {}
+      }
       const res = await fetch("/api/portfolio/market-data");
       if (res.ok) {
         const data = await res.json();
@@ -737,7 +743,15 @@ export function PortfolioView({
               mapped[sym.toUpperCase()] = p.price;
             }
           });
-          setPresetLivePrices((prev) => ({ ...prev, ...mapped }));
+          setPresetLivePrices((prev) => {
+            const updated = { ...prev, ...mapped };
+            if (typeof window !== "undefined") {
+              try {
+                sessionStorage.setItem("leger_cache_market_prices", JSON.stringify(updated));
+              } catch {}
+            }
+            return updated;
+          });
         }
       }
     } catch (err) {
@@ -747,6 +761,15 @@ export function PortfolioView({
 
   const fetchPortfolioData = useCallback(async () => {
     try {
+      if (typeof window !== "undefined") {
+        try {
+          const cachedAssets = sessionStorage.getItem("leger_cache_portfolio_assets");
+          const cachedSnapshots = sessionStorage.getItem("leger_cache_portfolio_snapshots");
+          if (cachedAssets) setAssets(JSON.parse(cachedAssets));
+          if (cachedSnapshots) setSnapshots(JSON.parse(cachedSnapshots));
+        } catch {}
+      }
+
       const [assetsRes, snapshotsRes] = await Promise.all([
         fetch("/api/portfolio/assets"),
         fetch("/api/portfolio/snapshots"),
@@ -754,15 +777,27 @@ export function PortfolioView({
 
       if (assetsRes.ok) {
         const data = await assetsRes.json();
-        setAssets(data.assets || []);
+        const freshAssets = data.assets || [];
+        setAssets(freshAssets);
         if (typeof data.liquidBalance === "number" && data.liquidBalance > 0) {
           setLiquidBalance(data.liquidBalance);
+        }
+        if (typeof window !== "undefined") {
+          try {
+            sessionStorage.setItem("leger_cache_portfolio_assets", JSON.stringify(freshAssets));
+          } catch {}
         }
       }
 
       if (snapshotsRes.ok) {
         const data = await snapshotsRes.json();
-        setSnapshots(data.snapshots || []);
+        const freshSnapshots = data.snapshots || [];
+        setSnapshots(freshSnapshots);
+        if (typeof window !== "undefined") {
+          try {
+            sessionStorage.setItem("leger_cache_portfolio_snapshots", JSON.stringify(freshSnapshots));
+          } catch {}
+        }
       }
     } catch (err) {
       console.error("Failed to load portfolio data:", err);

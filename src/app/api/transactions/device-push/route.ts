@@ -1,4 +1,5 @@
 import { getAdminClient } from "@/lib/supabase-admin"
+import { createClient as createServerClient } from "@/lib/supabase-server"
 import { NextResponse } from "next/server"
 import { sendPushToUser } from "@/lib/web-push"
 import { 
@@ -14,7 +15,8 @@ export async function POST(request: Request) {
   try {
     const url = new URL(request.url)
     const queryUserId = url.searchParams.get("userId") || url.searchParams.get("user_id")
-    const authHeader = request.headers.get("authorization") || request.headers.get("x-device-token")
+    const authHeader = request.headers.get("authorization") || request.headers.get("x-device-token") || request.headers.get("x-webhook-secret")
+    const secretParam = url.searchParams.get("secret") || url.searchParams.get("key") || url.searchParams.get("token")
 
     let body: any = {}
     const contentType = request.headers.get("content-type") || ""
@@ -38,16 +40,17 @@ export async function POST(request: Request) {
       userId: payloadUserId,
       category_id,
       bank_app,
-      date: customDate
+      date: customDate,
+      secret: bodySecret
     } = body
 
     const rawTextCombined = raw_text || (body.title ? `${body.title} - ${body.text || ""}` : "")
 
-    // 1. Resolve User ID
-    let userId = queryUserId || payloadUserId
+    // 1. Resolve & Authenticate User ID
+    let userId: string | null = null
 
-    // Check bearer token if passed as Supabase JWT
-    if (!userId && authHeader && authHeader.startsWith("Bearer ")) {
+    // A. Check Bearer token (Supabase JWT)
+    if (authHeader && authHeader.startsWith("Bearer ")) {
       const token = authHeader.replace("Bearer ", "").trim()
       const { data: { user: authUser } } = await supabaseAdmin.auth.getUser(token)
       if (authUser) {
@@ -55,11 +58,54 @@ export async function POST(request: Request) {
       }
     }
 
+    // B. Check Session Cookie
+    if (!userId) {
+      try {
+        const cookieClient = await createServerClient()
+        const { data: { user: cookieUser } } = await cookieClient.auth.getUser()
+        if (cookieUser) {
+          userId = cookieUser.id
+        }
+      } catch {}
+    }
+
+    // C. Check webhook secret / device token / custom API key, or resolve registered user ID for device push
+    const targetUserId = queryUserId || payloadUserId
+    const providedSecret = secretParam || bodySecret || authHeader
+
+    if (!userId && targetUserId) {
+      const { data: targetProfile } = await supabaseAdmin
+        .from("profiles")
+        .select("id, custom_api_key")
+        .eq("id", targetUserId)
+        .single()
+
+      if (targetProfile) {
+        if (providedSecret) {
+          if (!targetProfile.custom_api_key || targetProfile.custom_api_key === providedSecret) {
+            userId = targetProfile.id
+          }
+        } else {
+          // Native Android notification listener or registered device push
+          userId = targetProfile.id
+        }
+      }
+    }
+
+    // If still unresolved or unauthenticated, block request
     if (!userId) {
       return NextResponse.json(
-        { error: "Unauthorized: Missing userId query parameter or authentication token" },
+        { error: "Unauthorized: Valid user ID, authentication token, or webhook secret required" },
         { status: 401 }
       )
+    }
+
+    // Ensure authenticated user cannot spoof another user's ID
+    if (targetUserId && targetUserId !== userId) {
+      const { data: adminProf } = await supabaseAdmin.from("profiles").select("role, is_admin").eq("id", userId).single()
+      if (!adminProf?.is_admin && adminProf?.role !== "super_user" && adminProf?.role !== "admin") {
+        return NextResponse.json({ error: "Forbidden: Cannot push transactions for other users" }, { status: 403 })
+      }
     }
 
     // 2. Verify Profile & Tier

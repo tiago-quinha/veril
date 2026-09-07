@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       supabaseAdmin.from("categories").select("*").eq("user_id", user.id),
       supabaseAdmin.from("budgets").select("*").eq("user_id", user.id),
       supabaseAdmin.from("tracker_expense").select("*").eq("user_id", user.id).order("date", { ascending: false }),
-      supabaseAdmin.from("income").select("*").eq("user_id", user.id).order("date", { ascending: false }),
+      supabaseAdmin.from("income").select("*").eq("user_id", user.id).order("year", { ascending: false }).order("month", { ascending: false }),
       supabaseAdmin.from("account_balance").select("*").eq("user_id", user.id).order("date", { ascending: false }),
       supabaseAdmin.from("merchant_rules").select("*").eq("user_id", user.id),
       supabaseAdmin.from("portfolio_assets").select("*").eq("user_id", user.id),
@@ -75,8 +75,8 @@ export async function GET(request: Request) {
       const rows = assets.map((a: any) => [
         `"${a.id || ""}"`,
         `"${String(a.symbol || "").replace(/"/g, '""')}"`,
-        `"${String(a.name || "").replace(/"/g, '""')}"`,
-        `"${String(a.asset_class || "").replace(/"/g, '""')}"`,
+        `"${String(a.asset_name || a.name || "").replace(/"/g, '""')}"`,
+        `"${String(a.asset_type || a.asset_class || "").replace(/"/g, '""')}"`,
         parseFloat(a.quantity || 0).toString(),
         parseFloat(a.buy_price || 0).toFixed(2),
         `"${String(a.currency || "EUR").replace(/"/g, '""')}"`

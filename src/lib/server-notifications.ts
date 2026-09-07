@@ -277,7 +277,7 @@ export async function notifyDailyMorningOutlook(
       const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
       const [{ data: expenses }, { data: balances }] = await Promise.all([
         supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).gte("date", startOfMonth),
-        supabaseAdmin.from("account_balance").select("balance, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
+        supabaseAdmin.from("account_balance").select("amount, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
       ])
 
       const totalSpent = (expenses || [])
@@ -285,7 +285,7 @@ export async function notifyDailyMorningOutlook(
         .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
       const daysElapsed = Math.max(1, now.getUTCDate())
       const safeBurn = daysElapsed > 0 ? parseFloat((totalSpent / daysElapsed).toFixed(2)) : 35.0
-      const curBal = balances && balances.length > 0 ? parseFloat(balances[0].balance) : 1000.0
+      const curBal = balances && balances.length > 0 ? parseFloat(balances[0].amount ?? 1000.0) : 1000.0
       const projectedClose = Math.max(0, curBal - (safeBurn * (30 - daysElapsed)))
 
       telemetry = {

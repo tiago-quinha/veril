@@ -227,7 +227,7 @@ export function BudgetsView({
     setEditingBudgets(prev => ({ ...prev, [categoryId]: value }))
   }
 
-  const handleSaveBudget = async (categoryId: string) => {
+  const handleSaveBudget = async (categoryId: string | number) => {
     const amount = parseFloat(editingBudgets[categoryId]) || 0
     if (amount < 0) {
       toast.error("Budget must be a non-negative number.")
@@ -237,14 +237,14 @@ export function BudgetsView({
       toast.error("Budget amount exceeds realistic limits (max €1,000,000).")
       return
     }
-    const existingBudget = budgets.find(b => b.category_id === categoryId)
+    const existingBudget = budgets.find(b => String(b.category_id) === String(categoryId) && b.month === (cycleMonth + 1) && b.year === cycleYear)
 
     // Save previous state to revert on failure
     const previousBudgets = [...budgets]
 
     // Optimistically update state instantly
     if (existingBudget) {
-      setBudgets(prev => prev.map(b => b.id === existingBudget.id ? { ...b, amount } : b))
+      setBudgets(prev => prev.map(b => String(b.id) === String(existingBudget.id) ? { ...b, amount } : b))
     } else {
       const tempId = `temp-bud-${Date.now()}`
       setBudgets(prev => [...prev, { id: tempId, category_id: categoryId, amount, month: cycleMonth + 1, year: cycleYear }])
@@ -263,7 +263,7 @@ export function BudgetsView({
       const { data, error: insertError } = await supabase
         .from("budgets")
         .insert({
-          category_id: categoryId,
+          category_id: typeof categoryId === "string" && !isNaN(Number(categoryId)) ? Number(categoryId) : categoryId,
           amount,
           month: cycleMonth + 1,
           year: cycleYear

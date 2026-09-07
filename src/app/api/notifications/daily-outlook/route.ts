@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/supabase-admin"
+import { createClient as createServerClient } from "@/lib/supabase-server"
 import { getUserCachedTelemetry } from "@/lib/server-telemetry"
 import { 
   notifyDailyMorningOutlook, 
@@ -112,7 +113,7 @@ async function resolveCompleteUserOutlook(
         const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
         const [{ data: expenses }, { data: balances }] = await Promise.all([
           supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).gte("date", startOfMonth),
-          supabaseAdmin.from("account_balance").select("balance, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
+          supabaseAdmin.from("account_balance").select("amount, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
         ])
 
         const totalSpent = (expenses || [])
@@ -120,7 +121,7 @@ async function resolveCompleteUserOutlook(
           .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
         const daysElapsed = Math.max(1, now.getUTCDate())
         const safeBurn = daysElapsed > 0 ? parseFloat((totalSpent / daysElapsed).toFixed(2)) : 35.0
-        const curBal = balances && balances.length > 0 ? parseFloat(balances[0].balance) : 1000.0
+        const curBal = balances && balances.length > 0 ? parseFloat(balances[0].amount ?? 1000.0) : 1000.0
         const projectedClose = Math.max(0, curBal - (safeBurn * (30 - daysElapsed)))
 
         telemetry = {
@@ -272,31 +273,65 @@ async function handleDispatch(request: NextRequest) {
 
     const supabaseAdmin = getAdminClient()
 
-    // 1. Resolve Target User ID
-    let targetUserId = queryUserId
+    // 0. Verify Authorization (Bearer token with Supabase JWT, CRON_SECRET, or Session Cookie)
+    const authHeader = request.headers.get("authorization")
+    let isAuthorized = false
+    let authenticatedUserId: string | null = null
 
-    // For native android, if query param is missing, gracefully check latest profile before rejecting
-    if (isNativeAndroid && !targetUserId) {
-      const { data: fallbackProfiles } = await supabaseAdmin
-        .from("profiles")
-        .select("id")
-        .order("updated_at", { ascending: false })
-        .limit(1)
-      if (fallbackProfiles && fallbackProfiles.length > 0) {
-        targetUserId = fallbackProfiles[0].id
-      } else {
-        return NextResponse.json({
-          error: "Missing userId parameter for native android notification dispatch"
-        }, { status: 400 })
+    if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+      isAuthorized = true
+    } else if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.substring(7).trim()
+      const { data: { user: authUser } } = await supabaseAdmin.auth.getUser(token)
+      if (authUser) {
+        isAuthorized = true
+        authenticatedUserId = authUser.id
       }
     }
 
-    // Optional Bearer token check if CRON_SECRET is configured
-    if (cronSecret && !targetUserId) {
-      const authHeader = request.headers.get("authorization")
-      if (authHeader && authHeader !== `Bearer ${cronSecret}`) {
-        return NextResponse.json({ error: "Unauthorized cron trigger" }, { status: 401 })
+    if (!isAuthorized && isNativeAndroid && queryUserId) {
+      const { data: androidProfile } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("id", queryUserId)
+        .single()
+      if (androidProfile) {
+        isAuthorized = true
+        authenticatedUserId = androidProfile.id
       }
+    }
+
+    if (!isAuthorized) {
+      try {
+        const cookieClient = await createServerClient()
+        const { data: { user: cookieUser } } = await cookieClient.auth.getUser()
+        if (cookieUser) {
+          isAuthorized = true
+          authenticatedUserId = cookieUser.id
+        }
+      } catch {}
+    }
+
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Unauthorized: Valid Bearer token or authenticated session required" }, { status: 401 })
+    }
+
+    // 1. Resolve Target User ID
+    let targetUserId = authenticatedUserId || queryUserId
+    if (authenticatedUserId && queryUserId && queryUserId !== authenticatedUserId) {
+      const { data: adminProf } = await supabaseAdmin.from("profiles").select("role, is_admin").eq("id", authenticatedUserId).single()
+      if (adminProf?.is_admin || adminProf?.role === "super_user" || adminProf?.role === "admin") {
+        targetUserId = queryUserId
+      } else {
+        return NextResponse.json({ error: "Forbidden: Cannot access telemetry for other users" }, { status: 403 })
+      }
+    }
+
+    // For native android, require explicit targetUserId
+    if (isNativeAndroid && !targetUserId) {
+      return NextResponse.json({
+        error: "Missing userId parameter for native android notification dispatch"
+      }, { status: 400 })
     }
 
     // 2. Fetch eligible profiles

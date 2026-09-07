@@ -36,6 +36,42 @@ function extractJSON(str: string): string {
   return trimmed.replace(/```[a-zA-Z]*|```/g, "").trim();
 }
 
+function validateAndSanitizeOllamaEndpoint(endpointStr: string): string {
+  let url: URL;
+  try {
+    url = new URL(endpointStr.startsWith("http://") || endpointStr.startsWith("https://") ? endpointStr : `http://${endpointStr}`);
+  } catch {
+    throw new Error("Invalid Ollama endpoint URL format.");
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("Ollama endpoint must use HTTP or HTTPS protocol.");
+  }
+
+  const hostname = url.hostname.toLowerCase().trim();
+
+  // Block Cloud Provider Instance Metadata Service (IMDS) IPs & hostnames
+  const BLOCKED_HOSTS = [
+    "169.254.169.254",
+    "metadata.google.internal",
+    "instance-data",
+    "100.100.100.200",
+    "169.254.170.2",
+    "fd00:ec2::254"
+  ];
+
+  if (BLOCKED_HOSTS.includes(hostname) || hostname.endsWith(".metadata.google.internal") || hostname.includes("169.254.169.254")) {
+    throw new Error("Access to cloud metadata IP addresses is forbidden.");
+  }
+
+  // Block IPv4 link-local (169.254.0.0/16) and multicast addresses
+  if (/^169\.254\./.test(hostname) || /^224\./.test(hostname)) {
+    throw new Error("Access to link-local and multicast addresses is forbidden.");
+  }
+
+  return url.origin;
+}
+
 export async function generateAIContent(prompt: string, options: AIBridgeOptions = {}): Promise<string> {
   const provider = (options.provider || "gemini").toLowerCase();
   const customKey = (options.customKey || "").trim();
@@ -137,8 +173,9 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
 
   // 4. OLLAMA (Local Server / Self-Hosted LLM)
   else if (provider === "ollama") {
-    const endpoint = customKey || "http://localhost:11434";
-    const res = await fetch(`${endpoint.replace(/\/$/, "")}/api/generate`, {
+    const rawEndpoint = customKey || "http://localhost:11434";
+    const safeEndpoint = validateAndSanitizeOllamaEndpoint(rawEndpoint);
+    const res = await fetch(`${safeEndpoint}/api/generate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -150,7 +187,7 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
     });
     if (!res.ok) {
       const err = await res.text();
-      throw new Error(`Ollama server error (${endpoint}): ${res.status} ${err}`);
+      throw new Error(`Ollama server error (${safeEndpoint}): ${res.status} ${err}`);
     }
     const data = await res.json();
     rawContent = data.response || "";

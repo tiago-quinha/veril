@@ -1,41 +1,36 @@
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerCookieClient } from "./supabase-server";
 import { getAdminClient } from "./supabase-admin";
 
 export async function isUserPro(req?: Request): Promise<boolean> {
   try {
     let user: any = null;
-    let supabaseClient: any = null;
+    const supabaseAdmin = getAdminClient();
 
     // 1. Check for Authorization header bearer token
     const authHeader = req?.headers.get("Authorization");
     if (authHeader && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.substring(7);
-      supabaseClient = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-      );
-      const { data } = await supabaseClient.auth.getUser(token);
+      const token = authHeader.substring(7).trim();
+      const { data } = await supabaseAdmin.auth.getUser(token);
       user = data?.user;
     }
 
     // 2. Fallback to session cookies if no bearer token found
     if (!user) {
-      supabaseClient = await createServerCookieClient();
+      const supabaseClient = await createServerCookieClient();
       const { data } = await supabaseClient.auth.getUser();
       user = data?.user;
     }
 
     if (!user) return false;
 
-    // Fetch user profile subscription tier
-    const { data: profile } = await supabaseClient
+    // Fetch user profile subscription tier using admin client to ensure RLS consistency
+    const { data: profile } = await supabaseAdmin
       .from("profiles")
       .select("subscription_tier")
       .eq("id", user.id)
       .single();
 
-    return profile?.subscription_tier === "PRO";
+    return profile?.subscription_tier === "PRO" || profile?.subscription_tier === "pro";
   } catch (error) {
     console.error("Error verifying user subscription status on server:", error);
     return false;
@@ -52,22 +47,18 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
 }> {
   try {
     let user: any = null;
-    let supabaseClient: any = null;
+    const supabaseAdmin = getAdminClient();
 
     // 1. Resolve Auth context
     const authHeader = req?.headers.get("Authorization");
     if (authHeader && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.substring(7);
-      supabaseClient = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-      );
-      const { data } = await supabaseClient.auth.getUser(token);
+      const token = authHeader.substring(7).trim();
+      const { data } = await supabaseAdmin.auth.getUser(token);
       user = data?.user;
     }
 
     if (!user) {
-      supabaseClient = await createServerCookieClient();
+      const supabaseClient = await createServerCookieClient();
       const { data } = await supabaseClient.auth.getUser();
       user = data?.user;
     }
@@ -76,9 +67,7 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
       return { allowed: false, isPro: false, reason: "Authentication session expired. Please log in." };
     }
 
-    // 2. Fetch profile quota status using admin client to bypass anonymous RLS query restrictions on server side
-    const supabaseAdmin = getAdminClient();
-
+    // 2. Fetch profile quota status using admin client
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
       .select("subscription_tier, custom_api_key, ai_provider, ai_quota_usage, ai_quota_limit")
@@ -89,25 +78,14 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
       console.error("[verifyAndConsumeQuota] Profile query error:", profileError);
     }
 
-    console.log("[verifyAndConsumeQuota] Resolved Profile info:", {
-      userId: user.id,
-      email: user.email,
-      profile: profile
-    });
+    const isPro = profile?.subscription_tier === "PRO" || profile?.subscription_tier === "pro";
 
-    const isPro = profile?.subscription_tier === "PRO";
-
-    // Immediate gate: Free tier does not have access to AI at all
+    // Immediate gate: Free tier does not have access to AI
     if (!isPro) {
-      const safeProfile = profile ? {
-        ...profile,
-        custom_api_key: profile.custom_api_key ? "[REDACTED]" : ""
-      } : null;
-      const debugInfo = `(Debug: userId=${user.id}, profile=${JSON.stringify(safeProfile)}, error=${JSON.stringify(profileError)}, hasServiceKey=${!!process.env.SUPABASE_SERVICE_ROLE_KEY})`;
       return { 
         allowed: false, 
         isPro: false, 
-        reason: `AI features are exclusive to LEGER_OS PRO nodes. Please upgrade your subscription to access neural strategy models. ${debugInfo}` 
+        reason: "AI features are exclusive to LEGER_OS PRO nodes. Please upgrade your subscription to access neural strategy models." 
       };
     }
 
@@ -137,11 +115,15 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
       };
     }
 
-    // 5. Record request consumption using admin client
-    await supabaseAdmin
-      .from("profiles")
-      .update({ ai_quota_usage: usage + 1 })
-      .eq("id", user.id);
+    // 5. Record request consumption atomically
+    try {
+      await supabaseAdmin.rpc("increment_ai_quota", { p_user_id: user.id, p_amount: 1 });
+    } catch {
+      await supabaseAdmin
+        .from("profiles")
+        .update({ ai_quota_usage: usage + 1 })
+        .eq("id", user.id);
+    }
 
     return { 
       allowed: true, 
@@ -152,6 +134,6 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
     };
   } catch (error) {
     console.error("Error verifying AI quota consumption:", error);
-    return { allowed: false, isPro: false, reason: "Quota verification server error." }; // safety fallback
+    return { allowed: false, isPro: false, reason: "Quota verification server error." };
   }
 }

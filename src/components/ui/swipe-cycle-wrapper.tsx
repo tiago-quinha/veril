@@ -140,7 +140,9 @@ export function SwipeCycleWrapper({
       if (dx < 0 && canNext && nextCycle) {
         triggerHaptic()
         setDirection('next')
-        if (onCycleChange) onCycleChange(nextCycle.id)
+        React.startTransition(() => {
+          if (onCycleChange) onCycleChange(nextCycle.id)
+        })
         if (typeof window !== "undefined") {
           window.history.replaceState(null, '', `${route}?cycleId=${nextCycle.id}`)
         }
@@ -149,7 +151,9 @@ export function SwipeCycleWrapper({
       else if (dx > 0 && canPrev && prevCycle) {
         triggerHaptic()
         setDirection('prev')
-        if (onCycleChange) onCycleChange(prevCycle.id)
+        React.startTransition(() => {
+          if (onCycleChange) onCycleChange(prevCycle.id)
+        })
         if (typeof window !== "undefined") {
           window.history.replaceState(null, '', `${route}?cycleId=${prevCycle.id}`)
         }
@@ -232,10 +236,14 @@ export function SwipeCycleWrapper({
           damping: 34,
           mass: 0.8,
         }}
-        style={{ x: isSwipingState ? liveDragX : 0 }}
+        style={{
+          x: isSwipingState ? liveDragX : 0,
+          transform: "translateZ(0)",
+          willChange: isSwipingState ? "transform" : "auto",
+        }}
         className={cn(
           "w-full",
-          isSwipingState && "will-change-transform pointer-events-none select-none"
+          isSwipingState && "pointer-events-none select-none"
         )}
       >
         {contentChildren}

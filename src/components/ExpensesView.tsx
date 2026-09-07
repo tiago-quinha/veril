@@ -1621,7 +1621,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           </div>
 
           <TabsContent value="history" className="space-y-4">
-            {/* Full-width Glassmorphism Bulk Action Dock (Flush with Bottom Navbar) */}
+            {/* Full-width Glassmorphism Bulk Action Dock (Sits cleanly above Bottom Navigation Bar) */}
             {selectedIds.size > 0 && (
               <div className="fixed bottom-14 md:bottom-0 left-0 right-0 z-[99990] w-full bg-card/98 dark:bg-zinc-950/98 backdrop-blur-xl border-t border-b sm:border-b-0 border-border shadow-[0_-12px_40px_rgba(0,0,0,0.5)] px-3 py-2 sm:px-6 animate-in fade-in slide-in-from-bottom-4 duration-200">
                 <div className="mx-auto max-w-[1500px] flex items-center justify-between gap-1.5 sm:gap-3">
@@ -2889,7 +2889,7 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
   const [isOpen, setIsOpen] = useState(false)
 
   return (
-    <div className="fixed bottom-[72px] md:bottom-8 right-4 md:right-8 z-50 flex flex-col items-end pointer-events-none">
+    <div className="fixed bottom-20 md:bottom-8 right-4 md:right-8 z-50 flex flex-col items-end pointer-events-none">
       <AnimatePresence>
         {isOpen && (
           <>
@@ -3147,6 +3147,8 @@ function AddTransactionDrawer({
                 <Input
                   id="manualMerchant"
                   type="text"
+                  autoFocus
+                  inputMode="text"
                   required
                   placeholder="e.g. LIDL"
                   value={manualMerchant}

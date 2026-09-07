@@ -466,6 +466,8 @@ export function UnnamedTransactionResolver({
                   <div className="relative">
                     <Input
                       type="text"
+                      autoFocus
+                      inputMode="text"
                       value={merchantInput}
                       onChange={(e) => handleSelectMerchantName(e.target.value)}
                       placeholder="e.g. Continente, Pingo Doce, Uber, Galp..."

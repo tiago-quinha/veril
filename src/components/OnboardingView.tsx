@@ -277,8 +277,7 @@ export function OnboardingView() {
         paycheck_keyword: finalKw,
         paycheck_frequency: isCal ? "calendar" : paycheckFrequency,
         target_monthly_income: parseFloat(targetIncome) || 2500,
-        target_monthly_spend: parseFloat(targetSpend) || 1500,
-        onboarding_completed: true 
+        target_monthly_spend: parseFloat(targetSpend) || 1500
       }).eq("id", targetId)
     })
   }
@@ -302,17 +301,14 @@ export function OnboardingView() {
             const matchedCategory = categories.find(c => c.name.toLowerCase().includes(habit.category.toLowerCase())) || categories[0]
             if (matchedCategory) {
               for (const kw of habit.keywords) {
-                supabase.from("rules").insert({
+                supabase.from("merchant_rules").upsert({
                   keyword: kw,
                   category_id: matchedCategory.id,
                   user_id: targetId || undefined
-                })
+                }, { onConflict: "user_id,keyword", ignoreDuplicates: true })
               }
             }
           }
-        }
-        if (targetId) {
-          supabase.from("profiles").update({ onboarding_completed: true }).eq("id", targetId)
         }
       }
     })
@@ -324,8 +320,7 @@ export function OnboardingView() {
     getUserId().then((targetId) => {
       if (targetId) {
         supabase.from("profiles").update({ 
-          ai_yap_level: yapLevel,
-          onboarding_completed: true
+          ai_yap_level: yapLevel
         }).eq("id", targetId).then(() => {
           refreshProfile()
         })
