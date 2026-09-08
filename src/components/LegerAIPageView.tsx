@@ -46,7 +46,6 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
   const [memories, setMemories] = useState<Memory[]>(initialMemories || [])
   const [activeTab, setActiveTab] = useState<string>("all")
   const [newMemoryText, setNewMemoryText] = useState("")
-  const [selectedDuration, setSelectedDuration] = useState<string>("auto")
   const [isLoading, setIsLoading] = useState(!initialMemories)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -127,8 +126,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
-          text: newMemoryText,
-          duration: selectedDuration !== "auto" ? selectedDuration : undefined
+          text: newMemoryText
         })
       })
 
@@ -136,7 +134,6 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         const data = await response.json()
         setMemories(data.memories || [])
         setNewMemoryText("")
-        setSelectedDuration("auto")
         toast.success("Context applied", {
           description: `AI successfully analyzed and registered: "${data.memory.content}"`
         })
@@ -632,37 +629,6 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
               )}
             </button>
           </form>
-
-          {/* Quick Duration Preset Pills (15m, 1h, 1d, 1w, 1y, Permanent) */}
-          <div className="flex items-center gap-1.5 flex-wrap px-1 select-none">
-            <span className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground/50 mr-0.5">Duration:</span>
-            {[
-              { id: "auto", label: "Auto" },
-              { id: "15mins", label: "15m" },
-              { id: "1hour", label: "1h" },
-              { id: "1day", label: "1d" },
-              { id: "1week", label: "1w" },
-              { id: "1year", label: "1y" },
-              { id: "permanent", label: "Permanent" },
-            ].map(preset => {
-              const isSelected = selectedDuration === preset.id
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => setSelectedDuration(preset.id)}
-                  className={cn(
-                    "px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider border cursor-pointer select-none transition-all",
-                    isSelected
-                      ? "bg-foreground text-background border-foreground font-bold"
-                      : "bg-card border-border/50 text-muted-foreground hover:border-border hover:text-foreground"
-                  )}
-                >
-                  {preset.label}
-                </button>
-              )
-            })}
-          </div>
         </div>
       )}
 

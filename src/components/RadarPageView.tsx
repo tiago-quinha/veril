@@ -1,62 +1,80 @@
 "use client"
 
-import React, { useState, useMemo, useEffect, useTransition } from "react"
+import React, { useState, useMemo, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
-import { useRouter } from "next/navigation"
 import { 
   CreditCard, 
-  TrendingUp, 
   AlertTriangle, 
-  Calendar, 
-  CheckCircle2, 
-  ArrowUpRight, 
   Clock, 
-  ShieldCheck, 
-  Sparkles, 
-  Info, 
   Plus, 
   Search, 
   RotateCcw, 
   X, 
   Radio,
-  RefreshCw,
-  EyeOff,
-  Filter
+  RefreshCw
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { supabase } from "@/lib/supabase"
 import { useSystem } from "@/lib/SystemContext"
-import { useCycleSwipe } from "@/hooks/useCycleSwipe"
-import { CycleMobileBar } from "@/components/ui/cycle-mobile-bar"
-import { SwipeCycleWrapper } from "@/components/ui/swipe-cycle-wrapper"
 import { detectRecurringCadence, DetectedSubscription } from "@/lib/cadence-detector"
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
 import { PrivacyValue } from "@/components/ui/privacy-value"
-import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "sonner"
-
-interface Cycle {
-  id: string
-  label: string
-  startDate: string
-  endDate: string | null
-  paycheckAmount: number
-}
 
 interface RadarPageViewProps {
   expenses: any[]
   categories: any[]
-  cycles: Cycle[]
-  currentCycleId: string
 }
 
-export function RadarPageView({ expenses, categories, cycles, currentCycleId }: RadarPageViewProps) {
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-  const [navigationDirection, setNavigationDirection] = useState<'prev' | 'next' | null>(null)
-  const { currencySymbol, isPro, profile, user } = useSystem()
+interface DueDateInfo {
+  text: string
+  daysUntilDue: number
+  isDueToday: boolean
+  isDueTomorrow: boolean
+  isDueSoon: boolean
+  isOverdue: boolean
+  formattedDate: string
+}
+
+function getDueDateInfo(nextExpectedDateStr: string): DueDateInfo {
+  if (!nextExpectedDateStr) {
+    return {
+      text: "DATE UNKNOWN",
+      daysUntilDue: 999,
+      isDueToday: false,
+      isDueTomorrow: false,
+      isDueSoon: false,
+      isOverdue: false,
+      formattedDate: ""
+    }
+  }
+
+  const nextDate = new Date(nextExpectedDateStr)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const targetDay = new Date(nextDate.getFullYear(), nextDate.getMonth(), nextDate.getDate())
+  const diffDays = Math.round((targetDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+  const formattedDate = nextExpectedDateStr.split("T")[0]
+
+  if (diffDays === 0) {
+    return { text: "DUE TODAY", daysUntilDue: 0, isDueToday: true, isDueTomorrow: false, isDueSoon: true, isOverdue: false, formattedDate }
+  }
+  if (diffDays === 1) {
+    return { text: "DUE TOMORROW", daysUntilDue: 1, isDueToday: false, isDueTomorrow: true, isDueSoon: true, isOverdue: false, formattedDate }
+  }
+  if (diffDays > 1 && diffDays <= 7) {
+    return { text: `DUE IN ${diffDays} DAYS`, daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: true, isOverdue: false, formattedDate }
+  }
+  if (diffDays < 0 && diffDays >= -10) {
+    return { text: `DUE ${Math.abs(diffDays)}D AGO`, daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: false, isOverdue: true, formattedDate }
+  }
+  return { text: `NEXT: ${formattedDate}`, daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: false, isOverdue: false, formattedDate }
+}
+
+export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
+  const { currencySymbol, profile, user } = useSystem()
 
   const [filterCadence, setFilterCadence] = useState<"all" | "monthly" | "annual">("all")
   const [searchQuery, setSearchQuery] = useState("")
@@ -66,9 +84,6 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
   const [mounted, setMounted] = useState(false)
   const [selectedSubForDetails, setSelectedSubForDetails] = useState<DetectedSubscription | null>(null)
   
-  useEffect(() => {
-    setMounted(true)
-  }, [])
   // Pin Recurring Drawer state
   const [isPinDrawerOpen, setIsPinDrawerOpen] = useState(false)
   const [pinSearch, setPinSearch] = useState("")
@@ -76,17 +91,9 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
   const [customAmount, setCustomAmount] = useState("")
   const [customCadence, setCustomCadence] = useState<"monthly" | "annual">("monthly")
 
-  // Optimistic active cycle tracking
-  const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || (cycles[0]?.id ?? ""))
-
   useEffect(() => {
-    if (currentCycleId) {
-      setSelectedCycleId(currentCycleId)
-    }
-  }, [currentCycleId])
-
-  const currentCycle = cycles.find(c => c.id === selectedCycleId) || cycles[0]
-  const currentCycleIndex = cycles.findIndex(c => c.id === (currentCycle?.id || ""))
+    setMounted(true)
+  }, [])
 
   // Helper to persist radar preferences to Supabase profile in the background
   const syncRadarPreferencesToBackend = async (
@@ -108,15 +115,6 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
         .eq("id", user.id)
     } catch (err) {
       console.error("Background sync of radar preferences failed:", err)
-    }
-  }
-
-  // Cycle navigation
-  const handleCycleSelect = (id: string, dir?: 'prev' | 'next') => {
-    setSelectedCycleId(id)
-    if (dir) setNavigationDirection(dir)
-    if (typeof window !== "undefined") {
-      window.history.replaceState(null, '', `/radar?cycleId=${id}`)
     }
   }
 
@@ -207,7 +205,6 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
       return
     }
 
-    // Set override and synthetic pinned entry
     const updatedOverrides = { ...cadenceOverrides, [norm]: cadence }
     setCadenceOverrides(updatedOverrides)
 
@@ -244,16 +241,16 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
     return [...(expenses || []), ...pinnedExpenseObjects]
   }, [expenses, pinnedSubscriptions])
 
-  // Run Radar Detection Engine
+  // Run Global Radar Detection Engine across entire statement history
   const radarData = useMemo(() => {
     return detectRecurringCadence(
       allSyntheticExpenses,
-      currentCycle?.startDate,
-      currentCycle?.endDate || undefined,
+      undefined,
+      undefined,
       dismissedMerchants,
       cadenceOverrides
     )
-  }, [allSyntheticExpenses, currentCycle, dismissedMerchants, cadenceOverrides])
+  }, [allSyntheticExpenses, dismissedMerchants, cadenceOverrides])
 
   // Filter subscriptions by search and cadence
   const filteredSubscriptions = useMemo(() => {
@@ -265,6 +262,17 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
       return matchesCadence && matchesSearch
     })
   }, [radarData.subscriptions, filterCadence, searchQuery])
+
+  // Pre-Charge / Renewal Alerts (due in <= 7 days or overdue)
+  const upcomingAlerts = useMemo(() => {
+    return radarData.subscriptions
+      .map(sub => ({
+        sub,
+        dueInfo: getDueDateInfo(sub.nextExpectedDate)
+      }))
+      .filter(item => item.dueInfo.isDueSoon || item.dueInfo.isOverdue)
+      .sort((a, b) => a.dueInfo.daysUntilDue - b.dueInfo.daysUntilDue)
+  }, [radarData.subscriptions])
 
   // Candidate transactions to pin from statement
   const pinCandidates = useMemo(() => {
@@ -288,37 +296,32 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
 
   const totalMonthly = radarData.totalMonthlyCommitment
   const totalAnnual = radarData.totalAnnualCommitment
-  const hikeCount = radarData.priceIncreases.length
-
-  const monthlyCount = radarData.subscriptions.filter(s => s.cadence === "monthly").length
-  const annualCount = radarData.subscriptions.filter(s => s.cadence === "annual").length
 
   return (
-    <SwipeCycleWrapper
-      cycles={cycles}
-      currentCycleId={selectedCycleId}
-      route="/radar"
-      onCycleChange={handleCycleSelect}
-    >
-      <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full">
-        {/* 1. Header (Normalized Subpage Header) */}
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 md:pb-6 relative border-b border-border">
+    <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full">
+      {/* 1. Header (Strict Normalized Subpage Header Standard) */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 md:pb-6 relative border-b border-border">
         <div className="space-y-2">
           <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <Radio className="h-3.5 w-3.5" />
             <span>Subscription radar</span>
           </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words font-sans">
-            {isPending ? (
-              <Skeleton className="h-10 w-48 rounded-none" />
-            ) : (
-              "Radar"
-            )}
+            Radar
           </h1>
         </div>
 
-        {dismissedMerchants.length > 0 && (
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsPinDrawerOpen(true)}
+            className="hidden sm:flex h-9 px-3.5 bg-foreground text-background hover:bg-foreground/90 border border-foreground text-[10px] font-mono font-bold uppercase tracking-wider items-center gap-1.5 transition-colors cursor-pointer rounded-none shadow-xs"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>PIN RECURRING BILL</span>
+          </button>
+
+          {dismissedMerchants.length > 0 && (
             <button
               type="button"
               onClick={handleResetDismissed}
@@ -328,8 +331,8 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
               <RotateCcw className="h-3.5 w-3.5" />
               <span>RESTORE ({dismissedMerchants.length})</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       {/* 2. Executive Metric Summary Cards */}
@@ -369,22 +372,22 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
         </Tilt>
       </section>
 
-      {/* 3. Silent Price Hike Banner (if any) */}
+      {/* 3. Silent Price Hike Alert Banner (if any) */}
       {radarData.priceIncreases.length > 0 && (
         <section className="p-4 sm:p-5 bg-amber-500/10 border border-amber-500/30 rounded-none space-y-2.5">
-          <div className="flex items-center gap-2 text-amber-500 text-xs font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-amber-500 text-xs font-bold uppercase tracking-wider font-mono">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>SUBSCRIPTION PRICE INCREASE DETECTED</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {radarData.priceIncreases.map((hike, idx) => (
-              <div key={idx} className="p-3 bg-background/90 border border-border/80 rounded-none text-xs space-y-1 shadow-sm">
+              <div key={idx} className="p-3 bg-background/90 border border-border/80 rounded-none text-xs space-y-1 shadow-xs">
                 <div className="font-bold text-foreground uppercase truncate text-xs">{hike.merchant}</div>
                 <div className="text-[11px] text-muted-foreground flex items-center justify-between font-mono">
                   <span>WAS {currencySymbol}{hike.previousAmount.toFixed(2)}</span>
                   <span className="text-amber-500 font-bold">→ {currencySymbol}{hike.newAmount.toFixed(2)}</span>
                 </div>
-                <div className="text-[9px] text-amber-500 font-bold uppercase tracking-widest pt-1 border-t border-border/30">
+                <div className="text-[9px] text-amber-500 font-bold uppercase tracking-widest pt-1 border-t border-border/30 font-mono">
                   +{hike.increasePercent}% RATE INCREASE
                 </div>
               </div>
@@ -393,9 +396,48 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
         </section>
       )}
 
+      {/* 4. Upcoming Pre-Charge Alerts (Due within 7 days or overdue) */}
+      {upcomingAlerts.length > 0 && (
+        <section className="p-4 sm:p-5 bg-card/30 border border-border rounded-none space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-foreground text-xs font-bold font-mono uppercase tracking-wider">
+              <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span>UPCOMING RENEWAL ALERTS (NEXT 7 DAYS)</span>
+            </div>
+            <span className="text-[10px] font-mono text-muted-foreground uppercase">{upcomingAlerts.length} DUE SOON</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {upcomingAlerts.map(({ sub, dueInfo }, idx) => (
+              <div
+                key={idx}
+                onClick={() => setSelectedSubForDetails(sub)}
+                className="p-3 bg-background/90 border border-border hover:border-foreground/40 transition-colors rounded-none text-xs space-y-1.5 shadow-xs cursor-pointer group"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-foreground uppercase truncate text-xs">{sub.merchant}</span>
+                  <span className={cn(
+                    "text-[9px] font-mono font-bold px-1.5 py-0.5 border uppercase shrink-0",
+                    dueInfo.isDueToday ? "bg-amber-500/20 text-amber-500 border-amber-500/40" :
+                    dueInfo.isDueTomorrow ? "bg-amber-500/10 text-amber-500 border-amber-500/30" :
+                    "bg-secondary text-foreground border-border"
+                  )}>
+                    {dueInfo.text}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between text-[11px] font-mono">
+                  <span className="text-muted-foreground uppercase text-[10px]">{dueInfo.formattedDate}</span>
+                  <span className="font-bold text-foreground">
+                    <PrivacyValue>{currencySymbol}{sub.latestAmount.toFixed(2)}</PrivacyValue>
+                    <span className="text-[9px] text-muted-foreground ml-0.5">/{sub.cadence === "annual" ? "YR" : "MO"}</span>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-
-      {/* 4. Search + Dynamic Filter Tabs (Exact match to Portfolio / Memory standard) */}
+      {/* 5. Search + Dynamic Filter Tabs */}
       <div className="space-y-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50 pointer-events-none" />
@@ -434,9 +476,8 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
         </div>
       </div>
 
-      {/* 5. Subscriptions Grid */}
+      {/* 6. Subscriptions Grid */}
       <div className="space-y-4">
-
         {filteredSubscriptions.length === 0 ? (
           <div className="p-16 text-center border border-border/40 bg-card/10 space-y-3">
             <CreditCard className="h-10 w-10 mx-auto text-muted-foreground/40" />
@@ -447,9 +488,7 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
             {filteredSubscriptions.map((sub) => {
               const isHiked = sub.status === "price_jump" || (sub.priceChangePercent && sub.priceChangePercent > 5)
-              const isManualOverride = sub.source === "user_pinned" || cadenceOverrides[sub.merchant.toUpperCase()] !== undefined
-              const upcomingItem = radarData.upcomingInCurrentCycle.find(u => u.merchant.toUpperCase() === sub.merchant.toUpperCase())
-              const isPaidInCycle = upcomingItem?.alreadyPaid
+              const dueInfo = getDueDateInfo(sub.nextExpectedDate)
               
               return (
                 <div
@@ -504,14 +543,19 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
 
                   <div className="pt-3 border-t border-border/30 text-[10px] text-muted-foreground flex items-center justify-between font-mono">
                     <div className="flex items-center gap-1.5">
-                      {isPaidInCycle ? (
-                        <span className="text-[9px] font-mono font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 border border-emerald-500/20">
-                          PAID THIS CYCLE
+                      {dueInfo.isDueSoon || dueInfo.isOverdue ? (
+                        <span className={cn(
+                          "text-[9px] font-mono font-bold px-1.5 py-0.5 border uppercase",
+                          dueInfo.isDueToday ? "text-amber-500 bg-amber-500/10 border-amber-500/30" :
+                          dueInfo.isDueTomorrow ? "text-amber-500 bg-amber-500/10 border-amber-500/30" :
+                          "text-foreground bg-secondary border-border"
+                        )}>
+                          {dueInfo.text}
                         </span>
                       ) : (
                         <div className="flex items-center gap-1.5">
                           <Clock className="h-3.5 w-3.5 text-muted-foreground/70" />
-                          <span>NEXT: {sub.nextExpectedDate.split("T")[0]}</span>
+                          <span>NEXT: {dueInfo.formattedDate}</span>
                         </div>
                       )}
                     </div>
@@ -526,7 +570,7 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
         )}
       </div>
 
-      {/* 5. Native Slide-Up Drawer: Subscription Details & Cadence Control (Portaled to document.body) */}
+      {/* 7. Native Slide-Up Drawer: Subscription Details & Cadence Control (Portaled to document.body) */}
       {mounted && typeof document !== "undefined" && createPortal(
         <AnimatePresence>
           {selectedSubForDetails && (
@@ -632,7 +676,7 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
         document.body
       )}
 
-      {/* 6. Native Draggable Slide-Up Drawer: Pin Recurring Bill (Portaled to document.body) */}
+      {/* 8. Native Draggable Slide-Up Drawer: Pin Recurring Bill (Portaled to document.body) */}
       {mounted && typeof document !== "undefined" && createPortal(
         <AnimatePresence>
           {isPinDrawerOpen && (
@@ -780,7 +824,7 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
                     <button
                       type="button"
                       onClick={() => handleSavePinned(customMerchant, parseFloat(customAmount), customCadence)}
-                      className="flex-1 h-10 bg-foreground text-background font-bold uppercase tracking-wider text-xs hover:bg-foreground/90 transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                      className="flex-1 h-10 bg-foreground text-background font-bold uppercase tracking-wider text-xs hover:bg-foreground/90 transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
                     >
                       <Plus className="h-4 w-4" />
                       <span>PIN TO RADAR</span>
@@ -800,24 +844,15 @@ export function RadarPageView({ expenses, categories, cycles, currentCycleId }: 
         </AnimatePresence>,
         document.body
       )}
-      </div>
 
-      {/* Mobile Floating Action Button (FAB) matching Ledger/Portfolio style */}
+      {/* 9. Mobile Floating Action Button (FAB) */}
       <button
         onClick={() => setIsPinDrawerOpen(true)}
-        className="fixed bottom-[108px] md:bottom-8 right-4 md:right-8 z-50 h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
+        className="sm:hidden fixed bottom-20 right-4 z-50 h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
         aria-label="Pin recurring bill"
       >
         <Plus className="h-6 w-6 stroke-[3]" />
       </button>
-
-      {/* Mobile sticky cycle bar */}
-      <CycleMobileBar
-        cycles={cycles}
-        currentCycleId={selectedCycleId}
-        route="/radar"
-        onCycleChange={handleCycleSelect}
-      />
-    </SwipeCycleWrapper>
+    </div>
   )
 }

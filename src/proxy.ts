@@ -143,6 +143,8 @@ export async function proxy(request: NextRequest) {
     },
   })
 
+  let user = null
+
   try {
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -168,9 +170,34 @@ export async function proxy(request: NextRequest) {
     )
 
     // Calling getUser refreshes the session token if needed and updates response cookies
-    await supabase.auth.getUser()
+    const { data } = await supabase.auth.getUser()
+    user = data?.user || null
   } catch (err) {
     // Non-blocking fallback if auth service unreachable
+  }
+
+  // 6. Route Authentication Guard
+  const isPublicRoute = 
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/terms") ||
+    pathname.startsWith("/privacy") ||
+    pathname.startsWith("/shortcuts") ||
+    pathname.startsWith("/api")
+
+  // Redirect unauthenticated visitors attempting to access protected pages to /login
+  if (!user && !isPublicRoute) {
+    const redirectUrl = new URL("/login", request.url)
+    if (pathname !== "/") {
+      redirectUrl.searchParams.set("redirectTo", pathname)
+    }
+    return NextResponse.redirect(redirectUrl)
+  }
+
+  // Redirect authenticated users away from /login or /signup to dashboard
+  if (user && (pathname === "/login" || pathname === "/signup")) {
+    return NextResponse.redirect(new URL("/", request.url))
   }
 
   // Add standard security headers
@@ -188,3 +215,4 @@ export const config = {
     "/((?!_next/static|_next/image|favicon.ico|icon.svg).*)",
   ],
 }
+

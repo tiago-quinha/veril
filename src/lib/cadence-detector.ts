@@ -106,8 +106,8 @@ const KNOWN_SUBSCRIPTION_PROVIDERS: KnownProvider[] = [
   { keywords: ["RAYCAST"], canonicalName: "RAYCAST PRO", defaultCadence: "monthly" },
 
   // Telecom, Internet & Mobile
-  { keywords: ["VODAFONE"], canonicalName: "VODAFONE", defaultCadence: "monthly", isUtility: true },
-  { keywords: ["MEO", "ALTICE"], canonicalName: "MEO", defaultCadence: "monthly", isUtility: true },
+  { keywords: ["VODAFONE", "CARREGAMENTOS VODAFONE"], canonicalName: "VODAFONE", defaultCadence: "monthly", isUtility: true },
+  { keywords: ["MEO", "ALTICE", "ALTICE PAY"], canonicalName: "MEO", defaultCadence: "monthly", isUtility: true },
   { keywords: ["NOS COMUNICACOES", "NOS LUSOMUNDO", "NOS TELECOM", "NOS"], canonicalName: "NOS", defaultCadence: "monthly", isUtility: true },
   { keywords: ["DIGI PORTUGAL", "DIGI"], canonicalName: "DIGI", defaultCadence: "monthly", isUtility: true },
   { keywords: ["NOWO"], canonicalName: "NOWO", defaultCadence: "monthly", isUtility: true },
@@ -127,16 +127,11 @@ const KNOWN_SUBSCRIPTION_PROVIDERS: KnownProvider[] = [
   { keywords: ["AGUAS DO PORTO", "AGUAS DE GAIA", "AGUAS DE CASCAIS", "AGUAS"], canonicalName: "AGUAS MUNICIPAIS", defaultCadence: "monthly", isUtility: true },
 
   // Fitness, Gyms & Sports
-  { keywords: ["FITNESS HUT", "FITNESSHUT"], canonicalName: "FITNESS HUT", defaultCadence: "monthly" },
-  { keywords: ["SOLINCA"], canonicalName: "SOLINCA", defaultCadence: "monthly" },
-  { keywords: ["BASIC-FIT", "BASIC FIT"], canonicalName: "BASIC-FIT", defaultCadence: "monthly" },
-  { keywords: ["HOLMES PLACE", "HOLMESPLACE"], canonicalName: "HOLMES PLACE", defaultCadence: "monthly" },
-  { keywords: ["GO FIT", "GOFIT"], canonicalName: "GO FIT", defaultCadence: "monthly" },
-  { keywords: ["ELEMENTS"], canonicalName: "ELEMENTS FITNESS", defaultCadence: "monthly" },
+  { keywords: ["GYM", "GINASIO", "GINÁSIO", "PHIVE", "SOLINCA", "FITNESS HUT", "FITNESSHUT", "BASIC-FIT", "BASIC FIT", "HOLMES PLACE", "GO FIT", "ELEMENTS", "FITNESS CLUB"], canonicalName: "GYM", defaultCadence: "monthly" },
   { keywords: ["URBAN SPORTS CLUB", "URBAN SPORTS"], canonicalName: "URBAN SPORTS CLUB", defaultCadence: "monthly" },
   { keywords: ["GYMPASS", "WELLHUB"], canonicalName: "WELLHUB / GYMPASS", defaultCadence: "monthly" },
   { keywords: ["STRAVA"], canonicalName: "STRAVA", defaultCadence: "annual" },
-  { keywords: ["WHOOP"], canonicalName: "WHOOP", defaultCadence: "monthly" },
+  { keywords: ["WHOOP"], canonicalName: "WHOOP", defaultCadence: "annual" },
   { keywords: ["ZWIFT"], canonicalName: "ZWIFT", defaultCadence: "monthly" },
 
   // Gaming & Memberships
@@ -196,43 +191,108 @@ const EXCLUDED_FINANCIAL_KEYWORDS = [
   "INVESTIMENTO",
   "INVESTMENT",
   "POUPANCA",
+  "POUPANÇA",
   "SAVINGS",
   "TRANSFERENCIA",
+  "TRANSFERÊNCIA",
   "TRANSFER",
+  "TRF.",
+  "TRF ",
+  "TRF-",
+  "TRF.IMED",
+  "TRF. IMED",
+  "TRF.IMED.",
+  "TRF CRED",
+  "TRF DEB",
+  "TRF. MB WAY",
+  "TRF MBWAY",
+  "MB WAY PARA",
+  "MBWAY PARA",
+  "MB WAY DE",
+  "MBWAY DE",
+  "ENVIO DE DINHEIRO",
   "LEVANTAMENTO",
   "ATM",
   "MULTIBANCO"
 ];
 
-// 4. DISCRETIONARY RETAIL EXCLUSIONS (Supermarkets, Delivery, Fast-Fashion)
+// 4. DISCRETIONARY RETAIL EXCLUSIONS (Supermarkets, Fast-Food, Cafes, Delivery, Fast-Fashion, Gas Stations, Betting)
 const DISCRETIONARY_RETAIL_KEYWORDS = [
+  // Supermarkets & Groceries
   "PINGO DOCE",
+  "PINGO",
   "CONTINENTE",
+  "CONTI",
   "AUCHAN",
   "MERCADONA",
   "LIDL",
   "ALDI",
   "INTERMARCHE",
   "MINIPRECO",
+  "MINIPREÇO",
+  "SPAR",
+  "SUPERFARO",
   "EL CORTE INGLES",
-  "UBER *TRIP",
-  "UBER TRIP",
-  "BOLT.EU",
-  "BOLT TRIP",
-  "GLOVO",
-  "UBER *EATS",
-  "ZARA",
+  
+  // Dining, Fast Food & Cafes
+  "MCDONALDS",
+  "MCDON",
+  "BURGER KING",
+  "BURGER RANCH",
+  "H3",
+  "STARBUCKS",
+  "PADARIA PORTUGUESA",
+  "FAVORITO CAFE",
+  "SUPREMO ACAI",
+  "CAFE",
+  "RESTAURANTE",
+  "BAR ",
+  "GELATARIA",
+
+  // Betting & Gambling
+  "BETCLIC",
+  "BETANO",
+  "PLACARD",
+  "CASINO",
+  "JOGOS SANTA CASA",
+
+  // Rideshare & Fuel
+  "UBER",
+  "BOLT",
+  "BIRD",
+  "LIME",
+  "TAXI",
+  "CP ",
+  "METRO",
+  "REPSOL",
+  "BP ",
+  "CEPSA",
+  "PRIO",
+  "GAS",
+  "NORAUTO",
+
+  // Vending & Retail
+  "VENDING",
+  "SOGENAVE",
+  "MAKINA4ALL",
+  "MY BREAK",
   "PRIMARK",
-  "PULL & BEAR",
-  "STRADIVARIUS",
+  "ZARA",
   "MANGO",
-  "IKEA",
-  "LEROY MERLIN",
   "DECATHLON",
   "WORTEN",
   "FNAC",
-  "PADARIA PORTUGUESA",
-  "STARBUCKS"
+  "IKEA",
+  "NORMAL",
+  "PRIMOR",
+  "TIENDANIMAL",
+  "AMAZON",
+  "EASYJET",
+  "RYANAIR",
+  "TAP",
+  "PLAYTOMIC",
+  "ARENA PORTO",
+  "STEAM"
 ];
 
 /**
@@ -336,6 +396,9 @@ export function detectRecurringCadence(
     const avgAmount = amounts.reduce((a, b) => a + b, 0) / amounts.length;
     const previousAmount = amounts.length >= 2 ? amounts[amounts.length - 2] : avgAmount;
 
+    // Check user manual override first
+    const userOverride = cadenceOverrides[normMerchant.toUpperCase()];
+
     // Check if known provider
     const matchedProvider = SORTED_PROVIDERS.find(p => p.canonicalName.toUpperCase() === normMerchant);
     const isKnownProvider = Boolean(matchedProvider);
@@ -352,24 +415,29 @@ export function detectRecurringCadence(
 
     // Calculate intervals between consecutive transactions in days
     const intervals: number[] = [];
+    const distinctDates = new Set(dates.map(d => d.toISOString().slice(0, 10)));
+
+    // Reject same-day burst tests (e.g. 5 transfers or charges in 1 hour) unless user explicitly pinned or direct debit
+    if (!isKnownProvider && !hasDirectDebitFlag && !userOverride && distinctDates.size < 2) {
+      return; // Reject same-day burst
+    }
+
     for (let i = 1; i < dates.length; i++) {
       const diffMs = dates[i].getTime() - dates[i - 1].getTime();
       const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-      if (diffDays > 0) intervals.push(diffDays);
+      intervals.push(diffDays);
     }
 
     const avgInterval = intervals.length > 0 ? intervals.reduce((a, b) => a + b, 0) / intervals.length : 30;
 
-    // Density test: if transactions happen multiple times a month without direct debit, reject discretionary burst
-    const hasShortInterval = intervals.some(inv => inv < 18);
-    if (isDiscretionaryRetail && !hasDirectDebitFlag) {
+    // Density test: if transactions happen in quick bursts (<15 days apart) without direct debit or known registry, reject
+    const hasShortInterval = intervals.some(inv => inv < 15);
+    if (isDiscretionaryRetail && !hasDirectDebitFlag && !userOverride) {
       // Discretionary supermarkets/cafes rejected unless explicitly pinned by user
-      const userOverride = cadenceOverrides[normMerchant.toUpperCase()];
-      if (!userOverride) return;
+      return;
     }
-    if (hasShortInterval && !hasDirectDebitFlag && !isKnownProvider) {
-      const userOverride = cadenceOverrides[normMerchant.toUpperCase()];
-      if (!userOverride) return; // Discard high-frequency discretionary spending
+    if (hasShortInterval && !hasDirectDebitFlag && !isKnownProvider && !userOverride) {
+      return; // Discard high-frequency discretionary burst
     }
 
     // Classify Cadence strictly into "monthly" or "annual" (Rule 16)
@@ -377,7 +445,6 @@ export function detectRecurringCadence(
     let confidence = 0.6;
     let source: DetectedSubscription["source"] = "empirical_cadence";
 
-    const userOverride = cadenceOverrides[normMerchant.toUpperCase()];
     if (userOverride === "monthly" || userOverride === "annual") {
       cadence = userOverride;
       confidence = 1.0;
@@ -431,18 +498,30 @@ export function detectRecurringCadence(
       nextDate = addMonthsSafe(latestDate, 1);
     }
 
-    // Strict Recency Check (Rule 16 Invariant):
-    // Drop anything inactive >38 days (monthly) or >380 days (annual)
+    // Strict Recency Check:
+    // Allow up to 90 days for known providers, direct debits, user pins, or verified multi-transactions (38 days for unverified 1-offs)
     const allDates = expenseTransactions.map(e => new Date(e.date).getTime()).filter(t => !isNaN(t));
     const maxDatasetDate = allDates.length > 0 ? new Date(Math.max(...allDates)) : new Date();
     const refDate = cycleEndDate ? new Date(cycleEndDate) : (now > maxDatasetDate ? now : maxDatasetDate);
     const daysSinceLast = Math.round((refDate.getTime() - latestDate.getTime()) / (1000 * 60 * 60 * 24));
 
-    if (cadence === "monthly" && daysSinceLast > 38) {
-      return; // Inactive >38 days
+    const maxInactiveDays = (isKnownProvider || hasDirectDebitFlag || txs.length >= 2 || Boolean(userOverride))
+      ? (cadence === "annual" ? 450 : 90)
+      : (cadence === "annual" ? 380 : 38);
+
+    if (daysSinceLast > maxInactiveDays) {
+      return; // Inactive beyond tolerance
     }
-    if (cadence === "annual" && daysSinceLast > 380) {
-      return; // Inactive >380 days
+
+    // Advance nextDate to upcoming cycle if past
+    if (cadence === "monthly") {
+      while (nextDate < now && Math.round((now.getTime() - nextDate.getTime()) / (1000 * 60 * 60 * 24)) > 10) {
+        nextDate = addMonthsSafe(nextDate, 1);
+      }
+    } else if (cadence === "annual") {
+      while (nextDate < now && Math.round((now.getTime() - nextDate.getTime()) / (1000 * 60 * 60 * 24)) > 30) {
+        nextDate.setFullYear(nextDate.getFullYear() + 1);
+      }
     }
 
     let status: DetectedSubscription["status"] = "active";

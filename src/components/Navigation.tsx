@@ -187,7 +187,8 @@ export function Navigation() {
           {/* Core Navigation Links */}
           <nav className={cn("flex-1 space-y-1 overflow-y-auto", isSidebarCollapsed ? "px-1.5" : "px-2")}>
             {navigation.map((item) => {
-              const targetHref = cycleId ? `${item.href}?cycleId=${cycleId}` : item.href
+              const isCycleRoute = item.href === "/" || item.href === "/expenses" || item.href === "/categories" || item.href === "/budgets"
+              const targetHref = (isCycleRoute && cycleId) ? `${item.href}?cycleId=${cycleId}` : item.href
               const isActive = (pendingHref ?? pathname) === item.href
               return (
                 <div key={item.name}>
@@ -330,7 +331,8 @@ export function Navigation() {
 
           <div className="grid grid-cols-8 h-14 w-full">
             {mobileNavigation.map((item, idx) => {
-              const targetHref = cycleId ? `${item.href}?cycleId=${cycleId}` : item.href;
+              const isCycleRoute = item.href === "/" || item.href === "/expenses" || item.href === "/categories" || item.href === "/budgets";
+              const targetHref = (isCycleRoute && cycleId) ? `${item.href}?cycleId=${cycleId}` : item.href;
               const isActive = activeHref === item.href;
               return (
                 <button

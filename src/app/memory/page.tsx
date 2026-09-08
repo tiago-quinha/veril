@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase-server"
 import { LegerAIPageView } from "@/components/LegerAIPageView"
 import { getCycles } from "@/lib/cycles"
 import { normalizeJournal } from "@/lib/journal-utils"
+import { redirect } from "next/navigation"
 
 export const dynamic = "force-dynamic"
 
@@ -13,7 +14,9 @@ export default async function MemoryPage({ searchParams }: PageProps) {
   const params = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
+  if (!user) {
+    redirect("/login")
+  }
 
   const [cycles, categoriesRes, profileRes] = await Promise.all([
     getCycles(supabase, user.id),
