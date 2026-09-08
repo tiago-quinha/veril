@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const supabaseAdmin = getAdminClient();
     const { data: profile, error } = await supabaseAdmin
       .from("profiles")
-      .select("ai_journal")
+      .select("ai_journal, projection_overrides")
       .eq("id", user.id)
       .single();
 
@@ -28,6 +28,24 @@ export async function GET(request: Request) {
     }
 
     const normalizedMemories = normalizeJournal(profile?.ai_journal);
+    const activeMemoryIds = new Set(
+      normalizedMemories.filter((m: MemoryItem) => m.status === "active").map((m: MemoryItem) => m.id)
+    );
+    const existingOverrides: any[] = profile?.projection_overrides || [];
+    
+    // Auto-prune orphaned overrides where the associated memory was deleted or expired
+    const validOverrides = existingOverrides.filter((o: any) => {
+      if (o.memoryId && !activeMemoryIds.has(o.memoryId)) return false;
+      if (!o.memoryId && activeMemoryIds.size === 0) return false;
+      return true;
+    });
+
+    if (validOverrides.length !== existingOverrides.length) {
+      await supabaseAdmin
+        .from("profiles")
+        .update({ projection_overrides: validOverrides })
+        .eq("id", user.id);
+    }
 
     return NextResponse.json({ memories: normalizedMemories });
   } catch (error: any) {
@@ -258,7 +276,15 @@ export async function DELETE(request: Request) {
     const updatedJournal = buildUpdatedJournal(rawJournal, updatedMemories);
 
     const existingOverrides: any[] = profile?.projection_overrides || [];
-    const updatedOverrides = existingOverrides.filter((o: any) => o.memoryId !== id);
+    const remainingActiveMemoryIds = new Set(
+      updatedMemories.filter((m: MemoryItem) => m.status === "active").map((m: MemoryItem) => m.id)
+    );
+    const updatedOverrides = existingOverrides.filter((o: any) => {
+      if (o.memoryId === id) return false;
+      if (o.memoryId && !remainingActiveMemoryIds.has(o.memoryId)) return false;
+      if (!o.memoryId && remainingActiveMemoryIds.size === 0) return false;
+      return true;
+    });
 
     const { error: updateErr } = await supabaseAdmin
       .from("profiles")

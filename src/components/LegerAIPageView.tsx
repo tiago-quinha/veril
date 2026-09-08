@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
 import { toast } from "sonner"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
+import { invalidateProjectionCache } from "@/lib/projection-engine"
 import { 
   Dialog, 
   DialogContent, 
@@ -138,8 +139,12 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
           description: `AI successfully analyzed and registered: "${data.memory.content}"`
         })
         
-        // Refresh system context profile
+        // Refresh system context profile and invalidate projection cache
         await refreshProfile()
+        invalidateProjectionCache()
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("leger_overrides_updated"))
+        }
       } else {
         const err = await response.json()
         toast.error("Memory parsing failed", { description: err.error || "Neural model error." })
@@ -155,7 +160,6 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
   // Handle updating an existing memory
   const handleUpdateMemory = async () => {
     if (!selectedMemory || isUpdating) return
-
     const originalMemories = [...memories]
     setIsUpdating(true)
 
@@ -225,6 +229,10 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         toast.error("Update failed", { description: err.error })
       } else {
         await refreshProfile()
+        invalidateProjectionCache()
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("leger_overrides_updated"))
+        }
       }
     } catch (err) {
       console.error(err)
@@ -269,6 +277,10 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         toast.error("Extend failed", { description: "Could not save new expiry date." })
       } else {
         await refreshProfile()
+        invalidateProjectionCache()
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("leger_overrides_updated"))
+        }
       }
     } catch {
       setMemories(originalMemories)
@@ -307,6 +319,11 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         toast.error("Clear action failed", { description: err.error })
       } else {
         await refreshProfile()
+        invalidateProjectionCache()
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("leger_cycle_overrides")
+          window.dispatchEvent(new Event("leger_overrides_updated"))
+        }
       }
     } catch (err) {
       console.error(err)
