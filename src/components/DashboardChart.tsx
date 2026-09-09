@@ -149,7 +149,7 @@ export function DashboardChart({
   }, [hybridData, activeTab, isPro, targetMonthlyIncome, targetMonthlySpend, isMobile])
 
   return (
-    <div className="h-[280px] md:h-[320px] w-full mt-4 md:mt-0 cursor-pointer" data-no-swipe="true">
+    <div className="h-[280px] md:h-[320px] w-full mt-4 md:mt-0 cursor-pointer select-none outline-none focus:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none" data-no-swipe="true">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart 
           data={hybridData} 

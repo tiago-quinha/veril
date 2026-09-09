@@ -43,6 +43,10 @@ import {
   ArrowUpDown,
   LayoutList,
   LayoutGrid,
+  Wallet,
+  RotateCcw,
+  Info,
+  Ruler,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tilt } from "@/components/unlumen-ui/tilt";
@@ -522,7 +526,7 @@ export function PortfolioView({
   injectedStartBalance = 0,
 }: PortfolioViewProps) {
   const router = useRouter();
-  const { formatCurrency, currencySymbol, currency, isPro, isAdmin, isLoading, chartCurve } = useSystem();
+  const { formatCurrency, currencySymbol, currency, isPro, isAdmin, isLoading, chartCurve, user } = useSystem();
 
   const [isPending, startTransition] = useTransition();
   const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "");
@@ -597,6 +601,49 @@ export function PortfolioView({
 
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [isTooltipDismissed, setIsTooltipDismissed] = useState(false);
+
+  const [yZoomMultiplier, setYZoomMultiplier] = useState<number>(1.0);
+  const [isYDragging, setIsYDragging] = useState<boolean>(false);
+  const yDragRef = useRef<{ startY: number; startZoom: number; isDragging: boolean } | null>(null);
+
+  const handleYAxisPointerDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsTooltipDismissed(true);
+    setIsYDragging(true);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {}
+    yDragRef.current = {
+      startY: e.clientY,
+      startZoom: yZoomMultiplier,
+      isDragging: true,
+    };
+  };
+
+  const handleYAxisPointerMove = (e: React.PointerEvent) => {
+    if (!yDragRef.current || !yDragRef.current.isDragging) return;
+    const deltaY = yDragRef.current.startY - e.clientY;
+    // Smooth, controlled drag: 200px drag achieves full +100% zoom
+    const factor = 1 + deltaY / 200;
+    const newZoom = Math.min(2.0, Math.max(0.25, yDragRef.current.startZoom * factor));
+    setYZoomMultiplier(parseFloat(newZoom.toFixed(2)));
+  };
+
+  const handleYAxisPointerUp = (e: React.PointerEvent) => {
+    if (yDragRef.current) {
+      try {
+        (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+      } catch {}
+      yDragRef.current = null;
+      setIsYDragging(false);
+    }
+  };
+
+  const handleYAxisDoubleClick = () => {
+    setYZoomMultiplier(1.0);
+    toast.success("Vertical scale reset to auto");
+  };
 
   useEffect(() => {
     const handlePointerDownOutsideChart = (e: MouseEvent | TouchEvent) => {
@@ -673,6 +720,47 @@ export function PortfolioView({
   const [apiSearchResults, setApiSearchResults] = useState<SearchAssetResult[]>([]);
   const [isSearchingApi, setIsSearchingApi] = useState(false);
   const [fetchingPriceForSymbol, setFetchingPriceForSymbol] = useState<string | null>(null);
+
+  // Manual Invested Capital Override State
+  const [customInvestedCapital, setCustomInvestedCapital] = useState<number | null>(null);
+  const [isInvestedDrawerOpen, setIsInvestedDrawerOpen] = useState(false);
+  const [investedInputStr, setInvestedInputStr] = useState("");
+  const investedDragControls = useDragControls();
+
+  // Load custom invested capital from localStorage
+  useEffect(() => {
+    try {
+      const storageKey = user?.id ? `leger_portfolio_custom_invested_${user.id}` : "leger_portfolio_custom_invested";
+      const saved = localStorage.getItem(storageKey);
+      if (saved !== null && saved !== "") {
+        const parsed = parseFloat(saved);
+        if (!isNaN(parsed) && parsed >= 0) {
+          setCustomInvestedCapital(parsed);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load custom invested capital:", e);
+    }
+  }, [user?.id]);
+
+  const handleSaveCustomInvested = (val: number | null) => {
+    try {
+      const storageKey = user?.id ? `leger_portfolio_custom_invested_${user.id}` : "leger_portfolio_custom_invested";
+      if (val === null || isNaN(val) || val < 0) {
+        localStorage.removeItem(storageKey);
+        setCustomInvestedCapital(null);
+        toast.success("Invested capital reset to auto-calculated cost basis.");
+      } else {
+        localStorage.setItem(storageKey, val.toString());
+        setCustomInvestedCapital(val);
+        toast.success(`Invested capital manually set to ${formatCurrency(val)}`);
+      }
+      setIsInvestedDrawerOpen(false);
+    } catch (e) {
+      console.error("Failed to save custom invested capital:", e);
+      toast.error("Failed to save custom invested capital.");
+    }
+  };
 
   // 500ms debounced live multi-asset search querying Yahoo Finance & CoinGecko
   useEffect(() => {
@@ -1225,14 +1313,20 @@ export function PortfolioView({
         ? (total24hChange / prevBase) * 100
         : 0;
 
-    const totalPnL = totalValuation - totalInvested;
-    const totalPnLPercent = totalInvested > 0 ? (totalPnL / totalInvested) * 100 : 0;
+    const calculatedInvested = totalInvested;
+    const effectiveInvested = customInvestedCapital !== null ? customInvestedCapital : calculatedInvested;
+    const isManualInvested = customInvestedCapital !== null;
+
+    const totalPnL = totalValuation - effectiveInvested;
+    const totalPnLPercent = effectiveInvested > 0 ? (totalPnL / effectiveInvested) * 100 : 0;
     const totalNetWorth = liquidBalance + totalValuation;
 
     const isCurrentCycle = !currentCycle || currentIndex === 0;
 
     return {
-      totalInvested,
+      totalInvested: effectiveInvested,
+      calculatedInvested,
+      isManualInvested,
       totalValuation,
       totalPnL,
       totalPnLPercent,
@@ -1246,13 +1340,18 @@ export function PortfolioView({
       isCurrentCycle,
       breakdown,
     };
-  }, [assets, liquidBalance, currentCycle, currentIndex, snapshots]);
+  }, [assets, liquidBalance, currentCycle, currentIndex, snapshots, customInvestedCapital]);
 
   const [selectedChartMode, setSelectedChartMode] = useState<string>("all");
   const [isSelectorOpen, setIsSelectorOpen] = useState<boolean>(false);
   const selectorRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<"graph" | "calendar" | "all-time">("graph");
   const chartSectionRef = useRef<HTMLElement>(null);
+
+  // Reset vertical zoom when timeframe, viewMode, cycle, or chart mode changes
+  useEffect(() => {
+    setYZoomMultiplier(1.0);
+  }, [selectedTimeframe, viewMode, selectedCycleId, selectedChartMode]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -1454,8 +1553,8 @@ export function PortfolioView({
             const snapMin = Number(recordedSnap.min_valuation);
             const snapMax = Number(recordedSnap.max_valuation);
             if (!isNaN(snapClose) && snapClose > 0) dayCloseVal = isToday ? dayValuation : snapClose;
-            if (!isNaN(snapMin) && snapMin > 0) dayMinVal = Math.max(dayCloseVal * 0.85, snapMin);
-            if (!isNaN(snapMax) && snapMax > 0) dayMaxVal = Math.min(dayCloseVal * 1.15, Math.max(dayCloseVal, snapMax));
+            if (!isNaN(snapMin) && snapMin > 0) dayMinVal = snapMin;
+            if (!isNaN(snapMax) && snapMax > 0) dayMaxVal = snapMax;
           }
         }
 
@@ -1739,8 +1838,8 @@ export function PortfolioView({
         dateLabel: formatChartDate(dStr),
         valuation: val,
         actualValuation: val,
-        minValuation: Math.max(val * 0.85, Number(s.min_valuation) || val),
-        maxValuation: Math.min(val * 1.15, Math.max(val, Number(s.max_valuation) || val)),
+        minValuation: Number(s.min_valuation) || val,
+        maxValuation: Number(s.max_valuation) || val,
         closingValuation: val,
         projectionValuation: null,
         invested: Number(s.invested_capital) || 0,
@@ -1758,6 +1857,26 @@ export function PortfolioView({
       if (isNaN(d.getTime())) return dateStr;
       return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
     };
+
+    // Determine earliest active acquisition / snapshot date
+    let earliestActiveDate: string | null = null;
+    (snapshots || []).forEach((s) => {
+      if (s.snapshot_date && (Number(s.invested_capital) > 0 || Number(s.closing_valuation) > 0 || Number(s.min_valuation) > 0)) {
+        const dStr = s.snapshot_date.split("T")[0];
+        if (!earliestActiveDate || dStr < earliestActiveDate) {
+          earliestActiveDate = dStr;
+        }
+      }
+    });
+
+    (assets || []).forEach((a) => {
+      if (a.created_at) {
+        const dStr = a.created_at.split("T")[0];
+        if (!earliestActiveDate || dStr < earliestActiveDate) {
+          earliestActiveDate = dStr;
+        }
+      }
+    });
 
     // Helper to generate past N days ending at today with full support for compare, total, category, and asset modes
     const generatePastDaysSlice = (daysCount: number) => {
@@ -1784,6 +1903,10 @@ export function PortfolioView({
         const d = new Date(today);
         d.setDate(d.getDate() - i);
         const dateStr = d.toISOString().split("T")[0];
+        // Skip dates before earliest active holding acquisition date
+        if (earliestActiveDate && dateStr < earliestActiveDate) {
+          continue;
+        }
         const dateLabel = formatChartDate(dateStr);
         const isToday = dateStr === todayStr;
         const recordedSnap = snapMap.get(dateStr);
@@ -1950,10 +2073,10 @@ export function PortfolioView({
 
     // 2. 1 Year (365 Days)
     if (selectedTimeframe === "1y") {
-      if (allTimeChartData && allTimeChartData.length >= 365) {
+      if (allTimeChartData && allTimeChartData.length > 0) {
         return allTimeChartData.slice(-365);
       }
-      return generatePastDaysSlice(Math.min(365, Math.max(30, allTimeChartData.length || 30)));
+      return generatePastDaysSlice(365);
     }
 
     // 3. 1 Week (7 Days ending Today)
@@ -2064,82 +2187,130 @@ export function PortfolioView({
     return chartData;
   }, [selectedTimeframe, viewMode, allTimeChartData, chartData, intradayData, selectedChartMode, metrics, assets, snapshots]);
 
-  // Clean dynamic integer vertical domain with dynamic zoom and increments strictly as multiples of 10 ending in 0 (~5 ticks)
+  // Clean dynamic integer vertical domain with dynamic zoom and increments strictly as multiples of 10 ending in 0 (strictly 5 ticks)
   const { yAxisDomain, yAxisTicks, yAxisTickFormatter } = useMemo(() => {
     const vals: number[] = [];
     if (selectedChartMode === "compare") {
       activeDisplayChartData.forEach((d: any) => {
         assets.forEach((a) => {
           const v = d[`asset_${a.id}`];
-          if (v != null && !isNaN(v) && v > 0) vals.push(Number(v));
+          if (v != null && !isNaN(v) && v >= 0) vals.push(Number(v));
         });
       });
     } else {
       activeDisplayChartData.forEach((d: any) => {
-        if (d.actualValuation != null && !isNaN(d.actualValuation) && d.actualValuation > 0) vals.push(Number(d.actualValuation));
-        if (d.minValuation != null && !isNaN(d.minValuation) && d.minValuation > 0) vals.push(Number(d.minValuation));
-        if (d.maxValuation != null && !isNaN(d.maxValuation) && d.maxValuation > 0) vals.push(Number(d.maxValuation));
-        if (d.valuation != null && !isNaN(d.valuation) && d.valuation > 0) vals.push(Number(d.valuation));
+        const v = d.actualValuation ?? d.valuation ?? d.closingValuation;
+        if (v != null && !isNaN(v) && v > 0) vals.push(Number(v));
       });
     }
 
-    const CLEAN_STEPS = [10, 20, 30, 40, 50, 100, 150, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 10000, 20000, 50000];
+    const CLEAN_STEPS = [
+      0.01, 0.02, 0.05, 0.1, 0.2, 0.5,
+      1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500, 600, 800, 
+      1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 10000, 20000, 50000, 100000
+    ];
 
     if (vals.length === 0) {
       return {
-        yAxisDomain: [0, 50],
-        yAxisTicks: [0, 10, 20, 30, 40, 50],
+        yAxisDomain: [0, 40],
+        yAxisTicks: [0, 10, 20, 30, 40],
         yAxisTickFormatter: (val: number) => `${currencySymbol}${Math.round(val)}`,
       };
     }
 
-    const min = Math.min(...vals);
-    const max = Math.max(...vals);
-    const spread = Math.max(1, max - min);
+    const minVal = Math.min(...vals);
+    const maxVal = Math.max(...vals);
 
-    // Target ~4 intervals (5 ticks) across the active data spread
-    const rawStep = spread / 4;
-    let step = CLEAN_STEPS.find((s) => s >= rawStep) || Math.ceil(rawStep / 1000) * 1000;
-
-    let low = (min >= 0 && min <= step * 0.2) ? 0 : Math.floor(min / step) * step;
-    if (min >= 0 && low < 0) low = 0;
-
-    let high = Math.ceil(max / step) * step;
-
-    // Ensure at least 3-4 intervals (4-5 ticks)
-    if (high === low) {
-      high = low + step * 4;
-    } else if ((high - low) / step < 3) {
-      high = low + step * 4;
+    if (minVal === maxVal) {
+      const base = minVal >= 10 ? Math.round(minVal / 10) * 10 : minVal;
+      const step = Math.max(1, Math.ceil(5 / Math.max(0.1, yZoomMultiplier)));
+      const low = minVal >= 0 ? Math.max(0, base - 2 * step) : base - 2 * step;
+      const ticks = [low, low + step, low + 2 * step, low + 3 * step, low + 4 * step];
+      return {
+        yAxisDomain: [ticks[0], ticks[4]],
+        yAxisTicks: ticks,
+        yAxisTickFormatter: (val: number) => {
+          if (step < 0.1) return `${currencySymbol}${val.toFixed(2)}`;
+          if (step < 1) return `${currencySymbol}${val.toFixed(1)}`;
+          return `${currencySymbol}${Math.round(val)}`;
+        },
+      };
     }
 
-    // Keep tick count cleanly around ~5 ticks (max 6)
-    while ((high - low) / step > 5) {
-      const currentIdx = CLEAN_STEPS.indexOf(step);
-      if (currentIdx !== -1 && currentIdx < CLEAN_STEPS.length - 1) {
-        step = CLEAN_STEPS[currentIdx + 1];
-        low = (min >= 0 && min <= step * 0.2) ? 0 : Math.floor(min / step) * step;
-        if (min >= 0 && low < 0) low = 0;
-        high = Math.ceil(max / step) * step;
+    const spread = maxVal - minVal;
+    
+    // Calculate baseline (0% zoom / auto) with 1 step of headroom above maxVal
+    const rawBaseStep = spread / 3.0;
+    let baseStep = CLEAN_STEPS.find((s) => s >= rawBaseStep) || Math.ceil(rawBaseStep);
+    let baseLow = Math.floor(minVal / baseStep) * baseStep;
+    while (baseLow + 3 * baseStep < maxVal) {
+      const idx = CLEAN_STEPS.indexOf(baseStep);
+      if (idx !== -1 && idx + 1 < CLEAN_STEPS.length) {
+        baseStep = CLEAN_STEPS[idx + 1];
       } else {
-        step += 1000;
-        low = (min >= 0 && min <= step * 0.2) ? 0 : Math.floor(min / step) * step;
-        if (min >= 0 && low < 0) low = 0;
-        high = Math.ceil(max / step) * step;
+        baseStep += 10;
       }
+      baseLow = Math.floor(minVal / baseStep) * baseStep;
     }
+    if (baseLow + 4 * baseStep - maxVal < baseStep) {
+      baseLow -= baseStep;
+    }
+    if (minVal >= 0 && baseLow < 0) {
+      baseLow = 0;
+    }
+    const baseHigh = baseLow + 4 * baseStep;
 
-    const ticks: number[] = [];
-    for (let t = low; t <= high + step / 2; t += step) {
-      ticks.push(Math.round(t / 10) * 10);
+    let curLow: number;
+    let curHigh: number;
+    let curStep: number;
+    let ticks: number[];
+
+    if (yZoomMultiplier >= 1.0) {
+      // Smoothly interpolate between 0% baseline (with headroom) and +100% zoom (where minVal is at bottom and maxVal is at top)
+      const progress = Math.min(1.0, yZoomMultiplier - 1.0);
+      curLow = baseLow + progress * (minVal - baseLow);
+      curHigh = baseHigh - progress * (baseHigh - maxVal);
+      curStep = (curHigh - curLow) / 4;
+      ticks = [
+        Number(curLow.toFixed(4)),
+        Number((curLow + curStep).toFixed(4)),
+        Number((curLow + 2 * curStep).toFixed(4)),
+        Number((curLow + 3 * curStep).toFixed(4)),
+        Number(curHigh.toFixed(4)),
+      ];
+    } else {
+      // Zoom out: expand step outward from dataset midpoint
+      const effectiveSpread = spread / Math.max(0.05, yZoomMultiplier);
+      const rawOutStep = effectiveSpread / 4;
+      const outStep = CLEAN_STEPS.find((s) => s >= rawOutStep) || Math.ceil(rawOutStep);
+      const midVal = (minVal + maxVal) / 2;
+      const halfSpan = 2 * outStep;
+      curLow = Math.floor((midVal - halfSpan) / outStep) * outStep;
+      if (minVal >= 0 && curLow < 0) {
+        curLow = 0;
+      }
+      curStep = outStep;
+      ticks = [
+        Number(curLow.toFixed(4)),
+        Number((curLow + outStep).toFixed(4)),
+        Number((curLow + 2 * outStep).toFixed(4)),
+        Number((curLow + 3 * outStep).toFixed(4)),
+        Number((curLow + 4 * outStep).toFixed(4)),
+      ];
     }
 
     return {
       yAxisDomain: [ticks[0], ticks[ticks.length - 1]],
       yAxisTicks: ticks,
-      yAxisTickFormatter: (val: number) => `${currencySymbol}${Math.round(val)}`,
+      yAxisTickFormatter: (val: number) => {
+        if (curStep < 0.1) return `${currencySymbol}${val.toFixed(2)}`;
+        if (curStep < 1.0 || ticks.some((t) => t % 1 !== 0)) {
+          return `${currencySymbol}${val.toFixed(1)}`;
+        }
+        return `${currencySymbol}${Math.round(val)}`;
+      },
     };
-  }, [activeDisplayChartData, currencySymbol, selectedChartMode, assets]);
+  }, [activeDisplayChartData, currencySymbol, selectedChartMode, assets, yZoomMultiplier]);
 
   const isChartEmpty = useMemo(() => {
     if (assets.length === 0 && (!snapshots || snapshots.length === 0)) return true;
@@ -2189,6 +2360,354 @@ export function PortfolioView({
     return Array.from(new Set(labels));
   }, [activeDisplayChartData, isMobile]);
 
+  // Chart Ruler Tool State: Double-tap & hold / drag to measure price & percentage delta
+  const [rulerState, setRulerState] = useState<{
+    isActive: boolean;
+    isDragging: boolean;
+    dragTarget: "start" | "end" | null;
+    startIndex: number | null;
+    endIndex: number | null;
+  }>({
+    isActive: false,
+    isDragging: false,
+    dragTarget: null,
+    startIndex: null,
+    endIndex: null,
+  });
+
+  const lastTapRef = useRef<{ time: number; x: number; y: number }>({ time: 0, x: 0, y: 0 });
+  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pointerStartPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  // Helper to map clientX coordinate to data index
+  const getIndexFromClientX = useCallback((clientX: number) => {
+    if (!chartContainerRef.current || !activeDisplayChartData || activeDisplayChartData.length === 0) return null;
+    const rect = chartContainerRef.current.getBoundingClientRect();
+    const relX = clientX - rect.left;
+
+    const surface = chartContainerRef.current.querySelector(".recharts-surface");
+    const grid = chartContainerRef.current.querySelector(".recharts-cartesian-grid-horizontal line");
+
+    let left = 40;
+    let right = rect.width - 10;
+    if (grid && surface) {
+      const gridX1 = parseFloat(grid.getAttribute("x1") || "");
+      const gridX2 = parseFloat(grid.getAttribute("x2") || "");
+      if (!isNaN(gridX1) && !isNaN(gridX2) && gridX2 > gridX1) {
+        left = gridX1;
+        right = gridX2;
+      }
+    }
+
+    const plotWidth = Math.max(1, right - left);
+    const progress = Math.max(0, Math.min(1, (relX - left) / plotWidth));
+    const count = activeDisplayChartData.length;
+    if (count <= 1) return 0;
+    return Math.round(progress * (count - 1));
+  }, [activeDisplayChartData]);
+
+  // Helper to get exact (x, y) coordinates for any data index
+  const getPointCoordinates = useCallback((index: number) => {
+    if (!chartContainerRef.current || !activeDisplayChartData || index < 0 || index >= activeDisplayChartData.length) {
+      return null;
+    }
+    const rect = chartContainerRef.current.getBoundingClientRect();
+    const surface = chartContainerRef.current.querySelector(".recharts-surface");
+    const grid = chartContainerRef.current.querySelector(".recharts-cartesian-grid-horizontal line");
+    const gridLines = chartContainerRef.current.querySelectorAll(".recharts-cartesian-grid-horizontal line");
+
+    let left = 40;
+    let right = rect.width - 10;
+    let top = 12;
+    let bottom = rect.height - 24;
+
+    if (grid && surface) {
+      const gridX1 = parseFloat(grid.getAttribute("x1") || "");
+      const gridX2 = parseFloat(grid.getAttribute("x2") || "");
+      if (!isNaN(gridX1) && !isNaN(gridX2) && gridX2 > gridX1) {
+        left = gridX1;
+        right = gridX2;
+      }
+    }
+    if (gridLines && gridLines.length >= 2) {
+      const topY = parseFloat(gridLines[0].getAttribute("y1") || "");
+      const botY = parseFloat(gridLines[gridLines.length - 1].getAttribute("y1") || "");
+      if (!isNaN(topY) && !isNaN(botY)) {
+        top = Math.min(topY, botY);
+        bottom = Math.max(topY, botY);
+      }
+    }
+
+    const plotWidth = Math.max(1, right - left);
+    const plotHeight = Math.max(1, bottom - top);
+    const count = activeDisplayChartData.length;
+
+    const x = count <= 1 ? left + plotWidth / 2 : left + (index / (count - 1)) * plotWidth;
+
+    const pt = activeDisplayChartData[index];
+    const val = pt ? (pt.actualValuation ?? pt.valuation ?? pt.closingValuation ?? yAxisDomain[0]) : yAxisDomain[0];
+    const [yMin, yMax] = yAxisDomain;
+    const ySpan = Math.max(0.001, yMax - yMin);
+    const yProgress = Math.max(0, Math.min(1, (val - yMin) / ySpan));
+    const y = bottom - yProgress * plotHeight;
+
+    return { x, y, val, date: pt?.date, dateLabel: pt?.dateLabel, payload: pt };
+  }, [activeDisplayChartData, yAxisDomain]);
+
+  // Reset ruler when timeframe, cycle, view mode, or chart mode changes
+  useEffect(() => {
+    setRulerState({
+      isActive: false,
+      isDragging: false,
+      dragTarget: null,
+      startIndex: null,
+      endIndex: null,
+    });
+  }, [selectedTimeframe, selectedCycleId, selectedChartMode, viewMode]);
+
+  // Dismiss ruler handler
+  const handleDismissRuler = useCallback(() => {
+    setRulerState({
+      isActive: false,
+      isDragging: false,
+      dragTarget: null,
+      startIndex: null,
+      endIndex: null,
+    });
+  }, []);
+
+  // Toggle ruler button handler
+  const handleToggleRuler = useCallback(() => {
+    if (rulerState.isActive) {
+      handleDismissRuler();
+    } else {
+      if (!activeDisplayChartData || activeDisplayChartData.length === 0) return;
+      setIsTooltipDismissed(true);
+      const lastIdx = activeDisplayChartData.length - 1;
+      const startIdx = Math.max(0, Math.floor(lastIdx * 0.3));
+      setRulerState({
+        isActive: true,
+        isDragging: false,
+        dragTarget: null,
+        startIndex: startIdx,
+        endIndex: lastIdx,
+      });
+      toast.info("Ruler active: double-tap & drag on chart to measure +€ and +%", { id: "ruler-active", duration: 3000 });
+    }
+  }, [rulerState.isActive, activeDisplayChartData, handleDismissRuler]);
+
+  // Pointer Down on Chart Container
+  const handleChartPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Ignore clicks on Y zoom strip, buttons, or dialogs
+    const target = e.target as HTMLElement;
+    if (target.closest("button") || target.closest("[data-zoom-strip]")) return;
+
+    setIsTooltipDismissed(false);
+    pointerStartPosRef.current = { x: e.clientX, y: e.clientY };
+    const clickedIndex = getIndexFromClientX(e.clientX);
+    if (clickedIndex === null) return;
+
+    const now = Date.now();
+    const isDoubleTap = now - lastTapRef.current.time < 350 && 
+      Math.hypot(e.clientX - lastTapRef.current.x, e.clientY - lastTapRef.current.y) < 35;
+    lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
+
+    if (isDoubleTap) {
+      e.preventDefault();
+      setIsTooltipDismissed(true);
+      if (typeof navigator !== "undefined" && navigator.vibrate) {
+        try { navigator.vibrate(25); } catch {}
+      }
+      setRulerState({
+        isActive: true,
+        isDragging: true,
+        dragTarget: "end",
+        startIndex: clickedIndex,
+        endIndex: clickedIndex,
+      });
+      try {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {}
+      return;
+    }
+
+    // If ruler is already active and user tapped near start or end point, engage drag on that handle
+    if (rulerState.isActive && rulerState.startIndex !== null && rulerState.endIndex !== null) {
+      const pStart = getPointCoordinates(rulerState.startIndex);
+      const pEnd = getPointCoordinates(rulerState.endIndex);
+      const rect = chartContainerRef.current?.getBoundingClientRect();
+      if (rect && pStart && pEnd) {
+        const relX = e.clientX - rect.left;
+        const relY = e.clientY - rect.top;
+        const distStart = Math.hypot(relX - pStart.x, relY - pStart.y);
+        const distEnd = Math.hypot(relX - pEnd.x, relY - pEnd.y);
+
+        if (distStart < 35) {
+          e.preventDefault();
+          setIsTooltipDismissed(true);
+          setRulerState((prev) => ({ ...prev, isDragging: true, dragTarget: "start" }));
+          try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
+          return;
+        }
+        if (distEnd < 35) {
+          e.preventDefault();
+          setIsTooltipDismissed(true);
+          setRulerState((prev) => ({ ...prev, isDragging: true, dragTarget: "end" }));
+          try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
+          return;
+        }
+      }
+    }
+
+    // Long press detection: hold for 350ms to activate ruler
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = setTimeout(() => {
+      if (typeof navigator !== "undefined" && navigator.vibrate) {
+        try { navigator.vibrate(30); } catch {}
+      }
+      setIsTooltipDismissed(true);
+      setRulerState({
+        isActive: true,
+        isDragging: true,
+        dragTarget: "end",
+        startIndex: clickedIndex,
+        endIndex: clickedIndex,
+      });
+    }, 350);
+  };
+
+  // Prevent page scrolling while dragging ruler handles or drawing ruler
+  useEffect(() => {
+    if (rulerState.isDragging) {
+      const preventTouchScroll = (e: TouchEvent) => {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+      };
+      window.addEventListener("touchmove", preventTouchScroll, { passive: false });
+      const origOverflow = document.body.style.overflow;
+      const origTouchAction = document.body.style.touchAction;
+      document.body.style.overflow = "hidden";
+      document.body.style.touchAction = "none";
+      return () => {
+        window.removeEventListener("touchmove", preventTouchScroll);
+        document.body.style.overflow = origOverflow;
+        document.body.style.touchAction = origTouchAction;
+      };
+    }
+  }, [rulerState.isDragging]);
+
+  // Pointer Move on Chart Container
+  const handleChartPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    // If pointer moved significantly before long-press timer fired, cancel timer
+    if (longPressTimerRef.current) {
+      const dist = Math.hypot(e.clientX - pointerStartPosRef.current.x, e.clientY - pointerStartPosRef.current.y);
+      if (dist > 10) {
+        clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+      }
+    }
+
+    if (!rulerState.isDragging || !rulerState.isActive) return;
+
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+
+    const targetIdx = getIndexFromClientX(e.clientX);
+    if (targetIdx === null) return;
+
+    if (rulerState.dragTarget === "start") {
+      if (targetIdx !== rulerState.startIndex) {
+        setRulerState((prev) => ({ ...prev, startIndex: targetIdx }));
+      }
+    } else {
+      if (targetIdx !== rulerState.endIndex) {
+        setRulerState((prev) => ({ ...prev, endIndex: targetIdx }));
+      }
+    }
+  };
+
+  // Pointer Up on Chart Container
+  const handleChartPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+
+    if (rulerState.isDragging) {
+      try {
+        (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+      } catch {}
+      setRulerState((prev) => ({
+        ...prev,
+        isDragging: false,
+        dragTarget: null,
+      }));
+    }
+  };
+
+  // Memoized Ruler Computed Metrics
+  const rulerMetrics = useMemo(() => {
+    if (!rulerState.isActive || rulerState.startIndex === null || rulerState.endIndex === null) {
+      return null;
+    }
+    if (!activeDisplayChartData || activeDisplayChartData.length === 0) return null;
+
+    const startIdx = rulerState.startIndex;
+    const endIdx = rulerState.endIndex;
+
+    const pStart = getPointCoordinates(startIdx);
+    const pEnd = getPointCoordinates(endIdx);
+    if (!pStart || !pEnd) return null;
+
+    const valStart = pStart.val ?? 0;
+    const valEnd = pEnd.val ?? 0;
+
+    const deltaVal = valEnd - valStart;
+    const deltaPct = valStart > 0 ? (deltaVal / valStart) * 100 : 0;
+    const isPositive = deltaVal >= 0;
+
+    // Time difference calculation
+    let spanLabel = "";
+    if (selectedTimeframe === "1d") {
+      const startLbl = pStart.dateLabel || "";
+      const endLbl = pEnd.dateLabel || "";
+      spanLabel = startLbl && endLbl && startLbl !== endLbl ? `${startLbl} → ${endLbl}` : "Intraday";
+    } else {
+      const dStart = new Date(pStart.date);
+      const dEnd = new Date(pEnd.date);
+      if (!isNaN(dStart.getTime()) && !isNaN(dEnd.getTime())) {
+        const diffMs = Math.abs(dEnd.getTime() - dStart.getTime());
+        const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+        spanLabel = diffDays === 0 ? "Same Day" : diffDays === 1 ? "1 Day" : `${diffDays} Days`;
+      } else {
+        const count = Math.abs(endIdx - startIdx) + 1;
+        spanLabel = `${count} Points`;
+      }
+    }
+
+    const minX = Math.min(pStart.x, pEnd.x);
+    const maxX = Math.max(pStart.x, pEnd.x);
+    const midX = (pStart.x + pEnd.x) / 2;
+
+    return {
+      startIdx,
+      endIdx,
+      pStart,
+      pEnd,
+      valStart,
+      valEnd,
+      deltaVal,
+      deltaPct,
+      isPositive,
+      spanLabel,
+      minX,
+      maxX,
+      midX,
+    };
+  }, [rulerState, activeDisplayChartData, getPointCoordinates, selectedTimeframe]);
+
   // Filtered Presets
   const filteredPresets = useMemo(() => {
     const q = presetSearch.toLowerCase().trim();
@@ -2211,7 +2730,7 @@ export function PortfolioView({
         onCycleChange={handleCycleSelect}
         disabled={viewMode === "all-time"}
       >
-        <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-10 md:space-y-12 pb-36 md:pb-8 w-full">
+        <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full">
       {/* 1. Header (Matching Dashboard Layout) */}
       <header className="flex items-center justify-between gap-4 pb-3 md:pb-4 relative border-b border-border">
         <div className="space-y-1.5">
@@ -2343,6 +2862,20 @@ export function PortfolioView({
               >
                 <Globe className="h-3.5 w-3.5" />
               </button>
+              {viewMode !== "calendar" && (
+                <button
+                  type="button"
+                  onClick={handleToggleRuler}
+                  className={cn(
+                    "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
+                    rulerState.isActive ? "bg-foreground text-background font-bold shadow-xs" : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                  )}
+                  aria-label="Ruler Measurement Tool"
+                  title="Ruler Tool (Double tap & drag on chart to measure +€ and +%)"
+                >
+                  <Ruler className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -2582,9 +3115,14 @@ export function PortfolioView({
               {/* Recharts Area Chart */}
               <div 
                 ref={chartContainerRef}
-                onPointerDown={() => setIsTooltipDismissed(false)}
-                onTouchStart={() => setIsTooltipDismissed(false)}
-                className="h-[300px] md:h-[350px] w-full cursor-pointer relative" 
+                onPointerDown={handleChartPointerDown}
+                onPointerMove={handleChartPointerMove}
+                onPointerUp={handleChartPointerUp}
+                onPointerCancel={handleChartPointerUp}
+                className={cn(
+                  "h-[300px] md:h-[350px] w-full cursor-pointer relative select-none outline-none focus:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none",
+                  rulerState.isDragging || rulerState.isActive ? "touch-none" : "touch-pan-y"
+                )} 
                 data-no-swipe="true"
               >
                 {/* Empty State Overlay when no active positions exist in cycle */}
@@ -2613,6 +3151,222 @@ export function PortfolioView({
                       </Button>
                     </div>
                   </div>
+                )}
+
+                {/* Interactive Y-Axis Drag Zoom Strip */}
+                <div
+                  data-zoom-strip="true"
+                  className={cn(
+                    "absolute left-0 top-0 bottom-6 w-16 z-20 cursor-ns-resize touch-none select-none group",
+                    isYDragging ? "cursor-grabbing bg-foreground/[0.04]" : "hover:bg-foreground/[0.02]"
+                  )}
+                  title="Drag up/down to zoom vertical scale · Double click to reset"
+                  onPointerDown={handleYAxisPointerDown}
+                  onPointerMove={handleYAxisPointerMove}
+                  onPointerUp={handleYAxisPointerUp}
+                  onPointerCancel={handleYAxisPointerUp}
+                  onDoubleClick={handleYAxisDoubleClick}
+                >
+                  <div 
+                    className={cn(
+                      "absolute inset-y-2 left-0.5 w-0.5 bg-foreground/30 transition-opacity",
+                      isYDragging ? "opacity-100 bg-foreground/60" : "opacity-0 group-hover:opacity-100"
+                    )} 
+                  />
+                </div>
+
+                {/* Floating Reset Zoom Badge when manual zoom is active */}
+                {yZoomMultiplier !== 1.0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setYZoomMultiplier(1.0);
+                      toast.success("Vertical zoom reset to auto");
+                    }}
+                    className="absolute top-2 left-16 z-30 flex items-center gap-1.5 px-2 py-0.5 bg-card/90 backdrop-blur-xs border border-border text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-all cursor-pointer shadow-xs"
+                  >
+                    <ArrowUpDown className="h-2.5 w-2.5" />
+                    <span>ZOOM {yZoomMultiplier > 1 ? `+${Math.round((yZoomMultiplier - 1) * 100)}%` : `-${Math.round((1 - yZoomMultiplier) * 100)}%`}</span>
+                    <span className="text-[8px] text-muted-foreground/60 border-l border-border/60 pl-1">RESET</span>
+                  </button>
+                )}
+
+                {/* Ruler Overlay (SVG + Floating HUD Badge) */}
+                {rulerState.isActive && rulerMetrics && (
+                  <>
+                    <svg className="absolute inset-0 w-full h-full pointer-events-none z-30 overflow-visible">
+                      <defs>
+                        <linearGradient id="rulerShadeGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"} stopOpacity={0.12} />
+                          <stop offset="100%" stopColor={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"} stopOpacity={0.02} />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Shaded Area between Point A and Point B */}
+                      <rect
+                        x={rulerMetrics.minX}
+                        y={12}
+                        width={Math.max(1, rulerMetrics.maxX - rulerMetrics.minX)}
+                        height={Math.max(1, (chartContainerRef.current?.clientHeight || 300) - 36)}
+                        fill="url(#rulerShadeGradient)"
+                        stroke={rulerMetrics.isPositive ? "rgba(16, 185, 129, 0.25)" : "rgba(244, 63, 94, 0.25)"}
+                        strokeWidth={1}
+                        strokeDasharray="2 2"
+                      />
+
+                      {/* Vertical Guide Line at Start */}
+                      <line
+                        x1={rulerMetrics.pStart.x}
+                        y1={12}
+                        x2={rulerMetrics.pStart.x}
+                        y2={(chartContainerRef.current?.clientHeight || 300) - 24}
+                        stroke={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"}
+                        strokeWidth={1.5}
+                        strokeDasharray="3 3"
+                        opacity={0.7}
+                      />
+
+                      {/* Vertical Guide Line at End */}
+                      <line
+                        x1={rulerMetrics.pEnd.x}
+                        y1={12}
+                        x2={rulerMetrics.pEnd.x}
+                        y2={(chartContainerRef.current?.clientHeight || 300) - 24}
+                        stroke={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"}
+                        strokeWidth={1.5}
+                        strokeDasharray="3 3"
+                        opacity={0.7}
+                      />
+
+                      {/* Horizontal Baseline from Start to End X */}
+                      <line
+                        x1={rulerMetrics.pStart.x}
+                        y1={rulerMetrics.pStart.y}
+                        x2={rulerMetrics.pEnd.x}
+                        y2={rulerMetrics.pStart.y}
+                        stroke="var(--foreground)"
+                        strokeWidth={1}
+                        strokeDasharray="2 2"
+                        opacity={0.35}
+                      />
+
+                      {/* Vertical Delta Bracket at End */}
+                      <line
+                        x1={rulerMetrics.pEnd.x}
+                        y1={rulerMetrics.pStart.y}
+                        x2={rulerMetrics.pEnd.x}
+                        y2={rulerMetrics.pEnd.y}
+                        stroke={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"}
+                        strokeWidth={2}
+                        opacity={0.9}
+                      />
+
+                      {/* Direct Slope Line Connecting Start and End */}
+                      <line
+                        x1={rulerMetrics.pStart.x}
+                        y1={rulerMetrics.pStart.y}
+                        x2={rulerMetrics.pEnd.x}
+                        y2={rulerMetrics.pEnd.y}
+                        stroke={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"}
+                        strokeWidth={2.5}
+                      />
+
+                      {/* Start Point Node A */}
+                      <circle
+                        cx={rulerMetrics.pStart.x}
+                        cy={rulerMetrics.pStart.y}
+                        r={9}
+                        fill={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"}
+                        opacity={0.25}
+                        className="animate-pulse"
+                      />
+                      <circle
+                        cx={rulerMetrics.pStart.x}
+                        cy={rulerMetrics.pStart.y}
+                        r={4.5}
+                        fill="var(--background)"
+                        stroke={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"}
+                        strokeWidth={2.5}
+                      />
+
+                      {/* End Point Node B */}
+                      <circle
+                        cx={rulerMetrics.pEnd.x}
+                        cy={rulerMetrics.pEnd.y}
+                        r={9}
+                        fill={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"}
+                        opacity={0.25}
+                        className="animate-pulse"
+                      />
+                      <circle
+                        cx={rulerMetrics.pEnd.x}
+                        cy={rulerMetrics.pEnd.y}
+                        r={4.5}
+                        fill={rulerMetrics.isPositive ? "#10b981" : "#f43f5e"}
+                        stroke="var(--background)"
+                        strokeWidth={2.5}
+                      />
+                    </svg>
+
+                    {/* Floating Ruler HUD Badge */}
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.92, y: -4 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.92, y: -4 }}
+                      transition={{ type: "spring", stiffness: 380, damping: 26 }}
+                      className={cn(
+                        "absolute z-40 p-2 sm:p-2.5 bg-card/95 backdrop-blur-xl border ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.6)] font-mono select-none flex flex-col gap-1 w-[200px] sm:w-[230px]",
+                        rulerMetrics.isPositive ? "border-emerald-500/40" : "border-rose-500/40"
+                      )}
+                      style={{
+                        left: `${Math.max(10, Math.min((chartContainerRef.current?.clientWidth || 360) - 240, rulerMetrics.midX - 110))}px`,
+                        top: "8px",
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="w-full flex items-center justify-between gap-2 border-b border-border/60 pb-1">
+                        <div className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-wider text-muted-foreground">
+                          <Ruler className="h-3 w-3 text-foreground shrink-0" />
+                          <span>RULER MEASUREMENT</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleDismissRuler}
+                          className="p-0.5 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                          title="Dismiss ruler"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      {/* Metric Row: +€X.XX (+X.XX%) */}
+                      <div className="flex items-center justify-between gap-2 py-0.5">
+                        <span className={cn("text-sm sm:text-base font-bold tracking-tight font-mono", rulerMetrics.isPositive ? "text-emerald-500" : "text-rose-500")}>
+                          <PrivacyValue>
+                            {rulerMetrics.isPositive ? "+" : "-"}{currencySymbol}{format2Decimals(Math.abs(rulerMetrics.deltaVal))}
+                          </PrivacyValue>
+                        </span>
+                        <span className={cn(
+                          "text-[9px] sm:text-[9.5px] font-bold px-1.5 py-0.5 border font-mono",
+                          rulerMetrics.isPositive ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/30" : "text-rose-500 bg-rose-500/10 border-rose-500/30"
+                        )}>
+                          <PrivacyValue>
+                            {rulerMetrics.isPositive ? "+" : ""}{rulerMetrics.deltaPct.toFixed(2)}%
+                          </PrivacyValue>
+                        </span>
+                      </div>
+
+                      {/* Subtitle Details: Duration & Price Trajectory */}
+                      <div className="w-full text-[8px] sm:text-[8.5px] text-muted-foreground flex items-center justify-between gap-1.5 pt-0.5 border-t border-border/40">
+                        <span className="font-bold text-foreground shrink-0">{rulerMetrics.spanLabel}</span>
+                        <span className="truncate text-right">
+                          <PrivacyValue>
+                            {currencySymbol}{format2Decimals(rulerMetrics.valStart)} → {currencySymbol}{format2Decimals(rulerMetrics.valEnd)}
+                          </PrivacyValue>
+                        </span>
+                      </div>
+                    </motion.div>
+                  </>
                 )}
 
                 <ResponsiveContainer width="100%" height="100%">
@@ -2653,13 +3407,13 @@ export function PortfolioView({
                           formatCurrency={formatCurrency} 
                           selectedChartMode={selectedChartMode} 
                           assets={assets} 
-                          isDismissed={isTooltipDismissed}
+                          isDismissed={isTooltipDismissed || rulerState.isActive}
                           isMobile={isMobile}
                         />
                       }
-                      cursor={isTooltipDismissed ? false : { stroke: "var(--border)", strokeWidth: 1 }}
+                      cursor={isTooltipDismissed || rulerState.isActive ? false : { stroke: "var(--border)", strokeWidth: 1 }}
                       position={{ x: 0, y: 0 }}
-                      wrapperStyle={{ pointerEvents: "none", zIndex: 40, width: "100%", height: "100%", left: 0, top: 0 }}
+                      wrapperStyle={{ pointerEvents: "none", zIndex: 40, width: "100%", height: "100%", left: 0, top: 0, border: "none", outline: "none", boxShadow: "none" }}
                     />
                     {/* Multi-Asset Comparison Lines (Dedicated Compare Mode) */}
                     {selectedChartMode === "compare" && assets.map((a, idx) => {
@@ -2844,15 +3598,36 @@ export function PortfolioView({
         </div>
 
         {/* Card 2: Invested Capital (col-span-1) */}
-        <div className="col-span-1 min-w-0">
-          <Tilt rotationFactor={6} className="p-3.5 sm:p-6 md:p-8 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card h-full min-w-0">
-            <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">INVESTED CAPITAL</span>
+        <div 
+          onClick={() => {
+            setInvestedInputStr(metrics.isManualInvested ? String(metrics.totalInvested) : "");
+            setIsInvestedDrawerOpen(true);
+          }}
+          className="col-span-1 min-w-0 cursor-pointer"
+        >
+          <Tilt 
+            rotationFactor={6} 
+            className="p-3.5 sm:p-6 md:p-8 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card h-full min-w-0 hover:border-foreground/30 transition-all select-none"
+          >
+            <div className="flex items-center justify-between z-10 w-full">
+              <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit whitespace-nowrap truncate">
+                INVESTED CAPITAL
+              </span>
+              {metrics.isManualInvested && (
+                <span className="text-[8px] sm:text-[9px] text-muted-foreground/70 uppercase font-mono tracking-widest font-semibold shrink-0">
+                  MANUAL
+                </span>
+              )}
+            </div>
             <div className="text-xl xs:text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-mono font-bold tracking-tighter truncate tabular-nums z-10 my-1 sm:my-2">
               <PrivacyValue>{formatCurrency(metrics.totalInvested)}</PrivacyValue>
             </div>
             <div className="flex items-center pt-0.5 min-w-0 z-10 mt-auto">
               <span className="px-1 sm:px-1.5 py-0.5 border border-border text-[7.5px] sm:text-[9px] font-mono font-bold uppercase bg-secondary/50 text-muted-foreground truncate max-w-full inline-block">
-                {assets.length} ACTIVE {assets.length === 1 ? "HOLDING" : "HOLDINGS"}
+                {metrics.isManualInvested 
+                  ? `NET DEPOSIT (AUTO: ${formatCurrency(metrics.calculatedInvested)})`
+                  : `${assets.length} ACTIVE ${assets.length === 1 ? "HOLDING" : "HOLDINGS"}`
+                }
               </span>
             </div>
             <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
@@ -3328,7 +4103,7 @@ export function PortfolioView({
                   setIsAddModalOpen(false);
                 }
               }}
-              className="w-full max-w-xl bg-[#09090b] border-t sm:border border-border text-foreground shadow-2xl flex flex-col overflow-hidden h-[85vh] rounded-t-2xl sm:rounded-2xl justify-between"
+              className="w-full max-w-xl bg-[#09090b] border-t sm:border border-border text-foreground shadow-2xl flex flex-col overflow-hidden max-h-[85vh] h-auto rounded-t-2xl sm:rounded-2xl justify-between z-[100010]"
             >
               {/* Top Drag Handle Bar */}
               <div 
@@ -3361,7 +4136,7 @@ export function PortfolioView({
               </div>
 
               {/* Scrollable Form Content */}
-              <div className="p-5 overflow-y-auto space-y-4 flex-1 overscroll-contain">
+              <div className="p-5 overflow-y-auto space-y-4 overscroll-contain">
                 {/* Asset Selection List (Live Search or Curated Picks) */}
                 {!editingAsset && (
                   <div className="space-y-3 border-b border-border/40 pb-4">
@@ -3783,6 +4558,204 @@ export function PortfolioView({
       </AnimatePresence>,
       document.body
     )}
+
+      {/* Manual Invested Capital Override Drawer */}
+      {typeof document !== "undefined" && createPortal(
+        <AnimatePresence>
+          {isInvestedDrawerOpen && (
+            <motion.div
+              key="invested-drawer-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsInvestedDrawerOpen(false)}
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100010] flex items-end sm:items-center justify-center p-0 sm:p-4"
+            >
+              <motion.div
+                key="invested-drawer-container"
+                onClick={(e) => e.stopPropagation()}
+                initial={{ y: "100%", opacity: 0.95 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: "100%", opacity: 0 }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                drag="y"
+                dragListener={false}
+                dragControls={investedDragControls}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.6 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > 80 || info.velocity.y > 250) {
+                    setIsInvestedDrawerOpen(false);
+                  }
+                }}
+                className="w-full max-w-lg bg-[#09090b] border-t sm:border border-border text-foreground shadow-2xl flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl max-h-[85vh] justify-between z-[100010]"
+              >
+                {/* Top Drag Handle */}
+                <div 
+                  onPointerDown={(e) => investedDragControls.start(e)}
+                  className="w-full flex justify-center py-2.5 cursor-grab active:cursor-grabbing border-b border-border/40 select-none shrink-0 bg-secondary/10 hover:bg-secondary/20 transition-colors touch-none"
+                >
+                  <div className="w-12 h-1 bg-muted-foreground/40 rounded-full" />
+                </div>
+
+                {/* Drawer Header */}
+                <div 
+                  onPointerDown={(e) => investedDragControls.start(e)}
+                  className="px-5 py-3 border-b border-border flex items-center justify-between bg-card/40 shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
+                >
+                  <div>
+                    <h3 className="text-xs uppercase tracking-widest font-mono font-bold flex items-center gap-2">
+                      <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
+                      INVESTED CAPITAL OVERRIDE
+                    </h3>
+                    <p className="text-[10px] text-muted-foreground uppercase font-mono mt-0.5">
+                      Set lifetime net deposited cash to track true portfolio P&L
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsInvestedDrawerOpen(false)}
+                    className="p-1.5 hover:bg-secondary border border-transparent hover:border-border transition-all cursor-pointer rounded"
+                  >
+                    <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+                  </button>
+                </div>
+
+                {/* Drawer Body Content */}
+                <div className="p-5 space-y-4 overflow-y-auto overscroll-contain">
+                  <div className="p-3 bg-secondary/20 border border-border/60 text-muted-foreground space-y-1">
+                    <div className="text-[10px] uppercase font-mono font-bold text-foreground flex items-center gap-1.5">
+                      <Info className="h-3.5 w-3.5 text-muted-foreground" />
+                      HOW IT WORKS
+                    </div>
+                    <p className="text-[11px] leading-relaxed font-sans text-muted-foreground">
+                      Auto-calculation only tracks current active positions ({formatCurrency(metrics.calculatedInvested)}). If you deposited a specific total (like {currencySymbol}150) or have gifted shares, set your exact deposit here to track true P&L.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">
+                      LIFETIME NET DEPOSITED CASH ({currencySymbol})
+                    </Label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-mono text-muted-foreground font-bold">
+                        {currencySymbol}
+                      </span>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder=""
+                        value={investedInputStr}
+                        onChange={(e) => setInvestedInputStr(e.target.value)}
+                        className="pl-8 h-11 text-base font-mono font-bold bg-card border-border rounded-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Preset quick buttons - single line row */}
+                  <div className="flex items-center gap-1.5 pt-1 overflow-x-auto no-scrollbar">
+                    <button
+                      type="button"
+                      onClick={() => setInvestedInputStr(metrics.calculatedInvested.toFixed(2))}
+                      className="px-2.5 py-1.5 text-[9px] font-mono uppercase border border-border bg-card hover:bg-secondary transition-colors cursor-pointer text-muted-foreground hover:text-foreground shrink-0 select-none active:scale-95"
+                    >
+                      Use Calculated: {formatCurrency(metrics.calculatedInvested)}
+                    </button>
+                    {[100, 500, 1000].map((delta) => (
+                      <button
+                        key={delta}
+                        type="button"
+                        onClick={() => {
+                          const current = parseFloat(investedInputStr) || 0;
+                          const next = Math.max(0, current + delta);
+                          setInvestedInputStr(next.toFixed(2));
+                        }}
+                        className="px-2.5 py-1.5 text-[9px] font-mono uppercase border border-border bg-card hover:bg-secondary transition-colors cursor-pointer text-muted-foreground hover:text-foreground shrink-0 select-none active:scale-95"
+                      >
+                        +{delta}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Real-Time Preview */}
+                  {investedInputStr.trim() !== "" && !isNaN(parseFloat(investedInputStr)) && (
+                    <div className="p-3 border border-border/80 bg-card/60 space-y-2 font-mono">
+                      <span className="text-[9px] uppercase tracking-widest text-muted-foreground block border-b border-border/40 pb-1">
+                        P&L IMPACT PREVIEW
+                      </span>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                          <span className="text-[9px] text-muted-foreground block">PORTFOLIO VALUE</span>
+                          <span className="font-bold text-foreground">{formatCurrency(metrics.totalValuation)}</span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] text-muted-foreground block">INVESTED CAPITAL</span>
+                          <span className="font-bold text-foreground">{formatCurrency(parseFloat(investedInputStr) || 0)}</span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] text-muted-foreground block">NET GAIN / LOSS</span>
+                          <span className={cn("font-bold", (metrics.totalValuation - (parseFloat(investedInputStr) || 0)) >= 0 ? "text-emerald-500" : "text-rose-500")}>
+                            {(metrics.totalValuation - (parseFloat(investedInputStr) || 0)) >= 0 ? "+" : ""}
+                            {formatCurrency(metrics.totalValuation - (parseFloat(investedInputStr) || 0))}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] text-muted-foreground block">ALL-TIME RETURN</span>
+                          <span className={cn("font-bold", (metrics.totalValuation - (parseFloat(investedInputStr) || 0)) >= 0 ? "text-emerald-500" : "text-rose-500")}>
+                            {(parseFloat(investedInputStr) || 0) > 0 
+                              ? `${((metrics.totalValuation - (parseFloat(investedInputStr) || 0)) / (parseFloat(investedInputStr) || 1) * 100).toFixed(2)}%`
+                              : "0.00%"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer Buttons */}
+                <div className="mt-auto shrink-0 w-full px-5 py-3.5 pb-6 border-t border-border bg-[#09090b] grid grid-cols-2 gap-3 z-30">
+                  {metrics.isManualInvested ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleSaveCustomInvested(null)}
+                      className="w-full rounded-none h-11 font-mono text-[10px] uppercase tracking-widest border-border cursor-pointer flex items-center justify-center gap-1.5 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      RESET TO AUTO
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsInvestedDrawerOpen(false)}
+                      className="w-full rounded-none h-11 font-mono text-[10px] uppercase tracking-widest border-border cursor-pointer"
+                    >
+                      CANCEL
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const num = parseFloat(investedInputStr);
+                      if (isNaN(num) || num < 0) {
+                        toast.error("Please enter a valid positive number for invested capital.");
+                        return;
+                      }
+                      handleSaveCustomInvested(num);
+                    }}
+                    className="w-full rounded-none h-11 font-mono text-[10px] uppercase tracking-widest font-bold bg-foreground text-background hover:bg-foreground/80 cursor-pointer active:scale-95 transition-all"
+                  >
+                    SAVE CAPITAL
+                  </Button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* Deletion Confirmation Dialog matching /expenses */}
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>

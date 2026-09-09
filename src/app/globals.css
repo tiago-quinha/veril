@@ -241,3 +241,43 @@ select option:checked {
   animation: topoFloatFast 18s ease-in-out infinite;
 }
 
+/* Eliminate all secondary focus borders, tooltip wrapper frames, and outlines when tapping or clicking on any Recharts graph */
+.recharts-surface,
+.recharts-wrapper,
+.recharts-responsive-container,
+.recharts-tooltip-wrapper,
+.recharts-default-tooltip,
+.recharts-surface:focus,
+.recharts-wrapper:focus,
+.recharts-responsive-container:focus,
+.recharts-tooltip-wrapper:focus,
+.recharts-surface:focus-visible,
+.recharts-wrapper:focus-visible,
+.recharts-responsive-container:focus-visible,
+.recharts-tooltip-wrapper:focus-visible,
+.recharts-surface:active,
+.recharts-wrapper:active,
+.recharts-responsive-container:active,
+.recharts-tooltip-wrapper:active,
+svg.recharts-surface,
+svg.recharts-surface:focus,
+svg.recharts-surface:focus-visible,
+svg.recharts-surface:active,
+[data-no-swipe="true"],
+[data-no-swipe="true"]:focus,
+[data-no-swipe="true"]:focus-visible,
+[data-no-swipe="true"]:active {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-focus-ring-color: transparent !important;
+}
+
+.recharts-tooltip-wrapper {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+

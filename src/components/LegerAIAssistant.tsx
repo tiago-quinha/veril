@@ -849,6 +849,19 @@ export function LegerAIAssistant() {
     }
   }, [pathname, isPillDismissed, telemetry?.unclassifiedCount, telemetry?.velocity, telemetry?.projectedSurplus, profile?.id])
 
+  // Auto-collapse expanded pill banner back to compact circular orb after 8 seconds
+  useEffect(() => {
+    if (!isPillExpanded) return
+
+    const collapseTimer = setTimeout(() => {
+      setIsPillExpanded(false)
+    }, 8000)
+
+    return () => {
+      clearTimeout(collapseTimer)
+    }
+  }, [isPillExpanded])
+
   // Listen for active bulk selection mode to dynamically adjust floating height
   const [isBulkActive, setIsBulkActive] = useState(false)
 
@@ -2106,42 +2119,99 @@ export function LegerAIAssistant() {
             ? "bottom-[108px] sm:bottom-24" 
             : "bottom-[68px]"
 
+          if (isOpen || isSettingsOpen || pathname === "/leger-ai") {
+            return null
+          }
+
+          const showExpandedPill = isPillExpanded && !isPillDismissed
+
           return (
-            <>
-              {/* 1. Proactive AI Pill Banner (Full screen width on mobile, right-anchored left-to-right collapse) */}
-              <AnimatePresence>
-                {isPillExpanded && !isPillDismissed && !isOpen && !isSettingsOpen && pathname !== "/leger-ai" && (
-                  <motion.div
-                    key="anchored-pill-banner"
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{
-                      clipPath: ["inset(0% 0% 0% 0% round 9999px)", "inset(0% 0% 0% calc(100% - 48px) round 9999px)"],
-                      opacity: [1, 1, 0],
-                      transition: { 
-                        duration: 0.44, 
-                        ease: [0.32, 0.72, 0, 1],
-                        times: [0, 0.85, 1]
-                      }
-                    }}
-                    transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
-                    className={cn(
-                      "fixed z-[99990] right-3 sm:right-4 md:right-6 select-none pointer-events-auto",
-                      bottomOffsetClass,
-                      "w-[calc(100vw-24px)] sm:w-[calc(100vw-32px)] md:w-[480px]",
-                      "md:bottom-6"
-                    )}
-                  >
-                    <div className="group flex items-center justify-between gap-2.5 h-12 px-3 bg-card/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-border shadow-[0_12px_40px_rgba(0,0,0,0.5)] rounded-full text-foreground w-full select-none relative overflow-hidden">
+            <motion.div
+              key={`floaty-ai-container-${pathname}`}
+              drag={!showExpandedPill}
+              dragMomentum={false}
+              dragElastic={0.12}
+              style={{ x: dragX, y: dragY }}
+              animate={dragControls}
+              onDragEnd={handleTriggerDragEnd}
+              whileDrag={!showExpandedPill ? { scale: 1.04, cursor: "grabbing" } : undefined}
+              whileHover={!showExpandedPill ? { scale: 1.02 } : undefined}
+              className={cn(
+                "fixed z-[99990] right-3 sm:right-4 md:right-6 select-none pointer-events-auto flex items-center justify-end",
+                bottomOffsetClass,
+                "md:bottom-6",
+                !showExpandedPill && "cursor-grab active:cursor-grabbing"
+              )}
+            >
+              <motion.div
+                layout
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  width: showExpandedPill 
+                    ? "min(calc(100vw - 24px), 480px)" 
+                    : "48px"
+                }}
+                transition={{
+                  width: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
+                  layout: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
+                  opacity: { duration: 0.35, ease: "easeOut" }
+                }}
+                className={cn(
+                  "h-12 bg-card/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-border shadow-[0_12px_40px_rgba(0,0,0,0.5)] rounded-full text-foreground relative overflow-hidden flex items-center justify-center transition-shadow",
+                  !showExpandedPill && "hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+                )}
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  {!showExpandedPill ? (
+                    /* When Collapsed: 48px Circular Trigger Orb */
+                    <motion.button
+                      key="collapsed-pill-btn"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                      onClick={() => {
+                        userClickedPillRef.current = true
+                        setIsOpen(true)
+                      }}
+                      className="w-full h-full rounded-full bg-foreground text-background flex items-center justify-center shrink-0 cursor-pointer select-none"
+                    >
+                      {!isPro && !isAuthLoading ? (
+                        <div className="relative flex items-center justify-center">
+                          <Brain className="h-5 w-5 text-background/80" />
+                          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-md">
+                            <Lock className="h-2.5 w-2.5 text-muted-foreground" />
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="relative flex items-center justify-center">
+                          <Brain className="h-5 w-5 text-background animate-pulse" />
+                          <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground animate-ping" />
+                          <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground" />
+                        </div>
+                      )}
+                    </motion.button>
+                  ) : (
+                    /* When Expanded: Full Proactive Banner */
+                    <motion.div
+                      key="expanded-pill-content"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.22 }}
+                      className="flex items-center justify-between gap-2.5 w-full h-full pl-1.5 pr-3"
+                    >
                       {/* Left Emblem Avatar Badge */}
                       <button
                         onClick={handlePillClick}
-                        className="w-8 h-8 rounded-full bg-foreground text-background flex items-center justify-center font-bold text-xs shrink-0 shadow-md cursor-pointer hover:scale-105 transition-transform"
+                        className="w-8 h-8 rounded-full bg-foreground text-background flex items-center justify-center font-bold text-xs shrink-0 shadow-md cursor-pointer hover:scale-105 transition-transform select-none"
                       >
                         {!isPro && !isAuthLoading ? (
-                          <Lock className="h-4 w-4" />
+                          <Lock className="h-3.5 w-3.5 text-background" />
                         ) : (
-                          <Brain className="h-4 w-4 animate-pulse" />
+                          <Brain className="h-4 w-4 text-background animate-pulse" />
                         )}
                       </button>
 
@@ -2165,7 +2235,8 @@ export function LegerAIAssistant() {
                           <ChevronUp className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation()
                             setIsPillDismissed(true)
                             setIsPillExpanded(false)
                           }}
@@ -2178,59 +2249,11 @@ export function LegerAIAssistant() {
 
                       {/* Subtle bottom accent glow */}
                       <div className="absolute bottom-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" />
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* 2. Dynamic Floaty AI Orb Trigger Node (Draggable + Dynamic Starting Placement) */}
-              {(!isPillExpanded || isPillDismissed) && !isOpen && !isSettingsOpen && pathname !== "/leger-ai" && (
-                <motion.div
-                  key={`floaty-ai-orb-${pathname}`}
-                  drag
-                  dragMomentum={false}
-                  dragElastic={0.12}
-                  style={{ x: dragX, y: dragY }}
-                  animate={dragControls}
-                  onDragEnd={handleTriggerDragEnd}
-                  whileDrag={{ scale: 1.04, cursor: "grabbing" }}
-                  whileHover={{ scale: 1.02 }}
-                  className={cn(
-                    "fixed pointer-events-auto right-4 sm:right-6 md:right-6 z-[99998] cursor-grab active:cursor-grabbing",
-                    bottomOffsetClass,
-                    "md:bottom-6"
+                    </motion.div>
                   )}
-                >
-                  <motion.button
-                    key="collapsed-pill-btn"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.25, ease: "easeOut" }}
-                    onClick={() => {
-                      userClickedPillRef.current = true
-                      setIsOpen(true)
-                    }}
-                    className="w-12 h-12 rounded-full bg-foreground text-background flex items-center justify-center shadow-2xl relative border border-border border-white/20 select-none overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] cursor-pointer"
-                  >
-                    {!isPro && !isAuthLoading ? (
-                      <div className="relative flex items-center justify-center">
-                        <Brain className="h-5 w-5 text-background/80" />
-                        <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-md">
-                          <Lock className="h-2.5 w-2.5 text-muted-foreground" />
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="relative">
-                        <Brain className="h-5 w-5 text-background animate-pulse" />
-                        <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground animate-ping" />
-                        <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground" />
-                      </div>
-                    )}
-                  </motion.button>
-                </motion.div>
-              )}
-            </>
+                </AnimatePresence>
+              </motion.div>
+            </motion.div>
           )
         })()}
         

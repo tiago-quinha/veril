@@ -1750,7 +1750,7 @@ export function DashboardView({
               </div>
             </div>
           ) : (
-            <div className="space-y-6 pb-10 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
+            <div className="space-y-4 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
               <div className="flex items-center justify-between border-b border-border pb-4">
                 <h3 className="text-[10px] font-mono uppercase tracking-wider text-foreground font-bold">Recent Transactions</h3>
                 <span className="text-[10px] font-mono text-muted-foreground uppercase">{expenses.length} Entries</span>
@@ -1777,7 +1777,7 @@ export function DashboardView({
                 />
                 <MagneticButton 
                   variant="outline" 
-                  className="w-full text-[10px] font-mono uppercase tracking-[0.2em] py-6 opacity-60 hover:opacity-100 border border-border mt-4 bg-background justify-center" 
+                  className="w-full text-[10px] font-mono uppercase tracking-[0.2em] py-3.5 opacity-60 hover:opacity-100 border border-border mt-3 bg-background justify-center" 
                   onClick={() => router.push('/expenses')}
                 >
                   Access Full Archive <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
@@ -1787,7 +1787,7 @@ export function DashboardView({
           )}
 
       {/* Clean Minimal App Footer */}
-      <footer className="w-full border-t border-border/40 py-6 mt-16 relative z-10 font-mono text-[10px] text-muted-foreground space-y-3">
+      <footer className="w-full border-t border-border/40 py-6 mt-6 relative z-10 font-mono text-[10px] text-muted-foreground space-y-3">
         <div className="mx-auto max-w-[1500px] px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-foreground/80">
             <span className="font-bold uppercase tracking-wider text-foreground">LEGER_OS</span>
@@ -1955,7 +1955,7 @@ export function DashboardView({
                   <RechartsTooltip 
                     cursor={isDashboardTooltipDismissed ? false : { stroke: 'var(--border)', strokeWidth: 1 }}
                     position={{ x: 0, y: 0 }}
-                    wrapperStyle={{ pointerEvents: "none", zIndex: 40, width: "100%", height: "100%", left: 0, top: 0 }}
+                    wrapperStyle={{ pointerEvents: "none", zIndex: 40, width: "100%", height: "100%", left: 0, top: 0, border: "none", outline: "none", boxShadow: "none" }}
                     content={({ active, payload, label, coordinate, viewBox }: any) => {
                       if (!isDashboardTooltipDismissed && active && payload && payload.length) {
                         const data = payload[0].payload
