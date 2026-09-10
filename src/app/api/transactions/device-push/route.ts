@@ -206,26 +206,32 @@ export async function POST(request: Request) {
       }
     }
 
-    // 6. Deduplication Check (within 3-minute window)
+    // 6. Deduplication Check (within 45-second window to prevent duplicate network retries while allowing sequential purchases)
     const txDate = customDate ? new Date(customDate).toISOString() : new Date().toISOString()
-    const windowStart = new Date(Date.now() - 3 * 60 * 1000).toISOString()
+    const windowStart = new Date(Date.now() - 45 * 1000).toISOString()
     
-    const { data: duplicateTx } = await supabaseAdmin
+    const { data: recentTxs } = await supabaseAdmin
       .from("tracker_expense")
-      .select("id, amount, merchant, date")
+      .select("id, amount, merchant, date, raw_text")
       .eq("user_id", userId)
-      .eq("merchant", finalMerchant)
       .eq("amount", finalAmount)
       .gte("created_at", windowStart)
-      .limit(1)
 
-    if (duplicateTx && duplicateTx.length > 0) {
-      return NextResponse.json({
-        success: true,
-        deduplicated: true,
-        message: "Transaction already processed within deduplication window",
-        transaction: duplicateTx[0]
+    if (recentTxs && recentTxs.length > 0) {
+      const isExactDuplicate = (recentTxs as any[]).some((tx: any) => {
+        if (tx.merchant === finalMerchant) return true
+        if (rawTextCombined && tx.raw_text && tx.raw_text.trim() === rawTextCombined.trim()) return true
+        return false
       })
+
+      if (isExactDuplicate) {
+        return NextResponse.json({
+          success: true,
+          deduplicated: true,
+          message: "Transaction already processed within deduplication window",
+          transaction: recentTxs[0]
+        })
+      }
     }
 
     // 7. Record Transaction to Supabase

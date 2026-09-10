@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,6 +14,7 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -29,10 +31,13 @@ import java.util.Set;
  * LEGER_OS Native Bank Notification Listener
  * Automatically intercepts incoming payment notifications from banking apps (MB WAY, Santander, Revolut, etc.)
  * and posts them directly to the LEGER_OS transaction ingestion engine.
+ * Includes persistent offline retry queuing and active notification catch-up scanning.
  */
 public class LegerBankNotificationListenerService extends NotificationListenerService {
 
     private static final String TAG = "LEGER_OS_BANK_SYNC";
+
+    public static LegerBankNotificationListenerService instance = null;
 
     // Dynamic package heuristic patterns (Global Banking, Payments, FinTech & Digital Wallets)
     private static final String[] BANK_PACKAGE_HEURISTICS = {
@@ -60,7 +65,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         "pontos", "esfera", "recompensas", "recompensa", "clube santander", "santander plus", "programa de pontos",
         "saldo de pontos", "raspadinha", "roda da sorte", "sorteio", "ganhe prémios", "cupão", "cupao", "cupom", "voucher",
         "reward points", "loyalty points", "bonus points", "redeem points", "scratch card", "spin the wheel", "win prizes",
-        "canjea tus puntos", "puntos acumulados", "points de fidélité", "treuepunkte", "punti fedeltà", "punkty lojalnościowe",
+        "canjea tus pontos", "puntos acumulados", "points de fidélité", "treuepunkte", "punti fedeltà", "punkty lojalnościowe",
         
         // Security Codes & OTPs
         "código de validação", "código de segurança", "código de autorização", "codigo de validacao", "codigo de seguranca",
@@ -78,27 +83,58 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
     private static final String KEY_PACKAGES = "selected_bank_packages";
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_BASE_URL = "base_url";
+    private static final String KEY_RETRY_QUEUE = "pending_notification_dispatches";
+    private static final String KEY_PROCESSED_HASHES = "processed_notification_hashes";
+
+    @Override
+    public void onListenerConnected() {
+        super.onListenerConnected();
+        instance = this;
+        Log.d(TAG, "LEGER_OS Bank Notification Listener Connected.");
+        drainRetryQueue();
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        super.onListenerDisconnected();
+        if (instance == this) {
+            instance = null;
+        }
+        Log.d(TAG, "LEGER_OS Bank Notification Listener Disconnected.");
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (instance == this) {
+            instance = null;
+        }
+    }
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
-        if (sbn == null || sbn.getNotification() == null) return;
+        processNotification(sbn, false);
+    }
+
+    public boolean processNotification(StatusBarNotification sbn, boolean isRescan) {
+        if (sbn == null || sbn.getNotification() == null) return false;
 
         String packageName = sbn.getPackageName();
-        if (packageName == null) return;
+        if (packageName == null) return false;
 
         // Hard block self app notifications (never intercept LEGER_OS's own notifications)
         if (packageName.equals("com.legeros.app") || packageName.equals(getPackageName())) {
-            return;
+            return false;
         }
 
-        // Hard block: NEVER process messaging, chat, social media, or system apps under ANY circumstances
+        // Hard block: NEVER process messaging, chat, social media, or system apps
         String lowerPkg = packageName.toLowerCase();
         if (lowerPkg.contains("telegram") || lowerPkg.contains("whatsapp") || lowerPkg.contains("discord") ||
             lowerPkg.contains("signal") || lowerPkg.contains("viber") || lowerPkg.contains("messenger") ||
             lowerPkg.contains("instagram") || lowerPkg.contains("twitter") || lowerPkg.contains("reddit") ||
             lowerPkg.contains("android.systemui") || lowerPkg.contains("android.providers") ||
             lowerPkg.contains("legeros")) {
-            return;
+            return false;
         }
 
         // Strictly enforce user's selected bank apps from SharedPreferences
@@ -120,7 +156,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         }
 
         if (!isPermittedApp) {
-            return; // Ignore any non-banking application immediately
+            return false;
         }
 
         // Extract title and text
@@ -129,118 +165,248 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         CharSequence textChar = extras != null ? extras.getCharSequence(Notification.EXTRA_TEXT) : "";
         String text = textChar != null ? textChar.toString() : "";
 
+        if (title.isEmpty() && text.isEmpty()) {
+            return false;
+        }
+
         String combinedLower = (title + " " + text).toLowerCase();
 
         // Layer 2: Fast multi-lingual rejection of marketing, rewards, loans, scratchcards, and OTP codes
         for (String pattern : MARKETING_AND_REWARD_PATTERNS) {
             if (combinedLower.contains(pattern)) {
                 Log.d(TAG, "Locally filtered non-transaction alert [" + pattern + "]: " + title + " - " + text);
-                return;
+                return false;
             }
         }
 
-        Log.d(TAG, "Bank Notification Captured from: " + packageName + " | Title: " + title + " | Text: " + text);
+        // Compute deduplication hash based on package + title + text + postTime rounded to 15-minute slot
+        long postTime = sbn.getPostTime();
+        if (postTime <= 0) postTime = System.currentTimeMillis();
+        long timeSlot = postTime / (15 * 60 * 1000);
+        String dedupeHash = packageName + "::" + title.trim() + "::" + text.trim() + "::" + timeSlot;
+
+        if (isProcessedHash(dedupeHash)) {
+            Log.d(TAG, "Notification already processed previously in window: " + dedupeHash);
+            return false;
+        }
+
+        markHashProcessed(dedupeHash);
+
+        Log.d(TAG, "Bank Notification Captured (" + (isRescan ? "Rescan" : "Live") + ") from: " + packageName + " | Title: " + title + " | Text: " + text);
 
         // Dispatch transaction to LEGER_OS Webhook asynchronously
-        dispatchToLegerOS(packageName, title, text);
+        dispatchToLegerOS(packageName, title, text, postTime);
+        return true;
     }
 
-    private void dispatchToLegerOS(String packageName, String title, String text) {
+    private boolean isProcessedHash(String hash) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        Set<String> processed = prefs.getStringSet(KEY_PROCESSED_HASHES, null);
+        return processed != null && processed.contains(hash);
+    }
+
+    private synchronized void markHashProcessed(String hash) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        Set<String> processed = new HashSet<>(prefs.getStringSet(KEY_PROCESSED_HASHES, new HashSet<>()));
+        processed.add(hash);
+        if (processed.size() > 100) {
+            processed.clear();
+            processed.add(hash);
+        }
+        prefs.edit().putStringSet(KEY_PROCESSED_HASHES, processed).apply();
+    }
+
+    private void dispatchToLegerOS(String packageName, String title, String text, long postTime) {
         new Thread(() -> {
-            try {
-                String savedUserId = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_USER_ID, "");
-                String savedBaseUrl = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getString(KEY_BASE_URL, "https://leger-os.vercel.app");
-
-                String endpoint = savedBaseUrl + "/api/transactions/device-push";
-                if (savedUserId != null && !savedUserId.isEmpty()) {
-                    endpoint += "?userId=" + savedUserId;
-                }
-
-                URL url = new URL(endpoint);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("POST");
-                conn.setRequestProperty("Content-Type", "application/json; utf-8");
-                conn.setRequestProperty("Accept", "application/json");
-                conn.setDoOutput(true);
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
-
-                JSONObject payload = new JSONObject();
-                payload.put("appName", packageName);
-                payload.put("title", title);
-                payload.put("text", text);
-                payload.put("raw_text", title + " - " + text);
-                if (savedUserId != null && !savedUserId.isEmpty()) {
-                    payload.put("userId", savedUserId);
-                }
-                payload.put("timestamp", System.currentTimeMillis());
-                payload.put("source", "native_android_listener");
-
-                byte[] input = payload.toString().getBytes(StandardCharsets.UTF_8);
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(input, 0, input.length);
-                }
-
-                int responseCode = conn.getResponseCode();
-                Log.d(TAG, "Dispatched bank notification to LEGER_OS: HTTP " + responseCode);
-
-                if (responseCode >= 200 && responseCode < 300) {
-                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                        StringBuilder responseSb = new StringBuilder();
-                        String line;
-                        while ((line = br.readLine()) != null) {
-                            responseSb.append(line.trim());
-                        }
-
-                        JSONObject resJson = new JSONObject(responseSb.toString());
-
-                        // If server ignored the notification (marketing, non-transaction, duplicate), NEVER display notification
-                        if (resJson.optBoolean("ignored", false) || resJson.optBoolean("deduplicated", false)) {
-                            Log.d(TAG, "Notification was ignored/deduplicated by server: " + resJson.optString("message"));
-                            conn.disconnect();
-                            return;
-                        }
-
-                        if (!resJson.has("transaction") || resJson.isNull("transaction")) {
-                            Log.d(TAG, "No transaction recorded in response, skipping notification.");
-                            conn.disconnect();
-                            return;
-                        }
-
-                        JSONObject txObj = resJson.getJSONObject("transaction");
-                        String merchant = txObj.optString("merchant", "").trim();
-                        double amount = txObj.optDouble("amount", 0.0);
-                        String txId = String.valueOf(txObj.opt("id"));
-                        String formattedAmt = String.format("%.2f", Math.abs(amount));
-
-                        boolean isInflow = amount > 0;
-                        String displayTitle;
-                        String displayMsg;
-
-                        if (merchant.isEmpty() || merchant.equalsIgnoreCase("UNKNOWN MERCHANT") || merchant.startsWith("Compra") || merchant.startsWith("Transaction via")) {
-                            displayTitle = (isInflow ? "Inflow Captured" : "Card Purchase") + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
-                            displayMsg = isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.";
-                        } else {
-                            displayTitle = merchant + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
-                            displayMsg = isInflow ? "Inflow logged in LEGER_OS · Tap to view." : "Transaction logged in LEGER_OS · Tap to view.";
-                        }
-
-                        showNativeNotification(displayTitle, displayMsg, txId);
-                    } catch (Exception parseEx) {
-                        Log.e(TAG, "Error parsing LEGER_OS response: " + parseEx.getMessage());
-                    }
-                }
-
-                conn.disconnect();
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to dispatch bank notification to LEGER_OS: " + e.getMessage());
+            boolean success = sendPayloadToServer(this, packageName, title, text, postTime);
+            if (!success) {
+                enqueueFailedDispatch(this, packageName, title, text, postTime);
             }
         }).start();
     }
 
-    private void showNativeNotification(String displayTitle, String displayMsg, String txId) {
+    private static synchronized void enqueueFailedDispatch(Context context, String packageName, String title, String text, long postTime) {
         try {
-            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String rawQueue = prefs.getString(KEY_RETRY_QUEUE, "[]");
+            JSONArray queue = new JSONArray(rawQueue);
+
+            JSONObject item = new JSONObject();
+            item.put("packageName", packageName);
+            item.put("title", title);
+            item.put("text", text);
+            item.put("timestamp", postTime);
+
+            queue.put(item);
+            if (queue.length() > 25) {
+                JSONArray capped = new JSONArray();
+                for (int i = queue.length() - 25; i < queue.length(); i++) {
+                    capped.put(queue.get(i));
+                }
+                queue = capped;
+            }
+
+            prefs.edit().putString(KEY_RETRY_QUEUE, queue.toString()).apply();
+            Log.d(TAG, "Enqueued failed notification dispatch for retry. Queue length: " + queue.length());
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to enqueue retry payload: " + e.getMessage());
+        }
+    }
+
+    public static synchronized void drainRetryQueueStatic(Context context) {
+        new Thread(() -> {
+            try {
+                SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                String rawQueue = prefs.getString(KEY_RETRY_QUEUE, "[]");
+                JSONArray queue = new JSONArray(rawQueue);
+                if (queue.length() == 0) return;
+
+                JSONArray remaining = new JSONArray();
+                for (int i = 0; i < queue.length(); i++) {
+                    JSONObject item = queue.getJSONObject(i);
+                    String pkg = item.optString("packageName");
+                    String title = item.optString("title");
+                    String text = item.optString("text");
+                    long ts = item.optLong("timestamp", System.currentTimeMillis());
+
+                    boolean sent = sendPayloadToServer(context, pkg, title, text, ts);
+                    if (!sent) {
+                        remaining.put(item);
+                    }
+                }
+
+                prefs.edit().putString(KEY_RETRY_QUEUE, remaining.toString()).apply();
+                Log.d(TAG, "Drained retry queue. Remaining items: " + remaining.length());
+            } catch (Exception e) {
+                Log.e(TAG, "Error draining retry queue: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    public void drainRetryQueue() {
+        drainRetryQueueStatic(this);
+    }
+
+    public int syncActiveNotifications() {
+        try {
+            StatusBarNotification[] activeSbns = getActiveNotifications();
+            int processed = 0;
+            if (activeSbns != null) {
+                for (StatusBarNotification sbn : activeSbns) {
+                    if (sbn == null) continue;
+                    if (processNotification(sbn, true)) {
+                        processed++;
+                    }
+                }
+            }
+            drainRetryQueue();
+            return processed;
+        } catch (Exception e) {
+            Log.e(TAG, "Error in syncActiveNotifications: " + e.getMessage());
+            drainRetryQueue();
+            return 0;
+        }
+    }
+
+    private static boolean sendPayloadToServer(Context context, String packageName, String title, String text, long postTime) {
+        HttpURLConnection conn = null;
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String savedUserId = prefs.getString(KEY_USER_ID, "");
+            String savedBaseUrl = prefs.getString(KEY_BASE_URL, "https://leger-os.vercel.app");
+
+            String endpoint = savedBaseUrl + "/api/transactions/device-push";
+            if (savedUserId != null && !savedUserId.isEmpty()) {
+                endpoint += "?userId=" + savedUserId;
+            }
+
+            URL url = new URL(endpoint);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json; utf-8");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+
+            JSONObject payload = new JSONObject();
+            payload.put("appName", packageName);
+            payload.put("title", title);
+            payload.put("text", text);
+            payload.put("raw_text", title + " - " + text);
+            if (savedUserId != null && !savedUserId.isEmpty()) {
+                payload.put("userId", savedUserId);
+            }
+            payload.put("timestamp", postTime > 0 ? postTime : System.currentTimeMillis());
+            payload.put("source", "native_android_listener");
+
+            byte[] input = payload.toString().getBytes(StandardCharsets.UTF_8);
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(input, 0, input.length);
+            }
+
+            int responseCode = conn.getResponseCode();
+            Log.d(TAG, "Dispatched bank notification to LEGER_OS: HTTP " + responseCode);
+
+            if (responseCode >= 200 && responseCode < 300) {
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    StringBuilder responseSb = new StringBuilder();
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        responseSb.append(line.trim());
+                    }
+
+                    JSONObject resJson = new JSONObject(responseSb.toString());
+
+                    // If server ignored the notification (marketing, non-transaction, duplicate), NEVER display notification
+                    if (resJson.optBoolean("ignored", false) || resJson.optBoolean("deduplicated", false)) {
+                        Log.d(TAG, "Notification was ignored/deduplicated by server: " + resJson.optString("message"));
+                        return true;
+                    }
+
+                    if (!resJson.has("transaction") || resJson.isNull("transaction")) {
+                        Log.d(TAG, "No transaction recorded in response, skipping notification.");
+                        return true;
+                    }
+
+                    JSONObject txObj = resJson.getJSONObject("transaction");
+                    String merchant = txObj.optString("merchant", "").trim();
+                    double amount = txObj.optDouble("amount", 0.0);
+                    String txId = String.valueOf(txObj.opt("id"));
+                    String formattedAmt = String.format("%.2f", Math.abs(amount));
+
+                    boolean isInflow = amount > 0;
+                    String displayTitle;
+                    String displayMsg;
+
+                    if (merchant.isEmpty() || merchant.equalsIgnoreCase("UNKNOWN MERCHANT") || merchant.startsWith("Compra") || merchant.startsWith("Transaction via")) {
+                        displayTitle = (isInflow ? "Inflow Captured" : "Card Purchase") + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
+                        displayMsg = isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.";
+                    } else {
+                        displayTitle = merchant + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
+                        displayMsg = isInflow ? "Inflow logged in LEGER_OS · Tap to view." : "Transaction logged in LEGER_OS · Tap to view.";
+                    }
+
+                    showNativeNotificationStatic(context, displayTitle, displayMsg, txId);
+                }
+                return true;
+            } else {
+                Log.e(TAG, "Server returned HTTP " + responseCode);
+                return false;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to dispatch bank notification to LEGER_OS: " + e.getMessage());
+            return false;
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+    }
+
+    private static void showNativeNotificationStatic(Context context, String displayTitle, String displayMsg, String txId) {
+        try {
+            NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (notificationManager == null) return;
 
             String channelId = "leger_os_transactions";
@@ -254,7 +420,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                 notificationManager.createNotificationChannel(channel);
             }
 
-            Intent intent = new Intent(this, MainActivity.class);
+            Intent intent = new Intent(context, MainActivity.class);
             if (txId != null && !txId.isEmpty()) {
                 intent.putExtra("resolveTxId", txId);
                 intent.setData(Uri.parse("https://leger-os.vercel.app/resolve/" + txId));
@@ -263,13 +429,13 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
             PendingIntent pendingIntent = PendingIntent.getActivity(
-                this,
+                context,
                 (int) System.currentTimeMillis(),
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
             );
 
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelId)
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(android.R.drawable.stat_notify_more)
                 .setContentTitle(displayTitle)
                 .setContentText(displayMsg)

@@ -136,10 +136,16 @@ export function UnnamedTransactionResolver({
 
     const triggerResolveById = async (id: string) => {
       if (!id) return
+      if (typeof window !== "undefined" && window.sessionStorage.getItem(`leger_resolved_tx_${id}`)) {
+        return
+      }
+
       // A. Look up in active expenses array
       const match = expenses.find((e) => String(e.id) === String(id))
       if (match) {
-        openResolver(match)
+        if (isUnnamedTransaction(match)) {
+          openResolver(match)
+        }
         return
       }
 
@@ -154,9 +160,9 @@ export function UnnamedTransactionResolver({
 
       const { data } = await query.maybeSingle()
       if (isMounted && data) {
-        openResolver(data)
-      } else if (isMounted && unnamedList.length > 0) {
-        openResolver(unnamedList[0])
+        if (isUnnamedTransaction(data) && (!window.sessionStorage.getItem(`leger_resolved_tx_${data.id}`))) {
+          openResolver(data)
+        }
       }
     }
 
@@ -173,8 +179,6 @@ export function UnnamedTransactionResolver({
       const id = path.startsWith("/resolve/") ? path.replace("/resolve/", "") : (detail?.txId || "")
       if (id) {
         triggerResolveById(id)
-      } else if (unnamedList.length > 0) {
-        openResolver(unnamedList[0])
       }
     }
     window.addEventListener("legerResolveTx", handleNativeEvent)
@@ -201,6 +205,8 @@ export function UnnamedTransactionResolver({
   }, [searchParams, expenses, unnamedList])
 
   const openResolver = (tx: any) => {
+    if (!tx || !isUnnamedTransaction(tx)) return
+    if (typeof window !== "undefined" && window.sessionStorage.getItem(`leger_resolved_tx_${tx.id}`)) return
     setActiveTx(tx)
     setMerchantInput("")
     setSelectedCategoryId(tx.category_id || null)
@@ -299,6 +305,9 @@ export function UnnamedTransactionResolver({
 
       // Optimistically remove from local unnamed banner list immediately
       setLocallyResolvedIds(prev => new Set([...prev, activeTx.id, String(activeTx.id)]))
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(`leger_resolved_tx_${activeTx.id}`, "true")
+      }
 
       if (onTransactionUpdated) {
         onTransactionUpdated(updatedTx)

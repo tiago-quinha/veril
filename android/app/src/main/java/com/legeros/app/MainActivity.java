@@ -40,31 +40,26 @@ public class MainActivity extends BridgeActivity {
         if (resolveTxId != null && !resolveTxId.isEmpty()) {
             LegerBankSyncPlugin.setPendingResolveTxId(resolveTxId);
             String targetPath = "/resolve/" + resolveTxId;
-            postNavigate(targetPath, 8);
+            navigateToPath(targetPath);
         }
     }
 
-    private void postNavigate(String targetPath, int retries) {
+    private void navigateToPath(String targetPath) {
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().postDelayed(() -> {
                 if (this.bridge != null && this.bridge.getWebView() != null) {
                     this.bridge.getWebView().evaluateJavascript(
                         "(function() {" +
                         "  try {" +
-                        "    window.dispatchEvent(new CustomEvent('legerResolveTx', { detail: { targetPath: '" + targetPath + "' } }));" +
                         "    if (!window.location.pathname.includes('" + targetPath + "')) {" +
                         "      window.location.href = '" + targetPath + "';" +
                         "    }" +
                         "  } catch(e) {}" +
                         "})()",
-                        (res) -> {
-                            if (retries > 0) {
-                                postNavigate(targetPath, retries - 1);
-                            }
-                        }
+                        null
                     );
                 }
-            }, 300);
+            }, 150);
         }
     }
 }

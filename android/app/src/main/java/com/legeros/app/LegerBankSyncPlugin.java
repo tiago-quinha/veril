@@ -206,6 +206,33 @@ public class LegerBankSyncPlugin extends Plugin {
         }
     }
 
+    @PluginMethod
+    public void syncActiveNotifications(PluginCall call) {
+        try {
+            int processedCount = 0;
+            if (LegerBankNotificationListenerService.instance != null) {
+                processedCount = LegerBankNotificationListenerService.instance.syncActiveNotifications();
+            } else {
+                LegerBankNotificationListenerService.drainRetryQueueStatic(getContext());
+            }
+
+            JSObject ret = new JSObject();
+            ret.put("success", true);
+            ret.put("processedCount", processedCount);
+            ret.put("listenerActive", LegerBankNotificationListenerService.instance != null);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Failed to sync active notifications: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void isNotificationListenerActive(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("active", LegerBankNotificationListenerService.instance != null);
+        call.resolve(ret);
+    }
+
     private boolean isLikelyFinanceApp(String name, String pkg, ApplicationInfo appInfo) {
         // Comprehensive 100+ Bank, Fintech, Neobank, Payment and Crypto App Matching
         String n = name.toLowerCase();

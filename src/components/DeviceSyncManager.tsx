@@ -118,6 +118,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
   const [installedApps, setInstalledApps] = useState<{ name: string; packageName: string; isFinance: boolean }[]>([])
   const [hasNotificationAccess, setHasNotificationAccess] = useState<boolean>(false)
   const [isLoadingNativeApps, setIsLoadingNativeApps] = useState<boolean>(false)
+  const [isSyncingNotifications, setIsSyncingNotifications] = useState<boolean>(false)
 
   // Load saved bank selections & scan native installed apps on Android device
   useEffect(() => {
@@ -165,6 +166,9 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
             userId: user.id,
             baseUrl: typeof window !== "undefined" ? window.location.origin : "https://leger-os.vercel.app"
           }).catch(() => {})
+
+          // Auto-scan active notification shade on mount
+          BankSync.syncActiveNotifications().catch(() => {})
         }
       }
     }
@@ -194,6 +198,32 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
       }).catch(() => {
         toast.error("Could not open system notification settings automatically.")
       })
+    }
+  }
+
+  const handleSyncActiveNotifications = async () => {
+    if (!Capacitor.isNativePlatform()) {
+      toast.info("Active notification scanning is enabled on Android native app.")
+      return
+    }
+    setIsSyncingNotifications(true)
+    try {
+      const BankSync = registerPlugin<any>("LegerBankSync")
+      const res = await BankSync?.syncActiveNotifications?.()
+      if (res?.success) {
+        if (res.processedCount > 0) {
+          toast.success(`Captured ${res.processedCount} missed bank alert(s)!`)
+        } else {
+          toast.success("Active bank alerts up to date.")
+        }
+      } else {
+        toast.info("Notification scan complete.")
+      }
+    } catch (err: any) {
+      console.error("Failed to sync notifications:", err)
+      toast.error("Could not scan active notifications.")
+    } finally {
+      setIsSyncingNotifications(false)
     }
   }
 
@@ -430,7 +460,18 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       </span>
                     </div>
                   </div>
-                  {!hasNotificationAccess && (
+                  {hasNotificationAccess ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isSyncingNotifications}
+                      onClick={handleSyncActiveNotifications}
+                      className="h-7 text-[10px] font-mono uppercase bg-card/60 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/20 font-bold shrink-0 rounded-none cursor-pointer flex items-center gap-1.5"
+                    >
+                      <RotateCcw className={cn("h-3 w-3", isSyncingNotifications && "animate-spin")} />
+                      <span>{isSyncingNotifications ? "Scanning..." : "Check Active Alerts"}</span>
+                    </Button>
+                  ) : (
                     <Button
                       size="sm"
                       onClick={handleOpenNativeSettings}

@@ -56,8 +56,29 @@ export function DedicatedPushResolver({
   const [createRule, setCreateRule] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
 
+  // Clear native plugin pending resolve ID on mount
+  React.useEffect(() => {
+    if (typeof window !== "undefined" && (window as any).Capacitor?.isNativePlatform?.()) {
+      try {
+        const { Plugins } = (window as any).Capacitor
+        Plugins?.LegerBankSync?.clearPendingResolveTx?.().catch(() => {})
+      } catch {}
+    }
+  }, [])
+
   // Navigate to full dashboard
   const handleDismiss = () => {
+    if (typeof window !== "undefined") {
+      if (transaction?.id) {
+        window.sessionStorage.setItem(`leger_resolved_tx_${transaction.id}`, "true")
+      }
+      if ((window as any).Capacitor?.isNativePlatform?.()) {
+        try {
+          const { Plugins } = (window as any).Capacitor
+          Plugins?.LegerBankSync?.clearPendingResolveTx?.().catch(() => {})
+        } catch {}
+      }
+    }
     router.replace("/")
   }
 
@@ -145,6 +166,18 @@ export function DedicatedPushResolver({
                 category_id: cleanCategoryId
               }, { onConflict: "user_id,keyword" })
           }
+        }
+      }
+
+      if (typeof window !== "undefined") {
+        if (transaction?.id) {
+          window.sessionStorage.setItem(`leger_resolved_tx_${transaction.id}`, "true")
+        }
+        if ((window as any).Capacitor?.isNativePlatform?.()) {
+          try {
+            const { Plugins } = (window as any).Capacitor
+            Plugins?.LegerBankSync?.clearPendingResolveTx?.().catch(() => {})
+          } catch {}
         }
       }
 
