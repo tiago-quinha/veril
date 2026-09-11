@@ -1393,9 +1393,14 @@ export function PortfolioView({
   const chartData = useMemo(() => {
     const formatChartDate = (dateStr: string) => {
       if (!dateStr) return "";
+      const parts = dateStr.split("T")[0].split("-").map(Number);
+      if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return `${String(parts[2]).padStart(2, "0")} ${months[parts[1] - 1]}`;
+      }
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
+      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep");
     };
 
     // Determine earliest active acquisition / snapshot date
@@ -1423,27 +1428,56 @@ export function PortfolioView({
       return [];
     }
 
-    // Strictly compute cycle boundary from currentCycle.startDate (e.g. 28 Jul -> 27/28 Aug)
-    const cycleStartD = currentCycle ? new Date(currentCycle.startDate) : new Date(Date.now() - 29 * 86400000);
-    const cycleEndD = currentCycle && currentCycle.endDate 
-      ? new Date(currentCycle.endDate) 
-      : new Date(cycleStartD.getTime() + 30 * 86400000);
+    // Strictly parse calendar dates in UTC to avoid time-of-day / timezone skew
+    const parseCalendarDateUtc = (dInput: string | Date): { utcMs: number; dateStr: string } => {
+      if (dInput instanceof Date) {
+        const y = dInput.getFullYear();
+        const m = dInput.getMonth();
+        const d = dInput.getDate();
+        const dateStr = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        return { utcMs: Date.UTC(y, m, d), dateStr };
+      }
+      const raw = dInput.split("T")[0].split("-").map(Number);
+      if (raw.length === 3 && !isNaN(raw[0]) && !isNaN(raw[1]) && !isNaN(raw[2])) {
+        const y = raw[0];
+        const m = raw[1] - 1;
+        const d = raw[2];
+        const dateStr = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        return { utcMs: Date.UTC(y, m, d), dateStr };
+      }
+      const parsed = new Date(dInput);
+      const y = parsed.getFullYear();
+      const m = parsed.getMonth();
+      const d = parsed.getDate();
+      const dateStr = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      return { utcMs: Date.UTC(y, m, d), dateStr };
+    };
 
-    // If earliest active holding is after cycle start, start chart from active date
-    let startD = cycleStartD;
+    const now = new Date();
+    const todayInfo = parseCalendarDateUtc(now);
+    const todayStr = todayInfo.dateStr;
+    const todayUtc = todayInfo.utcMs;
+
+    const cycleStartInfo = currentCycle 
+      ? parseCalendarDateUtc(currentCycle.startDate) 
+      : { utcMs: todayUtc - 29 * 86400000, dateStr: "" };
+
+    const cycleEndInfo = currentCycle && currentCycle.endDate
+      ? parseCalendarDateUtc(currentCycle.endDate)
+      : { utcMs: cycleStartInfo.utcMs + 30 * 86400000, dateStr: "" };
+
+    let startUtc = cycleStartInfo.utcMs;
     if (earliestActiveDate) {
-      const activeD = new Date(earliestActiveDate);
-      if (activeD > cycleStartD && activeD <= cycleEndD) {
-        startD = activeD;
+      const activeInfo = parseCalendarDateUtc(earliestActiveDate);
+      if (activeInfo.utcMs > cycleStartInfo.utcMs && activeInfo.utcMs <= cycleEndInfo.utcMs) {
+        startUtc = activeInfo.utcMs;
       }
     }
 
-    const todayD = new Date();
-    const todayStr = todayD.toISOString().split("T")[0];
-    // End date is strictly today (present), or cycleEndD if viewing a past completed cycle
-    const endD = cycleEndD < todayD ? cycleEndD : todayD;
-    const diffDays = Math.max(0, Math.round((endD.getTime() - startD.getTime()) / (1000 * 3600 * 24)));
-    const cycleDaysCount = Math.max(1, diffDays + 1);
+    // End date is strictly today (present), or cycleEndInfo.utcMs if viewing a past completed cycle
+    const endUtc = cycleEndInfo.utcMs < todayUtc ? cycleEndInfo.utcMs : todayUtc;
+    const diffDays = Math.max(0, Math.round((endUtc - startUtc) / 86400000));
+    const cycleDaysCount = diffDays + 1;
 
     const snapMap = new Map<string, PortfolioSnapshot>();
     (snapshots || []).forEach((s) => {
@@ -1459,9 +1493,12 @@ export function PortfolioView({
       );
 
       return Array.from({ length: cycleDaysCount }).map((_, i) => {
-        const d = new Date(startD);
-        d.setDate(d.getDate() + i);
-        const dateStr = d.toISOString().split("T")[0];
+        const currentUtc = startUtc + i * 86400000;
+        const d = new Date(currentUtc);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(d.getUTCDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${day}`;
         const dateLabel = formatChartDate(dateStr);
 
         const isPast = dateStr < todayStr;
@@ -1516,9 +1553,12 @@ export function PortfolioView({
       });
     } else if (selectedChartMode === "all") {
       const rawPoints = Array.from({ length: cycleDaysCount }).map((_, i) => {
-        const d = new Date(startD);
-        d.setDate(d.getDate() + i);
-        const dateStr = d.toISOString().split("T")[0];
+        const currentUtc = startUtc + i * 86400000;
+        const d = new Date(currentUtc);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(d.getUTCDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${day}`;
         const dateLabel = formatChartDate(dateStr);
 
         const isPast = dateStr < todayStr;
@@ -1576,9 +1616,12 @@ export function PortfolioView({
         let dayReturnPct: number | null = null;
 
         if (i === 0) {
-          const prevD = new Date(startD);
-          prevD.setDate(prevD.getDate() - 1);
-          const prevDateStr = prevD.toISOString().split("T")[0];
+          const prevUtc = startUtc - 86400000;
+          const prevD = new Date(prevUtc);
+          const py = prevD.getUTCFullYear();
+          const pm = String(prevD.getUTCMonth() + 1).padStart(2, "0");
+          const pday = String(prevD.getUTCDate()).padStart(2, "0");
+          const prevDateStr = `${py}-${pm}-${pday}`;
           const prevSnap = snapMap.get(prevDateStr);
           if (prevSnap && !isNaN(Number(prevSnap.closing_valuation)) && Number(prevSnap.closing_valuation) > 0) {
             const prevClose = Number(prevSnap.closing_valuation);
@@ -1622,9 +1665,12 @@ export function PortfolioView({
       const invested = categoryAssets.reduce((sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0), 0);
 
       const rawPoints = Array.from({ length: cycleDaysCount }).map((_, i) => {
-        const d = new Date(startD);
-        d.setDate(d.getDate() + i);
-        const dateStr = d.toISOString().split("T")[0];
+        const currentUtc = startUtc + i * 86400000;
+        const d = new Date(currentUtc);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(d.getUTCDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${day}`;
         const dateLabel = formatChartDate(dateStr);
 
         const isPast = dateStr < todayStr;
@@ -1716,9 +1762,12 @@ export function PortfolioView({
       );
 
       const rawPoints = Array.from({ length: cycleDaysCount }).map((_, i) => {
-        const d = new Date(startD);
-        d.setDate(d.getDate() + i);
-        const dateStr = d.toISOString().split("T")[0];
+        const currentUtc = startUtc + i * 86400000;
+        const d = new Date(currentUtc);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(d.getUTCDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${day}`;
         const dateLabel = formatChartDate(dateStr);
 
         const isPast = dateStr < todayStr;

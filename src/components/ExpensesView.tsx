@@ -402,7 +402,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   // Pagination & High-Performance Memoization
   const [currentPage, setCurrentPage] = useState(1)
-  const pageSize = 40
+  const pageSize = 20
 
   const totalPages = Math.ceil(filteredExpenses.length / pageSize)
   const paginatedExpenses = useMemo(() => {
