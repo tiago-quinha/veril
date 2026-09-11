@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase-server"
 import { DedicatedPushResolver } from "@/components/DedicatedPushResolver"
+import { isUnnamedTransaction } from "@/components/UnnamedTransactionResolver"
 import { redirect } from "next/navigation"
 
 export const dynamic = "force-dynamic"
@@ -30,29 +31,30 @@ export default async function ResolvePage({ params }: PageProps) {
     }
   } else {
     const numId = parseInt(id, 10)
-    const validId = !isNaN(numId) ? numId : id
+    const isPureNumber = !isNaN(numId) && String(numId) === id.trim()
 
-    // 1. Fetch exact transaction by ID for authenticated user
-    const { data: foundTx } = await supabase
-      .from("tracker_expense")
-      .select("*")
-      .eq("id", validId)
-      .eq("user_id", user.id)
-      .maybeSingle()
-
-    txToResolve = foundTx
-
-    // 2. Fallback if not found: try query without user_id in case user_id was unset during ingest
-    if (!txToResolve) {
-      const { data: directTx } = await supabase
+    if (isPureNumber) {
+      // 1. Fetch exact transaction by integer ID
+      const { data: foundTx } = await supabase
         .from("tracker_expense")
         .select("*")
-        .eq("id", validId)
+        .eq("id", numId)
+        .eq("user_id", user.id)
         .maybeSingle()
 
-      if (directTx && (!directTx.user_id || directTx.user_id === user.id)) {
-        txToResolve = directTx
-      }
+      txToResolve = foundTx
+    } else {
+      // 2. Fetch by reference key / idempotency key inside raw_text
+      const { data: refTx } = await supabase
+        .from("tracker_expense")
+        .select("*")
+        .eq("user_id", user.id)
+        .ilike("raw_text", `%${id}%`)
+        .order("date", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      txToResolve = refTx
     }
 
     // 3. Fallback: fetch most recent unnamed transaction
@@ -68,23 +70,10 @@ export default async function ResolvePage({ params }: PageProps) {
 
       txToResolve = latestUnnamed
     }
-
-    // 4. Fallback: fetch most recent transaction
-    if (!txToResolve) {
-      const { data: latestTx } = await supabase
-        .from("tracker_expense")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("date", { ascending: false })
-        .limit(1)
-        .maybeSingle()
-
-      txToResolve = latestTx
-    }
   }
 
-  // If still no transaction exists, return to dashboard
-  if (!txToResolve) {
+  // If no transaction exists or the transaction is already fully resolved, redirect to dashboard
+  if (!txToResolve || (txToResolve.id !== "demo" && !isUnnamedTransaction(txToResolve))) {
     redirect("/")
   }
 

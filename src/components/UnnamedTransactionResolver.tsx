@@ -100,9 +100,28 @@ export function UnnamedTransactionResolver({
     setMounted(true)
   }, [])
 
+  // Listen to global transaction updates to immediately mark transactions resolved
+  useEffect(() => {
+    const handleTxUpdated = (e: any) => {
+      const tx = e.detail
+      if (tx?.id) {
+        setLocallyResolvedIds(prev => new Set([...prev, tx.id, String(tx.id)]))
+      }
+    }
+    window.addEventListener("legerTransactionUpdated", handleTxUpdated)
+    return () => window.removeEventListener("legerTransactionUpdated", handleTxUpdated)
+  }, [])
+
   // 1. Identify all transactions needing a store name (excluding locally resolved ones immediately)
   const unnamedList = useMemo(() => {
-    return expenses.filter(tx => !locallyResolvedIds.has(tx.id) && !locallyResolvedIds.has(String(tx.id)) && isUnnamedTransaction(tx))
+    return expenses.filter(tx => {
+      if (locallyResolvedIds.has(tx.id) || locallyResolvedIds.has(String(tx.id))) return false
+      if (typeof window !== "undefined") {
+        if (window.sessionStorage.getItem(`leger_resolved_tx_${tx.id}`)) return false
+        if (window.localStorage.getItem(`leger_resolved_tx_${tx.id}`)) return false
+      }
+      return isUnnamedTransaction(tx)
+    })
   }, [expenses, locallyResolvedIds])
 
   const [activeTx, setActiveTx] = useState<any | null>(null)
@@ -136,8 +155,10 @@ export function UnnamedTransactionResolver({
 
     const triggerResolveById = async (id: string) => {
       if (!id) return
-      if (typeof window !== "undefined" && window.sessionStorage.getItem(`leger_resolved_tx_${id}`)) {
-        return
+      if (typeof window !== "undefined") {
+        if (window.sessionStorage.getItem(`leger_resolved_tx_${id}`) || window.localStorage.getItem(`leger_resolved_tx_${id}`)) {
+          return
+        }
       }
 
       // A. Look up in active expenses array
@@ -160,7 +181,7 @@ export function UnnamedTransactionResolver({
 
       const { data } = await query.maybeSingle()
       if (isMounted && data) {
-        if (isUnnamedTransaction(data) && (!window.sessionStorage.getItem(`leger_resolved_tx_${data.id}`))) {
+        if (isUnnamedTransaction(data) && typeof window !== "undefined" && !window.sessionStorage.getItem(`leger_resolved_tx_${data.id}`) && !window.localStorage.getItem(`leger_resolved_tx_${data.id}`)) {
           openResolver(data)
         }
       }
@@ -206,7 +227,11 @@ export function UnnamedTransactionResolver({
 
   const openResolver = (tx: any) => {
     if (!tx || !isUnnamedTransaction(tx)) return
-    if (typeof window !== "undefined" && window.sessionStorage.getItem(`leger_resolved_tx_${tx.id}`)) return
+    if (typeof window !== "undefined") {
+      if (window.sessionStorage.getItem(`leger_resolved_tx_${tx.id}`) || window.localStorage.getItem(`leger_resolved_tx_${tx.id}`)) {
+        return
+      }
+    }
     setActiveTx(tx)
     setMerchantInput("")
     setSelectedCategoryId(tx.category_id || null)

@@ -41,9 +41,13 @@ export async function POST(request: Request) {
       category_id,
       bank_app,
       date: customDate,
-      secret: bodySecret
+      secret: bodySecret,
+      idempotency_key,
+      event_id,
+      is_retry
     } = body
 
+    const idempotencyKey = idempotency_key || event_id || null
     const rawTextCombined = raw_text || (body.title ? `${body.title} - ${body.text || ""}` : "")
 
     // 1. Resolve & Authenticate User ID
@@ -206,36 +210,57 @@ export async function POST(request: Request) {
       }
     }
 
-    // 6. Deduplication Check (within 45-second window to prevent duplicate network retries while allowing sequential purchases)
+    // 6. Robust 24-Hour Deduplication Check (Prevents retries & delayed pushes from creating duplicate entries)
     const txDate = customDate ? new Date(customDate).toISOString() : new Date().toISOString()
-    const windowStart = new Date(Date.now() - 45 * 1000).toISOString()
+    const windowStart = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
     
     const { data: recentTxs } = await supabaseAdmin
       .from("tracker_expense")
-      .select("id, amount, merchant, date, raw_text")
+      .select("id, amount, merchant, date, raw_text, created_at")
       .eq("user_id", userId)
       .eq("amount", finalAmount)
       .gte("created_at", windowStart)
 
     if (recentTxs && recentTxs.length > 0) {
-      const isExactDuplicate = (recentTxs as any[]).some((tx: any) => {
+      const matchedDuplicate = (recentTxs as any[]).find((tx: any) => {
+        // A. Match by unique idempotency key inside raw_text
+        if (idempotencyKey && tx.raw_text && tx.raw_text.includes(idempotencyKey)) return true
+
+        // B. Match by exact raw_text (ignoring reference tags)
+        if (rawTextCombined && tx.raw_text) {
+          const cleanExisting = tx.raw_text.replace(/\[ref:[^\]]+\]/g, "").trim()
+          const cleanIncoming = rawTextCombined.replace(/\[ref:[^\]]+\]/g, "").trim()
+          if (cleanExisting === cleanIncoming) return true
+        }
+
+        // C. Match by exact merchant name
         if (tx.merchant === finalMerchant) return true
-        if (rawTextCombined && tx.raw_text && tx.raw_text.trim() === rawTextCombined.trim()) return true
+
+        // D. Match if created within 10 minutes of the same amount with generic or same bank app
+        const existingTime = new Date(tx.created_at || tx.date).getTime()
+        const incomingTime = body.timestamp ? Number(body.timestamp) : Date.now()
+        if (Math.abs(existingTime - incomingTime) < 10 * 60 * 1000) {
+          return true
+        }
+
         return false
       })
 
-      if (isExactDuplicate) {
+      if (matchedDuplicate) {
         return NextResponse.json({
           success: true,
           deduplicated: true,
-          message: "Transaction already processed within deduplication window",
-          transaction: recentTxs[0]
+          message: "Transaction already processed within 24-hour deduplication window",
+          transaction: matchedDuplicate
         })
       }
     }
 
     // 7. Record Transaction to Supabase
     const isIncome = finalAmount > 0
+    const storedRawText = idempotencyKey 
+      ? `${rawTextCombined} [ref:${idempotencyKey}]` 
+      : (rawTextCombined || `Device push sync (${source})`)
 
     const { data: insertedTx, error: insertErr } = await supabaseAdmin
       .from("tracker_expense")
@@ -245,7 +270,7 @@ export async function POST(request: Request) {
         merchant: finalMerchant,
         date: txDate,
         category_id: resolvedCategoryId,
-        raw_text: rawTextCombined || `Device push sync (${source})`,
+        raw_text: storedRawText,
         source: source
       })
       .select()
@@ -290,8 +315,8 @@ export async function POST(request: Request) {
         ? "Tap to identify store & categorize." 
         : "Transaction logged in LEGER_OS · Tap to view."
 
-      // 8. Trigger Web Push Notification to User Phone / Browser (Skip if source is native_android_listener since Android displays local notification natively)
-      if (source !== "native_android_listener") {
+      // 8. Trigger Web Push Notification to User Phone / Browser (Skip if source is native_android_listener or offline retry)
+      if (source !== "native_android_listener" && !is_retry) {
         if (isGenericMerchant) {
           await sendPushToUser(supabaseAdmin, userId, {
             title: `${bankTitle}: ${amountStr}`,

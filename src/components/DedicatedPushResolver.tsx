@@ -172,6 +172,7 @@ export function DedicatedPushResolver({
       if (typeof window !== "undefined") {
         if (transaction?.id) {
           window.sessionStorage.setItem(`leger_resolved_tx_${transaction.id}`, "true")
+          window.localStorage.setItem(`leger_resolved_tx_${transaction.id}`, Date.now().toString())
         }
         if ((window as any).Capacitor?.isNativePlatform?.()) {
           try {
@@ -179,6 +180,9 @@ export function DedicatedPushResolver({
             Plugins?.LegerBankSync?.clearPendingResolveTx?.().catch(() => {})
           } catch {}
         }
+        window.dispatchEvent(new CustomEvent("legerTransactionUpdated", {
+          detail: { ...transaction, merchant: cleanMerchant, category_id: cleanCategoryId }
+        }))
       }
 
       toast.success(`Saved: ${cleanMerchant}`)

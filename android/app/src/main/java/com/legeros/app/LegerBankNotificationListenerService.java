@@ -23,21 +23,26 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * LEGER_OS Native Bank Notification Listener
  * Automatically intercepts incoming payment notifications from banking apps (MB WAY, Santander, Revolut, etc.)
  * and posts them directly to the LEGER_OS transaction ingestion engine.
- * Includes persistent offline retry queuing and active notification catch-up scanning.
+ * Includes instant local notification (0ms latency), persistent offline retry queuing, and atomic deduplication.
  */
 public class LegerBankNotificationListenerService extends NotificationListenerService {
 
     private static final String TAG = "LEGER_OS_BANK_SYNC";
 
     public static LegerBankNotificationListenerService instance = null;
+    private static final AtomicBoolean isDraining = new AtomicBoolean(false);
 
     // Dynamic package heuristic patterns (Global Banking, Payments, FinTech & Digital Wallets)
     private static final String[] BANK_PACKAGE_HEURISTICS = {
@@ -85,6 +90,34 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
     private static final String KEY_BASE_URL = "base_url";
     private static final String KEY_RETRY_QUEUE = "pending_notification_dispatches";
     private static final String KEY_PROCESSED_HASHES = "processed_notification_hashes";
+
+    private static String md5(String s) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("MD5");
+            byte[] bytes = digest.digest(s.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : bytes) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return String.valueOf(s.hashCode());
+        }
+    }
+
+    private static Double extractAmountLocally(String text) {
+        if (text == null || text.isEmpty()) return null;
+        try {
+            // Match patterns like "14.50 EUR", "14,50 €", "€14.50", "14.50", "$ 14.50"
+            Pattern pattern = Pattern.compile("(?:[€$£]|EUR|USD|GBP)?\\s*([0-9]+[.,][0-9]{2})\\s*(?:[€$£]|EUR|USD|GBP)?", Pattern.CASE_INSENSITIVE);
+            Matcher matcher = pattern.matcher(text);
+            if (matcher.find()) {
+                String amtStr = matcher.group(1).replace(",", ".");
+                return Double.parseDouble(amtStr);
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
 
     @Override
     public void onListenerConnected() {
@@ -179,23 +212,40 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             }
         }
 
-        // Compute deduplication hash based on package + title + text + postTime rounded to 15-minute slot
+        // Compute deterministic deduplication hash & idempotency key
         long postTime = sbn.getPostTime();
         if (postTime <= 0) postTime = System.currentTimeMillis();
-        long timeSlot = postTime / (15 * 60 * 1000);
-        String dedupeHash = packageName + "::" + title.trim() + "::" + text.trim() + "::" + timeSlot;
+        String contentSig = md5(packageName + "::" + title.trim() + "::" + text.trim());
+        long timeSlot = postTime / (60 * 1000); // 1-minute bucket to tolerate postTime jitter
+        String idempotencyKey = "sbn_" + packageName + "_" + timeSlot + "_" + contentSig;
 
-        if (isProcessedHash(dedupeHash)) {
-            Log.d(TAG, "Notification already processed previously in window: " + dedupeHash);
+        if (isProcessedHash(idempotencyKey) || isProcessedHash(contentSig)) {
+            Log.d(TAG, "Notification already processed previously: " + idempotencyKey);
             return false;
         }
 
-        markHashProcessed(dedupeHash);
+        markHashProcessed(idempotencyKey);
+        markHashProcessed(contentSig);
 
         Log.d(TAG, "Bank Notification Captured (" + (isRescan ? "Rescan" : "Live") + ") from: " + packageName + " | Title: " + title + " | Text: " + text);
 
+        // INSTANT 0MS NATIVE NOTIFICATION on live intercept (Zero reliance on network socket state)
+        if (!isRescan) {
+            Double localAmt = extractAmountLocally(title + " " + text);
+            if (localAmt != null && localAmt > 0) {
+                boolean isInflow = combinedLower.contains("recebeu") || combinedLower.contains("recebida") || 
+                                   combinedLower.contains("credito") || combinedLower.contains("inflow") || 
+                                   combinedLower.contains("transferência recebida") || combinedLower.contains("reembolso") ||
+                                   combinedLower.contains("salary") || combinedLower.contains("vencimento");
+                String formattedAmt = String.format("%.2f", localAmt);
+                String displayTitle = (isInflow ? "Inflow Captured" : "Card Purchase") + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
+                String displayMsg = isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.";
+                showNativeNotificationStatic(this, displayTitle, displayMsg, idempotencyKey);
+            }
+        }
+
         // Dispatch transaction to LEGER_OS Webhook asynchronously
-        dispatchToLegerOS(packageName, title, text, postTime);
+        dispatchToLegerOS(packageName, title, text, postTime, idempotencyKey);
         return true;
     }
 
@@ -209,23 +259,23 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         Set<String> processed = new HashSet<>(prefs.getStringSet(KEY_PROCESSED_HASHES, new HashSet<>()));
         processed.add(hash);
-        if (processed.size() > 100) {
+        if (processed.size() > 250) {
             processed.clear();
             processed.add(hash);
         }
         prefs.edit().putStringSet(KEY_PROCESSED_HASHES, processed).apply();
     }
 
-    private void dispatchToLegerOS(String packageName, String title, String text, long postTime) {
+    private void dispatchToLegerOS(String packageName, String title, String text, long postTime, String idempotencyKey) {
         new Thread(() -> {
-            boolean success = sendPayloadToServer(this, packageName, title, text, postTime);
+            boolean success = sendPayloadToServer(this, packageName, title, text, postTime, idempotencyKey, false);
             if (!success) {
-                enqueueFailedDispatch(this, packageName, title, text, postTime);
+                enqueueFailedDispatch(this, packageName, title, text, postTime, idempotencyKey);
             }
         }).start();
     }
 
-    private static synchronized void enqueueFailedDispatch(Context context, String packageName, String title, String text, long postTime) {
+    private static synchronized void enqueueFailedDispatch(Context context, String packageName, String title, String text, long postTime, String idempotencyKey) {
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             String rawQueue = prefs.getString(KEY_RETRY_QUEUE, "[]");
@@ -236,6 +286,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             item.put("title", title);
             item.put("text", text);
             item.put("timestamp", postTime);
+            item.put("idempotencyKey", idempotencyKey);
 
             queue.put(item);
             if (queue.length() > 25) {
@@ -253,7 +304,12 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         }
     }
 
-    public static synchronized void drainRetryQueueStatic(Context context) {
+    public static void drainRetryQueueStatic(Context context) {
+        if (!isDraining.compareAndSet(false, true)) {
+            Log.d(TAG, "Queue drain already in progress, skipping duplicate execution.");
+            return;
+        }
+
         new Thread(() -> {
             try {
                 SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
@@ -268,8 +324,9 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                     String title = item.optString("title");
                     String text = item.optString("text");
                     long ts = item.optLong("timestamp", System.currentTimeMillis());
+                    String idKey = item.optString("idempotencyKey", "");
 
-                    boolean sent = sendPayloadToServer(context, pkg, title, text, ts);
+                    boolean sent = sendPayloadToServer(context, pkg, title, text, ts, idKey, true);
                     if (!sent) {
                         remaining.put(item);
                     }
@@ -279,6 +336,8 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                 Log.d(TAG, "Drained retry queue. Remaining items: " + remaining.length());
             } catch (Exception e) {
                 Log.e(TAG, "Error draining retry queue: " + e.getMessage());
+            } finally {
+                isDraining.set(false);
             }
         }).start();
     }
@@ -308,7 +367,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         }
     }
 
-    private static boolean sendPayloadToServer(Context context, String packageName, String title, String text, long postTime) {
+    private static boolean sendPayloadToServer(Context context, String packageName, String title, String text, long postTime, String idempotencyKey, boolean isRetry) {
         HttpURLConnection conn = null;
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
@@ -334,6 +393,8 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             payload.put("title", title);
             payload.put("text", text);
             payload.put("raw_text", title + " - " + text);
+            payload.put("idempotency_key", idempotencyKey);
+            payload.put("is_retry", isRetry);
             if (savedUserId != null && !savedUserId.isEmpty()) {
                 payload.put("userId", savedUserId);
             }
@@ -346,7 +407,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             }
 
             int responseCode = conn.getResponseCode();
-            Log.d(TAG, "Dispatched bank notification to LEGER_OS: HTTP " + responseCode);
+            Log.d(TAG, "Dispatched bank notification to LEGER_OS (retry=" + isRetry + "): HTTP " + responseCode);
 
             if (responseCode >= 200 && responseCode < 300) {
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
@@ -358,9 +419,15 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
 
                     JSONObject resJson = new JSONObject(responseSb.toString());
 
-                    // If server ignored the notification (marketing, non-transaction, duplicate), NEVER display notification
+                    // If server ignored or deduplicated the notification, exit cleanly with zero extra notifications
                     if (resJson.optBoolean("ignored", false) || resJson.optBoolean("deduplicated", false)) {
                         Log.d(TAG, "Notification was ignored/deduplicated by server: " + resJson.optString("message"));
+                        return true;
+                    }
+
+                    // For retried queue dispatches, do not trigger a second notification
+                    if (isRetry) {
+                        Log.d(TAG, "Offline retry successfully persisted to server without duplicate notification.");
                         return true;
                     }
 
@@ -387,7 +454,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                         displayMsg = isInflow ? "Inflow logged in LEGER_OS · Tap to view." : "Transaction logged in LEGER_OS · Tap to view.";
                     }
 
-                    showNativeNotificationStatic(context, displayTitle, displayMsg, txId);
+                    showNativeNotificationStatic(context, displayTitle, displayMsg, txId != null && !txId.isEmpty() ? txId : idempotencyKey);
                 }
                 return true;
             } else {
