@@ -1364,26 +1364,33 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
                 <div className="pt-2.5 border-t border-border/40 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Restore from Backup</span>
-                    <span className="text-[8px] text-muted-foreground font-sans">Safe deduplication</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Restore from Backup Snapshot</span>
+                    <span className="text-[9px] font-mono text-muted-foreground">JSON Snapshot</span>
                   </div>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleRestoreFile}
-                    accept=".json,application/json"
-                    className="hidden"
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isRestoring}
-                    variant="outline"
-                    className="w-full rounded-none h-8 text-[9px] uppercase font-mono font-bold bg-card border-dashed border-border hover:bg-secondary/40 text-foreground cursor-pointer flex items-center justify-center gap-1.5"
+                  <div
+                    onClick={() => !isRestoring && fileInputRef.current?.click()}
+                    className="group border-2 border-dashed border-border/80 hover:border-foreground/80 bg-secondary/20 hover:bg-secondary/40 p-4 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
                   >
-                    <Upload className="h-3 w-3 text-muted-foreground" /> 
-                    {isRestoring ? "Restoring Vault Data..." : "Choose .JSON Vault Backup"}
-                  </Button>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleRestoreFile}
+                      accept=".json,application/json"
+                      className="hidden"
+                    />
+                    <div className="w-8 h-8 rounded-full bg-secondary border border-border flex items-center justify-center mb-1.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
+                      <Upload className="h-4 w-4 stroke-[2]" />
+                    </div>
+                    <p className="text-[11px] font-mono font-bold uppercase tracking-tight text-foreground">
+                      {isRestoring ? "Restoring Vault Data..." : "Upload .JSON Backup"}
+                    </p>
+                    <p className="text-[8.5px] font-mono text-muted-foreground uppercase mt-0.5">
+                      Automatic deduplication on import
+                    </p>
+                    <span className="mt-2 text-[9px] font-sans font-medium h-[20px] px-3 rounded-md bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">
+                      Browse File
+                    </span>
+                  </div>
                 </div>
               </div>
 

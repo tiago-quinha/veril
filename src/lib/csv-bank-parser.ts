@@ -20,10 +20,33 @@ export interface ParsedCsvTransaction {
 export interface ParsedCsvResult {
   transactions: ParsedCsvTransaction[]
   initialBalance: number
+  closingBalance?: number | null
   startDate: string
   month: number
   year: number
+  parityReconciled?: boolean
 }
+
+// Multi-Lingual Banking Action Keywords
+export const MULTI_LANG_OUTFLOW_KW = [
+  'saída', 'saida', 'débito', 'debito', 'levantamento', 'compra', 'pagamento', 'trf.imed. p/', 'transferência p/', 'transferencia p/', 'cargo', 'despesa', 'enviado', 'imposto', 'comissão', 'comissao', 'tarifa', 'anuidade', 'retirada', 'retirado', 'prestação', 'prestacao', 'seguro',
+  'outflow', 'exit', 'debit', 'withdrawal', 'charge', 'spent', 'paid out', 'money out', 'expense', 'purchase', 'payment', 'transfer to', 'fee', 'sent', 'bill', 'atm', 'pos purchase', 'direct debit', 'card payment',
+  'salida', 'cargo', 'retiro', 'gasto', 'pago', 'transferencia a', 'comisión', 'comision', 'reintegro', 'cuota', 'recibo',
+  'sortie', 'débit', 'debit', 'retrait', 'dépense', 'depense', 'achat', 'paiement', 'virement vers', 'frais', 'prélèvement', 'prelevement', 'cotisation',
+  'ausgang', 'ausgabe', 'ausgaben', 'lastschrift', 'abhebung', 'kauf', 'zahlung', 'überweisung an', 'uberweisung an', 'soll', 'entnahme', 'gebühr', 'gebuehr', 'kartenzahlung',
+  'uscita', 'uscite', 'addebito', 'prelievo', 'spesa', 'acquisto', 'pagamento', 'bonifico a', 'dare', 'rata', 'canone',
+  'uitgaand', 'uitgaven', 'af', 'debet', 'opname', 'betaling', 'overboeking naar', 'aankoop', 'kosten', 'pinbetaling'
+]
+
+export const MULTI_LANG_INFLOW_KW = [
+  'entrada', 'crédito', 'credito', 'depósito', 'deposito', 'ordenado', 'salário', 'salario', 'vencimento', 'recebido', 'reembolso', 'devolução', 'devolucao', 'prémio', 'premio', 'rewards', 'trf.imed. de', 'transferência de', 'transferencia de', 'abono', 'rendimento', 'juros',
+  'inflow', 'entry', 'credit', 'deposit', 'income', 'salary', 'payroll', 'paycheck', 'received', 'paid in', 'money in', 'refund', 'reimbursement', 'reward', 'topup', 'top-up', 'transfer from', 'interest', 'cashback', 'dividend',
+  'abono', 'ingreso', 'nómina', 'nomina', 'sueldo', 'salario', 'recibido', 'reembolso', 'devolución', 'devolucion', 'intereses', 'dividendo',
+  'entrée', 'entree', 'crédit', 'credit', 'dépôt', 'depot', 'revenu', 'salaire', 'paye', 'reçu', 'recu', 'remboursement', 'virement de', 'intérêts',
+  'eingang', 'einnahme', 'einnahmen', 'gutschrift', 'einzahlung', 'gehalt', 'lohn', 'erhalten', 'erstattung', 'rückzahlung', 'haben', 'zinsen',
+  'entrata', 'entrate', 'accredito', 'deposito', 'stipendio', 'salario', 'ricevuto', 'rimborso', 'bonifico da', 'avere', 'interessi',
+  'inkomend', 'inkomsten', 'bij', 'credit', 'storting', 'salaris', 'loon', 'ontvangen', 'terugbetaling', 'rente'
+]
 
 // Split CSV line respecting standard RFC 4180 double-quoted strings
 function splitCsvLine(line: string, delimiter: string): string[] {
@@ -388,12 +411,16 @@ export function parseUniversalCsv(
 
   if (txList.length === 0) return null
 
+  const reconciled = reconcileParsedTransactions(txList, initialBalance)
+
   return {
-    transactions: txList,
-    initialBalance,
+    transactions: reconciled.transactions,
+    initialBalance: reconciled.initialBalance,
+    closingBalance: reconciled.closingBalance,
     startDate: `${latestYear}-${String(latestMonth).padStart(2, "0")}-01`,
     month: latestMonth,
     year: latestYear,
+    parityReconciled: reconciled.parityReconciled,
   }
 }
 
@@ -510,12 +537,250 @@ export function parseMultiLineStatement(
 
   if (txList.length === 0) return null
 
+  // Reconcile signs using running balance deltas and global checksum parity
+  const reconciled = reconcileParsedTransactions(txList, initialBalance)
+
   return {
-    transactions: txList,
-    initialBalance,
+    transactions: reconciled.transactions,
+    initialBalance: reconciled.initialBalance,
+    closingBalance: reconciled.closingBalance,
     startDate: `${latestYear}-${String(latestMonth).padStart(2, "0")}-01`,
     month: latestMonth,
     year: latestYear,
+    parityReconciled: reconciled.parityReconciled,
   }
 }
+
+/**
+ * Disambiguate transaction sign based on high-confidence multi-lingual keywords & action indicators
+ */
+export function disambiguateSignBySemantics(text: string, rawAmount: number): number {
+  const lower = text.toLowerCase()
+
+  // High-confidence outflow action prefixes
+  const isOutflowAction = [
+    'compra', 'pagamento', 'levantamento', 'retirada', 'retirado', 'saída', 'saida', 'débito', 'debito', 
+    'purchase', 'payment', 'withdrawal', 'charge', 'spent', 'cargo', 'salida', 'gasto', 'pago', 
+    'sortie', 'achat', 'ausgabe', 'kauf', 'zahlung', 'spesa', 'addebito', 'af', 'debet',
+    'trf.imed. p/', 'transferência p/', 'transferencia p/', 'comissão', 'tarifa', 'imposto', 'fee', 'atm'
+  ].some(kw => lower.includes(kw))
+
+  // High-confidence inflow action prefixes
+  const isInflowAction = [
+    'ordenado', 'salário', 'salario', 'vencimento', 'recebido', 'reembolso', 'devolução', 'devolucao', 
+    'salary', 'payroll', 'paycheck', 'deposit', 'received', 'refund', 'reimbursement', 'ingreso', 'nómina', 
+    'nomina', 'sueldo', 'recibido', 'revenu', 'salaire', 'gehalt', 'lohn', 'erstattung', 'stipendio', 'rimborso', 'bij',
+    'trf.imed. de', 'transferência de', 'transferencia de', 'cashback', 'rewards', 'abono'
+  ].some(kw => lower.includes(kw))
+
+  if (isOutflowAction && !isInflowAction) {
+    return -Math.abs(rawAmount)
+  }
+  if (isInflowAction && !isOutflowAction) {
+    return Math.abs(rawAmount)
+  }
+
+  const isOutflow = MULTI_LANG_OUTFLOW_KW.some(kw => lower.includes(kw))
+  const isInflow = MULTI_LANG_INFLOW_KW.some(kw => lower.includes(kw))
+
+  if (isOutflow && !isInflow) {
+    return -Math.abs(rawAmount)
+  }
+  if (isInflow && !isOutflow) {
+    return Math.abs(rawAmount)
+  }
+
+  // Fallback: If amount is unsigned and has no inflow indicators, default to expense (negative)
+  return -Math.abs(rawAmount)
+}
+
+/**
+ * Reconcile Running Balance Deltas & Global Statement Checksum
+ * Deterministic mathematical algorithm that verifies sign (+/-) and solves inverted transactions.
+ */
+export function reconcileParsedTransactions(
+  transactions: ParsedCsvTransaction[],
+  providedInitialBalance: number = 0
+): {
+  transactions: ParsedCsvTransaction[]
+  initialBalance: number
+  closingBalance?: number | null
+  parityReconciled: boolean
+} {
+  if (transactions.length === 0) {
+    return { transactions, initialBalance: providedInitialBalance, parityReconciled: false }
+  }
+
+  const txs = transactions.map(t => ({ ...t }))
+
+  // Step 1: Detect chronology (Ascending oldest-first vs Descending newest-first)
+  let isDescending = false
+  const validDates = txs.map(t => new Date(t.date).getTime()).filter(t => !isNaN(t))
+  if (validDates.length >= 2) {
+    const firstDate = validDates[0]
+    const lastDate = validDates[validDates.length - 1]
+    if (firstDate > lastDate) {
+      isDescending = true // e.g. Row 0 is 30th June, Row N-1 is 1st June
+    }
+  }
+
+  // Step 2: Running Balance Delta Sign Inference
+  // If row has balance B_i and adjacent chronological row has B_prev: Delta = B_i - B_prev
+  let runningDeltasApplied = 0
+
+  for (let i = 0; i < txs.length; i++) {
+    const currentBal = txs[i].balance
+    if (currentBal === null || currentBal === undefined || isNaN(currentBal)) continue
+
+    let prevBal: number | null = null
+    if (isDescending) {
+      // In descending order, the preceding chronological row is at index i+1
+      if (i + 1 < txs.length && txs[i + 1].balance !== null && txs[i + 1].balance !== undefined) {
+        prevBal = txs[i + 1].balance!
+      }
+    } else {
+      // In ascending order, the preceding chronological row is at index i-1
+      if (i > 0 && txs[i - 1].balance !== null && txs[i - 1].balance !== undefined) {
+        prevBal = txs[i - 1].balance!
+      }
+    }
+
+    if (prevBal !== null && !isNaN(prevBal)) {
+      const delta = Math.round((currentBal - prevBal) * 100) / 100
+      if (Math.abs(delta) > 0.005) {
+        const rawAbs = Math.abs(txs[i].amount)
+        if (delta < 0) {
+          // Balance decreased -> Outflow / Expense
+          txs[i].amount = -rawAbs
+          txs[i].isIncome = false
+          runningDeltasApplied++
+        } else if (delta > 0) {
+          // Balance increased -> Inflow / Income
+          txs[i].amount = rawAbs
+          txs[i].isIncome = true
+          runningDeltasApplied++
+        }
+      }
+    } else {
+      // No adjacent balance pair: use semantic disambiguation
+      const signedAmt = disambiguateSignBySemantics(`${txs[i].merchant} ${txs[i].raw_text}`, txs[i].amount)
+      txs[i].amount = signedAmt
+      txs[i].isIncome = signedAmt > 0
+    }
+  }
+
+  // Step 3: Determine Opening Balance & Closing Balance from sequence
+  let resolvedInitialBalance = providedInitialBalance
+  let resolvedClosingBalance: number | null = null
+
+  if (isDescending) {
+    // Row 0 is latest (closing balance), Row N-1 is earliest (opening balance before transactions)
+    const oldestRow = txs[txs.length - 1]
+    const newestRow = txs[0]
+    if (oldestRow.balance !== null && oldestRow.balance !== undefined) {
+      resolvedInitialBalance = oldestRow.balance - oldestRow.amount
+    }
+    if (newestRow.balance !== null && newestRow.balance !== undefined) {
+      resolvedClosingBalance = newestRow.balance
+    }
+  } else {
+    // Row 0 is earliest, Row N-1 is latest
+    const oldestRow = txs[0]
+    const newestRow = txs[txs.length - 1]
+    if (oldestRow.balance !== null && oldestRow.balance !== undefined) {
+      resolvedInitialBalance = oldestRow.balance - oldestRow.amount
+    }
+    if (newestRow.balance !== null && newestRow.balance !== undefined) {
+      resolvedClosingBalance = newestRow.balance
+    }
+  }
+
+  if (resolvedInitialBalance === 0 && providedInitialBalance > 0) {
+    resolvedInitialBalance = providedInitialBalance
+  }
+
+  // Step 4: Boundary Row Reconciliation against Initial Balance
+  if (resolvedInitialBalance !== 0) {
+    const boundaryIdx = isDescending ? txs.length - 1 : 0
+    const bRow = txs[boundaryIdx]
+    if (bRow.balance !== null && bRow.balance !== undefined) {
+      const boundaryDelta = Math.round((bRow.balance - resolvedInitialBalance) * 100) / 100
+      if (Math.abs(boundaryDelta) > 0.005) {
+        const rawAbs = Math.abs(bRow.amount)
+        if (boundaryDelta < 0) {
+          bRow.amount = -rawAbs
+          bRow.isIncome = false
+        } else if (boundaryDelta > 0) {
+          bRow.amount = rawAbs
+          bRow.isIncome = true
+        }
+      }
+    }
+  }
+
+  // Step 5: Global Statement Checksum & Multi-Item Parity Solver
+  let parityReconciled = false
+  if (resolvedClosingBalance !== null && resolvedInitialBalance !== null) {
+    const expectedDelta = Math.round((resolvedClosingBalance - resolvedInitialBalance) * 100) / 100
+    let calculatedNetFlow = Math.round(txs.reduce((acc, t) => acc + t.amount, 0) * 100) / 100
+    let discrepancy = Math.round((calculatedNetFlow - expectedDelta) * 100) / 100
+
+    if (Math.abs(discrepancy) < 0.02) {
+      parityReconciled = true
+    } else {
+      // Pass A: Single flipped item solver: 2 * |T_k| == |discrepancy|
+      for (let k = 0; k < txs.length; k++) {
+        const doubleAmt = Math.round(2 * Math.abs(txs[k].amount) * 100) / 100
+        if (Math.abs(doubleAmt - Math.abs(discrepancy)) < 0.05) {
+          if (discrepancy > 0 && txs[k].amount > 0) {
+            txs[k].amount = -Math.abs(txs[k].amount)
+            txs[k].isIncome = false
+            parityReconciled = true
+            break
+          } else if (discrepancy < 0 && txs[k].amount < 0) {
+            txs[k].amount = Math.abs(txs[k].amount)
+            txs[k].isIncome = true
+            parityReconciled = true
+            break
+          }
+        }
+      }
+
+      // Pass B: Pair flipped items solver: 2 * (|T_j| + |T_k|) == |discrepancy|
+      if (!parityReconciled) {
+        calculatedNetFlow = Math.round(txs.reduce((acc, t) => acc + t.amount, 0) * 100) / 100
+        discrepancy = Math.round((calculatedNetFlow - expectedDelta) * 100) / 100
+
+        for (let j = 0; j < txs.length - 1 && !parityReconciled; j++) {
+          for (let k = j + 1; k < txs.length && !parityReconciled; k++) {
+            const pairDouble = Math.round(2 * (Math.abs(txs[j].amount) + Math.abs(txs[k].amount)) * 100) / 100
+            if (Math.abs(pairDouble - Math.abs(discrepancy)) < 0.05) {
+              if (discrepancy > 0 && txs[j].amount > 0 && txs[k].amount > 0) {
+                txs[j].amount = -Math.abs(txs[j].amount)
+                txs[j].isIncome = false
+                txs[k].amount = -Math.abs(txs[k].amount)
+                txs[k].isIncome = false
+                parityReconciled = true
+              } else if (discrepancy < 0 && txs[j].amount < 0 && txs[k].amount < 0) {
+                txs[j].amount = Math.abs(txs[j].amount)
+                txs[j].isIncome = true
+                txs[k].amount = Math.abs(txs[k].amount)
+                txs[k].isIncome = true
+                parityReconciled = true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    transactions: txs,
+    initialBalance: resolvedInitialBalance,
+    closingBalance: resolvedClosingBalance,
+    parityReconciled
+  }
+}
+
 

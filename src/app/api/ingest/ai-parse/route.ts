@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { generateAIContent } from "@/lib/ai-bridge";
 import { verifyAndConsumeQuota } from "@/lib/server-auth";
 import { getAdminClient } from "@/lib/supabase-admin";
+import { reconcileParsedTransactions, disambiguateSignBySemantics } from "@/lib/csv-bank-parser";
 
 async function callAIWithRetry(
   prompt: string,
@@ -63,6 +64,7 @@ Return ONLY a valid JSON object with exactly this structure:
       "date": "YYYY-MM-DD",
       "merchant": "Cleaned Merchant Name",
       "amount": -15.50,
+      "balance": 1240.20,
       "raw_text": "Original text line"
     }
   ]
@@ -79,6 +81,7 @@ CRITICAL PARSING RULES:
    - BALANCE DELTA VERIFICATION: If the statement includes a running "Balance" (Saldo/Solde) column:
      * Check if the balance decreased from the previous line to current line: if Balance drops, the transaction MUST be a NEGATIVE amount (e.g., -15.30).
      * If the balance increased, the transaction MUST be a POSITIVE amount (e.g., +100.00).
+     * Extract the numeric running balance in the "balance" field whenever available.
    - KEYWORD RECOGNITION (ALL LANGUAGES):
      * Outflow Keywords (compra, pagamento, debito, saída, levantamento, spent, purchase, payment, debit, withdrawal, transfer to, cargo, salida, despesa, abhebung, ausgabe, lastschrift, achat, prelevement, addebito, spesa, uitgaand, af): NEGATIVE float (-amt).
      * Inflow Keywords (entrada, credito, depósito, ordenado, salario, vencimento, salary, payroll, paycheck, deposit, credit, received, paid in, money in, abono, ingreso, nomina, gehalt, einnahme, gutschrift, versement, entree, stipendio, accredito, inkomsten, bij): POSITIVE float (+amt).
@@ -102,7 +105,39 @@ CRITICAL PARSING RULES:
     });
     
     try {
-      const parsedData = JSON.parse(rawText);
+      const rawParsedData = JSON.parse(rawText);
+      
+      // Step: Post-process with deterministic mathematical delta & parity reconciler
+      const rawTxList = (rawParsedData.transactions || []).map((t: any, idx: number) => {
+        let amt = typeof t.amount === "number" ? t.amount : parseFloat(t.amount) || 0;
+        const bal = typeof t.balance === "number" ? t.balance : (t.balance ? parseFloat(t.balance) : null);
+        
+        // Semantic check
+        if (amt > 0) {
+          const semAmt = disambiguateSignBySemantics(`${t.merchant || ""} ${t.raw_text || ""}`, amt);
+          if (semAmt < 0) amt = semAmt;
+        }
+
+        return {
+          id: `ai-parsed-${idx}-${Date.now()}`,
+          date: t.date || new Date().toISOString(),
+          merchant: (t.merchant || "Unknown Merchant").trim(),
+          amount: amt,
+          balance: bal,
+          raw_text: t.raw_text || t.merchant || "",
+          isIncome: amt > 0,
+          category_id: null,
+          checked: true
+        };
+      });
+
+      const reconciled = reconcileParsedTransactions(rawTxList, rawParsedData.startBalance || 0);
+
+      const parsedData = {
+        ...rawParsedData,
+        startBalance: reconciled.initialBalance,
+        transactions: reconciled.transactions
+      };
       
       // If autoSave option is enabled, write transactions directly to the database
       if (autoSave && parsedData.transactions && parsedData.transactions.length > 0) {

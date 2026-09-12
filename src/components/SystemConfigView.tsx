@@ -484,22 +484,26 @@ export function SystemConfigView() {
     >
       {/* 1. Header & Summary Strip */}
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-border pb-6 relative">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3 text-[9px] md:text-[10px] tracking-[0.2em] uppercase text-muted-foreground">
-            <Sliders className="h-3.5 w-3.5" />
-            <span>Configuration Dashboard</span>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-[9px] md:text-[10px] tracking-[0.2em] uppercase text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-foreground/60" />
+            <span>Configuration Hub</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
-            System Config
+          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tighter uppercase leading-none break-words">
+            System Settings
           </h1>
         </div>
 
         {/* Quick Toolbar Controls */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {isPro ? (
-            <span className="text-[10px] font-mono font-bold uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5">PRO Active</span>
+            <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
+              PRO Active
+            </span>
           ) : (
-            <span className="text-[10px] font-mono font-bold uppercase text-muted-foreground bg-secondary/80 border border-border px-2.5 py-0.5">Core Free</span>
+            <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">
+              Core Free
+            </span>
           )}
 
           {/* Privacy Toggle */}
@@ -507,7 +511,7 @@ export function SystemConfigView() {
             type="button"
             onClick={() => setPrivacyMode(!isPrivacyMode)}
             className={cn(
-              "h-8 px-3 text-[10px] uppercase font-bold border transition-colors flex items-center gap-1.5 cursor-pointer",
+              "h-8 px-3 text-[10px] uppercase font-bold border transition-colors flex items-center gap-1.5 cursor-pointer select-none",
               isPrivacyMode 
                 ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/20" 
                 : "bg-secondary/40 text-muted-foreground border-border hover:bg-secondary/80 hover:text-foreground"
@@ -515,14 +519,14 @@ export function SystemConfigView() {
             title="Toggle Privacy Safe-Deposit"
           >
             {isPrivacyMode ? <Shield className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5" />}
-            <span>Privacy: {isPrivacyMode ? "ON" : "OFF"}</span>
+            <span>Privacy {isPrivacyMode ? "ON" : "OFF"}</span>
           </button>
 
           {/* Theme Toggle */}
           <button
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="h-8 px-3 text-[10px] uppercase font-bold border border-border bg-secondary/40 text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="h-8 px-3 text-[10px] uppercase font-bold border border-border bg-secondary/40 text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors flex items-center gap-1.5 cursor-pointer select-none"
             title="Toggle Theme"
           >
             {theme === "dark" ? <Moon className="h-3.5 w-3.5 text-primary" /> : <Sun className="h-3.5 w-3.5 text-amber-500" />}
@@ -533,7 +537,7 @@ export function SystemConfigView() {
           <button
             type="button"
             onClick={() => signOut()}
-            className="h-8 px-3 text-[10px] uppercase font-bold border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-background transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="h-8 px-3 text-[10px] uppercase font-bold border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-background transition-colors flex items-center gap-1.5 cursor-pointer select-none"
             title="Sign Out"
           >
             <LogOut className="h-3.5 w-3.5" />
@@ -549,7 +553,7 @@ export function SystemConfigView() {
           isSuperUser ? "sm:grid-cols-6" : "sm:grid-cols-5"
         )}>
           <TabsTrigger value="general" className="rounded-none h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2">
-            <Sliders className="h-4 w-4 shrink-0" /> <span>General & Cycle</span>
+            <Sliders className="h-4 w-4 shrink-0" /> <span>General</span>
           </TabsTrigger>
           <TabsTrigger value="ai" className="rounded-none h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2">
             <Brain className="h-4 w-4 shrink-0" /> <span>AI Engine</span>
@@ -574,11 +578,11 @@ export function SystemConfigView() {
         <TabsContent value="general" className="space-y-6">
           <Card className="rounded-none border-border bg-card shadow-lg pt-0">
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
-              <CardTitle className="text-base font-bold uppercase tracking-wider flex items-center gap-2 text-foreground">
-                <Landmark className="h-4 w-4" /> Financial Cycle & Localization Architecture
+              <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
+                <Landmark className="h-4 w-4" /> Cycle & Localization
               </CardTitle>
               <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                Configure your active paycheck cadence, base currency, system locale, and target ceilings.
+                Paycheck cadence, base currency, system locale, and target ceilings.
               </CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6 space-y-6">
@@ -587,14 +591,14 @@ export function SystemConfigView() {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className="text-xs uppercase tracking-widest text-foreground font-bold flex items-center gap-2">
-                      <Activity className="h-4 w-4 text-foreground" /> Graph Curve Geometry & Rendering
+                      <Activity className="h-4 w-4 text-foreground" /> Graph Curve Geometry
                     </Label>
                     <span className="text-[10px] text-muted-foreground block font-sans mt-0.5">
-                      Dynamically switch spline smoothing across all ledger, projection, portfolio, and category charts.
+                      Spline smoothing geometry for ledger, burn rate, and portfolio charts.
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono text-muted-foreground uppercase hidden sm:inline">
-                    Current: <span className="font-bold text-foreground">{chartCurve}</span>
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary/60 border-border/60 text-foreground hidden sm:grid place-items-center leading-none">
+                    {chartCurve}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
@@ -840,25 +844,32 @@ export function SystemConfigView() {
                 <div className="pt-3 border-t border-border/40 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] uppercase font-bold text-muted-foreground">Restore from Backup Snapshot</span>
-                    <span className="text-[9px] text-muted-foreground font-sans">Automatic deduplication</span>
+                    <span className="text-[9px] font-mono text-muted-foreground">JSON Snapshot</span>
                   </div>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleRestoreFile}
-                    accept=".json,application/json"
-                    className="hidden"
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isRestoring}
-                    variant="outline"
-                    className="w-full rounded-none h-9 text-[10px] uppercase font-mono font-bold bg-card border-dashed border-border hover:bg-secondary/40 text-foreground cursor-pointer flex items-center justify-center gap-2"
+                  <div 
+                    onClick={() => !isRestoring && fileInputRef.current?.click()}
+                    className="group border-2 border-dashed border-border/80 hover:border-foreground/80 bg-secondary/20 hover:bg-secondary/40 p-5 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
                   >
-                    <Upload className="h-3.5 w-3.5 text-muted-foreground" /> 
-                    {isRestoring ? "Restoring Vault Data..." : "Choose .JSON Vault Backup"}
-                  </Button>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleRestoreFile}
+                      accept=".json,application/json"
+                      className="hidden"
+                    />
+                    <div className="w-9 h-9 rounded-full bg-secondary border border-border flex items-center justify-center mb-2 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
+                      <Upload className="h-4.5 w-4.5 stroke-[2]" />
+                    </div>
+                    <p className="text-xs font-mono font-bold uppercase tracking-tight text-foreground">
+                      {isRestoring ? "Restoring Vault Data..." : "Upload .JSON Vault Backup"}
+                    </p>
+                    <p className="text-[9px] font-mono text-muted-foreground uppercase mt-0.5">
+                      Automatic deduplication on import
+                    </p>
+                    <span className="mt-2.5 text-[10px] font-sans font-medium h-[22px] px-3.5 rounded-md bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">
+                      Browse File
+                    </span>
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -869,11 +880,11 @@ export function SystemConfigView() {
         <TabsContent value="ai" className="space-y-6">
           <Card className="rounded-none border-border bg-card shadow-lg pt-0">
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
-              <CardTitle className="text-base font-bold uppercase tracking-wider flex items-center gap-2 text-foreground">
-                <Brain className="h-4 w-4" /> Neural Intelligence & Provider Bridge
+              <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
+                <Brain className="h-4 w-4" /> Neural Intelligence & Model Bridge
               </CardTitle>
               <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                Configure your AI models, custom API keys, verbosity yap level, and mathematical recency decay.
+                AI provider routing, custom API keys, response depth, and recency half-life memory.
               </CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6 space-y-6">
@@ -881,10 +892,10 @@ export function SystemConfigView() {
                 <div className="p-5 bg-secondary/10 border border-border space-y-4">
                   <div className="space-y-1 border-b border-border/40 pb-3">
                     <span className="text-xs uppercase tracking-widest text-foreground font-bold block">
-                      Provider Selection & API Key
+                      Provider Selection & API Credentials
                     </span>
                     <span className="text-[10px] text-muted-foreground block font-sans">
-                      Supply custom API credentials to run unthrottled natural language context and categorization.
+                      Supply custom API credentials for unlimited natural language reasoning and parsing.
                     </span>
                   </div>
 
@@ -900,7 +911,7 @@ export function SystemConfigView() {
                           onChange={(e) => setAiProviderInput(e.target.value)}
                           className="w-full bg-background border border-input rounded-none h-10 px-3 pr-10 text-xs outline-none focus:border-foreground appearance-none font-bold text-foreground"
                         >
-                          <option value="gemini">Google Gemini (Default - gemini-2.5-pro)</option>
+                          <option value="gemini">Google Gemini (Default · gemini-2.5-pro)</option>
                           <option value="openai">OpenAI (GPT-4o-mini)</option>
                           <option value="groq">Groq (Llama 3.3 70B Fast)</option>
                           <option value="ollama">Ollama (Local / Self-hosted)</option>
@@ -910,10 +921,16 @@ export function SystemConfigView() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="customApiKey" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold flex justify-between">
-                        <span>Custom API Key / Endpoint</span>
-                        {customKeyInput && <span className="text-emerald-500 font-bold lowercase">[key active]</span>}
-                      </Label>
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="customApiKey" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
+                          Custom API Key / Endpoint
+                        </Label>
+                        {customKeyInput && (
+                          <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
+                            Key Active
+                          </span>
+                        )}
+                      </div>
                       <Input
                         id="customApiKey"
                         type="password"
@@ -924,6 +941,7 @@ export function SystemConfigView() {
                       />
                     </div>
                   </div>
+
                   {/* Yap Level & Recency Half-Life (PRO Gated) */}
                   {!isPro ? (
                     <ProLockOverlay 
@@ -934,11 +952,9 @@ export function SystemConfigView() {
                   ) : (
                     <div className="space-y-4 pt-2">
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <Label htmlFor="aiYapLevel" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
-                            AI Response Verbosity / Depth
-                          </Label>
-                        </div>
+                        <Label htmlFor="aiYapLevel" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
+                          AI Response Verbosity / Depth
+                        </Label>
                         <div className="relative">
                           <select
                             id="aiYapLevel"
@@ -946,21 +962,26 @@ export function SystemConfigView() {
                             onChange={(e) => setAiYapLevelInput(e.target.value as any)}
                             className="w-full bg-background border border-input rounded-none h-10 px-3 pr-10 text-xs outline-none appearance-none font-bold text-foreground focus:border-foreground"
                           >
-                            <option value="concise">Concise & Direct (Saves tokens, 1-2 bullet points)</option>
+                            <option value="concise">Concise & Direct (1-2 bullet points, token-efficient)</option>
                             <option value="standard">Standard (Balanced context & suggestions)</option>
-                            <option value="verbose">Verbose & Explanatory (Thorough projection breakdowns)</option>
+                            <option value="verbose">Verbose & Explanatory (Full mathematical breakdowns)</option>
                           </select>
                           <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                         </div>
                       </div>
 
-                      {/* Recency Half-Life Calibration (Mobile-Optimized Fast-Tap Presets + Stepper, No Sliders) */}
+                      {/* Recency Half-Life Calibration */}
                       <div className="p-4 bg-secondary/10 border border-border space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs uppercase tracking-widest font-bold text-foreground">
-                            Projection Half-Life Memory Window
-                          </span>
-                          <span className="text-xs font-mono font-bold text-emerald-500">
+                          <div>
+                            <span className="text-xs uppercase tracking-widest font-bold text-foreground block">
+                              Projection Half-Life Memory Window
+                            </span>
+                            <span className="text-[10px] text-muted-foreground font-sans mt-0.5 block">
+                              Expenses within the window carry &ge;50% statistical weight.
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
                             {halfLifeDaysInput} Days {halfLifeDaysInput === 15 ? "(Default)" : ""}
                           </span>
                         </div>
@@ -976,11 +997,12 @@ export function SystemConfigView() {
                               key={preset.days}
                               type="button"
                               onClick={() => setHalfLifeDaysInput(preset.days)}
-                              className={`py-2 px-3 text-xs font-mono border text-center transition-all cursor-pointer ${
+                              className={cn(
+                                "py-2 px-3 text-xs font-mono border text-center transition-all cursor-pointer select-none",
                                 halfLifeDaysInput === preset.days
                                   ? "bg-foreground text-background border-foreground font-bold"
-                                  : "bg-secondary/30 text-muted-foreground border-border hover:text-foreground"
-                              }`}
+                                  : "bg-secondary/30 text-muted-foreground border-border hover:text-foreground hover:bg-secondary/60"
+                              )}
                             >
                               {preset.label}
                             </button>
@@ -992,7 +1014,7 @@ export function SystemConfigView() {
                           <button
                             type="button"
                             onClick={() => setHalfLifeDaysInput(prev => Math.max(1, prev - 1))}
-                            className="h-10 w-12 bg-secondary/80 hover:bg-secondary border border-border flex items-center justify-center text-foreground font-bold font-mono text-base active:scale-95 transition-transform cursor-pointer"
+                            className="h-10 w-12 bg-secondary/80 hover:bg-secondary border border-border flex items-center justify-center text-foreground font-bold font-mono text-base active:scale-95 transition-transform cursor-pointer select-none"
                             aria-label="Decrease days"
                           >
                             -
@@ -1016,16 +1038,12 @@ export function SystemConfigView() {
                           <button
                             type="button"
                             onClick={() => setHalfLifeDaysInput(prev => Math.min(90, prev + 1))}
-                            className="h-10 w-12 bg-secondary/80 hover:bg-secondary border border-border flex items-center justify-center text-foreground font-bold font-mono text-base active:scale-95 transition-transform cursor-pointer"
+                            className="h-10 w-12 bg-secondary/80 hover:bg-secondary border border-border flex items-center justify-center text-foreground font-bold font-mono text-base active:scale-95 transition-transform cursor-pointer select-none"
                             aria-label="Increase days"
                           >
                             +
                           </button>
                         </div>
-
-                        <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                          * Expenses within the last {halfLifeDaysInput} days carry &ge;50% statistical weight in the daily cash flow projection engine. Default is 15 days for optimal macro stability.
-                        </p>
                       </div>
                     </div>
                   )}
@@ -1047,18 +1065,18 @@ export function SystemConfigView() {
         <TabsContent value="habits" className="space-y-6">
           <Card className="rounded-none border-border bg-card shadow-lg pt-0">
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
-              <CardTitle className="text-base font-bold uppercase tracking-wider flex items-center gap-2 text-foreground">
-                <Sparkles className="h-4 w-4" /> Habit Clusters & Automatic Categorization Rules
+              <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
+                <Sparkles className="h-4 w-4" /> Habit Clusters & Categorization Rules
               </CardTitle>
               <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                Seed pre-built European spending habits or register custom keyword merchant rules.
+                Seed pre-built spending habits or register custom keyword categorization rules.
               </CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6 space-y-6">
               {/* Presets Grid */}
               <div className="space-y-3">
                 <span className="text-xs uppercase tracking-widest text-muted-foreground font-bold block">
-                  1. Pre-built Spending Habit Clusters
+                  1. Spending Habit Clusters
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {HABIT_PRESETS.map((preset) => {
@@ -1068,19 +1086,19 @@ export function SystemConfigView() {
                         key={preset.id}
                         onClick={() => toggleHabit(preset.id)}
                         className={cn(
-                          "p-3.5 border cursor-pointer transition-all flex flex-col justify-between space-y-2 rounded-none",
+                          "p-3.5 border cursor-pointer transition-all flex flex-col justify-between space-y-2 rounded-none select-none",
                           isSelected ? "bg-foreground/5 border-foreground shadow-sm ring-1 ring-foreground" : "bg-card border-border hover:bg-secondary/20 opacity-75"
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <span className="font-bold uppercase tracking-wider text-xs block text-foreground">{preset.name}</span>
-                            <span className="text-[9px] uppercase text-muted-foreground px-1.5 py-0.5 bg-secondary inline-block mt-1">
-                              [{preset.category}]
+                            <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/60 border-border/60 inline-grid place-items-center leading-none mt-1 select-none">
+                              {preset.category}
                             </span>
                           </div>
                           <div className={cn("w-4 h-4 flex items-center justify-center border shrink-0 mt-0.5", isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background")}>
-                            {isSelected && <Check className="h-3 w-3" />}
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                           </div>
                         </div>
                         <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
@@ -1092,9 +1110,12 @@ export function SystemConfigView() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 bg-secondary/20 border border-border">
-                  <span className="text-xs uppercase text-muted-foreground">
-                    Selected: <strong className="text-foreground">{selectedHabits.length}</strong> / {HABIT_PRESETS.length} Habit Clusters
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs uppercase text-muted-foreground">Selected:</span>
+                    <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary border-border text-foreground grid place-items-center leading-none select-none">
+                      {selectedHabits.length} / {HABIT_PRESETS.length} Clusters
+                    </span>
+                  </div>
                   <Button
                     onClick={handleSeedHabits}
                     disabled={isSeeding || selectedHabits.length === 0}
@@ -1158,9 +1179,12 @@ export function SystemConfigView() {
                 {existingRules.length > 0 && (
                   <div className="pt-2 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <span className="text-[10px] uppercase text-muted-foreground font-bold">
-                        Active Categorization Rules ({filteredRules.length} of {existingRules.length})
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] uppercase text-muted-foreground font-bold">Active Rules:</span>
+                        <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary/60 border-border/60 text-foreground grid place-items-center leading-none select-none">
+                          {filteredRules.length} of {existingRules.length}
+                        </span>
+                      </div>
                       <div className="relative w-full sm:w-56">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                         <Input
@@ -1182,7 +1206,7 @@ export function SystemConfigView() {
                             <div key={rule.id} className="p-2.5 flex items-center justify-between text-xs hover:bg-secondary/20 transition-colors">
                               <div className="flex items-center gap-3">
                                 <span className="font-bold text-foreground uppercase">{rule.keyword}</span>
-                                <span className="text-[9px] text-muted-foreground px-2 py-0.5 bg-secondary border border-border inline-flex items-center gap-1.5 font-mono uppercase">
+                                <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/60 border-border/60 inline-flex items-center gap-1.5 leading-none select-none">
                                   {cat && (
                                     <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
                                   )}
@@ -1214,19 +1238,21 @@ export function SystemConfigView() {
           <Card className="rounded-none border-border bg-card shadow-lg pt-0">
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-bold uppercase tracking-wider flex items-center gap-2 text-foreground">
-                  <Smartphone className="h-4 w-4" /> Device Push Notification & Bank Listener Sync
+                <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
+                  <Smartphone className="h-4 w-4" /> Device Push Notification & Bank Sync
                 </CardTitle>
                 {!isPro ? (
-                  <span className="text-[8px] font-mono uppercase font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5">
-                    PRO TIER REQUIRED
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
+                    PRO Tier Required
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono font-bold uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5">ACTIVE</span>
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
+                    Active
+                  </span>
                 )}
               </div>
               <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                Autonomous real-time spending capture from Android Notification Listener, iOS Apple Shortcuts, or custom webhooks.
+                Real-time transaction capture via Android Notification Listener, iOS Shortcuts, or webhooks.
               </CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6">
@@ -1248,16 +1274,20 @@ export function SystemConfigView() {
             <div className="bg-gradient-to-r from-emerald-500/20 via-emerald-500/5 to-transparent px-6 py-5 border-b border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 text-xs text-emerald-500 font-bold uppercase tracking-widest mb-1">
-                  <Sparkles className="h-4 w-4" /> LEGER_OS PRO SUBSCRIPTION STATUS
+                  <Sparkles className="h-4 w-4" /> LEGER_OS PRO Subscription
                 </div>
-                <h3 className="text-xl font-bold uppercase tracking-wider text-foreground">
-                  {isPro ? "UNLIMITED PREDICTIVE SIMULATIONS ACTIVE" : "UPGRADE TO AUTONOMOUS MAINFRAME ENGINE"}
+                <h3 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-foreground">
+                  {isPro ? "Unlimited Predictive Engine Active" : "Upgrade to Autonomous Mainframe"}
                 </h3>
               </div>
               {isPro ? (
-                <span className="text-xs font-mono font-bold uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1">PRO Unlocked</span>
+                <span className="text-[10px] font-sans font-medium h-[18px] px-2.5 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
+                  PRO Active
+                </span>
               ) : (
-                <span className="text-xs font-mono font-bold uppercase text-muted-foreground bg-secondary/80 border border-border px-3 py-1">Core Free Tier</span>
+                <span className="text-[10px] font-sans font-medium h-[18px] px-2.5 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">
+                  Core Free
+                </span>
               )}
             </div>
             <CardContent className="px-6 py-6 space-y-6">
@@ -1265,19 +1295,19 @@ export function SystemConfigView() {
                 <div className="space-y-2 p-4 bg-secondary/10 border border-border">
                   <h4 className="font-bold uppercase text-xs text-foreground">Recency Decay Modeling</h4>
                   <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Unlocks exponential half-life calibration ($\lambda$) to adapt cash trajectory forecasts to lifestyle shifts.
+                    Exponential half-life parameter ($\lambda$) to adapt cash forecasts to lifestyle shifts.
                   </p>
                 </div>
                 <div className="space-y-2 p-4 bg-secondary/10 border border-border">
                   <h4 className="font-bold uppercase text-xs text-foreground">Conversational AI Overrides</h4>
                   <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Set natural language assumptions in LEGER AI ("Reduce gas spend by 30%") to dynamically modify forecasts.
+                    Natural language assumptions in LEGER AI to dynamically adjust forecasts.
                   </p>
                 </div>
                 <div className="space-y-2 p-4 bg-secondary/10 border border-border">
-                  <h4 className="font-bold uppercase text-xs text-foreground">Unlimited Neural Ingestion</h4>
+                  <h4 className="font-bold uppercase text-xs text-foreground">Autonomous Ingestion</h4>
                   <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Process multi-page PDF bank extracts and bulk OCR statements with zero throttling.
+                    Unthrottled PDF extract parsing, bulk statement OCR, and background push sync.
                   </p>
                 </div>
               </div>
@@ -1286,22 +1316,22 @@ export function SystemConfigView() {
                 <div className="pt-2 flex flex-col items-stretch gap-4 p-5 bg-emerald-500/10 border border-emerald-500/30">
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>
-                      <div className="font-bold uppercase text-sm text-foreground">Ready to upgrade your mainframe?</div>
-                      <div className="text-xs text-muted-foreground font-sans mt-0.5">Instant activation. Cancel anytime.</div>
+                      <div className="font-bold uppercase text-sm text-foreground">Activate LEGER_OS PRO</div>
+                      <div className="text-xs text-muted-foreground font-sans mt-0.5">Instant activation. Tax-inclusive pricing. Cancel anytime.</div>
                     </div>
                     <Button
                       onClick={upgradeToPro}
                       className="w-full sm:w-auto px-8 h-11 rounded-none bg-emerald-500 hover:bg-emerald-600 text-black font-mono text-xs uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
                     >
-                      <Sparkles className="h-4 w-4 mr-1.5" /> Activate PRO Tier - €4.99/mo
+                      <Sparkles className="h-4 w-4 mr-1.5" /> Activate PRO · €4.99/mo
                     </Button>
                   </div>
                 </div>
               ) : (
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-5 bg-destructive/10 border border-destructive/30">
                   <div>
-                    <div className="font-bold uppercase text-sm text-destructive">LEGER_OS PRO ACTIVE</div>
-                    <div className="text-xs text-muted-foreground font-sans mt-0.5 uppercase font-bold">Full access to predictive analytics, neural bridge and push sync.</div>
+                    <div className="font-bold uppercase text-sm text-destructive">LEGER_OS PRO Active</div>
+                    <div className="text-xs text-muted-foreground font-sans mt-0.5">Full access to predictive analytics, neural bridge, and push sync.</div>
                   </div>
                   <Button
                     onClick={() => setIsCancelModalOpen(true)}
@@ -1326,11 +1356,11 @@ export function SystemConfigView() {
           <TabsContent value="devtools" className="space-y-6">
             <Card className="rounded-none border-border bg-card shadow-lg pt-0">
               <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
-                <CardTitle className="text-base font-bold uppercase tracking-wider flex items-center gap-2 text-foreground">
-                  <Terminal className="h-4 w-4" /> Super User Diagnostic Matrix
+                <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
+                  <Terminal className="h-4 w-4" /> System Diagnostic Matrix
                 </CardTitle>
                 <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                  System diagnostics, bridge probing, and onboarding state testing.
+                  Node telemetry, bridge probing, and developer diagnostics.
                 </CardDescription>
               </CardHeader>
               <CardContent className="px-6 py-6 space-y-6">

@@ -2,7 +2,25 @@
 
 import React, { useState, useEffect, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { Landmark, Upload, Terminal, Sparkles, ArrowRight, Calendar, Check, Sliders, Smartphone, ShieldCheck, Copy, Apple, Globe, Building2, Zap, CreditCard, Search, Building, LayoutGrid } from "lucide-react"
+import { 
+  Calendar, 
+  CalendarDays,
+  CalendarRange,
+  RotateCw,
+  Clock,
+  Check, 
+  Sliders, 
+  Smartphone, 
+  Copy, 
+  Apple, 
+  Search, 
+  Building, 
+  LayoutGrid, 
+  ArrowRight, 
+  ArrowLeft, 
+  Sparkles, 
+  Upload 
+} from "lucide-react"
 import { LegerLogo } from "@/components/LegerLogo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,12 +35,12 @@ import { Capacitor, registerPlugin } from "@capacitor/core"
 import { PRESET_BANK_APPS } from "@/lib/banking-apps-registry"
 
 const HABIT_PRESETS = [
-  { id: "groceries", name: "Supermarkets & Groceries", desc: "Walmart, Aldi, Carrefour, Costco", category: "Food", keywords: ["Walmart", "Aldi", "Carrefour", "Costco", "Tesco", "Lidl"] },
-  { id: "dining", name: "Dining & Food Delivery", desc: "Uber Eats, DoorDash, McDonald's, Starbucks", category: "Food", keywords: ["Uber Eats", "DoorDash", "McDonalds", "Starbucks", "Burger King"] },
-  { id: "transport", name: "Rideshare & Transit", desc: "Uber, Lyft, Metro, Public Transit", category: "Transport", keywords: ["Uber", "Lyft", "Metro", "Transit", "Train"] },
-  { id: "fuel", name: "Gas Stations", desc: "Shell, BP, Exxon, Chevron", category: "Gas", keywords: ["Shell", "BP", "Exxon", "Chevron", "Total"] },
-  { id: "housing", name: "Utilities & Telecom", desc: "AT&T, Vodafone, Electricity, Internet", category: "Housing", keywords: ["AT&T", "Vodafone", "Electric", "Water", "Internet"] },
-  { id: "entertainment", name: "Subscriptions & Gaming", desc: "Netflix, Spotify, Steam, Prime Video", category: "Entertainment", keywords: ["Netflix", "Spotify", "Steam", "Prime", "Apple"] },
+  { id: "groceries", name: "Supermarkets & Groceries", desc: "Supermarkets, grocery stores, food markets", category: "Food", keywords: ["Supermarket", "Grocery", "Market", "Food", "Store"] },
+  { id: "dining", name: "Dining & Takeout", desc: "Restaurants, cafes, bakeries, food delivery", category: "Food", keywords: ["Restaurant", "Cafe", "Coffee", "Bakery", "Bistro", "Food"] },
+  { id: "transport", name: "Transit & Rideshare", desc: "Public transit, subway, trains, rideshare", category: "Transport", keywords: ["Transit", "Metro", "Train", "Bus", "Taxi", "Rideshare"] },
+  { id: "fuel", name: "Gas & Fuel", desc: "Gas stations, fuel pumps, EV charging", category: "Gas", keywords: ["Gas", "Fuel", "Petrol", "Station", "Oil"] },
+  { id: "housing", name: "Utilities & Bills", desc: "Electricity, water, internet, phone", category: "Housing", keywords: ["Electric", "Water", "Energy", "Utility", "Internet", "Telecom"] },
+  { id: "entertainment", name: "Media & Subscriptions", desc: "Streaming, digital services, gaming", category: "Entertainment", keywords: ["Subscription", "Media", "Digital", "Streaming"] },
 ]
 
 const ONBOARDING_BANK_APPS = [
@@ -354,172 +372,278 @@ export function OnboardingView() {
     }
   }
 
+  // Promo toggle for complimentary early tester campaigns (e.g. temporary promo launches).
+  // Disabled post-August launch. Can be safely activated for future limited-time campaigns.
+  const isEarlyBetaPromoActive = false
+
   return (
-    <div className="min-h-dvh flex flex-col justify-between p-4 sm:p-6 md:p-8 max-w-xl mx-auto overflow-y-auto overflow-x-hidden select-none">
-      {/* Top Intentional Header - Expands dynamically to fill available vertical space */}
-      <div className="flex-1 flex flex-col items-center justify-center text-center space-y-5 sm:space-y-8 py-4 sm:py-6 min-h-[240px]">
-        <motion.div 
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="flex items-center justify-center"
-        >
-          <LegerLogo size={72} variant="blade" className="shadow-2xl hover:scale-105 transition-transform" />
-        </motion.div>
-        
-        <div className="space-y-2 sm:space-y-3">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none text-foreground">
-            INITIALIZE LEGER_OS
-          </h1>
-          <p className="text-muted-foreground font-mono text-[11px] sm:text-xs uppercase tracking-[0.2em] opacity-80">
-            {step === 1 && "Step 01 — Paycheck Cycle Architecture"}
-            {step === 2 && "Step 02 — Category Habit Rules"}
-            {step === 3 && "Step 03 — AI Intelligence Calibration"}
-            {step === 4 && "Step 04 — Device Synchronization"}
-          </p>
+    <div className="h-dvh max-h-dvh overflow-hidden flex flex-col justify-start p-4 sm:p-5 max-w-lg mx-auto select-none">
+      {/* Sleek Top Navigation Bar */}
+      <header className="w-full shrink-0 space-y-3 pt-1">
+        <div className="flex items-center justify-between">
+          {step > 1 ? (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setStep((prev) => Math.max(1, prev - 1) as any)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back</span>
+              </button>
+              <div className="h-3.5 w-px bg-border/60" />
+              <div className="flex items-center gap-1.5">
+                <LegerLogo size={18} variant="blade" />
+                <span className="font-bold text-xs tracking-wider uppercase text-foreground">LEGER_OS</span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <LegerLogo size={20} variant="blade" />
+              <span className="font-bold text-xs tracking-wider uppercase text-foreground">LEGER_OS</span>
+            </div>
+          )}
+          
+          <div className="text-xs font-mono font-medium text-muted-foreground">
+            Step {step} of 4
+          </div>
         </div>
 
-        {/* Glowing Progress Status Lights */}
-        <div className="flex items-center gap-2 pt-4 sm:pt-6">
+        {/* Clean Segmented Progress Indicator */}
+        <div className="grid grid-cols-4 gap-1.5">
           {[1, 2, 3, 4].map((s) => {
             const isActive = step === s
             const isCompleted = step > s
             return (
               <div 
                 key={s} 
-                className={cn(
-                  "h-1.5 w-12 sm:w-16 transition-all duration-300", 
-                  isActive 
-                    ? "bg-emerald-500 shadow-[0_0_12px_#10b981]" 
-                    : isCompleted 
-                      ? "bg-foreground" 
-                      : "bg-muted/60"
-                )} 
-              />
+                className="h-1 rounded-full bg-secondary/80 overflow-hidden transition-all duration-300"
+              >
+                <div 
+                  className={cn(
+                    "h-full w-full transition-all duration-300",
+                    isActive 
+                      ? "bg-foreground shadow-xs" 
+                      : isCompleted 
+                        ? "bg-foreground/60" 
+                        : "bg-transparent"
+                  )} 
+                />
+              </div>
             )
           })}
         </div>
-      </div>
+      </header>
 
-      {/* Bottom Anchored Menu Card - Clean, docked thumb reach */}
-      <div className="w-full shrink-0 pb-1 sm:pb-2 mt-auto">
+      {/* Main Stage Content - Natural Top-Down Flow with Pinned Bottom CTA */}
+      <main className="w-full flex-1 flex flex-col justify-between min-h-0 py-2 sm:py-3">
         <AnimatePresence mode="wait">
           {step === 1 && (
             <motion.div
               key="step1"
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -14 }}
-              className="w-full bg-card border border-border p-5 sm:p-6 md:p-7 space-y-4 shadow-2xl"
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="h-full w-full flex flex-col justify-between min-h-0"
             >
-              <div className="space-y-1">
-                <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
-                  <Calendar className="h-4 w-4" /> Define Your Income Pattern
-                </h3>
-                <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                  LEGER_OS organizes budgets around financial cycles rather than arbitrary dates. Select how your primary cycle resets:
-                </p>
-              </div>
+              <form onSubmit={handleCompleteStep1} className="h-full w-full flex flex-col justify-between min-h-0">
+                <div className="w-full space-y-4 sm:space-y-5 min-h-0">
+                  {/* Question Header - LEGER_OS Aesthetic */}
+                  <div className="w-full space-y-1.5 shrink-0 pt-1">
+                    <h1 className="w-full text-[clamp(1.5rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05] break-words">
+                      How often do you get paid?
+                    </h1>
+                    <p className="w-full text-[clamp(0.8rem,3.2vw,0.92rem)] text-muted-foreground leading-relaxed break-words">
+                      Organize your burn rate around real paycheck cycles instead of calendar months.
+                    </p>
+                  </div>
 
-              {/* 4-Option Income Cadence Architecture */}
-              <div className="grid grid-cols-2 gap-2 font-mono">
-                {[
-                  { id: "monthly", title: "Monthly", subtitle: "Once a month (e.g. 25th)", isCalendar: false },
-                  { id: "biweekly", title: "Bi-Weekly", subtitle: "Every 2 weeks (14 days)", isCalendar: false },
-                  { id: "weekly", title: "Weekly", subtitle: "Every 7 days (e.g. Fridays)", isCalendar: false },
-                  { id: "calendar", title: "Calendar Month", subtitle: "1st to 30th / 31st", isCalendar: true }
-                ].map((cadence) => {
-                  const isSelected = cadence.id === "calendar" 
-                    ? cycleMode === "monthly" || paycheckFrequency === "calendar"
-                    : cycleMode === "keyword" && paycheckFrequency === cadence.id
+                  {/* 1-Column Vertical Cadence Selection Stack with Smooth Sliding Highlight */}
+                  <div className="w-full space-y-2.5 sm:space-y-3">
+                    {[
+                      {
+                        id: "monthly",
+                        title: "Monthly Paycheck",
+                        tag: "Popular",
+                        desc: "Once a month (e.g. 25th or last business day)",
+                        icon: CalendarDays,
+                        isCalendar: false,
+                      },
+                      {
+                        id: "biweekly",
+                        title: "Bi-Weekly",
+                        tag: "14 Days",
+                        desc: "Every two weeks (e.g. alternating Fridays)",
+                        icon: RotateCw,
+                        isCalendar: false,
+                      },
+                      {
+                        id: "weekly",
+                        title: "Weekly",
+                        tag: "7 Days",
+                        desc: "Every week on a scheduled weekday",
+                        icon: Clock,
+                        isCalendar: false,
+                      },
+                      {
+                        id: "calendar",
+                        title: "Calendar Month",
+                        tag: "1st Reset",
+                        desc: "Fixed reset from 1st to 30th/31st of the month",
+                        icon: CalendarRange,
+                        isCalendar: true,
+                      },
+                    ].map((cadence) => {
+                      const isSelected = cadence.id === "calendar" 
+                        ? cycleMode === "monthly" || paycheckFrequency === "calendar"
+                        : cycleMode === "keyword" && paycheckFrequency === cadence.id
 
-                  return (
-                    <div
-                      key={cadence.id}
-                      onClick={() => {
-                        if (cadence.isCalendar) {
-                          setCycleMode("monthly")
-                          setPaycheckFrequency("calendar")
-                        } else {
-                          setCycleMode("keyword")
-                          setPaycheckFrequency(cadence.id as any)
-                        }
-                      }}
-                      className={cn(
-                        "p-3 border cursor-pointer transition-all flex flex-col justify-between select-none relative",
-                        isSelected ? "bg-foreground/10 border-foreground shadow-sm" : "bg-background border-border opacity-70 hover:opacity-100"
-                      )}
-                    >
-                      <div className="flex items-start justify-between">
-                        <span className="text-xs font-bold uppercase">{cadence.title}</span>
-                        {isSelected && <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[3] shrink-0" />}
+                      const IconComp = cadence.icon
+
+                      return (
+                        <motion.div
+                          key={cadence.id}
+                          whileTap={{ scale: 0.985 }}
+                          onClick={() => {
+                            if (cadence.isCalendar) {
+                              setCycleMode("monthly")
+                              setPaycheckFrequency("calendar")
+                            } else {
+                              setCycleMode("keyword")
+                              setPaycheckFrequency(cadence.id as any)
+                            }
+                          }}
+                          className={cn(
+                            "relative w-full p-3.5 sm:p-4 border text-left cursor-pointer transition-colors flex items-center justify-between gap-3.5 rounded-xl select-none",
+                            isSelected 
+                              ? "border-foreground/80 text-foreground shadow-xs" 
+                              : "bg-card/40 border-border/70 hover:border-border hover:bg-secondary/20 text-muted-foreground"
+                          )}
+                        >
+                          {isSelected && (
+                            <motion.div
+                              layoutId="active-cadence-highlight"
+                              className="absolute inset-0 rounded-xl bg-secondary/70 border border-foreground ring-1 ring-foreground/20 shadow-xs pointer-events-none z-0"
+                              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                            />
+                          )}
+
+                          <div className="relative z-10 flex items-center gap-3.5 min-w-0 flex-1">
+                            <div className={cn(
+                              "h-9.5 w-9.5 rounded-lg border flex items-center justify-center shrink-0 transition-all duration-200",
+                              isSelected 
+                                ? "bg-foreground text-background border-foreground shadow-xs scale-105" 
+                                : "bg-secondary/40 border-border/60 text-muted-foreground"
+                            )}>
+                              <IconComp className="h-4.5 w-4.5" />
+                            </div>
+
+                            <div className="space-y-0.5 min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className={cn("text-[clamp(0.85rem,3.6vw,1.02rem)] font-semibold tracking-tight truncate", isSelected ? "text-foreground font-bold" : "text-foreground/90")}>
+                                  {cadence.title}
+                                </span>
+                                <span className={cn(
+                                  "text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border transition-colors shrink-0 grid place-items-center leading-none select-none",
+                                  isSelected ? "bg-foreground/10 border-foreground/30 text-foreground font-semibold" : "bg-secondary/60 border-border/60 text-muted-foreground"
+                                )}>
+                                  {cadence.tag}
+                                </span>
+                              </div>
+                              <p className="text-[clamp(0.72rem,2.9vw,0.85rem)] text-muted-foreground leading-snug truncate">
+                                {cadence.desc}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="relative z-10">
+                            <div className={cn(
+                              "h-4 w-4 rounded-full flex items-center justify-center shrink-0 border transition-all duration-200",
+                              isSelected 
+                                ? "bg-foreground border-foreground text-background scale-110" 
+                                : "border-border/80 bg-background"
+                            )}>
+                              {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                            </div>
+                          </div>
+                        </motion.div>
+                      )
+                    })}
+                  </div>
+
+                  {/* Form Details: Deposit Keyword & Baseline Targets */}
+                  <div className="w-full space-y-3">
+                    {paycheckFrequency !== "calendar" && cycleMode !== "monthly" && (
+                      <div className="w-full space-y-1.5 p-3.5 bg-secondary/20 border border-border/60 rounded-xl">
+                        <Label htmlFor="paycheck" className="text-[clamp(0.75rem,3vw,0.82rem)] font-medium text-foreground block">
+                          Deposit Keyword
+                        </Label>
+                        <Input
+                          id="paycheck"
+                          value={keyword}
+                          onChange={(e) => setKeyword(e.target.value)}
+                          placeholder="e.g. Salary, Paycheck, Payroll..."
+                          className="h-10 bg-background border-border/70 text-[clamp(0.82rem,3.4vw,0.92rem)] rounded-lg"
+                        />
+                        <span className="text-[10.5px] text-muted-foreground block">
+                          Deposits matching this word start each cycle automatically.
+                        </span>
                       </div>
-                      <p className="text-[9px] text-muted-foreground font-sans mt-1">
-                        {cadence.subtitle}
-                      </p>
-                    </div>
-                  )
-                })}
-              </div>
+                    )}
 
-              <form onSubmit={handleCompleteStep1} className="space-y-3.5 pt-0.5">
-                {paycheckFrequency !== "calendar" && cycleMode !== "monthly" && (
-                  <div className="space-y-1">
-                    <Label htmlFor="paycheck" className="text-[9px] sm:text-[10px] font-mono uppercase tracking-widest text-muted-foreground font-bold">
-                      Employer / Deposit Keyword
-                    </Label>
-                    <Input
-                      id="paycheck"
-                      value={keyword}
-                      onChange={(e) => setKeyword(e.target.value)}
-                      placeholder="e.g. SALARY, PAYCHECK, EMPLOYER..."
-                      className="rounded-none font-mono text-xs uppercase h-10 bg-background"
-                    />
-                    <span className="text-[8px] sm:text-[9px] text-muted-foreground block font-sans">
-                      Deposits matching this keyword will automatically start and track your {paycheckFrequency} cycle.
-                    </span>
-                  </div>
-                )}
+                    {/* Target Income & Spending Inputs */}
+                    <div className="w-full grid grid-cols-2 gap-3 sm:gap-3.5">
+                      <div className="space-y-1.5 p-3.5 bg-secondary/20 border border-border/60 rounded-xl">
+                        <Label htmlFor="targetIncome" className="text-[clamp(0.75rem,3vw,0.82rem)] font-medium text-foreground block truncate">
+                          Monthly Income
+                        </Label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[clamp(0.82rem,3.4vw,0.92rem)] font-medium">
+                            {currencySymbol}
+                          </span>
+                          <Input
+                            id="targetIncome"
+                            type="number"
+                            value={targetIncome}
+                            onChange={(e) => setTargetIncome(e.target.value)}
+                            placeholder="2500"
+                            className="h-10 pl-7.5 bg-background border-border/70 text-[clamp(0.85rem,3.5vw,0.95rem)] font-semibold rounded-lg text-emerald-500 placeholder:text-emerald-500/50"
+                          />
+                        </div>
+                      </div>
 
-                {/* Side-by-side Target Inputs */}
-                <div className="space-y-1.5">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="targetIncome" className="text-[9px] sm:text-[10px] font-mono uppercase tracking-widest text-muted-foreground font-bold truncate block">
-                        Expected Income ({currencySymbol})
-                      </Label>
-                      <Input
-                        id="targetIncome"
-                        type="number"
-                        value={targetIncome}
-                        onChange={(e) => setTargetIncome(e.target.value)}
-                        placeholder="2500"
-                        className="rounded-none font-mono text-xs h-10 bg-background text-emerald-500 placeholder:text-emerald-500/60 font-bold"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label htmlFor="targetSpend" className="text-[9px] sm:text-[10px] font-mono uppercase tracking-widest text-muted-foreground font-bold truncate block">
-                        Spending Ceiling ({currencySymbol})
-                      </Label>
-                      <Input
-                        id="targetSpend"
-                        type="number"
-                        value={targetSpend}
-                        onChange={(e) => setTargetSpend(e.target.value)}
-                        placeholder="1500"
-                        className="rounded-none font-mono text-xs h-10 bg-background font-bold"
-                      />
+                      <div className="space-y-1.5 p-3.5 bg-secondary/20 border border-border/60 rounded-xl">
+                        <Label htmlFor="targetSpend" className="text-[clamp(0.75rem,3vw,0.82rem)] font-medium text-foreground block truncate">
+                          Monthly Budget
+                        </Label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[clamp(0.82rem,3.4vw,0.92rem)] font-medium">
+                            {currencySymbol}
+                          </span>
+                          <Input
+                            id="targetSpend"
+                            type="number"
+                            value={targetSpend}
+                            onChange={(e) => setTargetSpend(e.target.value)}
+                            placeholder="1500"
+                            className="h-10 pl-7.5 bg-background border-border/70 text-[clamp(0.85rem,3.5vw,0.95rem)] font-semibold rounded-lg text-foreground"
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
-                  <span className="text-[8px] sm:text-[9px] text-muted-foreground block font-sans">
-                    Calibrates your safe daily burn rate and cash flow projection algorithms.
-                  </span>
                 </div>
 
-                <Button type="submit" className="w-full rounded-none uppercase font-mono text-xs tracking-widest h-11 sm:h-12 cursor-pointer mt-1 bg-foreground text-background hover:bg-foreground/90">
-                  Proceed to Habits <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
+                <div className="pt-3 mt-auto shrink-0">
+                  <Button 
+                    type="submit" 
+                    className="w-full h-12 text-[clamp(0.85rem,3.6vw,1rem)] font-semibold rounded-xl bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    <span>Continue to Categories</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
               </form>
             </motion.div>
           )}
@@ -527,50 +651,68 @@ export function OnboardingView() {
           {step === 2 && (
             <motion.div
               key="step2"
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -14 }}
-              className="w-full bg-card border border-border p-5 sm:p-6 md:p-7 space-y-4 shadow-2xl"
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="h-full w-full flex flex-col justify-between min-h-0"
             >
-              <div className="space-y-1">
-                <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
-                  <Sparkles className="h-4 w-4" /> Select Your Spending Habits
-                </h3>
-                <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                  LEGER_OS will pre-seed smart categorization rules so your bank statements are categorized automatically right out of the box.
-                </p>
+              <div className="w-full space-y-2.5 min-h-0">
+                <div className="w-full space-y-1.5 shrink-0 pt-1">
+                  <h1 className="w-full text-[clamp(1.5rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05] break-words">
+                    What are your regular expenses?
+                  </h1>
+                  <p className="w-full text-[clamp(0.8rem,3.2vw,0.92rem)] text-muted-foreground leading-relaxed break-words">
+                    Select your routine spending areas to pre-load smart auto-categorization rules.
+                  </p>
+                </div>
+
+                {/* 6-Card Vertical Linear Stack */}
+                <div className="w-full space-y-2">
+                  {HABIT_PRESETS.map((habit) => {
+                    const isSelected = selectedHabits.includes(habit.id)
+                    return (
+                      <motion.div
+                        key={habit.id}
+                        whileTap={{ scale: 0.985 }}
+                        onClick={() => toggleHabit(habit.id)}
+                        className={cn(
+                          "w-full p-2.5 sm:p-3 border text-left cursor-pointer transition-all flex items-center justify-between rounded-xl select-none",
+                          isSelected 
+                            ? "bg-secondary/60 border-foreground ring-1 ring-foreground shadow-xs" 
+                            : "bg-card/40 border-border/70 hover:border-border hover:bg-secondary/20 text-muted-foreground"
+                        )}
+                      >
+                        <div className="space-y-0.5 pr-2 min-w-0">
+                          <div className="text-[clamp(0.85rem,3.6vw,1.02rem)] font-semibold text-foreground truncate">
+                            {habit.name}
+                          </div>
+                          <p className="text-[clamp(0.72rem,2.9vw,0.85rem)] text-muted-foreground leading-snug truncate">
+                            {habit.desc}
+                          </p>
+                        </div>
+
+                        <div className={cn(
+                          "h-4 w-4 rounded flex items-center justify-center shrink-0 border transition-all duration-200",
+                          isSelected 
+                            ? "bg-foreground border-foreground text-background scale-110" 
+                            : "border-border/80 bg-background"
+                        )}>
+                          {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                        </div>
+                      </motion.div>
+                    )
+                  })}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[400px] sm:max-h-[480px] overflow-y-auto pr-1">
-                {HABIT_PRESETS.map((habit) => {
-                  const isSelected = selectedHabits.includes(habit.id)
-                  return (
-                    <div
-                      key={habit.id}
-                      onClick={() => toggleHabit(habit.id)}
-                      className={cn(
-                        "p-3 border transition-all cursor-pointer select-none flex items-start gap-3",
-                        isSelected ? "bg-foreground/10 border-foreground text-foreground" : "bg-background border-border/60 text-muted-foreground hover:bg-secondary/30"
-                      )}
-                    >
-                      <div className={cn("w-4 h-4 border flex items-center justify-center shrink-0 mt-0.5", isSelected ? "border-foreground bg-foreground/20 text-foreground" : "border-muted")}>
-                        {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                      </div>
-                      <div>
-                        <div className="font-bold uppercase text-[11px] tracking-wide text-foreground">{habit.name}</div>
-                        <div className="text-[9px] opacity-70 font-sans mt-0.5 line-clamp-1">{habit.desc}</div>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="flex gap-3 pt-1">
-                <Button onClick={() => setStep(1)} variant="outline" className="rounded-none uppercase font-mono text-xs tracking-widest h-11 sm:h-12 px-6 cursor-pointer">
-                  Back
-                </Button>
-                <Button onClick={handleSeedAndProceed} className="flex-1 rounded-none uppercase font-mono text-xs tracking-widest h-11 sm:h-12 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2">
-                  <span>Initialize</span> <ArrowRight className="h-4 w-4" />
+              <div className="pt-2 mt-auto shrink-0">
+                <Button 
+                  onClick={handleSeedAndProceed} 
+                  className="w-full h-11 sm:h-12 text-[clamp(0.85rem,3.6vw,1rem)] font-semibold rounded-xl bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <span>Continue to AI Calibration</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
             </motion.div>
@@ -579,78 +721,104 @@ export function OnboardingView() {
           {step === 3 && (
             <motion.div
               key="step3"
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -14 }}
-              className="w-full bg-card border border-border p-5 sm:p-6 md:p-7 space-y-4 shadow-2xl"
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="h-full w-full flex flex-col justify-between min-h-0"
             >
-              <div className="space-y-1">
-                <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest flex items-center gap-2 text-foreground">
-                  <Sliders className="h-4 w-4" /> AI Intelligence Depth
-                </h3>
-                <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                  Calibrate your AI agent's analysis detail depth and verbal velocity.
-                </p>
-              </div>
+              <div className="w-full space-y-3 min-h-0">
+                <div className="w-full space-y-1.5 shrink-0 pt-1">
+                  <h1 className="w-full text-[clamp(1.5rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05] break-words">
+                    How detailed should your AI advisor be?
+                  </h1>
+                  <p className="w-full text-[clamp(0.8rem,3.2vw,0.92rem)] text-muted-foreground leading-relaxed break-words">
+                    Choose the depth for automated cash flow briefs and spending audits.
+                  </p>
+                </div>
 
-              <div className="grid grid-cols-1 gap-3 pt-1">
-                {[
-                  {
-                    id: "concise",
-                    title: "Concise & Direct",
-                    desc: "Optimized for speed. AI replies will be brief, analytical, and data-dense.",
-                    label: "Token Saver"
-                  },
-                  {
-                    id: "standard",
-                    title: "Balanced Mainframe",
-                    desc: "Default mode. Balanced technical synthesis and conversational explanations.",
-                    label: "Recommended"
-                  },
-                  {
-                    id: "verbose",
-                    title: "Detailed Financial Analyst",
-                    desc: "Deep statistical breakdowns with comprehensive category trends and anomalies.",
-                    label: "Deep Analysis"
-                  }
-                ].map((opt) => {
-                  const isSel = yapLevel === opt.id
-                  return (
-                    <div
-                      key={opt.id}
-                      onClick={() => setYapLevel(opt.id as any)}
-                      className={cn(
-                        "p-4 sm:p-5 border text-left cursor-pointer transition-all flex items-start justify-between select-none",
-                        isSel 
-                          ? "bg-primary/5 border-emerald-500/80 shadow-[0_0_10px_rgba(16,185,129,0.15)]" 
-                          : "bg-secondary/10 border-border hover:border-border-hover"
-                      )}
-                    >
-                      <div className="space-y-1 pr-3">
-                        <div className="text-xs sm:text-sm font-bold uppercase tracking-wider">
-                          {opt.title}
+                <div className="w-full space-y-2.5">
+                  {[
+                    {
+                      id: "concise",
+                      title: "Concise & Direct",
+                      tag: "Fast",
+                      desc: "Quick bullet points and rapid data-dense summaries without extra commentary.",
+                    },
+                    {
+                      id: "standard",
+                      title: "Balanced Mainframe",
+                      tag: "Recommended",
+                      desc: "Standard balance of numbers, helpful context, and actionable recommendations.",
+                    },
+                    {
+                      id: "verbose",
+                      title: "Detailed Financial Analyst",
+                      tag: "Deep Audit",
+                      desc: "Comprehensive statistical breakdowns, multi-cycle trends, and thorough variance diagnosis.",
+                    },
+                  ].map((opt) => {
+                    const isSel = yapLevel === opt.id
+                    return (
+                      <motion.div
+                        key={opt.id}
+                        whileTap={{ scale: 0.985 }}
+                        onClick={() => setYapLevel(opt.id as any)}
+                        className={cn(
+                          "relative w-full p-3 border text-left cursor-pointer transition-colors flex items-start justify-between rounded-xl select-none",
+                          isSel 
+                            ? "border-foreground/80 text-foreground shadow-xs" 
+                            : "bg-card/40 border-border/70 hover:border-border hover:bg-secondary/20 text-muted-foreground"
+                        )}
+                      >
+                        {isSel && (
+                          <motion.div
+                            layoutId="active-ai-highlight"
+                            className="absolute inset-0 rounded-xl bg-secondary/70 border border-foreground ring-1 ring-foreground/20 shadow-xs pointer-events-none z-0"
+                            transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                          />
+                        )}
+
+                        <div className="relative z-10 space-y-0.5 pr-2 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className={cn("text-[clamp(0.85rem,3.6vw,1.02rem)] font-semibold", isSel ? "text-foreground font-bold" : "text-foreground/90")}>
+                              {opt.title}
+                            </span>
+                            <span className={cn(
+                              "text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border transition-colors shrink-0 grid place-items-center leading-none select-none",
+                              isSel ? "border-foreground/40 bg-foreground/10 text-foreground font-semibold" : "border-border text-muted-foreground"
+                            )}>
+                              {opt.tag}
+                            </span>
+                          </div>
+                          <p className="text-[clamp(0.72rem,2.9vw,0.85rem)] text-muted-foreground leading-snug">
+                            {opt.desc}
+                          </p>
                         </div>
-                        <p className="text-[10px] sm:text-[11px] text-muted-foreground font-sans max-w-[360px] leading-relaxed">
-                          {opt.desc}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0 mt-0.5">
-                        {isSel && <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[3]" />}
-                        <span className={cn("text-[8px] sm:text-[9px] font-mono uppercase px-2 py-0.5 border", isSel ? "border-emerald-500 text-emerald-500" : "border-border text-muted-foreground")}>
-                          {opt.label}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
+
+                        <div className="relative z-10">
+                          <div className={cn(
+                            "h-4 w-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 border transition-all duration-200",
+                            isSel 
+                              ? "bg-foreground border-foreground text-background scale-110" 
+                              : "border-border/80 bg-background"
+                          )}>
+                            {isSel && <Check className="h-3 w-3 stroke-[3]" />}
+                          </div>
+                        </div>
+                      </motion.div>
+                    )
+                  })}
+                </div>
               </div>
 
-              <div className="flex gap-3 pt-1">
-                <Button onClick={() => setStep(2)} variant="outline" className="rounded-none uppercase font-mono text-xs tracking-widest h-11 sm:h-12 px-6 cursor-pointer">
-                  Back
-                </Button>
-                <Button onClick={handleCompleteStep3} className="flex-1 rounded-none uppercase font-mono text-xs tracking-widest h-11 sm:h-12 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2">
-                  <span>Sync</span> <ArrowRight className="h-4 w-4" />
+              <div className="pt-2 mt-auto shrink-0">
+                <Button 
+                  onClick={handleCompleteStep3} 
+                  className="w-full h-11 sm:h-12 text-[clamp(0.85rem,3.6vw,1rem)] font-semibold rounded-xl bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <span>Continue to Sync</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
             </motion.div>
@@ -659,648 +827,466 @@ export function OnboardingView() {
           {step === 4 && (
             <motion.div
               key="step4"
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -14 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              className="w-full bg-card border border-border p-5 sm:p-6 md:p-7 space-y-4 shadow-2xl"
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="h-full w-full flex flex-col justify-between min-h-0"
             >
               <AnimatePresence mode="wait">
                 {!showProOffer ? (
                   deviceOs === "android" && step4SubStage === "apps" ? (
-                    /* ANDROID SUBSTAGE: SELECT BANKING & PAYMENT APPS */
                     <motion.div
                       key="step4-apps-stage"
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.2 }}
-                      className="space-y-4"
+                      className="h-full w-full flex flex-col justify-between min-h-0 space-y-3.5"
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest text-foreground">
-                            Select Installed Banking Apps
-                          </h3>
-                          <span className="text-[9px] font-mono uppercase bg-secondary px-2 py-0.5 border border-border text-foreground font-bold">
-                            {selectedBankApps.length} Selected
-                          </span>
+                      <div className="space-y-3.5 min-h-0 flex-1 flex flex-col">
+                        <div className="space-y-1.5 shrink-0 pt-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <h1 className="w-full text-[clamp(1.5rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05] break-words">
+                              Select Banking Apps
+                            </h1>
+                            <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border transition-colors shrink-0 grid place-items-center leading-none select-none bg-foreground/10 border-foreground/30 text-foreground font-semibold">
+                              {selectedBankApps.length} Selected
+                            </span>
+                          </div>
+                          <p className="w-full text-[clamp(0.8rem,3.2vw,0.92rem)] text-muted-foreground leading-relaxed break-words">
+                            Choose payment apps to monitor for real-time transaction alerts on Android.
+                          </p>
                         </div>
-                        <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                          Choose which banking & payment apps to monitor for incoming transaction alerts on Android:
-                        </p>
-                      </div>
 
-                      {/* OS Switcher */}
-                      <div className="grid grid-cols-2 p-1 bg-secondary/30 border border-border relative">
-                        <button
-                          type="button"
-                          onClick={() => setDeviceOs("ios")}
-                          className="relative py-2 text-[10px] sm:text-xs font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-colors z-10 cursor-pointer text-muted-foreground hover:text-foreground"
-                        >
-                          <span className="relative z-10 flex items-center gap-1.5">
-                            <Apple className="h-3.5 w-3.5" /> Apple iOS
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeviceOs("android")}
-                          className="relative py-2 text-[10px] sm:text-xs font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-colors z-10 cursor-pointer text-background"
-                        >
-                          <div className="absolute inset-0 bg-foreground shadow-sm" />
-                          <span className="relative z-10 flex items-center gap-1.5">
-                            <Smartphone className="h-3.5 w-3.5" /> Android Native
-                          </span>
-                        </button>
-                      </div>
+                        {/* OS Switcher with Sliding Highlight */}
+                        <div className="grid grid-cols-2 p-1 bg-secondary/40 border border-border/70 rounded-xl relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setDeviceOs("ios")}
+                            className="relative py-2 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-muted-foreground hover:text-foreground z-10 select-none"
+                          >
+                            <Apple className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span className="text-muted-foreground">Apple iOS</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeviceOs("android")}
+                            className="relative py-2 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-muted-foreground hover:text-foreground z-10 select-none"
+                          >
+                            <motion.div
+                              layoutId="active-os-highlight"
+                              className="absolute inset-0 rounded-lg bg-foreground text-background shadow-xs pointer-events-none z-[-1]"
+                              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                            />
+                            <Smartphone className="h-3.5 w-3.5 text-background" />
+                            <span className="text-background font-semibold">Android Native</span>
+                          </button>
+                        </div>
 
-                      {/* Search Bar & Scope Filters */}
-                      <div className="space-y-2">
-                        <div className="relative">
+                        {/* Search Bar */}
+                        <div className="relative shrink-0">
                           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/60" />
                           <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search banking, fintech, or installed apps..."
-                            className="w-full h-8 pl-9 pr-3 text-xs bg-secondary/30 border border-border/60 rounded-none font-sans text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-foreground"
+                            placeholder="Search banking apps..."
+                            className="w-full h-10 pl-8 pr-3 text-xs bg-secondary/30 border border-border/70 rounded-xl text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
                           />
                         </div>
 
-                        {/* Scope Filter Tabs */}
-                        <div className="flex items-center gap-2 border-b border-border/40 pb-2 overflow-x-auto no-scrollbar">
-                          <button
-                            type="button"
-                            onClick={() => setAppScopeTab("finance")}
-                            className={cn(
-                              "px-2.5 py-1 text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0 flex items-center gap-1.5",
-                              appScopeTab === "finance"
-                                ? "bg-foreground border-foreground text-background font-black shadow-xs"
-                                : "bg-secondary/20 border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
-                            )}
-                          >
-                            <Building className="h-3 w-3" />
-                            Finance & Banking ({installedApps.length > 0 ? installedApps.filter(a => a.isFinance).length : PRESET_BANK_APPS.length})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAppScopeTab("all")}
-                            className={cn(
-                              "px-2.5 py-1 text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0 flex items-center gap-1.5",
-                              appScopeTab === "all"
-                                ? "bg-foreground border-foreground text-background font-black shadow-xs"
-                                : "bg-secondary/20 border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
-                            )}
-                          >
-                            <LayoutGrid className="h-3 w-3" />
-                            All Installed Apps ({installedApps.length > 0 ? installedApps.length : PRESET_BANK_APPS.length})
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Bank App Cards Grid / Skeleton / Empty State */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] sm:max-h-[340px] overflow-y-auto pr-1">
-                        {isLoadingNativeApps ? (
-                          /* Loading Skeleton */
-                          Array.from({ length: 6 }).map((_, i) => (
-                            <div key={i} className="p-3 border border-border/50 bg-secondary/20 flex items-center justify-between animate-pulse">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="h-8 w-8 rounded-lg bg-secondary/60 shrink-0" />
-                                <div className="space-y-1.5">
-                                  <div className="h-3 w-28 bg-secondary/60 rounded-xs" />
-                                  <div className="h-2 w-16 bg-secondary/40 rounded-xs" />
-                                </div>
-                              </div>
-                              <div className="w-4 h-4 rounded-xs bg-secondary/60 shrink-0" />
-                            </div>
-                          ))
-                        ) : displayBanks.length === 0 ? (
-                          /* Empty Detection State */
-                          <div className="col-span-full p-5 border border-dashed border-border text-center space-y-3 bg-secondary/10">
-                            <div className="h-9 w-9 rounded-full bg-secondary/60 flex items-center justify-center mx-auto text-muted-foreground">
-                              <Building className="h-4 w-4" />
-                            </div>
-                            <div className="space-y-1 max-w-sm mx-auto">
-                              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-                                No Banking Apps Detected
-                              </h4>
-                              <p className="text-[10px] font-sans text-muted-foreground leading-relaxed">
-                                {installedApps.length > 0
-                                  ? "None of the installed apps were automatically recognized as banking services. Switch to All Apps to select any application on your device."
-                                  : "No applications matched your search filter."}
-                              </p>
-                            </div>
-                            {installedApps.length > 0 && appScopeTab === "finance" && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  setAppScopeTab("all")
-                                  setSearchQuery("")
-                                }}
-                                className="h-8 rounded-none border-border font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer"
-                              >
-                                Select from All {installedApps.length} Apps on Phone →
-                              </Button>
-                            )}
-                          </div>
-                        ) : (
-                          displayBanks.map((app, index) => {
+                        {/* Bank App Cards Grid - Dynamically Fills Available Height */}
+                        <div className="grid grid-cols-2 gap-2 flex-1 min-h-[220px] overflow-y-auto pr-1">
+                          {displayBanks.map((app, index) => {
                             const isSelected = selectedBankApps.includes(app.id) || (app.package ? selectedBankApps.includes(app.package) : false)
                             return (
-                              <div
+                              <motion.div
                                 key={`${app.id || app.package || 'bank'}-${index}`}
+                                whileTap={{ scale: 0.985 }}
                                 onClick={() => toggleBankSelection(app.id, app.package)}
                                 className={cn(
-                                  "p-3 border text-left cursor-pointer transition-all flex items-center justify-between select-none relative",
+                                  "p-2.5 border text-left cursor-pointer transition-all flex items-center justify-between rounded-xl select-none h-fit",
                                   isSelected 
-                                    ? "bg-foreground/5 border-foreground ring-1 ring-foreground shadow-sm" 
-                                    : "bg-secondary/10 border-border hover:border-border-hover opacity-70 hover:opacity-100"
+                                    ? "bg-secondary/60 border-foreground ring-1 ring-foreground shadow-xs" 
+                                    : "bg-card/40 border-border/70 hover:border-border hover:bg-secondary/20 text-muted-foreground"
                                 )}
                               >
-                                <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                                <div className="flex items-center gap-2 min-w-0 pr-1 truncate">
                                   <BankIconBadge domain={app.domain} name={app.name} />
                                   <div className="space-y-0.5 truncate">
-                                    <div className="text-xs font-bold uppercase font-mono tracking-wide text-foreground truncate">
+                                    <div className="text-xs font-semibold text-foreground truncate">
                                       {app.name}
                                     </div>
-                                    <p className="text-[9px] text-muted-foreground font-mono truncate">
+                                    <p className="text-[9px] text-muted-foreground truncate">
                                       {app.type}
                                     </p>
                                   </div>
                                 </div>
 
                                 <div className={cn(
-                                  "w-4 h-4 flex items-center justify-center border shrink-0",
-                                  isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background"
+                                  "h-4 w-4 rounded flex items-center justify-center shrink-0 border transition-all",
+                                  isSelected ? "bg-foreground border-foreground text-background" : "border-border/80 bg-background"
                                 )}>
                                   {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                                 </div>
-                              </div>
+                              </motion.div>
                             )
-                          })
-                        )}
+                          })}
+                        </div>
                       </div>
 
-                      <div className="flex gap-3 pt-1">
-                        <Button 
-                          onClick={() => setStep(3)} 
-                          variant="outline" 
-                          className="rounded-none uppercase font-mono text-xs tracking-widest h-11 sm:h-12 px-6 cursor-pointer"
-                        >
-                          Back
-                        </Button>
+                      <div className="pt-2 mt-auto shrink-0">
                         <Button 
                           onClick={() => setStep4SubStage("device")} 
-                          className="flex-1 rounded-none uppercase font-mono text-xs tracking-widest h-11 sm:h-12 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2"
+                          className="w-full h-12 text-[clamp(0.85rem,3.6vw,1rem)] font-semibold rounded-xl bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                         >
-                          <span>Connect</span> <ArrowRight className="h-4 w-4" />
+                          <span>Connect {selectedBankApps.length} Apps</span>
+                          <ArrowRight className="h-4 w-4" />
                         </Button>
                       </div>
                     </motion.div>
                   ) : (
-                    /* SUBSTAGE 2: DEVICE CONNECTION (IOS / ANDROID) */
                     <motion.div
                       key="step4-setup"
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.2 }}
-                      className="space-y-4"
+                      className="h-full w-full flex flex-col justify-between min-h-0"
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest text-foreground">
-                            Your Device is Ready!
-                          </h3>
-                          {deviceOs === "android" && (
-                            <button
-                              type="button"
-                              onClick={() => setStep4SubStage("apps")}
-                              className="text-[9px] font-mono uppercase text-muted-foreground hover:text-foreground underline cursor-pointer"
-                            >
-                              ← Edit {selectedBankApps.length} Apps
-                            </button>
-                          )}
+                      <div className="space-y-4 min-h-0">
+                        <div className="space-y-1.5 shrink-0 pt-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <h1 className="w-full text-[clamp(1.5rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05] break-words">
+                              Connect your device
+                            </h1>
+                            {deviceOs === "android" && (
+                              <button
+                                type="button"
+                                onClick={() => setStep4SubStage("apps")}
+                                className="text-xs font-medium text-muted-foreground hover:text-foreground underline cursor-pointer shrink-0"
+                              >
+                                ← Edit {selectedBankApps.length} Apps
+                              </button>
+                            )}
+                          </div>
+                          <p className="w-full text-[clamp(0.8rem,3.2vw,0.92rem)] text-muted-foreground leading-relaxed break-words">
+                            Enable real-time transaction capture so your balance stays updated automatically.
+                          </p>
                         </div>
-                        <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                          Your paycheck cycle and categorization rules are primed. Connect your device for real-time transaction ingestion:
-                        </p>
-                      </div>
 
-                      {/* OS Segment Switcher with Smooth Spring Animation */}
-                      <div className="grid grid-cols-2 p-1 bg-secondary/30 border border-border relative">
-                        <button
-                          type="button"
-                          onClick={() => setDeviceOs("ios")}
-                          className={cn(
-                            "relative py-2 text-[10px] sm:text-xs font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-colors z-10 cursor-pointer",
-                            deviceOs === "ios" ? "text-background" : "text-muted-foreground hover:text-foreground"
-                          )}
-                        >
-                          {deviceOs === "ios" && (
-                            <motion.div
-                              layoutId="active-os-indicator"
-                              className="absolute inset-0 bg-foreground shadow-sm"
-                              transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                            />
-                          )}
-                          <span className="relative z-10 flex items-center gap-1.5">
-                            <Apple className="h-3.5 w-3.5" /> Apple iOS
-                          </span>
-                        </button>
+                        {/* OS Switcher with Sliding Highlight */}
+                        <div className="grid grid-cols-2 p-1 bg-secondary/40 border border-border/70 rounded-xl relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setDeviceOs("ios")}
+                            className="relative py-2 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-muted-foreground hover:text-foreground z-10 select-none"
+                          >
+                            {deviceOs === "ios" && (
+                              <motion.div
+                                layoutId="active-os-highlight"
+                                className="absolute inset-0 rounded-lg bg-foreground text-background shadow-xs pointer-events-none z-[-1]"
+                                transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                              />
+                            )}
+                            <Apple className={cn("h-3.5 w-3.5", deviceOs === "ios" ? "text-background" : "text-muted-foreground")} />
+                            <span className={cn(deviceOs === "ios" ? "text-background font-semibold" : "text-muted-foreground")}>Apple iOS</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeviceOs("android")}
+                            className="relative py-2 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-muted-foreground hover:text-foreground z-10 select-none"
+                          >
+                            {deviceOs === "android" && (
+                              <motion.div
+                                layoutId="active-os-highlight"
+                                className="absolute inset-0 rounded-lg bg-foreground text-background shadow-xs pointer-events-none z-[-1]"
+                                transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                              />
+                            )}
+                            <Smartphone className={cn("h-3.5 w-3.5", deviceOs === "android" ? "text-background" : "text-muted-foreground")} />
+                            <span className={cn(deviceOs === "android" ? "text-background font-semibold" : "text-muted-foreground")}>Android Native</span>
+                          </button>
+                        </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setDeviceOs("android")}
-                          className={cn(
-                            "relative py-2 text-[10px] sm:text-xs font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-colors z-10 cursor-pointer",
-                            deviceOs === "android" ? "text-background" : "text-muted-foreground hover:text-foreground"
-                          )}
-                        >
-                          {deviceOs === "android" && (
-                            <motion.div
-                              layoutId="active-os-indicator"
-                              className="absolute inset-0 bg-foreground shadow-sm"
-                              transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                            />
-                          )}
-                          <span className="relative z-10 flex items-center gap-1.5">
-                            <Smartphone className="h-3.5 w-3.5" /> Android Native
-                          </span>
-                        </button>
-                      </div>
-
-                      {/* Dynamic OS Setup Container */}
-                      <AnimatePresence mode="wait">
+                        {/* iOS or Android Content Panel */}
                         {deviceOs === "ios" ? (
-                          <motion.div
-                            key="ios-panel"
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -8 }}
-                            transition={{ duration: 0.2 }}
-                            className="p-3.5 sm:p-4 bg-background border border-border space-y-3"
-                          >
-                            <AnimatePresence mode="wait">
-                              {iosStage === 0 ? (
-                                <motion.div
-                                  key="ios-stage-0"
-                                  initial={{ opacity: 0, x: -10 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: 10 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="space-y-3"
-                                >
-                                  <div className="space-y-1">
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-xs font-bold uppercase font-mono tracking-wide text-foreground">
-                                        Step 1 — Copy Webhook URL
-                                      </span>
-                                      <span className="text-[9px] font-mono uppercase px-2 py-0.5 border border-emerald-500/30 text-emerald-500 bg-emerald-500/10 font-bold">
-                                        Authenticated
-                                      </span>
-                                    </div>
-                                    <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                                      Copy your private endpoint. Apple Shortcuts will transmit instant Apple Pay notifications here.
-                                    </p>
-                                  </div>
-
-                                  <div className="p-2 sm:p-2.5 bg-secondary/30 border border-border flex items-center justify-between gap-2 font-mono text-[9px]">
-                                    <span className="truncate text-foreground select-all font-bold">{productionEndpoint}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        navigator.clipboard.writeText(productionEndpoint)
-                                        toast.success("Webhook URL copied to clipboard!")
-                                        setIosStage(1)
-                                      }}
-                                      className="shrink-0 p-1 hover:text-emerald-500 text-muted-foreground transition-colors cursor-pointer"
-                                      title="Copy URL"
-                                    >
-                                      <Copy className="h-4 w-4" />
-                                    </button>
-                                  </div>
-
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (typeof window !== "undefined") {
-                                          window.location.href = "shortcuts://"
-                                        }
-                                      }}
-                                      className="w-full py-2.5 px-3 bg-secondary/50 border border-border text-[10px] font-mono uppercase font-bold text-foreground hover:bg-secondary transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-                                    >
-                                      <Apple className="h-3.5 w-3.5" />
-                                      <span>Open Shortcuts App</span>
-                                    </button>
-
-                                    <Button 
-                                      onClick={handleProceedFromStep4} 
-                                      className="w-full rounded-none uppercase font-mono text-xs tracking-widest h-10 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-xs"
-                                    >
-                                      <span>Connect</span> <ArrowRight className="h-3.5 w-3.5" />
-                                    </Button>
-                                  </div>
-                                </motion.div>
-                              ) : (
-                                <motion.div
-                                  key="ios-stage-1"
-                                  initial={{ opacity: 0, x: 10 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -10 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="space-y-3"
-                                >
+                          <div className="p-4 sm:p-5 bg-card/40 border border-border/70 rounded-xl space-y-4">
+                            {iosStage === 0 ? (
+                              <div className="space-y-4">
+                                <div className="space-y-1">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold uppercase font-mono tracking-wide text-foreground flex items-center gap-1.5">
-                                      <Check className="h-3.5 w-3.5 text-emerald-500" /> Step 2 — Shortcuts Setup
+                                    <span className="text-xs font-semibold text-foreground">
+                                      Private Webhook Endpoint
                                     </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setIosStage(0)}
-                                      className="text-[9px] font-mono uppercase text-muted-foreground hover:text-foreground underline cursor-pointer"
-                                    >
-                                      ← Back to URL
-                                    </button>
+                                    <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border transition-colors shrink-0 grid place-items-center leading-none select-none bg-secondary/60 border-border/60 text-muted-foreground">
+                                      Ready
+                                    </span>
                                   </div>
+                                  <p className="text-xs text-muted-foreground leading-snug">
+                                    Apple Shortcuts transmits encrypted Apple Pay notifications directly to your private endpoint.
+                                  </p>
+                                </div>
 
-                                  <div className="p-3 bg-secondary/15 border border-border/70 space-y-2 text-[10px] font-sans text-muted-foreground leading-relaxed">
-                                    <p className="font-mono text-[9px] font-bold uppercase text-foreground">In Apple Shortcuts App (iOS 17+):</p>
-                                    <ol className="space-y-2 text-[9px] sm:text-[10px]">
-                                      <li className="flex items-start gap-1.5">
-                                        <span className="font-mono font-bold text-foreground shrink-0">1.</span>
-                                        <span>Open <strong className="text-foreground">Shortcuts</strong> → Tap <strong className="text-foreground">Automation</strong> tab → Tap <strong className="text-foreground">+</strong></span>
-                                      </li>
-                                      <li className="flex items-start gap-1.5">
-                                        <span className="font-mono font-bold text-foreground shrink-0">2.</span>
-                                        <span>Choose <strong className="text-foreground">Transaction</strong> → Card: <strong className="text-foreground">Any</strong> → Select <strong className="text-foreground">Run Immediately</strong></span>
-                                      </li>
-                                      <li className="flex items-start gap-1.5">
-                                        <span className="font-mono font-bold text-foreground shrink-0">3.</span>
-                                        <span>Add Action: <strong className="text-foreground">Get Contents of URL</strong> → Paste your URL → Set Method to <strong className="text-foreground">POST</strong> & Body to <strong className="text-foreground">Shortcut Input</strong></span>
-                                      </li>
-                                    </ol>
-                                  </div>
+                                <div className="p-3 bg-secondary/40 border border-border/70 rounded-lg flex items-center justify-between gap-2 font-mono text-xs">
+                                  <span className="truncate text-foreground select-all font-medium">{productionEndpoint}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(productionEndpoint)
+                                      toast.success("Endpoint copied to clipboard!")
+                                      setIosStage(1)
+                                    }}
+                                    className="shrink-0 p-1 hover:text-foreground text-muted-foreground transition-colors cursor-pointer"
+                                    title="Copy URL"
+                                  >
+                                    <Copy className="h-4 w-4" />
+                                  </button>
+                                </div>
 
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (typeof window !== "undefined") {
-                                          window.location.href = "shortcuts://"
-                                        }
-                                      }}
-                                      className="w-full py-2.5 px-3 bg-secondary/50 border border-border text-[10px] font-mono uppercase font-bold text-foreground hover:bg-secondary transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-                                    >
-                                      <Apple className="h-3.5 w-3.5" />
-                                      <span>Open Shortcuts App</span>
-                                    </button>
+                                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (typeof window !== "undefined") {
+                                        window.location.href = "shortcuts://"
+                                      }
+                                    }}
+                                    className="w-full h-11 px-2 bg-secondary/50 border border-border/70 rounded-xl text-xs font-medium text-foreground hover:bg-secondary transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                                  >
+                                    <Apple className="h-4 w-4" />
+                                    <span>Shortcuts App</span>
+                                  </button>
 
-                                    <Button 
-                                      onClick={handleProceedFromStep4} 
-                                      className="w-full rounded-none uppercase font-mono text-xs tracking-widest h-10 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-xs"
-                                    >
-                                      <span>Connect</span> <ArrowRight className="h-3.5 w-3.5" />
-                                    </Button>
-                                  </div>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </motion.div>
+                                  <Button 
+                                    onClick={handleProceedFromStep4} 
+                                    className="w-full h-11 text-xs font-semibold rounded-xl bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                                  >
+                                    <span>Complete</span>
+                                    <ArrowRight className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="space-y-4">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                    <Check className="h-3.5 w-3.5 text-foreground" /> Apple Shortcuts Automation
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setIosStage(0)}
+                                    className="text-[11px] text-muted-foreground hover:text-foreground underline cursor-pointer"
+                                  >
+                                    ← Back to URL
+                                  </button>
+                                </div>
+
+                                <div className="p-3 bg-secondary/20 border border-border/60 rounded-lg space-y-1.5 text-xs text-muted-foreground leading-tight">
+                                  <ol className="space-y-1 text-[11px]">
+                                    <li className="flex items-start gap-1.5">
+                                      <span className="font-mono font-bold text-foreground">1.</span>
+                                      <span>In <strong className="text-foreground">Shortcuts</strong>, tap <strong className="text-foreground">Automation</strong> → <strong className="text-foreground">+</strong></span>
+                                    </li>
+                                    <li className="flex items-start gap-1.5">
+                                      <span className="font-mono font-bold text-foreground">2.</span>
+                                      <span>Select <strong className="text-foreground">Transaction</strong> → Card: <strong className="text-foreground">Any</strong> → <strong className="text-foreground">Run Immediately</strong></span>
+                                    </li>
+                                    <li className="flex items-start gap-1.5">
+                                      <span className="font-mono font-bold text-foreground">3.</span>
+                                      <span>Action: <strong className="text-foreground">Get Contents of URL</strong> → Method: <strong className="text-foreground">POST</strong> → Body: <strong className="text-foreground">Shortcut Input</strong></span>
+                                    </li>
+                                  </ol>
+                                </div>
+
+                                <Button 
+                                  onClick={handleProceedFromStep4} 
+                                  className="w-full h-11 text-xs font-semibold rounded-xl bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                                >
+                                  <span>Finish Setup</span>
+                                  <ArrowRight className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
                         ) : (
-                          <motion.div
-                            key="android-panel"
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -8 }}
-                            transition={{ duration: 0.2 }}
-                            className="p-3.5 sm:p-4 bg-background border border-border space-y-3"
-                          >
+                          <div className="p-4 sm:p-5 bg-card/40 border border-border/70 rounded-xl space-y-4">
                             <div className="space-y-1">
-                              <span className="text-xs font-bold uppercase font-mono tracking-wide text-foreground block">
-                                Background Notification Listener
+                              <span className="text-xs font-semibold text-foreground block">
+                                Automated Background Notification Listener
                               </span>
-                              <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                                Directly ingests payment notifications from banking apps on this device in memory.
+                              <p className="text-xs text-muted-foreground leading-tight">
+                                Passively listens for payment alerts from your selected banking apps.
                               </p>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[9px] font-mono pt-1">
-                              <div className="p-2 bg-secondary/20 border border-border/70 flex items-center gap-2">
-                                <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                                <span>Zero Storage: Raw texts discarded after token extraction.</span>
+                            <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
+                              <div className="p-3 bg-secondary/30 border border-border/60 rounded-lg flex items-center gap-2">
+                                <Check className="h-4 w-4 text-foreground shrink-0" />
+                                <span className="font-medium">Zero Storage</span>
                               </div>
-                              <div className="p-2 bg-secondary/20 border border-border/70 flex items-center gap-2">
-                                <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                                <span>Isolated DB: Transmitted with 256-bit SSL encryption.</span>
+                              <div className="p-3 bg-secondary/30 border border-border/60 rounded-lg flex items-center gap-2">
+                                <Check className="h-4 w-4 text-foreground shrink-0" />
+                                <span className="font-medium">256-bit SSL</span>
                               </div>
                             </div>
 
                             <Button 
                               onClick={handleProceedFromStep4} 
-                              className="w-full rounded-none uppercase font-mono text-xs tracking-widest h-11 sm:h-12 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 px-3 text-center"
+                              className="w-full h-12 text-xs font-semibold rounded-xl bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                             >
-                              <span>Sync</span> <ArrowRight className="h-4 w-4" />
+                              <span>Enable Live Sync</span>
+                              <ArrowRight className="h-4 w-4" />
                             </Button>
-                          </motion.div>
+                          </div>
                         )}
-                      </AnimatePresence>
-
-                      {/* Fallback Option */}
-                      <div className="flex items-center justify-between gap-3 text-center opacity-40">
-                        <div className="h-px bg-border flex-1" />
-                        <span className="text-[9px] font-mono text-muted-foreground uppercase font-bold tracking-wider">OR</span>
-                        <div className="h-px bg-border flex-1" />
                       </div>
 
-                      <div className="flex flex-col sm:flex-row items-center justify-center gap-2 text-center">
+                      {/* Secondary Options */}
+                      <div className="flex items-center justify-center gap-3 pt-3 mt-auto shrink-0 text-center">
                         <button 
                           type="button"
                           onClick={() => handleCompleteOnboarding('/expenses')} 
-                          className="w-full sm:w-auto px-4 py-2 bg-secondary/15 hover:bg-secondary/40 border border-border/60 text-muted-foreground hover:text-foreground text-[10px] font-mono uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-2.5 bg-secondary/20 hover:bg-secondary/40 border border-border/60 rounded-xl text-muted-foreground hover:text-foreground text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Upload className="h-3 w-3 shrink-0" />
+                          <Upload className="h-3.5 w-3.5 shrink-0" />
                           <span>Upload Statement (.pdf / .txt)</span>
                         </button>
                         <button 
                           type="button"
                           onClick={() => handleCompleteOnboarding('/')} 
-                          className="text-[10px] font-mono uppercase tracking-wider px-3 py-1.5 text-muted-foreground/70 hover:text-foreground underline transition-colors cursor-pointer"
+                          className="text-xs text-muted-foreground/70 hover:text-foreground underline transition-colors cursor-pointer"
                         >
-                          Skip Ingestion →
+                          Skip to Dashboard →
                         </button>
                       </div>
                     </motion.div>
                   )
-                ) : isPro ? (
-                  /* BETA TESTER / PRO ACTIVE SCREEN (COMPLIMENTARY ACCESS) */
+                ) : (isPro && isEarlyBetaPromoActive) ? (
+                  /* PRO ACTIVE SCREEN (PRESERVED FOR FUTURE PROMO CAMPAIGNS) */
                   <motion.div
                     key="step4-pro-active"
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.25 }}
-                    className="space-y-4"
+                    className="h-full w-full flex flex-col justify-between min-h-0 space-y-4"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-emerald-500 font-mono text-[10px] font-bold uppercase tracking-wider">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>BETA TESTER PRIVILEGE — PRO ACTIVE</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowProOffer(false)}
-                        className="text-[9px] font-mono uppercase text-muted-foreground hover:text-foreground underline cursor-pointer"
-                      >
-                        ← Back to Setup
-                      </button>
-                    </div>
-
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-bold uppercase tracking-tight text-foreground">
-                        Beta Access Unlocked!
-                      </h3>
-                      <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                        As an early community tester, full PRO capabilities have been unlocked on your account with zero subscription fees.
-                      </p>
-                    </div>
-
-                    {/* Standardized Emerald Offer Card */}
-                    <div className="border border-emerald-500/40 bg-emerald-500/10 divide-y divide-emerald-500/20">
-                      <div className="px-4 py-3 flex items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <span className="text-[9px] uppercase bg-emerald-500 text-emerald-950 font-bold px-2 py-0.5 tracking-wider inline-flex items-center justify-center text-center">
-                            EARLY BETA PASS
-                          </span>
-                          <p className="text-xs font-bold text-foreground">
-                            Complimentary PRO Mainframe
-                          </p>
+                    <div className="space-y-4 min-h-0">
+                      <div className="space-y-1.5 shrink-0 pt-1">
+                        <div className="inline-flex items-center gap-1.5 text-[10px] font-sans font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 h-[18px] px-2 rounded-md grid place-items-center leading-none select-none w-fit">
+                          <Sparkles className="h-3 w-3" />
+                          <span>Early Tester Access</span>
                         </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-[10px] text-muted-foreground line-through font-mono">{fullPriceFormatted}/mo</p>
-                          <p className="text-xl sm:text-2xl font-black text-emerald-400 font-mono tracking-tight leading-tight">
-                            €0.00
-                            <span className="text-[11px] text-emerald-500/80 font-normal"> / FREE</span>
-                          </p>
-                        </div>
+                        <h1 className="w-full text-[clamp(1.5rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05] break-words">
+                          You are all set!
+                        </h1>
+                        <p className="w-full text-[clamp(0.8rem,3.2vw,0.92rem)] text-muted-foreground leading-relaxed break-words">
+                          Full PRO features have been activated on your account with complimentary access.
+                        </p>
                       </div>
 
-                      <div className="px-4 py-3 text-xs font-sans text-muted-foreground space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          <span className="text-foreground text-[11px] font-mono">
-                            {deviceOs === "ios" ? "Real-Time Apple Pay & Wallet Ingestion" : "Real-Time Android Push & Banking Listener"}
-                          </span>
+                      <div className="border border-emerald-500/30 bg-emerald-500/5 rounded-xl divide-y divide-emerald-500/15 overflow-hidden">
+                        <div className="p-4 sm:p-4.5 flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-bold text-foreground">
+                              Complimentary PRO Access
+                            </p>
+                            <p className="text-xs text-muted-foreground">Community Beta Tester</p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-xs text-muted-foreground line-through font-mono">{fullPriceFormatted}/mo</p>
+                            <p className="text-xl font-bold text-emerald-400 font-mono">
+                              €0.00 <span className="text-xs font-normal">/ FREE</span>
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          <span className="text-foreground text-[11px] font-mono">AI Neural Ingestion & Categorization</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          <span className="text-foreground text-[11px] font-mono">Recency Decay Cash Forecasts (λ = 0.12) & Overrides</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          <span className="text-foreground text-[11px] font-mono">Subscription & Silent Price Hike Radar</span>
+
+                        <div className="p-4 text-xs text-muted-foreground space-y-2.5">
+                          <div className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-500 shrink-0" />
+                            <span className="text-foreground">Real-time mobile transaction ingestion</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-500 shrink-0" />
+                            <span className="text-foreground">AI categorization & anomaly detection</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-500 shrink-0" />
+                            <span className="text-foreground">Adaptive cash flow forecasting</span>
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    <p className="text-[10px] text-muted-foreground font-sans text-center leading-relaxed">
-                      100% free community beta tester access. No credit card required.
-                    </p>
-
-                    <div className="space-y-2 pt-1">
+                    <div className="pt-3 mt-auto shrink-0">
                       <Button
                         onClick={() => handleCompleteOnboarding('/')}
-                        className="w-full h-11 sm:h-12 rounded-none bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-2"
+                        className="w-full h-12 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 font-semibold text-[clamp(0.85rem,3.6vw,1rem)] cursor-pointer shadow-sm flex items-center justify-center gap-2"
                       >
-                        <Sparkles className="h-3.5 w-3.5" /> Launch LEGER_OS PRO →
+                        <Sparkles className="h-4 w-4" /> Enter LEGER_OS →
                       </Button>
                     </div>
                   </motion.div>
                 ) : (
-                  /* PRO INTRODUCTORY OFFER SCREEN (REGULAR NEW USERS) */
+                  /* PRO OFFER SCREEN (DEFAULT FOR ALL NEW USERS) */
                   <motion.div
                     key="step4-pro-offer"
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.25 }}
-                    className="space-y-4"
+                    className="h-full w-full flex flex-col justify-between min-h-0 space-y-4"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-emerald-500 font-mono text-[10px] font-bold uppercase tracking-wider">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>NEW USER OFFER - 50% OFF</span>
+                    <div className="space-y-4 min-h-0">
+                      <div className="space-y-1.5 shrink-0 pt-1">
+                        <div className="inline-flex items-center gap-1.5 text-[10px] font-sans font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 h-[18px] px-2 rounded-md grid place-items-center leading-none select-none w-fit">
+                          <Sparkles className="h-3 w-3" />
+                          <span>Welcome Offer · 50% Off</span>
+                        </div>
+                        <h1 className="w-full text-[clamp(1.5rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05] break-words">
+                          Your workspace is ready
+                        </h1>
+                        <p className="w-full text-[clamp(0.8rem,3.2vw,0.92rem)] text-muted-foreground leading-relaxed break-words">
+                          Real-time transaction capture and predictive cash flow modeling are powered by LEGER_OS PRO.
+                        </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowProOffer(false)}
-                        className="text-[9px] font-mono uppercase text-muted-foreground hover:text-foreground underline cursor-pointer"
-                      >
-                        ← Back to Setup
-                      </button>
-                    </div>
 
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-bold uppercase tracking-tight text-foreground">
-                        Your Device is Ready!
-                      </h3>
-                      <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                        {deviceOs === "ios" 
-                          ? "Real-time Apple Pay transaction ingestion and predictive cash flow modeling are powered by LEGER_OS PRO."
-                          : "Real-time Android background notification ingestion and predictive cash flow modeling are powered by LEGER_OS PRO."}
+                      <div className="border border-emerald-500/30 bg-emerald-500/5 rounded-xl divide-y divide-emerald-500/15 overflow-hidden">
+                        <div className="p-4 sm:p-4.5 flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-bold text-foreground">
+                              First Month 50% Off
+                            </p>
+                            <p className="text-xs text-muted-foreground">Cancel anytime with 1 click</p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-xs text-muted-foreground line-through font-mono">{fullPriceFormatted}/mo</p>
+                            <p className="text-xl font-bold text-emerald-400 font-mono">
+                              {halfPriceFormatted} <span className="text-xs font-normal">/ 1st mo</span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="p-4 text-xs text-muted-foreground space-y-2.5">
+                          <div className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-500 shrink-0" />
+                            <span className="text-foreground">Real-time mobile transaction ingestion</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-500 shrink-0" />
+                            <span className="text-foreground">AI neural ingestion & categorization</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-500 shrink-0" />
+                            <span className="text-foreground">Adaptive recency-decay cash forecasts</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p className="text-[11px] text-muted-foreground text-center">
+                        Transparent tax-inclusive pricing. Renews at {fullPriceFormatted}/mo after 30 days.
                       </p>
                     </div>
 
-                    {/* Standardized Emerald Offer Card */}
-                    <div className="border border-emerald-500/40 bg-emerald-500/10 divide-y divide-emerald-500/20">
-                      <div className="px-4 py-3 flex items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <span className="text-[9px] uppercase bg-emerald-500 text-emerald-950 font-bold px-2 py-0.5 tracking-wider inline-flex items-center justify-center text-center">
-                            NEW USER OFFER
-                          </span>
-                          <p className="text-xs font-bold text-foreground">
-                            First Month 50% Off
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-[10px] text-muted-foreground line-through font-mono">{fullPriceFormatted}/mo</p>
-                          <p className="text-xl sm:text-2xl font-black text-emerald-400 font-mono tracking-tight leading-tight">
-                            {halfPriceFormatted}
-                            <span className="text-[11px] text-emerald-500/80 font-normal"> / 1st mo</span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="px-4 py-3 text-xs font-sans text-muted-foreground space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          <span className="text-foreground text-[11px] font-mono">
-                            {deviceOs === "ios" ? "Real-Time Apple Pay & Wallet Ingestion" : "Real-Time Android Push & Banking Listener"}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          <span className="text-foreground text-[11px] font-mono">AI Neural Ingestion & Categorization</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          <span className="text-foreground text-[11px] font-mono">Recency Decay Cash Forecasts & Overrides</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="text-[10px] text-muted-foreground font-sans text-center leading-relaxed">
-                      Transparent tax-inclusive pricing. Renews at {fullPriceFormatted}/mo after 30 days. Cancel anytime with 1 click.
-                    </p>
-
-                    <div className="space-y-2 pt-1">
+                    <div className="space-y-2 pt-3 mt-auto shrink-0">
                       <Button
                         onClick={async () => {
                           try {
@@ -1309,17 +1295,17 @@ export function OnboardingView() {
                             toast.error("Failed to open checkout")
                           }
                         }}
-                        className="w-full h-11 sm:h-12 rounded-none bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-2"
+                        className="w-full h-12 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 font-semibold text-[clamp(0.85rem,3.6vw,1rem)] cursor-pointer shadow-sm flex items-center justify-center gap-2"
                       >
-                        <Sparkles className="h-3.5 w-3.5" /> Claim 50% Off & Launch PRO ({halfPriceFormatted})
+                        <Sparkles className="h-4 w-4" /> Claim 50% Off & Launch PRO ({halfPriceFormatted})
                       </Button>
 
                       <button
                         type="button"
                         onClick={() => handleCompleteOnboarding('/')}
-                        className="w-full text-center text-[10px] font-mono uppercase text-muted-foreground hover:text-foreground underline cursor-pointer py-1.5 transition-colors block"
+                        className="w-full text-center text-xs text-muted-foreground hover:text-foreground underline cursor-pointer py-1.5 transition-colors block"
                       >
-                        Skip Offer & Continue on Free Core Tier →
+                        Continue on Free Core Tier →
                       </button>
                     </div>
                   </motion.div>
@@ -1328,7 +1314,7 @@ export function OnboardingView() {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </main>
     </div>
   )
 }

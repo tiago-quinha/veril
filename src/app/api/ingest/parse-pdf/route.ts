@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase-server";
 
 // Multi-lingual column header detection keywords
 const OUTFLOW_HEADER_KEYWORDS = [
-  'saída', 'saida', 'débito', 'debito', 'levantamento', 'compra', 'pagamento', 'cargo', 'despesa', 'enviado', 'imposto', 'comissão', 'comissao', 'tarifa', 'anuidade', 'retirada', 'retirado',
+  'saída', 'saida', 'débito', 'debito', 'levantamento', 'compra', 'pagamento', 'trf.imed. p/', 'transferência p/', 'transferencia p/', 'cargo', 'despesa', 'enviado', 'imposto', 'comissão', 'comissao', 'tarifa', 'anuidade', 'retirada', 'retirado',
   'outflow', 'exit', 'debit', 'withdrawal', 'charge', 'spent', 'paid out', 'money out', 'expense', 'purchase', 'payment', 'transfer to', 'fee', 'sent', 'bill', 'atm',
   'salida', 'cargo', 'retiro', 'gasto', 'pago', 'transferencia a', 'comisión', 'comision', 'reintegro',
   'sortie', 'débit', 'debit', 'retrait', 'dépense', 'depense', 'achat', 'paiement', 'virement vers', 'frais', 'prélèvement', 'prelevement',
@@ -17,13 +17,17 @@ const OUTFLOW_HEADER_KEYWORDS = [
 ];
 
 const INFLOW_HEADER_KEYWORDS = [
-  'entrada', 'crédito', 'credito', 'depósito', 'deposito', 'ordenado', 'salário', 'salario', 'vencimento', 'recebido', 'reembolso', 'devolução', 'devolucao', 'prémio', 'premio', 'rewards', 'abono', 'rendimento',
+  'entrada', 'crédito', 'credito', 'depósito', 'deposito', 'ordenado', 'salário', 'salario', 'vencimento', 'recebido', 'reembolso', 'devolução', 'devolucao', 'prémio', 'premio', 'rewards', 'trf.imed. de', 'transferência de', 'transferencia de', 'abono', 'rendimento',
   'inflow', 'entry', 'credit', 'deposit', 'income', 'salary', 'payroll', 'paycheck', 'received', 'paid in', 'money in', 'refund', 'reimbursement', 'reward', 'topup', 'top-up', 'transfer from', 'interest', 'cashback',
   'abono', 'ingreso', 'nómina', 'nomina', 'sueldo', 'salario', 'recibido', 'reembolso', 'devolución', 'devolucion', 'intereses',
   'entrée', 'entree', 'crédit', 'credit', 'dépôt', 'depot', 'revenu', 'salaire', 'paye', 'reçu', 'recu', 'remboursement', 'virement de', 'intérêts',
   'eingang', 'einnahme', 'einnahmen', 'gutschrift', 'einzahlung', 'gehalt', 'lohn', 'erhalten', 'erstattung', 'rückzahlung', 'haben', 'zinsen',
   'entrata', 'entrate', 'accredito', 'deposito', 'stipendio', 'salario', 'ricevuto', 'rimborso', 'bonifico da', 'avere',
   'inkomend', 'inkomsten', 'bij', 'credit', 'storting', 'salaris', 'loon', 'ontvangen', 'terugbetaling', 'rente'
+];
+
+const BALANCE_HEADER_KEYWORDS = [
+  'saldo', 'running balance', 'balance', 'solde', 'kontostand', 'saldo contabilistico', 'saldo contabilístico', 'saldo disponível', 'saldo disponivel', 'saldo actual', 'saldo po transakcji'
 ];
 
 // Custom page render function to reconstruct spatial layout, column gaps, and column signs
@@ -53,6 +57,7 @@ function renderPage(pageData: any): Promise<string> {
 
       let outflowColX: number | null = null;
       let inflowColX: number | null = null;
+      let balanceColX: number | null = null;
 
       // Scan rows to detect column header X positions
       for (const y of sortedYs) {
@@ -64,6 +69,9 @@ function renderPage(pageData: any): Promise<string> {
           }
           if (INFLOW_HEADER_KEYWORDS.some(kw => strLower.includes(kw)) && inflowColX === null) {
             inflowColX = item.x;
+          }
+          if (BALANCE_HEADER_KEYWORDS.some(kw => strLower.includes(kw)) && balanceColX === null) {
+            balanceColX = item.x;
           }
         }
       }
@@ -88,10 +96,14 @@ function renderPage(pageData: any): Promise<string> {
           const trimmed = token.trim();
 
           // Spatial column sign enhancement:
-          // If token is a raw positive decimal number (e.g., "12.50", "12,50", "1.250,50", "1 250,50") and falls under Outflow column X
+          // If token is a raw positive decimal number (e.g., "12.50", "12,50", "1.250,50", "1 250,50")
           if (/^[\d.\s]+[.,]\d{2}$/.test(trimmed) || /^\d+([.,]\d{2})?$/.test(trimmed)) {
-            if (outflowColX !== null && Math.abs(item.x - outflowColX) < 55) {
-              token = token.replace(trimmed, `-${trimmed}`);
+            // Check if it aligns with Outflow Column (and NOT Balance column)
+            if (outflowColX !== null && Math.abs(item.x - outflowColX) < 60) {
+              const isCloserToBalance = balanceColX !== null && Math.abs(item.x - balanceColX) < Math.abs(item.x - outflowColX);
+              if (!isCloserToBalance && !trimmed.startsWith("-")) {
+                token = token.replace(trimmed, `-${trimmed}`);
+              }
             }
           }
 

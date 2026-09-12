@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Sparkles, Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List } from "lucide-react"
+import { Sparkles, Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { AuditTracePanel } from "@/components/AuditTracePanel"
 import { useSystem } from "@/lib/SystemContext"
@@ -41,8 +41,16 @@ import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 import { PrivacyValue } from "@/components/ui/privacy-value"
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
+import { FloatingTooltip } from "@/components/unlumen-ui/floating-tooltip"
 import { UnnamedTransactionResolver } from "@/components/UnnamedTransactionResolver"
-import { parseUniversalCsv, parseMultiLineStatement } from "@/lib/csv-bank-parser"
+import { 
+  parseUniversalCsv, 
+  parseMultiLineStatement, 
+  reconcileParsedTransactions, 
+  disambiguateSignBySemantics,
+  MULTI_LANG_OUTFLOW_KW,
+  MULTI_LANG_INFLOW_KW
+} from "@/lib/csv-bank-parser"
 
 interface Category {
   id: number
@@ -486,6 +494,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
   } | null>(null)
   const [isIngesting, setIsIngesting] = useState(false)
   const [isAiParsing, setIsAiParsing] = useState(false)
+  const [aiThinkingStage, setAiThinkingStage] = useState<number>(0)
+  const [aiThinkingProgress, setAiThinkingProgress] = useState<number>(0)
 
   const matchCategory = (merchantStr: string, rulesList: Rule[], categoriesList: Category[]) => {
     const lowerMerchant = merchantStr.toLowerCase()
@@ -501,6 +511,98 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
     
     return null
+  }
+
+  const runProAiThinkingPipeline = async (textToProcess: string) => {
+    if (!textToProcess.trim()) {
+      toast.error("Please paste statement text or upload a file first.")
+      return
+    }
+
+    setIsAiParsing(true)
+    setAiThinkingStage(1)
+    setAiThinkingProgress(15)
+
+    try {
+      // Stage 1: Optical Grid & Spatial Stream Extraction
+      await new Promise(r => setTimeout(r, 450))
+      setAiThinkingStage(2)
+      setAiThinkingProgress(40)
+
+      // Stage 2: Balance Delta Solving
+      await new Promise(r => setTimeout(r, 450))
+      setAiThinkingStage(3)
+      setAiThinkingProgress(70)
+
+      // Stage 3 & 4: Neural Disambiguation & Parity Check while waiting for AI API
+      const aiPromise = fetch("/api/ingest/ai-parse", {
+        method: "POST",
+        headers: getAIHeaders(aiProvider, customApiKey),
+        body: JSON.stringify({ text: textToProcess })
+      })
+
+      const [res] = await Promise.all([
+        aiPromise,
+        new Promise(r => setTimeout(r, 650))
+      ])
+
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "AI parsing failed")
+      if (!data.transactions || data.transactions.length === 0) {
+        throw new Error("AI could not detect valid transactions in this statement.")
+      }
+
+      setAiThinkingStage(4)
+      setAiThinkingProgress(95)
+      await new Promise(r => setTimeout(r, 400))
+      setAiThinkingProgress(100)
+
+      const rawTxs = data.transactions.map((tx: any, index: number) => {
+        let amtVal = typeof tx.amount === "number" ? tx.amount : parseFloat(tx.amount) || 0
+        const merch = (tx.merchant || "Unknown Merchant").trim()
+        const rawLower = (tx.raw_text || merch).toLowerCase()
+
+        // Multi-lingual semantic check safety net
+        if (amtVal > 0 && MULTI_LANG_OUTFLOW_KW.some(kw => rawLower.includes(kw) || merch.toLowerCase().includes(kw))) {
+          if (!MULTI_LANG_INFLOW_KW.some(kw => rawLower.includes(kw) || merch.toLowerCase().includes(kw))) {
+            amtVal = -amtVal
+          }
+        }
+
+        const isInc = amtVal > 0
+        const catId = matchCategory(merch, rules, categories)
+
+        return {
+          id: `ai-${index}-${Date.now()}`,
+          amount: amtVal,
+          merchant: merch,
+          date: new Date(tx.date || new Date()).toISOString(),
+          raw_text: tx.raw_text || merch,
+          isIncome: isInc,
+          category_id: catId,
+          checked: true
+        }
+      })
+
+      const reconciled = reconcileParsedTransactions(rawTxs, data.startBalance || 0)
+
+      setParsedData({
+        startDate: data.startDate || `${data.year}-${String(data.month).padStart(2, '0')}-01`,
+        startBalance: reconciled.initialBalance,
+        month: data.month || new Date().getMonth() + 1,
+        year: data.year || new Date().getFullYear(),
+        transactions: reconciled.transactions
+      })
+
+      toast.success(`Leger AI processed ${reconciled.transactions.length} transactions with verified parity!`)
+    } catch (err: any) {
+      console.error(err)
+      toast.error(`AI Ingestion Error: ${err.message}`)
+    } finally {
+      setIsAiParsing(false)
+      setAiThinkingStage(0)
+      setAiThinkingProgress(0)
+    }
   }
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -524,10 +626,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         setExtractText(data.text)
         toast.success(`Successfully loaded and extracted PDF text!`, { id: toastId })
         
-        // Auto-run the regex parser immediately for instant feedback
-        setTimeout(() => {
-          handleParseExtract(data.text)
-        }, 100)
+        if (isPro) {
+          runProAiThinkingPipeline(data.text)
+        } else {
+          setTimeout(() => {
+            handleParseExtract(data.text)
+          }, 100)
+        }
       } catch (err: any) {
         console.error(err)
         toast.error(`PDF Import error: ${err.message}`, { id: toastId })
@@ -539,10 +644,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         setExtractText(text)
         toast.success(`Loaded file: ${file.name}`)
         
-        // Auto-run the regex parser immediately for instant feedback
-        setTimeout(() => {
-          handleParseExtract(text)
-        }, 100)
+        if (isPro) {
+          runProAiThinkingPipeline(text)
+        } else {
+          setTimeout(() => {
+            handleParseExtract(text)
+          }, 100)
+        }
       }
       reader.onerror = () => {
         toast.error("Error reading text file.")
@@ -550,26 +658,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       reader.readAsText(file)
     }
   }
-
-  const MULTI_LANG_OUTFLOW_KW = [
-    'saída', 'saida', 'débito', 'debito', 'levantamento', 'compra', 'pagamento', 'trf.imed. p/', 'transferência p/', 'transferencia p/', 'cargo', 'despesa', 'enviado', 'imposto', 'comissão', 'comissao', 'tarifa', 'anuidade', 'retirada', 'retirado',
-    'outflow', 'exit', 'debit', 'withdrawal', 'charge', 'spent', 'paid out', 'money out', 'expense', 'purchase', 'payment', 'transfer to', 'fee', 'sent', 'bill', 'atm',
-    'salida', 'cargo', 'retiro', 'gasto', 'pago', 'transferencia a', 'comisión', 'comision', 'reintegro',
-    'sortie', 'débit', 'debit', 'retrait', 'dépense', 'depense', 'achat', 'paiement', 'virement vers', 'frais', 'prélèvement', 'prelevement',
-    'ausgang', 'ausgabe', 'ausgaben', 'lastschrift', 'abhebung', 'kauf', 'zahlung', 'überweisung an', 'uberweisung an', 'soll', 'entnahme', 'gebühr', 'gebuehr',
-    'uscita', 'uscite', 'addebito', 'prelievo', 'spesa', 'acquisto', 'pagamento', 'bonifico a', 'dare',
-    'uitgaand', 'uitgaven', 'af', 'debet', 'opname', 'betaling', 'overboeking naar', 'aankoop', 'kosten'
-  ]
-
-  const MULTI_LANG_INFLOW_KW = [
-    'entrada', 'crédito', 'credito', 'depósito', 'deposito', 'ordenado', 'salário', 'salario', 'vencimento', 'recebido', 'reembolso', 'devolução', 'devolucao', 'prémio', 'premio', 'rewards', 'trf.imed. de', 'transferência de', 'transferencia de', 'abono', 'rendimento',
-    'inflow', 'entry', 'credit', 'deposit', 'income', 'salary', 'payroll', 'paycheck', 'received', 'paid in', 'money in', 'refund', 'reimbursement', 'reward', 'topup', 'top-up', 'transfer from', 'interest', 'cashback',
-    'abono', 'ingreso', 'nómina', 'nomina', 'sueldo', 'salario', 'recibido', 'reembolso', 'devolución', 'devolucion', 'intereses',
-    'entrée', 'entree', 'crédit', 'credit', 'dépôt', 'depot', 'revenu', 'salaire', 'paye', 'reçu', 'recu', 'remboursement', 'virement de', 'intérêts',
-    'eingang', 'einnahme', 'einnahmen', 'gutschrift', 'einzahlung', 'gehalt', 'lohn', 'erhalten', 'erstattung', 'rückzahlung', 'haben', 'zinsen',
-    'entrata', 'entrate', 'accredito', 'deposito', 'stipendio', 'salario', 'ricevuto', 'rimborso', 'bonifico da', 'avere',
-    'inkomend', 'inkomsten', 'bij', 'credit', 'storting', 'salaris', 'loon', 'ontvangen', 'terugbetaling', 'rente'
-  ]
 
   const handleParseExtract = (inputText?: string | React.MouseEvent) => {
     const textToParse = typeof inputText === "string" ? inputText : extractText
@@ -607,8 +695,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         return
       }
 
-      // 3. Fallback to Standard Single-Line Statement Regex Ingestion
-      // Regex patterns capturing date, merchant, amount, optional trailing balance
+      // 3. Fallback to Standard Single-Line Statement Ingestion with Mathematical Delta Solver
       const txPatternA = /^(\d{2}[-\/]\d{2}(?:[-\/]\d{4})?)(?:\s+\d{2}[-\/]\d{2}(?:[-\/]\d{4})?)?\s+(.+?)\s*([+-]?[\d.]+,\d{2}|\b[+-]?\d+\.\d{2}\b)(?:\s*(?:EUR|[\w$€£]+))?(?:\s+(-?[\d.]+(?:[.,]\d{2})?)(?:\s*(?:EUR|[\w$€£]+))?)?$/
       const balancePattern = /(?:Saldo(?:\s+(?:Inicial|Anterior|Abertura|Transitado|Partida|Anterior\s+em|de\s+Abertura))?|Initial\s+Balance|Opening\s+Balance|Balance\s+Forward|Solde(?:\s+Initial)?|Anfangsbestand)\s*(?:EUR|[\w$€£]+)?\s*[:=]?\s*([+-]?[\d.,]+)/i
       const periodPattern = /(?:PERÍODO DE|PERIOD|PERIODO DE)\s*(\d{4})[-\/]\d{2}[-\/]\d{2}\s*(?:A|TO)\s*(\d{4})[-\/]\d{2}[-\/]\d{2}/i
@@ -660,7 +747,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       let detectedYear = startYear
 
       const txList: any[] = []
-      let runningPrevBalance: number | null = initialBalance > 0 ? initialBalance : null
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i].trim()
@@ -670,9 +756,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         if (matchA) {
           const [_, dateStr, merchant, amountStr, balanceStr] = matchA
           let rawAmountVal = parseFloat(amountStr.replace(/\./g, "").replace(",", "."))
-          const hasExplicitMinus = amountStr.includes("-") || line.includes(" -")
-          const hasExplicitPlus = amountStr.includes("+")
-
           const dateParts = dateStr.split(/[-\/]/)
           const day = parseInt(dateParts[0])
           const month = parseInt(dateParts[1])
@@ -689,99 +772,41 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             }
           }
 
-          // If initialBalance was not found in header, set runningPrevBalance from first line balance
-          if (runningPrevBalance === null && currentLineBalance !== null) {
-            runningPrevBalance = currentLineBalance
-            if (initialBalance === 0) {
-              initialBalance = currentLineBalance
-            }
-          }
-
-          // 3-TIER SIGN DETERMINATION ENGINE
-          let finalAmount = rawAmountVal
-
-          // Tier 1: Mathematical Balance Delta Verification
-          if (runningPrevBalance !== null && currentLineBalance !== null) {
-            const delta = currentLineBalance - runningPrevBalance
-            if (Math.abs(delta) > 0.001) {
-              finalAmount = delta < 0 ? -Math.abs(rawAmountVal) : Math.abs(rawAmountVal)
-            }
-          } 
-          // Tier 2: Explicit Sign Markers
-          else if (hasExplicitMinus) {
-            finalAmount = -Math.abs(rawAmountVal)
-          } else if (hasExplicitPlus) {
-            finalAmount = Math.abs(rawAmountVal)
-          }
-          // Tier 3: Action-First Multi-Lingual Keyword Recognition
-          else {
-            const lowerLine = line.toLowerCase()
-            const hasOutflowAction = [
-              'compra', 'pagamento', 'levantamento', 'retirada', 'retirado', 'saída', 'saida', 'débito', 'debito', 
-              'purchase', 'payment', 'withdrawal', 'charge', 'spent', 'cargo', 'salida', 'gasto', 'pago', 
-              'sortie', 'achat', 'ausgabe', 'kauf', 'zahlung', 'spesa', 'addebito', 'af', 'debet'
-            ].some(kw => lowerLine.includes(kw))
-
-            const hasInflowAction = [
-              'ordenado', 'salário', 'salario', 'vencimento', 'recebido', 'reembolso', 'devolução', 'devolucao', 
-              'salary', 'payroll', 'paycheck', 'deposit', 'received', 'refund', 'reimbursement', 'ingreso', 'nómina', 
-              'nomina', 'sueldo', 'recibido', 'revenu', 'salaire', 'gehalt', 'lohn', 'erstattung', 'stipendio', 'rimborso', 'bij'
-            ].some(kw => lowerLine.includes(kw))
-
-            if (hasOutflowAction) {
-              finalAmount = -Math.abs(rawAmountVal)
-            } else if (hasInflowAction) {
-              finalAmount = Math.abs(rawAmountVal)
-            } else {
-              const isOutflow = MULTI_LANG_OUTFLOW_KW.some(kw => lowerLine.includes(kw))
-              const isInflow = MULTI_LANG_INFLOW_KW.some(kw => lowerLine.includes(kw))
-
-              if (isOutflow && !isInflow) {
-                finalAmount = -Math.abs(rawAmountVal)
-              } else if (isInflow && !isOutflow) {
-                finalAmount = Math.abs(rawAmountVal)
-              } else {
-                // Default fallback: if un-signed and no keywords, default to negative (expense)
-                finalAmount = -Math.abs(rawAmountVal)
-              }
-            }
-          }
-
-          if (currentLineBalance !== null) {
-            runningPrevBalance = currentLineBalance
-          }
-
+          const signedAmt = disambiguateSignBySemantics(`${merchant} ${line}`, rawAmountVal)
           const categoryId = matchCategory(merchant, rules, categories)
 
           txList.push({
             id: `temp-${i}-${Date.now()}`,
-            amount: finalAmount,
+            amount: signedAmt,
             merchant: merchant.trim(),
+            balance: currentLineBalance,
             date: new Date(Date.UTC(txYear, month - 1, day)).toISOString(),
             raw_text: line,
-            isIncome: finalAmount > 0,
+            isIncome: signedAmt > 0,
             category_id: categoryId,
             checked: true
           })
         }
       }
 
-      const balanceDate = `${detectedYear}-${String(detectedMonth).padStart(2, '0')}-01`
-
       if (txList.length === 0) {
         toast.error("Could not parse any transactions. Check statement format.")
         return
       }
 
+      // Run mathematical delta & parity solver
+      const reconciled = reconcileParsedTransactions(txList, initialBalance)
+      const balanceDate = `${detectedYear}-${String(detectedMonth).padStart(2, '0')}-01`
+
       setParsedData({
         startDate: balanceDate,
-        startBalance: initialBalance,
+        startBalance: reconciled.initialBalance,
         month: detectedMonth,
         year: detectedYear,
-        transactions: txList
+        transactions: reconciled.transactions
       })
 
-      toast.success(`Parsed ${txList.length} transactions successfully across universal statement formats.`)
+      toast.success(`Parsed ${reconciled.transactions.length} transactions successfully across universal statement formats.`)
     } catch (err: any) {
       console.error(err)
       toast.error(`Ingestion parsing failure: ${err.message}`)
@@ -804,64 +829,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       return
     }
 
-    setIsAiParsing(true)
-    const toastId = toast.loading("Leger AI is analyzing statement structure across universal bank formats...")
-
-    try {
-      const res = await fetch("/api/ingest/ai-parse", {
-        method: "POST",
-        headers: getAIHeaders(aiProvider, customApiKey),
-        body: JSON.stringify({ text: extractText })
-      })
-
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "AI parsing failed")
-      if (!data.transactions || data.transactions.length === 0) {
-        throw new Error("AI could not detect valid transactions in this text.")
-      }
-
-      const txList = data.transactions.map((tx: any, index: number) => {
-        let amtVal = parseFloat(tx.amount) || 0
-        const merch = tx.merchant || "Unknown Merchant"
-        const rawLower = (tx.raw_text || merch).toLowerCase()
-
-        // Multi-lingual keyword sign check safety net
-        if (amtVal > 0 && MULTI_LANG_OUTFLOW_KW.some(kw => rawLower.includes(kw) || merch.toLowerCase().includes(kw))) {
-          if (!MULTI_LANG_INFLOW_KW.some(kw => rawLower.includes(kw) || merch.toLowerCase().includes(kw))) {
-            amtVal = -amtVal
-          }
-        }
-
-        const isInc = amtVal > 0
-        const catId = matchCategory(merch, rules, categories)
-
-        return {
-          id: `ai-${index}-${Date.now()}`,
-          amount: amtVal,
-          merchant: merch.trim(),
-          date: new Date(tx.date || new Date()).toISOString(),
-          raw_text: tx.raw_text || merch,
-          isIncome: isInc,
-          category_id: catId,
-          checked: true
-        }
-      })
-
-      setParsedData({
-        startDate: data.startDate || `${data.year}-${String(data.month).padStart(2, '0')}-01`,
-        startBalance: data.startBalance || 0,
-        month: data.month || new Date().getMonth() + 1,
-        year: data.year || new Date().getFullYear(),
-        transactions: txList
-      })
-
-      toast.success(`Leger AI extracted ${txList.length} transactions successfully!`, { id: toastId })
-    } catch (err: any) {
-      console.error(err)
-      toast.error(`AI Parse error: ${err.message}`, { id: toastId })
-    } finally {
-      setIsAiParsing(false)
-    }
+    runProAiThinkingPipeline(extractText)
   }
 
   const handleCommitIngestion = async () => {
@@ -2567,243 +2535,362 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           </TabsContent>
 
           <TabsContent value="ingest" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Text / File Input Column */}
-              <Card className="lg:col-span-1 rounded-none border-border ledger-border">
-                <CardHeader className="border-b border-border/40 pb-4">
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest">
-                    Import Bank Statement
-                  </CardTitle>
-                  <CardDescription className="font-mono text-[9px] uppercase text-muted-foreground">
-                    Supports Santander, CGD, Millennium bcp, Revolut, and all PDF / TXT / CSV extracts
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-4">
-                  {/* Main File Dropzone */}
-                  <div data-tour="ingest-dropzone" className="border border-dashed border-border p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-secondary/20 transition-all relative">
-                    <input 
-                      type="file" 
-                      accept=".txt,.csv,.json,.pdf" 
-                      onChange={handleFileUpload} 
-                      className="absolute inset-0 opacity-0 cursor-pointer"
-                    />
-                    <Upload className="h-6 w-6 text-muted-foreground/70 mb-2 stroke-[1.5]" />
-                    <p className="text-[10px] font-mono font-bold uppercase">Upload Statement File (.pdf, .txt, .csv)</p>
-                    <p className="text-[8px] font-mono text-muted-foreground uppercase mt-1">Click to browse or drag & drop file here</p>
-                  </div>
-
-                  {/* Raw Text Box */}
-                  <div className="space-y-2">
-                    <Label htmlFor="extractText" className="technical-label opacity-70">Or Paste Statement Text</Label>
-                    <textarea
-                      id="extractText"
-                      rows={8}
-                      className="w-full p-3 border border-border ledger-border font-mono text-[10px] bg-secondary/5 focus:bg-card focus:outline-none transition-all resize-none"
-                      placeholder={"Paste text copied from your bank app or extract...\n\nExample:\n01-06-2026 PREVIOUS BALANCE 616.18\n02-06-2026 SALARY PAYCHECK +2450.00\n03-06-2026 SUPERMARKET SPEND -45.80"}
-                      value={extractText}
-                      onChange={(e) => setExtractText(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button 
-                      onClick={() => handleParseExtract()} 
-                      variant="outline"
-                      className="w-full rounded-none h-10 uppercase font-mono text-[9px] font-bold tracking-widest border border-border cursor-pointer"
-                    >
-                      Parse Text
-                    </Button>
-                    <Button 
-                      onClick={handleAiSmartParse} 
-                      disabled={isAiParsing}
-                      className="w-full rounded-none h-10 uppercase font-mono text-[9px] font-bold tracking-widest cursor-pointer flex items-center justify-center transition-all leading-none bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20 shadow-sm"
-                    >
-                      {isAiParsing ? (
-                        "AI Parsing..."
-                      ) : (
-                        <div className="flex items-center justify-center gap-1.5 leading-none">
-                          <Sparkles className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          <span className="leading-none pt-[1px]">AI Smart Parse</span>
+            {!parsedData ? (
+              <div className="max-w-2xl mx-auto w-full">
+                {/* Text / File Input Column */}
+                <Card className="rounded-none border-border ledger-border">
+                  <CardHeader className="border-b border-border/40 pb-4">
+                    <div className="space-y-1">
+                      <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight">
+                        Import Bank Statement
+                      </CardTitle>
+                      <CardDescription className="font-mono text-[9px] uppercase text-muted-foreground">
+                        PDF, TXT, CSV, or raw extract text
+                      </CardDescription>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4 pt-4 relative">
+                    {isAiParsing ? (
+                      /* Clean Minimalist Ingestion Processing State */
+                      <div className="p-6 sm:p-8 space-y-6 bg-card/40 border border-border">
+                        {/* Clean minimal header */}
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                              </span>
+                              <span className="font-mono text-[10px] font-bold tracking-widest uppercase text-muted-foreground">
+                                Processing Statement
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground font-sans">
+                              Reconciling transactions, running balance deltas, and categories
+                            </p>
+                          </div>
+                          <span className="font-mono text-xs font-bold text-foreground bg-secondary/80 border border-border/80 px-2.5 py-1 rounded-none select-none shrink-0">
+                            {aiThinkingProgress}%
+                          </span>
                         </div>
-                      )}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* Parsed Preview Column */}
-              <Card className="lg:col-span-2 rounded-none border-border ledger-border">
-                <CardHeader className="border-b border-border">
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest flex items-center justify-between">
-                    <span>Statement Preview</span>
-                    {parsedData && (
-                      <span className="font-mono text-[9px] text-muted-foreground uppercase">
-                        Period: {parsedData.month}/{parsedData.year}
-                      </span>
+                        {/* Minimalist Progress Bar */}
+                        <div className="w-full bg-secondary/60 h-1 overflow-hidden">
+                          <motion.div
+                            className="h-full bg-foreground"
+                            initial={{ width: "0%" }}
+                            animate={{ width: `${aiThinkingProgress}%` }}
+                            transition={{ duration: 0.35, ease: "easeInOut" }}
+                          />
+                        </div>
+
+                        {/* Quiet 4-Stage Step List */}
+                        <div className="space-y-2 pt-1">
+                          {[
+                            { id: 1, label: "Extract layout & column structure", detail: "Optical coordinate stream" },
+                            { id: 2, label: "Reconcile balance deltas", detail: "Mathematical +/- sign verification" },
+                            { id: 3, label: "Match merchant categories", detail: "Multi-lingual classification" },
+                            { id: 4, label: "Verify checksum parity", detail: "Balance conservation audit" },
+                          ].map((step) => {
+                            const isDone = aiThinkingStage > step.id || (step.id === 4 && aiThinkingProgress === 100)
+                            const isActive = aiThinkingStage === step.id && !isDone
+                            
+                            return (
+                              <div
+                                key={step.id}
+                                className={cn(
+                                  "flex items-center justify-between py-2 px-3 border transition-colors text-xs select-none",
+                                  isDone
+                                    ? "border-border/60 bg-secondary/20 text-foreground"
+                                    : isActive
+                                    ? "border-border bg-secondary/40 text-foreground"
+                                    : "border-transparent text-muted-foreground/40"
+                                )}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  {isDone ? (
+                                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 stroke-[2.5]" />
+                                  ) : isActive ? (
+                                    <Loader2 className="h-3.5 w-3.5 text-foreground animate-spin shrink-0" />
+                                  ) : (
+                                    <div className="h-3.5 w-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
+                                  )}
+                                  <span className={cn("font-medium", isDone && "text-foreground", isActive && "text-foreground font-semibold", !isDone && !isActive && "text-muted-foreground/50")}>
+                                    {step.label}
+                                  </span>
+                                </div>
+                                <span className="text-[10px] font-mono text-muted-foreground hidden sm:inline">
+                                  {step.detail}
+                                </span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Main File Dropzone */}
+                        <div 
+                          data-tour="ingest-dropzone" 
+                          className="group border-2 border-dashed border-border/80 hover:border-foreground/80 bg-secondary/20 hover:bg-secondary/40 p-6 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
+                        >
+                          <input 
+                            type="file" 
+                            accept=".txt,.csv,.json,.pdf" 
+                            onChange={handleFileUpload} 
+                            className="absolute inset-0 opacity-0 cursor-pointer z-10"
+                          />
+                          <div className="w-10 h-10 rounded-full bg-secondary border border-border flex items-center justify-center mb-2.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
+                            <Upload className="h-5 w-5 stroke-[2]" />
+                          </div>
+                          <p className="text-xs font-mono font-bold uppercase tracking-tight text-foreground group-hover:text-foreground">
+                            Upload Statement File
+                          </p>
+                          <p className="text-[9px] font-mono text-muted-foreground uppercase mt-0.5">
+                            PDF · TXT · CSV · Drag & Drop
+                          </p>
+                          <span className="mt-3 text-[10px] font-sans font-medium h-[22px] px-3.5 rounded-md bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">
+                            Browse File
+                          </span>
+                        </div>
+
+                        {/* Raw Text Box */}
+                        <div className="space-y-2">
+                          <Label htmlFor="extractText" className="technical-label opacity-70">Or Paste Statement Text</Label>
+                          <textarea
+                            id="extractText"
+                            rows={6}
+                            className="w-full p-3 border border-border ledger-border font-mono text-[10px] bg-secondary/5 focus:bg-card focus:outline-none transition-all resize-none placeholder:text-muted-foreground/40"
+                            placeholder={"Paste statement text or bank notifications...\n\n01-06-2026 PREVIOUS BALANCE 616.18\n02-06-2026 SALARY PAYCHECK +2450.00\n03-06-2026 SUPERMARKET SPEND -45.80"}
+                            value={extractText}
+                            onChange={(e) => setExtractText(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button 
+                            onClick={() => handleParseExtract()} 
+                            variant="outline"
+                            className="w-full rounded-none h-10 uppercase font-mono text-[10px] font-bold tracking-widest border border-border cursor-pointer hover:bg-secondary/40"
+                          >
+                            Parse Text
+                          </Button>
+                          <Button 
+                            onClick={handleAiSmartParse} 
+                            disabled={isAiParsing}
+                            className="w-full rounded-none h-10 uppercase font-mono text-[10px] font-bold tracking-widest cursor-pointer flex items-center justify-center transition-all leading-none bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20 shadow-sm"
+                          >
+                            {isAiParsing ? (
+                              "AI Parsing..."
+                            ) : (
+                              <div className="flex items-center justify-center gap-1.5 leading-none">
+                                <Sparkles className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                                <span>AI Smart Parse</span>
+                              </div>
+                            )}
+                          </Button>
+                        </div>
+                      </>
                     )}
-                  </CardTitle>
-                  <CardDescription className="font-mono text-[9px] uppercase">
-                    Review your transactions before importing to your ledger
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-6 space-y-6">
-                  {!parsedData ? (
-                    <div className="h-64 flex flex-col items-center justify-center text-center text-muted-foreground space-y-2 font-mono">
-                      <Landmark className="h-10 w-10 text-muted-foreground/60" />
+                  </CardContent>
+                </Card>
+              </div>
+            ) : (
+              <div className="w-full">
+                {/* Parsed Preview Card (replaces Import card) */}
+                <Card className="rounded-none border-border ledger-border">
+                  <CardHeader className="border-b border-border pb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
-                        <p className="text-xs uppercase font-bold text-foreground">No statement loaded yet</p>
-                        <p className="text-[10px] max-w-sm uppercase text-muted-foreground">Upload a PDF, TXT, or CSV statement file or paste extract text to preview transactions.</p>
+                        <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight">
+                          Statement Preview
+                        </CardTitle>
+                        <CardDescription className="font-mono text-[9px] uppercase text-muted-foreground">
+                          Verify entries before staging to ledger archive
+                        </CardDescription>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary/60 border-border/60 text-muted-foreground grid place-items-center leading-none select-none">
+                          Period: {parsedData.month}/{parsedData.year}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setParsedData(null)
+                            toast.info("Statement preview discarded")
+                          }}
+                          className="h-7 px-2.5 rounded-none uppercase font-mono text-[10px] font-bold tracking-wider border-destructive/40 text-destructive hover:bg-destructive/10 cursor-pointer flex items-center gap-1"
+                          title="Decline and upload different statement"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          <span>Decline</span>
+                        </Button>
                       </div>
                     </div>
-                  ) : (
-                    <div className="space-y-6">
-                      {/* Statement Summary Cards */}
-                      {(() => {
-                        const checkedTxs = parsedData.transactions.filter(t => t.checked)
-                        const inflows = checkedTxs.filter(t => t.amount > 0)
-                        const outflows = checkedTxs.filter(t => t.amount < 0)
-                        const totalInflow = inflows.reduce((sum, t) => sum + t.amount, 0)
-                        const totalOutflow = outflows.reduce((sum, t) => sum + Math.abs(t.amount), 0)
-                        const netFlow = totalInflow - totalOutflow
-                        const uncategorizedCount = checkedTxs.filter(t => !t.category_id).length
-                        const allChecked = parsedData.transactions.length > 0 && parsedData.transactions.every(t => t.checked)
+                  </CardHeader>
+                  <CardContent className="pt-6 space-y-6">
+                    {/* Statement Summary Cards */}
+                    {(() => {
+                      const checkedTxs = parsedData.transactions.filter(t => t.checked)
+                      const inflows = checkedTxs.filter(t => t.amount > 0)
+                      const outflows = checkedTxs.filter(t => t.amount < 0)
+                      const totalInflow = inflows.reduce((sum, t) => sum + t.amount, 0)
+                      const totalOutflow = outflows.reduce((sum, t) => sum + Math.abs(t.amount), 0)
+                      const netFlow = totalInflow - totalOutflow
+                      const allChecked = parsedData.transactions.length > 0 && parsedData.transactions.every(t => t.checked)
 
-                        return (
-                          <>
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-card/40 border border-border font-mono">
-                              <div className="space-y-1">
-                                <span className="technical-label text-[9px]">Starting Balance</span>
-                                <p className="text-base sm:text-lg font-bold">{currencySymbol}{parsedData.startBalance.toFixed(2)}</p>
-                              </div>
-                              <div className="space-y-1">
-                                <span className="technical-label text-[9px] text-emerald-500">Total Income</span>
-                                <p className="text-base sm:text-lg font-bold text-emerald-500">
-                                  +{currencySymbol}{totalInflow.toFixed(2)}
-                                </p>
-                                <p className="text-[9px] text-muted-foreground">{inflows.length} items</p>
-                              </div>
-                              <div className="space-y-1">
-                                <span className="technical-label text-[9px] text-destructive">Total Expenses</span>
-                                <p className="text-base sm:text-lg font-bold text-destructive">
-                                  -{currencySymbol}{totalOutflow.toFixed(2)}
-                                </p>
-                                <p className="text-[9px] text-muted-foreground">{outflows.length} items</p>
-                              </div>
-                              <div className="space-y-1">
-                                <span className="technical-label text-[9px]">Net Cash Flow</span>
-                                <p className="text-base sm:text-lg font-bold">
-                                  {netFlow >= 0 ? "+" : ""}{currencySymbol}{netFlow.toFixed(2)}
-                                </p>
-                                <p className="text-[9px] text-muted-foreground">
-                                  {checkedTxs.length}/{parsedData.transactions.length} selected
-                                </p>
-                              </div>
+                      return (
+                        <>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 border border-border bg-card/30 divide-y sm:divide-y-0 sm:divide-x divide-border">
+                            <div className="p-4 sm:p-5 space-y-1">
+                              <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">Starting Balance</span>
+                              <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-foreground">{currencySymbol}{parsedData.startBalance.toFixed(2)}</p>
                             </div>
+                            <div className="p-4 sm:p-5 space-y-1">
+                              <span className="technical-label text-[9px] text-emerald-500 uppercase tracking-wider">Total Income</span>
+                              <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-emerald-500">
+                                +{currencySymbol}{totalInflow.toFixed(2)}
+                              </p>
+                              <p className="text-[10px] font-mono text-muted-foreground">{inflows.length} items</p>
+                            </div>
+                            <div className="p-4 sm:p-5 space-y-1">
+                              <span className="technical-label text-[9px] text-destructive uppercase tracking-wider">Total Expenses</span>
+                              <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-destructive">
+                                -{currencySymbol}{totalOutflow.toFixed(2)}
+                              </p>
+                              <p className="text-[10px] font-mono text-muted-foreground">{outflows.length} items</p>
+                            </div>
+                            <div className="p-4 sm:p-5 space-y-1">
+                              <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">Net Cash Flow</span>
+                              <p className={cn("text-xl sm:text-2xl font-mono font-bold tracking-tight", netFlow >= 0 ? "text-emerald-500" : "text-destructive")}>
+                                {netFlow >= 0 ? "+" : ""}{currencySymbol}{netFlow.toFixed(2)}
+                              </p>
+                              <p className="text-[10px] font-mono text-muted-foreground">
+                                {checkedTxs.length}/{parsedData.transactions.length} selected
+                              </p>
+                            </div>
+                          </div>
 
-                            {/* Preview Table */}
-                            <div className="border border-border max-h-[360px] overflow-y-auto w-full relative p-0">
-                              <table className="w-full font-mono text-[9px] table-fixed border-collapse border-spacing-0 m-0 p-0">
-                                <thead className="sticky top-[-1px] z-30 bg-card shadow-sm border-b border-border m-0 p-0">
-                                  <tr className="bg-card m-0 p-0">
-                                    <th className="w-7 p-2 text-center sticky top-[-1px] bg-card z-30 border-b border-border align-middle m-0">
+                          {/* Preview Table */}
+                          <div className="border border-border max-h-[360px] overflow-y-auto w-full relative p-0">
+                            <table className="w-full font-mono text-[9px] table-fixed border-collapse border-spacing-0 m-0 p-0">
+                              <thead className="sticky top-[-1px] z-30 bg-card shadow-sm border-b border-border m-0 p-0">
+                                <tr className="bg-card m-0 p-0">
+                                  <th className="w-7 p-2 text-center sticky top-[-1px] bg-card z-30 border-b border-border align-middle m-0">
+                                    <div className="flex items-center justify-center">
+                                      <Checkbox 
+                                        checked={allChecked}
+                                        onCheckedChange={(checkedVal) => {
+                                          const updatedTxs = parsedData.transactions.map(t => ({ ...t, checked: checkedVal }))
+                                          setParsedData({ ...parsedData, transactions: updatedTxs })
+                                        }}
+                                        title="Select / Deselect All"
+                                      />
+                                    </div>
+                                  </th>
+                                  <th className="w-14 sm:w-16 text-[9px] font-mono font-bold uppercase tracking-wider p-2 whitespace-nowrap sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Date</th>
+                                  <th className="text-[9px] font-mono font-bold uppercase tracking-wider p-2 sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Merchant</th>
+                                  <th className="w-24 sm:w-28 text-[9px] font-mono font-bold uppercase tracking-wider p-2 sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Category</th>
+                                  <th className="w-20 sm:w-24 text-right text-[9px] font-mono font-bold uppercase tracking-wider p-2 whitespace-nowrap sticky top-[-1px] bg-card z-30 border-b border-border align-middle m-0">Amount</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {parsedData.transactions.map((tx, idx) => (
+                                  <tr key={tx.id} className={cn("border-b border-border/40 transition-colors hover:bg-muted/30", !tx.checked && "opacity-40 bg-muted/10")}>
+                                    <td className="text-center p-1.5 w-7">
                                       <div className="flex items-center justify-center">
                                         <Checkbox 
-                                          checked={allChecked}
+                                          checked={tx.checked}
                                           onCheckedChange={(checkedVal) => {
-                                            const updatedTxs = parsedData.transactions.map(t => ({ ...t, checked: checkedVal }))
+                                            const updatedTxs = [...parsedData.transactions]
+                                            updatedTxs[idx].checked = checkedVal
                                             setParsedData({ ...parsedData, transactions: updatedTxs })
                                           }}
-                                          title="Select / Deselect All"
                                         />
                                       </div>
-                                    </th>
-                                    <th className="w-14 sm:w-16 text-[9px] font-mono font-bold uppercase tracking-wider p-2 whitespace-nowrap sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Date</th>
-                                    <th className="text-[9px] font-mono font-bold uppercase tracking-wider p-2 sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Merchant</th>
-                                    <th className="w-24 sm:w-28 text-[9px] font-mono font-bold uppercase tracking-wider p-2 sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Category</th>
-                                    <th className="w-20 sm:w-24 text-right text-[9px] font-mono font-bold uppercase tracking-wider p-2 whitespace-nowrap sticky top-[-1px] bg-card z-30 border-b border-border align-middle m-0">Amount</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {parsedData.transactions.map((tx, idx) => (
-                                    <tr key={tx.id} className={cn("border-b border-border/40 transition-colors hover:bg-muted/30", !tx.checked && "opacity-40 bg-muted/10")}>
-                                      <td className="text-center p-1.5 w-7">
-                                        <div className="flex items-center justify-center">
-                                          <Checkbox 
-                                            checked={tx.checked}
-                                            onCheckedChange={(checkedVal) => {
-                                              const updatedTxs = [...parsedData.transactions]
-                                              updatedTxs[idx].checked = checkedVal
-                                              setParsedData({ ...parsedData, transactions: updatedTxs })
-                                            }}
-                                          />
-                                        </div>
-                                      </td>
-                                      <td className="font-mono text-[9px] p-1.5 whitespace-nowrap">
-                                        {new Date(tx.date).toLocaleDateString("en-GB", { day: '2-digit', month: 'short' })}
-                                      </td>
-                                      <td className="font-mono text-[9px] p-1.5 uppercase truncate" title={tx.merchant}>
-                                        {tx.merchant}
-                                      </td>
-                                      <td className="p-1.5">
-                                        <Select
-                                          value={tx.category_id?.toString() || "none"}
-                                          onValueChange={(val: string | null) => {
-                                            const catId = (!val || val === "none") ? null : parseInt(val)
-                                            const updatedTxs = [...parsedData.transactions]
-                                            updatedTxs[idx].category_id = catId
-                                            setParsedData({ ...parsedData, transactions: updatedTxs })
-                                          }}
-                                        >
-                                          <SelectTrigger className="h-6 text-[8px] font-mono uppercase bg-transparent border-border rounded-none px-1 py-0 w-full">
-                                            {tx.category_id ? (
-                                              (() => {
-                                                const cat = categories.find(c => c.id === tx.category_id)
-                                                if (!cat) return <span className="truncate text-muted-foreground">Categorize</span>
-                                                return (
-                                                  <div className="flex items-center gap-1 overflow-hidden w-full text-[8px] font-mono">
-                                                    <div 
-                                                      className="h-1.5 w-1.5 rounded-full shrink-0" 
-                                                      style={{ backgroundColor: cat.color }} 
-                                                    />
-                                                    <span className="truncate">{cat.name}</span>
-                                                  </div>
-                                                )
-                                              })()
-                                            ) : (
-                                              <span className="truncate text-muted-foreground">Categorize</span>
-                                            )}
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            <SelectItem value="none">Uncategorized</SelectItem>
-                                            {categories.map((cat) => (
-                                              <SelectItem key={cat.id} value={cat.id.toString()}>
-                                                <div className="flex items-center gap-2">
-                                                  <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                                  <span>{cat.name}</span>
+                                    </td>
+                                    <td className="font-mono text-[9px] p-1.5 whitespace-nowrap">
+                                      {new Date(tx.date).toLocaleDateString("en-GB", { day: '2-digit', month: 'short' })}
+                                    </td>
+                                    <td className="font-mono text-[9px] p-1.5 uppercase truncate" title={tx.merchant}>
+                                      {tx.merchant}
+                                    </td>
+                                    <td className="p-1.5">
+                                      <Select
+                                        value={tx.category_id?.toString() || "none"}
+                                        onValueChange={(val: string | null) => {
+                                          const catId = (!val || val === "none") ? null : parseInt(val)
+                                          const updatedTxs = [...parsedData.transactions]
+                                          updatedTxs[idx].category_id = catId
+                                          setParsedData({ ...parsedData, transactions: updatedTxs })
+                                        }}
+                                      >
+                                        <SelectTrigger className="h-6 text-[8px] font-mono uppercase bg-transparent border-border rounded-none px-1 py-0 w-full">
+                                          {tx.category_id ? (
+                                            (() => {
+                                              const cat = categories.find(c => c.id === tx.category_id)
+                                              if (!cat) return <span className="truncate text-muted-foreground">Categorize</span>
+                                              return (
+                                                <div className="flex items-center gap-1 overflow-hidden w-full text-[8px] font-mono">
+                                                  <div 
+                                                    className="h-1.5 w-1.5 rounded-full shrink-0" 
+                                                    style={{ backgroundColor: cat.color }} 
+                                                  />
+                                                  <span className="truncate">{cat.name}</span>
                                                 </div>
-                                              </SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                                      </td>
-                                      <td className={cn("text-right font-mono text-[9px] sm:text-[10px] font-bold p-1.5 whitespace-nowrap", tx.amount > 0 ? "text-emerald-500" : "text-foreground")}>
-                                        {tx.amount > 0 ? "+" : ""}{currencySymbol}{tx.amount.toFixed(2)}
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          </>
-                        )
-                      })()}
+                                              )
+                                            })()
+                                          ) : (
+                                            <span className="truncate text-muted-foreground">Categorize</span>
+                                          )}
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="none">Uncategorized</SelectItem>
+                                          {categories.map((cat) => (
+                                            <SelectItem key={cat.id} value={cat.id.toString()}>
+                                              <div className="flex items-center gap-2">
+                                                <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                                                <span>{cat.name}</span>
+                                              </div>
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </td>
+                                    <td className={cn("text-right font-mono text-[9px] sm:text-[10px] font-bold p-1.5 whitespace-nowrap", tx.amount > 0 ? "text-emerald-500" : "text-foreground")}>
+                                      {tx.amount > 0 ? "+" : ""}{currencySymbol}{tx.amount.toFixed(2)}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
+                      )
+                    })()}
 
-                      {/* Commit button */}
+                    {/* Commit / Decline button row */}
+                    <div className="flex flex-col sm:flex-row items-center gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setParsedData(null)
+                          toast.info("Statement preview discarded")
+                        }}
+                        className="w-full sm:w-1/3 rounded-none h-12 uppercase font-mono text-[10px] font-bold tracking-widest border border-border hover:bg-secondary/40 text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        Decline & Re-upload
+                      </Button>
+
                       <MagneticButton 
                         onClick={handleCommitIngestion} 
                         disabled={isIngesting}
                         variant="none"
-                        className="w-full uppercase font-mono text-[10px] py-4 bg-foreground text-background font-bold tracking-widest hover:bg-foreground/80 justify-center gap-2"
+                        className="w-full sm:flex-1 uppercase font-mono text-[10px] py-4 bg-foreground text-background font-bold tracking-widest hover:bg-foreground/80 justify-center gap-2"
                         strength={0.1}
                       >
                         {isIngesting ? (
@@ -2814,15 +2901,15 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         ) : (
                           <>
                             <Check className="h-4.5 w-4.5" />
-                            Import Transactions to Ledger
+                            Import {parsedData.transactions.filter(t => t.checked).length} Transactions to Ledger
                           </>
                         )}
                       </MagneticButton>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </motion.div>

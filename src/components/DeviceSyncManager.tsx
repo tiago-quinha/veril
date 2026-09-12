@@ -380,7 +380,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
           )}
         </div>
       ) : (
-        <div className="flex items-center justify-between p-2.5 bg-secondary/20 border border-border text-[10px] font-mono">
+        <div className="flex items-center justify-between p-2.5 bg-secondary/20 border border-border text-[10px]">
           <div className="flex items-center gap-2">
             {detectedOS === "ios" ? (
               <>
@@ -394,7 +394,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
               </>
             )}
           </div>
-          <span className="text-[9px] uppercase px-2 py-0.5 bg-secondary border border-border text-muted-foreground font-bold">
+          <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/60 border-border/60 grid place-items-center leading-none select-none">
             Auto-Configured
           </span>
         </div>
@@ -496,7 +496,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[9px] font-mono uppercase bg-secondary px-2 py-1 border border-border text-foreground font-bold">
+                    <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary border-border text-foreground grid place-items-center leading-none select-none">
                       {selectedBanks.length} Monitored
                     </span>
                     {selectedBanks.length > 0 && (
@@ -651,7 +651,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   </button>
 
                   <span className="text-[9px] font-mono text-muted-foreground">
-                    On native Android APK, installed packages are auto-detected.
+                    Installed packages are auto-detected on Android APK.
                   </span>
                 </div>
 
@@ -682,10 +682,10 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       <Apple className="h-4 w-4 text-foreground" /> Apple Shortcuts Automation (iOS 17+)
                     </span>
                     <p className="text-[10px] text-muted-foreground font-sans">
-                      Apple iOS isolates apps from notification drawers. Connect Apple Wallet to stream transactions autonomously in real-time.
+                      Connect Apple Wallet automations to stream card transactions autonomously in real-time.
                     </p>
                   </div>
-                  <span className="text-[9px] font-mono uppercase bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 px-2 py-0.5 font-bold shrink-0">
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
                     Active Node
                   </span>
                 </div>
@@ -793,7 +793,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       Active developer webhook for MacroDroid and external Android automation runners. (Internal / Dev accounts only).
                     </p>
                   </div>
-                  <span className="text-[9px] font-mono uppercase bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 px-2 py-0.5 font-bold">
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
                     Dev Active
                   </span>
                 </div>
@@ -842,17 +842,17 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   Push Notification Alerts
                 </h4>
                 {isPushSubscribed ? (
-                  <span className="text-[9px] font-mono px-1.5 py-0.2 bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 font-bold uppercase">
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
                     Active
                   </span>
                 ) : (
-                  <span className="text-[9px] font-mono px-1.5 py-0.2 bg-secondary text-muted-foreground border border-border font-bold uppercase">
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">
                     Disabled
                   </span>
                 )}
               </div>
               <p className="text-[10px] font-sans text-muted-foreground leading-relaxed">
-                Receive instant notifications for card transactions, payday cycle resets, budget limits (85%/100%), subscription renewals, morning outlook briefs, and portfolio market moves.
+                Receive instant notifications for card transactions, payday cycle resets, budget limits (85%/100%), subscription renewals, and portfolio alerts.
               </p>
             </div>
           </div>
