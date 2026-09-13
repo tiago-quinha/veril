@@ -363,7 +363,7 @@ export async function notifyCycleClosing(
 }
 
 /**
- * 7. Portfolio Asset Surge / Drop Alert (e.g. Asset moved +/- 3.5% or more in 24h)
+ * 7. Portfolio Asset Surge / Drop Alert (e.g. Asset moved +/- 3.5% or more in 24h, high-priority for >= 10%)
  */
 export async function notifyAssetSurge(
   supabaseAdmin: SupabaseClient,
@@ -374,12 +374,12 @@ export async function notifyAssetSurge(
   currency: string = "EUR",
   holdingValuation?: number
 ) {
-  if (Math.abs(change24h) < 3.5) return
+  if (Math.abs(change24h) < 3.5) return null
 
   const cleanSymbol = symbol.trim().toUpperCase()
   const alertKey = `asset_move_${cleanSymbol}_${new Date().toISOString().slice(0, 10)}`
-  const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
-  if (!allowed) return
+  const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
+  if (!allowed) return null
 
   const isGain = change24h > 0
   const emoji = isGain ? "📈" : "📉"
@@ -388,9 +388,17 @@ export async function notifyAssetSurge(
     ? `${currencySymbol}${holdingValuation.toFixed(2)}`
     : `${currencySymbol}${currentPrice.toFixed(2)}`
 
-  return await sendPushToUser(supabaseAdmin, userId, {
-    title: `${emoji} ${cleanSymbol} ${isGain ? '+' : ''}${change24h.toFixed(1)}% · ${valDisplay}`,
-    body: `${cleanSymbol} moved ${isGain ? '+' : ''}${change24h.toFixed(1)}% in the last 24h (Quote: ${currencySymbol}${currentPrice.toFixed(2)}). Position updated in Portfolio.`,
+  const isTenPercentSurge = Math.abs(change24h) >= 10.0
+  const actionWord = isTenPercentSurge
+    ? (isGain ? "surged" : "dropped")
+    : (isGain ? "rose" : "fell")
+
+  const title = `${emoji} ${cleanSymbol} ${isGain ? '+' : ''}${change24h.toFixed(1)}% · ${valDisplay}`
+  const body = `${cleanSymbol} ${actionWord} ${isGain ? '+' : ''}${change24h.toFixed(1)}% in the last 24h (Quote: ${currencySymbol}${currentPrice.toFixed(2)}). Position updated in Portfolio.`
+
+  const pushRes = await sendPushToUser(supabaseAdmin, userId, {
+    title,
+    body,
     url: `/portfolio`,
     data: {
       type: "asset_move",
@@ -400,6 +408,21 @@ export async function notifyAssetSurge(
       holdingValuation
     }
   })
+
+  if (pushRes && (pushRes as any).success) {
+    await markAlertSent(supabaseAdmin, userId, alertKey)
+  }
+
+  return {
+    success: true,
+    title,
+    body,
+    symbol: cleanSymbol,
+    change24h,
+    currentPrice,
+    holdingValuation,
+    pushRes
+  }
 }
 
 /**
@@ -493,7 +516,7 @@ export async function notifyPortfolioNewsCatalyst(
   const alertKey = `news_${cleanSymbol}_${cleanHeadline.slice(0, 20).replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`
   
   const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
-  if (!allowed) return
+  if (!allowed) return null
 
   const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
   const changeStr = typeof change24h === "number" ? ` ${change24h >= 0 ? '+' : ''}${change24h.toFixed(1)}%` : ""
@@ -522,7 +545,17 @@ export async function notifyPortfolioNewsCatalyst(
     await markAlertSent(supabaseAdmin, userId, alertKey)
   }
 
-  return pushRes
+  return {
+    success: true,
+    title,
+    body,
+    symbol: cleanSymbol,
+    headline: cleanHeadline,
+    summary,
+    change24h,
+    holdingValuation,
+    pushRes
+  }
 }
 
 /**

@@ -24,8 +24,8 @@ export async function fetchLiveAssetNews(symbol: string): Promise<{ headline: st
     const cleanSym = (symbol || "").trim().toUpperCase()
     if (!cleanSym) return null
 
-    // Format crypto symbols to standard Yahoo Finance tickers (e.g. BTC -> BTC-USD)
-    const CRYPTO_MAP: Record<string, string> = {
+    // Format crypto and commodity symbols to standard Yahoo Finance tickers
+    const TICKER_MAP: Record<string, string> = {
       BTC: "BTC-USD",
       ETH: "ETH-USD",
       SOL: "SOL-USD",
@@ -40,10 +40,18 @@ export async function fetchLiveAssetNews(symbol: string): Promise<{ headline: st
       LTC: "LTC-USD",
       NEAR: "NEAR-USD",
       UNI: "UNI-USD",
-      BNB: "BNB-USD"
+      BNB: "BNB-USD",
+      SUI: "SUI-USD",
+      ATOM: "ATOM-USD",
+      XAU: "GC=F",
+      GOLD: "GC=F",
+      XAG: "SI=F",
+      SILVER: "SI=F",
+      WTI: "CL=F",
+      OIL: "CL=F"
     }
 
-    const queryTicker = CRYPTO_MAP[cleanSym] || cleanSym
+    const queryTicker = TICKER_MAP[cleanSym] || cleanSym
     const url = `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(queryTicker)}&region=US&lang=en-US`
 
     const res = await fetch(url, {

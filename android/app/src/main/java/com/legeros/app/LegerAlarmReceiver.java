@@ -50,6 +50,10 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                     // Reschedule for tomorrow
                     LegerScheduler.scheduleAlarm(context, 14, 30, LegerScheduler.REQ_CODE_MIDDAY, "midday_pulse");
                     fetchAndShowMiddayPulseRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
+                } else if ("market_check".equals(finalAction)) {
+                    // Reschedule for tomorrow
+                    LegerScheduler.scheduleAlarm(context, 17, 30, LegerScheduler.REQ_CODE_MARKET_CHECK, "market_check");
+                    fetchAndShowMarketCheckRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
                 } else if ("evening_wrap".equals(finalAction)) {
                     // Reschedule for tomorrow
                     LegerScheduler.scheduleAlarm(context, 21, 30, LegerScheduler.REQ_CODE_EVENING, "evening_wrap");
@@ -225,6 +229,9 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                     body = fetchedBody;
                     success = !isEveningPlaceholder(title, body);
                 }
+
+                // Process high-priority individual asset surges (>= 10%) & breaking market news
+                processSurgeAndNewsAlerts(context, res);
             } else {
                 Log.w(TAG, "Server returned HTTP " + conn.getResponseCode() + " on attempt " + depth);
             }
@@ -297,6 +304,9 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                     body = fetchedBody;
                     success = !isEveningPlaceholder(title, body);
                 }
+
+                // Process high-priority individual asset surges (>= 10%) & breaking market news
+                processSurgeAndNewsAlerts(context, res);
             } else {
                 Log.w(TAG, "Server returned HTTP " + conn.getResponseCode() + " on attempt " + depth);
             }
@@ -329,6 +339,82 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
         }
 
         showSystemNotification(context, 103, title, body, "/portfolio");
+    }
+
+    private void fetchAndShowMarketCheckRecursive(Context context, String baseUrl, String userId, int depth, int maxDepth) {
+        try {
+            String endpoint = baseUrl + "/api/cron/sync-market-data?type=market_check";
+            if (userId != null && !userId.isEmpty()) {
+                endpoint += "&userId=" + userId + "&source=native_android&attempt=" + depth;
+            } else {
+                endpoint += "&source=native_android&attempt=" + depth;
+            }
+
+            Log.d(TAG, "Fetching market surge & news check (attempt " + depth + "/" + maxDepth + "): " + endpoint);
+
+            URL url = new URL(endpoint);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("User-Agent", "LEGER_OS_Android/1.0");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(15000);
+
+            if (conn.getResponseCode() == 200) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                JSONObject res = new JSONObject(sb.toString());
+
+                // Process high-priority individual asset surges (>= 10%) & breaking market news
+                processSurgeAndNewsAlerts(context, res);
+            }
+            conn.disconnect();
+        } catch (Exception e) {
+            Log.e(TAG, "Error in market check: " + e.getMessage());
+        }
+    }
+
+    private void processSurgeAndNewsAlerts(Context context, JSONObject res) {
+        if (res == null) return;
+        try {
+            // 1. Process Asset Surge Alerts (e.g. +10% 24h, +/- 3.5%)
+            org.json.JSONArray surgeArray = res.optJSONArray("surgeAlerts");
+            if (surgeArray != null && surgeArray.length() > 0) {
+                for (int i = 0; i < surgeArray.length(); i++) {
+                    JSONObject surgeObj = surgeArray.optJSONObject(i);
+                    if (surgeObj != null) {
+                        String sTitle = surgeObj.optString("title", "").trim();
+                        String sBody = surgeObj.optString("body", "").trim();
+                        String sRoute = surgeObj.optString("route", "/portfolio").trim();
+                        int sId = surgeObj.optInt("id", 200 + i);
+                        if (!sTitle.isEmpty() && !sBody.isEmpty()) {
+                            showSystemNotification(context, sId, sTitle, sBody, sRoute);
+                        }
+                    }
+                }
+            }
+
+            // 2. Process Breaking Market News & Catalyst Alerts
+            org.json.JSONArray newsArray = res.optJSONArray("newsAlerts");
+            if (newsArray != null && newsArray.length() > 0) {
+                for (int i = 0; i < newsArray.length(); i++) {
+                    JSONObject newsObj = newsArray.optJSONObject(i);
+                    if (newsObj != null) {
+                        String nTitle = newsObj.optString("title", "").trim();
+                        String nBody = newsObj.optString("body", "").trim();
+                        String nRoute = newsObj.optString("route", "/portfolio").trim();
+                        int nId = newsObj.optInt("id", 300 + i);
+                        if (!nTitle.isEmpty() && !nBody.isEmpty()) {
+                            showSystemNotification(context, nId, nTitle, nBody, nRoute);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error parsing surge/news alerts: " + e.getMessage());
+        }
     }
 
     private void showSystemNotification(Context context, int notifId, String title, String body, String route) {

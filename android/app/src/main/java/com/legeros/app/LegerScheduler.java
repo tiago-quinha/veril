@@ -15,12 +15,14 @@ public class LegerScheduler {
     public static final int REQ_CODE_MORNING = 1001;
     public static final int REQ_CODE_EVENING = 1002;
     public static final int REQ_CODE_MIDDAY = 1003;
+    public static final int REQ_CODE_MARKET_CHECK = 1004;
 
     public static void scheduleAllDailyAlarms(Context context) {
         scheduleAlarm(context, 8, 30, REQ_CODE_MORNING, "morning_outlook");
         scheduleAlarm(context, 14, 30, REQ_CODE_MIDDAY, "midday_pulse");
+        scheduleAlarm(context, 17, 30, REQ_CODE_MARKET_CHECK, "market_check");
         scheduleAlarm(context, 21, 30, REQ_CODE_EVENING, "evening_wrap");
-        Log.d(TAG, "Scheduled morning (08:30), midday pulse (14:30), and evening wrap (21:30) alarms.");
+        Log.d(TAG, "Scheduled morning (08:30), midday pulse (14:30), market surge check (17:30), and evening wrap (21:30) alarms.");
     }
 
     public static void scheduleAlarm(Context context, int hour, int minute, int reqCode, String actionType) {

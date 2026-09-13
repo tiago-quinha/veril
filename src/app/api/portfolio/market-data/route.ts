@@ -4,6 +4,8 @@ import { createClient as createServerCookieClient } from "@/lib/supabase-server"
 import { getAdminClient } from "@/lib/supabase-admin";
 import { convertCurrency } from "@/lib/forex";
 import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
+import { notifyAssetSurge, notifyPortfolioNewsCatalyst } from "@/lib/server-notifications";
+import { fetchLiveAssetNews } from "@/lib/market-news";
 
 // In-memory server cache (15-minute TTL per symbol/id)
 interface CachedPrice {
@@ -18,8 +20,8 @@ interface CachedPrice {
 const priceCache = new Map<string, CachedPrice>();
 const userLastFetchMap = new Map<string, number>();
 
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
-const USER_THROTTLE_MS = 30 * 1000; // 30 seconds limit between refreshes
+const CACHE_TTL_MS = 1 * 60 * 1000; // 1 minute (60 seconds)
+const USER_THROTTLE_MS = 10 * 1000; // 10 seconds throttle between force refreshes
 
 // Common crypto symbol mapping for CoinGecko IDs
 const CRYPTO_COINGECKO_MAP: Record<string, string> = {
@@ -271,6 +273,20 @@ export async function POST(req: Request) {
         native_currency: data.nativeCurrency ?? existingAsset?.metadata?.native_currency,
         last_synced_at: new Date().toISOString(),
       };
+
+      const sym = (existingAsset?.symbol || "").trim().toUpperCase();
+      if (sym && Math.abs(data.change24h) >= 3.5) {
+        const qty = Number(existingAsset?.quantity) || 0;
+        const holdingValuation = parseFloat((qty * data.price).toFixed(2));
+        notifyAssetSurge(adminDb, user.id, sym, data.change24h, data.price, data.currency, holdingValuation).catch(console.error);
+
+        // Fetch catalyst news for held mover
+        fetchLiveAssetNews(sym).then((liveNews) => {
+          const headline = liveNews?.headline || (data.change24h > 0 ? `Surges +${data.change24h.toFixed(1)}% on strong market momentum` : `Pulls back ${data.change24h.toFixed(1)}% in session trading`);
+          const summary = liveNews?.summary || `${sym} moved ${data.change24h >= 0 ? '+' : ''}${data.change24h.toFixed(1)}% today in active markets.`;
+          notifyPortfolioNewsCatalyst(adminDb, user.id, sym, headline, summary, data.change24h, holdingValuation, data.currency).catch(console.error);
+        }).catch(console.error);
+      }
 
       return adminDb
         .from("portfolio_assets")

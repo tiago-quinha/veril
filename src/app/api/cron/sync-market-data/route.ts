@@ -193,9 +193,12 @@ async function handleSync(req: Request) {
       );
     }
 
-    // 6. Update all assets in DB with normalized target currency
+    // 6. Update all assets in DB with normalized target currency & collect surge alerts
     let updatedCount = 0;
     const nowIso = new Date().toISOString();
+    const userSurgeAlertsMap = new Map<string, any[]>();
+    const userNewsAlertsMap = new Map<string, any[]>();
+
     const updatePromises = validAssets.map(async (asset: any) => {
       const sym = String(asset.symbol).trim().toUpperCase();
       const lookupKey = asset.asset_type === "crypto" ? `crypto:${sym}` : `stock_etf:${sym}`;
@@ -228,11 +231,29 @@ async function handleSync(req: Request) {
         })
         .eq("id", asset.id);
 
-      // Trigger Asset Surge/Drop alert for significant 24h market moves (>= 3.5%)
+      // Trigger Asset Surge/Drop alert for significant 24h market moves (>= 3.5%, high priority >= 10%)
       if (asset.user_id && Math.abs(quote.change24h) >= 3.5) {
         const qty = Number(asset.quantity) || 0;
         const holdingValuation = parseFloat((qty * finalPrice).toFixed(2));
-        notifyAssetSurge(adminDb, asset.user_id, sym, quote.change24h, finalPrice, targetCurrency, holdingValuation).catch(console.error);
+        try {
+          const surgeRes = await notifyAssetSurge(adminDb, asset.user_id, sym, quote.change24h, finalPrice, targetCurrency, holdingValuation);
+          if (surgeRes && surgeRes.title) {
+            const list = userSurgeAlertsMap.get(asset.user_id) || [];
+            list.push({
+              id: 200 + list.length,
+              symbol: sym,
+              change24h: quote.change24h,
+              currentPrice: finalPrice,
+              holdingValuation,
+              title: surgeRes.title,
+              body: surgeRes.body,
+              route: "/portfolio"
+            });
+            userSurgeAlertsMap.set(asset.user_id, list);
+          }
+        } catch (err) {
+          console.error(`[Cron Market Sync] Asset surge alert error for ${sym}:`, err);
+        }
       }
 
       updatedCount++;
@@ -418,15 +439,15 @@ async function handleSync(req: Request) {
           ).catch(console.error);
         }
 
-        // 2. Breaking Asset News / Catalyst Alert (fetches real-world headlines for held movers >= 2.0%)
+        // 2. Breaking Asset News / Catalyst Alert (fetches real-world headlines for held positions & movers)
         const newsPromises = (refreshedAssets || [])
           .filter((a: any) => {
             const sym = (a.symbol || a.asset_name || "").toUpperCase();
             const meta = a.metadata || {};
             const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
-            return Math.abs(ch) >= 2.0 && Boolean(sym);
+            return Math.abs(ch) >= 1.5 && Boolean(sym);
           })
-          .slice(0, 3)
+          .slice(0, 5)
           .map(async (a: any) => {
             const sym = (a.symbol || a.asset_name || "").toUpperCase();
             const meta = a.metadata || {};
@@ -444,16 +465,37 @@ async function handleSync(req: Request) {
               : `Pulls back ${ch.toFixed(1)}% following session volume`);
             const summary = liveNews?.summary || `${sym} moved ${sign}${ch.toFixed(1)}% today in active markets.`;
 
-            return notifyPortfolioNewsCatalyst(
-              adminDb,
-              userId,
-              sym,
-              headline,
-              summary,
-              ch,
-              holdingVal,
-              currSymbol === "$" ? "USD" : currSymbol === "£" ? "GBP" : "EUR"
-            );
+            try {
+              const newsRes = await notifyPortfolioNewsCatalyst(
+                adminDb,
+                userId,
+                sym,
+                headline,
+                summary,
+                ch,
+                holdingVal,
+                currSymbol === "$" ? "USD" : currSymbol === "£" ? "GBP" : "EUR"
+              );
+
+              if (newsRes && newsRes.title) {
+                const list = userNewsAlertsMap.get(userId) || [];
+                list.push({
+                  id: 300 + list.length,
+                  symbol: sym,
+                  headline,
+                  change24h: ch,
+                  holdingValuation: holdingVal,
+                  title: newsRes.title,
+                  body: newsRes.body,
+                  route: "/portfolio"
+                });
+                userNewsAlertsMap.set(userId, list);
+              }
+              return newsRes;
+            } catch (newsErr) {
+              console.error(`[Cron Market Sync] News alert error for ${sym}:`, newsErr);
+              return null;
+            }
           });
 
         await Promise.allSettled(newsPromises);
@@ -566,12 +608,17 @@ async function handleSync(req: Request) {
       wrapSummary += ` Tap to view portfolio.`;
     }
 
+    const userSurges = targetUserId ? (userSurgeAlertsMap.get(targetUserId) || []) : [];
+    const userNews = targetUserId ? (userNewsAlertsMap.get(targetUserId) || []) : [];
+
     const durationMs = Date.now() - startTime;
     return NextResponse.json({
       success: true,
       message: `Server-side sync completed in ${durationMs}ms`,
       wrapTitle,
       wrapSummary,
+      surgeAlerts: userSurges,
+      newsAlerts: userNews,
       updatedAssets: updatedCount,
       distinctSymbols: distinctStocks.length + distinctCryptos.length,
       usersProcessed: userGroups.size,

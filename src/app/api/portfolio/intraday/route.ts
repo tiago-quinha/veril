@@ -15,9 +15,9 @@ interface CachedCandles {
   currency: string;
 }
 
-// In-memory server-side candle cache (5-minute TTL per symbol)
+// In-memory server-side candle cache (1-minute TTL per symbol)
 const candleCache = new Map<string, CachedCandles>();
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const CACHE_TTL_MS = 1 * 60 * 1000; // 1 minute
 
 async function getAuthUser(req: Request) {
   let user: any = null;
