@@ -377,7 +377,12 @@ export async function notifyAssetSurge(
   if (Math.abs(change24h) < 3.5) return null
 
   const cleanSymbol = symbol.trim().toUpperCase()
-  const alertKey = `asset_move_${cleanSymbol}_${new Date().toISOString().slice(0, 10)}`
+  const absChange = Math.abs(change24h)
+  const isTenPercentSurge = absChange >= 10.0
+  const tier = isTenPercentSurge ? "surge_10pct" : "move_3pct"
+  const todayStr = new Date().toISOString().slice(0, 10)
+  const alertKey = `asset_${tier}_${cleanSymbol}_${todayStr}`
+
   const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return null
 
@@ -388,7 +393,6 @@ export async function notifyAssetSurge(
     ? `${currencySymbol}${holdingValuation.toFixed(2)}`
     : `${currencySymbol}${currentPrice.toFixed(2)}`
 
-  const isTenPercentSurge = Math.abs(change24h) >= 10.0
   const actionWord = isTenPercentSurge
     ? (isGain ? "surged" : "dropped")
     : (isGain ? "rose" : "fell")
