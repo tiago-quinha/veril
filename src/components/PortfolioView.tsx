@@ -971,12 +971,10 @@ export function PortfolioView({
       // Slot key format: e.g. "21:45"
       const slotKey = `${now.getHours()}:${mins}`;
 
-      // When crossing the 1-minute boundary (:00), trigger live price sync if page is visible
+      // When crossing the 1-minute boundary (:00), trigger live price sync
       if (secs <= 2 && lastSlotKey !== slotKey) {
         lastSlotKey = slotKey;
-        if (typeof document === "undefined" || !document.hidden) {
-          syncLiveMarketPrices(true);
-        }
+        syncLiveMarketPrices(false);
       }
 
       setTimeToNextSync(
@@ -986,9 +984,19 @@ export function PortfolioView({
 
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        updateCountdown();
+        syncLiveMarketPrices(false);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
       clearInterval(timer);
       window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [fetchPortfolioData, fetchPresetLivePrices, fetchIntradayData, syncLiveMarketPrices]);
 
