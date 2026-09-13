@@ -808,7 +808,7 @@ export function PortfolioView({
   const [mounted, setMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [formSubmitting, setFormSubmitting] = useState(false);
-  const [timeToNextSync, setTimeToNextSync] = useState<string>("15:00");
+  const [timeToNextSync, setTimeToNextSync] = useState<string>("01:00");
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [presetLivePrices, setPresetLivePrices] = useState<Record<string, number>>({});
@@ -964,18 +964,19 @@ export function PortfolioView({
       const now = new Date();
       const mins = now.getMinutes();
       const secs = now.getSeconds();
-      const nextQuarter = (Math.floor(mins / 15) + 1) * 15;
-      const diffSecs = (nextQuarter - mins) * 60 - secs;
-      const remMins = Math.floor(diffSecs / 60);
-      const remSecs = diffSecs % 60;
+      const diffSecs = 60 - secs;
+      const remMins = diffSecs === 60 ? 1 : 0;
+      const remSecs = diffSecs === 60 ? 0 : diffSecs;
 
       // Slot key format: e.g. "21:45"
-      const slotKey = `${now.getHours()}:${Math.floor(mins / 15) * 15}`;
+      const slotKey = `${now.getHours()}:${mins}`;
 
-      // When crossing the 15-minute slot boundary (:00, :15, :30, :45), trigger live price sync
-      if (mins % 15 === 0 && secs <= 2 && lastSlotKey !== slotKey) {
+      // When crossing the 1-minute boundary (:00), trigger live price sync if page is visible
+      if (secs <= 2 && lastSlotKey !== slotKey) {
         lastSlotKey = slotKey;
-        syncLiveMarketPrices(true);
+        if (typeof document === "undefined" || !document.hidden) {
+          syncLiveMarketPrices(true);
+        }
       }
 
       setTimeToNextSync(
