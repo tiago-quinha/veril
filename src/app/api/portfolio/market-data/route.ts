@@ -5,7 +5,7 @@ import { getAdminClient } from "@/lib/supabase-admin";
 import { convertCurrency } from "@/lib/forex";
 import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
 import { notifyAssetSurge, notifyPortfolioNewsCatalyst } from "@/lib/server-notifications";
-import { fetchLiveAssetNews } from "@/lib/market-news";
+import { fetchAndFilterAssetCatalyst } from "@/lib/market-news";
 
 // In-memory server cache (15-minute TTL per symbol/id)
 interface CachedPrice {
@@ -280,11 +280,20 @@ export async function POST(req: Request) {
         const holdingValuation = parseFloat((qty * data.price).toFixed(2));
         notifyAssetSurge(adminDb, user.id, sym, data.change24h, data.price, data.currency, holdingValuation).catch(console.error);
 
-        // Fetch catalyst news for held mover
-        fetchLiveAssetNews(sym).then((liveNews) => {
-          const headline = liveNews?.headline || (data.change24h > 0 ? `Surges +${data.change24h.toFixed(1)}% on strong market momentum` : `Pulls back ${data.change24h.toFixed(1)}% in session trading`);
-          const summary = liveNews?.summary || `${sym} moved ${data.change24h >= 0 ? '+' : ''}${data.change24h.toFixed(1)}% today in active markets.`;
-          notifyPortfolioNewsCatalyst(adminDb, user.id, sym, headline, summary, data.change24h, holdingValuation, data.currency).catch(console.error);
+        // Check for genuine AI-verified breaking market catalysts in real time (within 75 mins)
+        fetchAndFilterAssetCatalyst(sym, existingAsset?.asset_name, 75).then((catalyst) => {
+          if (catalyst && catalyst.headline) {
+            notifyPortfolioNewsCatalyst(
+              adminDb, 
+              user.id, 
+              sym, 
+              catalyst.headline, 
+              catalyst.summary, 
+              data.change24h, 
+              holdingValuation, 
+              data.currency
+            ).catch(console.error);
+          }
         }).catch(console.error);
       }
 

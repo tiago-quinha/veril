@@ -10,7 +10,7 @@ import {
   notifyMarketOpenPulse
 } from "@/lib/server-notifications";
 import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
-import { fetchLiveAssetNews } from "@/lib/market-news";
+import { fetchAndFilterAssetCatalyst } from "@/lib/market-news";
 
 // CoinGecko symbol mapping
 const CRYPTO_COINGECKO_MAP: Record<string, string> = {
@@ -439,66 +439,62 @@ async function handleSync(req: Request) {
           ).catch(console.error);
         }
 
-        // 2. Breaking Asset News / Catalyst Alert (fetches real-world headlines for held positions & movers)
-        const newsPromises = (refreshedAssets || [])
-          .filter((a: any) => {
-            const sym = (a.symbol || a.asset_name || "").toUpperCase();
-            const meta = a.metadata || {};
-            const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
-            return Math.abs(ch) >= 1.5 && Boolean(sym);
-          })
-          .slice(0, 5)
-          .map(async (a: any) => {
-            const sym = (a.symbol || a.asset_name || "").toUpperCase();
-            const meta = a.metadata || {};
-            const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
-            const isGain = ch > 0;
-            const sign = isGain ? "+" : "";
-            const qty = Number(a.quantity) || 0;
-            const price = Number(a.current_price) || Number(a.buy_price) || 0;
-            const holdingVal = qty * price;
+        // 2. Real-Time AI Breaking News Catalyst Gate (ONLY for verified fresh events <= 75 mins)
+        // Skip news evaluation during scheduled evening wrap to prevent batch notification spam
+        if (syncType !== "wrap") {
+          const newsPromises = (refreshedAssets || [])
+            .filter((a: any) => {
+              const sym = (a.symbol || a.asset_name || "").toUpperCase();
+              return Boolean(sym);
+            })
+            .slice(0, 5)
+            .map(async (a: any) => {
+              const sym = (a.symbol || a.asset_name || "").toUpperCase();
+              const meta = a.metadata || {};
+              const ch = typeof meta.change24h === "number" ? meta.change24h : 0;
+              const qty = Number(a.quantity) || 0;
+              const price = Number(a.current_price) || Number(a.buy_price) || 0;
+              const holdingVal = qty * price;
 
-            // Fetch live headline from real-time financial news feeds
-            const liveNews = await fetchLiveAssetNews(sym);
-            const headline = liveNews?.headline || (isGain 
-              ? `Surges ${sign}${ch.toFixed(1)}% on strong trading momentum`
-              : `Pulls back ${ch.toFixed(1)}% following session volume`);
-            const summary = liveNews?.summary || `${sym} moved ${sign}${ch.toFixed(1)}% today in active markets.`;
+              // AI Gate: Strictly evaluates if news was published within 75m AND is a major market catalyst
+              const catalyst = await fetchAndFilterAssetCatalyst(sym, a.asset_name, 75);
+              if (!catalyst || !catalyst.headline) return null;
 
-            try {
-              const newsRes = await notifyPortfolioNewsCatalyst(
-                adminDb,
-                userId,
-                sym,
-                headline,
-                summary,
-                ch,
-                holdingVal,
-                currSymbol === "$" ? "USD" : currSymbol === "£" ? "GBP" : "EUR"
-              );
+              try {
+                const newsRes = await notifyPortfolioNewsCatalyst(
+                  adminDb,
+                  userId,
+                  sym,
+                  catalyst.headline,
+                  catalyst.summary,
+                  ch,
+                  holdingVal,
+                  currSymbol === "$" ? "USD" : currSymbol === "£" ? "GBP" : "EUR"
+                );
 
-              if (newsRes && newsRes.title) {
-                const list = userNewsAlertsMap.get(userId) || [];
-                list.push({
-                  id: 300 + list.length,
-                  symbol: sym,
-                  headline,
-                  change24h: ch,
-                  holdingValuation: holdingVal,
-                  title: newsRes.title,
-                  body: newsRes.body,
-                  route: "/portfolio"
-                });
-                userNewsAlertsMap.set(userId, list);
+                if (newsRes && newsRes.title) {
+                  const list = userNewsAlertsMap.get(userId) || [];
+                  list.push({
+                    id: 300 + list.length,
+                    symbol: sym,
+                    headline: catalyst.headline,
+                    change24h: ch,
+                    holdingValuation: holdingVal,
+                    title: newsRes.title,
+                    body: newsRes.body,
+                    route: "/portfolio"
+                  });
+                  userNewsAlertsMap.set(userId, list);
+                }
+                return newsRes;
+              } catch (newsErr) {
+                console.error(`[Cron Market Sync] News alert error for ${sym}:`, newsErr);
+                return null;
               }
-              return newsRes;
-            } catch (newsErr) {
-              console.error(`[Cron Market Sync] News alert error for ${sym}:`, newsErr);
-              return null;
-            }
-          });
+            });
 
-        await Promise.allSettled(newsPromises);
+          await Promise.allSettled(newsPromises);
+        }
 
         // 3. Evening Session Wrap (cooldown handled inside)
         if (syncType === "wrap" || new Date().getUTCHours() >= 19 || new Date().getUTCHours() <= 2) {

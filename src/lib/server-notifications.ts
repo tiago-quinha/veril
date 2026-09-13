@@ -513,7 +513,8 @@ export async function notifyPortfolioNewsCatalyst(
 ) {
   const cleanSymbol = symbol.trim().toUpperCase()
   const cleanHeadline = headline.trim()
-  const alertKey = `news_${cleanSymbol}_${cleanHeadline.slice(0, 20).replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`
+  const slug = cleanHeadline.slice(0, 35).toLowerCase().replace(/[^a-z0-9]+/g, '_')
+  const alertKey = `catalyst_${cleanSymbol}_${slug}_${new Date().toISOString().slice(0, 10)}`
   
   const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return null
