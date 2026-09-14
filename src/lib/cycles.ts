@@ -8,22 +8,32 @@ export interface Cycle {
   paycheckAmount: number
 }
 
-export async function getCycles(supabase: SupabaseClient, userId: string): Promise<Cycle[]> {
-  // 1. Fetch user profile for keyword and frequency
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("paycheck_keyword, paycheck_frequency")
-    .eq("id", userId)
-    .single()
+export async function getCycles(
+  supabase: SupabaseClient, 
+  userId: string,
+  cachedProfile?: { paycheck_keyword?: string | null; paycheck_frequency?: string | null }
+): Promise<Cycle[]> {
+  // 1. Fetch user profile for keyword and frequency if not provided
+  let keyword = cachedProfile?.paycheck_keyword || null
+  let frequency = (cachedProfile?.paycheck_frequency || "monthly").toLowerCase()
 
-  const keyword = profile?.paycheck_keyword || "SALARY"
-  const frequency = (profile?.paycheck_frequency || "monthly").toLowerCase()
+  if (!keyword) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("paycheck_keyword, paycheck_frequency")
+      .eq("id", userId)
+      .single()
+
+    keyword = profile?.paycheck_keyword || "SALARY"
+    frequency = (profile?.paycheck_frequency || "monthly").toLowerCase()
+  }
+
   const isCalendarMode = keyword === "MONTHLY" || frequency === "calendar" || frequency === "monthly_calendar"
 
-  // 2. Identify cycles by Paycheck
+  // 2. Identify cycles by Paycheck (selecting only required columns)
   const { data: paychecks } = await supabase
     .from("tracker_expense")
-    .select("*")
+    .select("id, amount, merchant, date")
     .eq("user_id", userId)
     .ilike("merchant", `%${keyword}%`)
     .order("date", { ascending: true })

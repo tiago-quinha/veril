@@ -23,6 +23,7 @@ export default async function MemoryPage({ searchParams }: PageProps) {
     supabase
       .from("categories")
       .select("*")
+      .eq("user_id", user.id)
       .order("name"),
     supabase
       .from("profiles")
@@ -48,7 +49,8 @@ export default async function MemoryPage({ searchParams }: PageProps) {
 
   const { data: expenses } = await supabase
     .from("tracker_expense")
-    .select("*")
+    .select("id, amount, merchant, date, category_id, is_anomaly")
+    .eq("user_id", user.id)
     .gte("date", startDateStr)
     .lt("date", endDateStr)
     .order("date", { ascending: false })

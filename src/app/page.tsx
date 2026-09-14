@@ -25,16 +25,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   }
 
   // 2. Fetch user profile, cycles, and complete dataset in a single parallel batch
-  const [profileRes, cycles, allTxRes, categoriesRes, budgetsRes, balancesRes] = await Promise.all([
+  const [profileRes, allTxRes, categoriesRes, budgetsRes, balancesRes] = await Promise.all([
     supabase
       .from("profiles")
-      .select("onboarding_completed, target_monthly_income, target_monthly_spend, paycheck_keyword")
+      .select("onboarding_completed, target_monthly_income, target_monthly_spend, paycheck_keyword, paycheck_frequency")
       .eq("id", user.id)
       .single(),
-    getCycles(supabase, user.id),
     supabase
       .from("tracker_expense")
-      .select("*")
+      .select("id, amount, merchant, date, category_id, is_anomaly, source")
       .eq("user_id", user.id)
       .order("date", { ascending: false }),
     supabase
@@ -55,9 +54,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   const profile = profileRes.data
 
-  if (!profile?.onboarding_completed || params?.onboarding === "true" || params?.force_onboarding === "true") {
+  // Strict Onboarding Check: Only enter Onboarding if explicitly requested or if profile exists and onboarding_completed === false.
+  // Never trigger Onboarding on network timeout / null profile for existing authenticated sessions.
+  const isExplicitOnboarding = params?.onboarding === "true" || params?.force_onboarding === "true"
+  const isFreshUnonboardedUser = profile !== null && profile !== undefined && profile?.onboarding_completed === false
+
+  if (isExplicitOnboarding || isFreshUnonboardedUser) {
     return <OnboardingView />
   }
+
+  // Fetch cycles with preloaded profile metadata to prevent redundant queries
+  const cycles = await getCycles(supabase, user.id, profile || undefined)
 
   if (cycles.length === 0) {
     const now = new Date()

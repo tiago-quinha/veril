@@ -17,15 +17,11 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
     redirect("/login")
   }
 
-  const cycles = await getCycles(supabase, user.id)
-  const selectedCycle = params.cycleId 
-    ? (cycles.find(c => c.id === params.cycleId) || cycles[0]) 
-    : cycles[0]
-
-  const [expensesRes, categoriesRes] = await Promise.all([
+  const [cycles, expensesRes, categoriesRes] = await Promise.all([
+    getCycles(supabase, user.id),
     supabase
       .from("tracker_expense")
-      .select("*")
+      .select("id, amount, merchant, date, category_id, is_anomaly, raw_text")
       .eq("user_id", user.id)
       .order("date", { ascending: false }),
     supabase
@@ -34,6 +30,10 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
       .eq("user_id", user.id)
       .order("name")
   ])
+
+  const selectedCycle = params.cycleId 
+    ? (cycles.find(c => c.id === params.cycleId) || cycles[0]) 
+    : cycles[0]
 
   return (
     <CategoriesView 
