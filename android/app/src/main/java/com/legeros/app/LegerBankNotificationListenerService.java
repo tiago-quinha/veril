@@ -27,6 +27,8 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,6 +45,8 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
 
     public static LegerBankNotificationListenerService instance = null;
     private static final AtomicBoolean isDraining = new AtomicBoolean(false);
+    private static final Object QUEUE_LOCK = new Object();
+    private static final ExecutorService backgroundExecutor = Executors.newFixedThreadPool(4);
 
     // Dynamic package heuristic patterns (Global Banking, Payments, FinTech & Digital Wallets)
     private static final String[] BANK_PACKAGE_HEURISTICS = {
@@ -267,40 +271,42 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
     }
 
     private void dispatchToLegerOS(String packageName, String title, String text, long postTime, String idempotencyKey) {
-        new Thread(() -> {
+        backgroundExecutor.execute(() -> {
             boolean success = sendPayloadToServer(this, packageName, title, text, postTime, idempotencyKey, false);
             if (!success) {
                 enqueueFailedDispatch(this, packageName, title, text, postTime, idempotencyKey);
             }
-        }).start();
+        });
     }
 
-    private static synchronized void enqueueFailedDispatch(Context context, String packageName, String title, String text, long postTime, String idempotencyKey) {
-        try {
-            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-            String rawQueue = prefs.getString(KEY_RETRY_QUEUE, "[]");
-            JSONArray queue = new JSONArray(rawQueue);
+    private static void enqueueFailedDispatch(Context context, String packageName, String title, String text, long postTime, String idempotencyKey) {
+        synchronized (QUEUE_LOCK) {
+            try {
+                SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                String rawQueue = prefs.getString(KEY_RETRY_QUEUE, "[]");
+                JSONArray queue = new JSONArray(rawQueue);
 
-            JSONObject item = new JSONObject();
-            item.put("packageName", packageName);
-            item.put("title", title);
-            item.put("text", text);
-            item.put("timestamp", postTime);
-            item.put("idempotencyKey", idempotencyKey);
+                JSONObject item = new JSONObject();
+                item.put("packageName", packageName);
+                item.put("title", title);
+                item.put("text", text);
+                item.put("timestamp", postTime);
+                item.put("idempotencyKey", idempotencyKey);
 
-            queue.put(item);
-            if (queue.length() > 25) {
-                JSONArray capped = new JSONArray();
-                for (int i = queue.length() - 25; i < queue.length(); i++) {
-                    capped.put(queue.get(i));
+                queue.put(item);
+                if (queue.length() > 25) {
+                    JSONArray capped = new JSONArray();
+                    for (int i = queue.length() - 25; i < queue.length(); i++) {
+                        capped.put(queue.get(i));
+                    }
+                    queue = capped;
                 }
-                queue = capped;
-            }
 
-            prefs.edit().putString(KEY_RETRY_QUEUE, queue.toString()).apply();
-            Log.d(TAG, "Enqueued failed notification dispatch for retry. Queue length: " + queue.length());
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to enqueue retry payload: " + e.getMessage());
+                prefs.edit().putString(KEY_RETRY_QUEUE, queue.toString()).apply();
+                Log.d(TAG, "Enqueued failed notification dispatch for retry. Queue length: " + queue.length());
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to enqueue retry payload: " + e.getMessage());
+            }
         }
     }
 
@@ -310,16 +316,23 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             return;
         }
 
-        new Thread(() -> {
+        backgroundExecutor.execute(() -> {
             try {
-                SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-                String rawQueue = prefs.getString(KEY_RETRY_QUEUE, "[]");
-                JSONArray queue = new JSONArray(rawQueue);
-                if (queue.length() == 0) return;
+                JSONArray itemsToProcess;
+                synchronized (QUEUE_LOCK) {
+                    SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                    String rawQueue = prefs.getString(KEY_RETRY_QUEUE, "[]");
+                    itemsToProcess = new JSONArray(rawQueue);
+                    if (itemsToProcess.length() == 0) {
+                        return;
+                    }
+                    // Temporarily clear the queue while processing
+                    prefs.edit().putString(KEY_RETRY_QUEUE, "[]").apply();
+                }
 
-                JSONArray remaining = new JSONArray();
-                for (int i = 0; i < queue.length(); i++) {
-                    JSONObject item = queue.getJSONObject(i);
+                JSONArray stillFailed = new JSONArray();
+                for (int i = 0; i < itemsToProcess.length(); i++) {
+                    JSONObject item = itemsToProcess.getJSONObject(i);
                     String pkg = item.optString("packageName");
                     String title = item.optString("title");
                     String text = item.optString("text");
@@ -328,18 +341,28 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
 
                     boolean sent = sendPayloadToServer(context, pkg, title, text, ts, idKey, true);
                     if (!sent) {
-                        remaining.put(item);
+                        stillFailed.put(item);
                     }
                 }
 
-                prefs.edit().putString(KEY_RETRY_QUEUE, remaining.toString()).apply();
-                Log.d(TAG, "Drained retry queue. Remaining items: " + remaining.length());
+                if (stillFailed.length() > 0) {
+                    synchronized (QUEUE_LOCK) {
+                        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                        String currentRaw = prefs.getString(KEY_RETRY_QUEUE, "[]");
+                        JSONArray currentQueue = new JSONArray(currentRaw);
+                        for (int i = 0; i < stillFailed.length(); i++) {
+                            currentQueue.put(stillFailed.get(i));
+                        }
+                        prefs.edit().putString(KEY_RETRY_QUEUE, currentQueue.toString()).apply();
+                        Log.d(TAG, "Re-queued " + stillFailed.length() + " failed retry items.");
+                    }
+                }
             } catch (Exception e) {
                 Log.e(TAG, "Error draining retry queue: " + e.getMessage());
             } finally {
                 isDraining.set(false);
             }
-        }).start();
+        });
     }
 
     public void drainRetryQueue() {
@@ -454,7 +477,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                         displayMsg = isInflow ? "Inflow logged in LEGER_OS · Tap to view." : "Transaction logged in LEGER_OS · Tap to view.";
                     }
 
-                    showNativeNotificationStatic(context, displayTitle, displayMsg, txId != null && !txId.isEmpty() ? txId : idempotencyKey);
+                    showNativeNotificationStatic(context, displayTitle, displayMsg, idempotencyKey, txId);
                 }
                 return true;
             } else {
@@ -471,7 +494,11 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         }
     }
 
-    private static void showNativeNotificationStatic(Context context, String displayTitle, String displayMsg, String txId) {
+    private static void showNativeNotificationStatic(Context context, String displayTitle, String displayMsg, String idempotencyKey) {
+        showNativeNotificationStatic(context, displayTitle, displayMsg, idempotencyKey, null);
+    }
+
+    private static void showNativeNotificationStatic(Context context, String displayTitle, String displayMsg, String idempotencyKey, String txId) {
         try {
             NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (notificationManager == null) return;
@@ -488,16 +515,25 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             }
 
             Intent intent = new Intent(context, MainActivity.class);
-            if (txId != null && !txId.isEmpty()) {
-                intent.putExtra("resolveTxId", txId);
-                intent.setData(Uri.parse("https://leger-os.vercel.app/resolve/" + txId));
+            String targetId = (txId != null && !txId.isEmpty()) ? txId : idempotencyKey;
+            if (targetId != null && !targetId.isEmpty()) {
+                intent.putExtra("resolveTxId", targetId);
+                intent.setData(Uri.parse("https://leger-os.vercel.app/resolve/" + targetId));
             }
             intent.setAction(Intent.ACTION_VIEW);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
+            // Deterministic notification ID derived from idempotencyKey so updates replace in-place
+            int notifId = 8000;
+            if (idempotencyKey != null && !idempotencyKey.isEmpty()) {
+                notifId = 8000 + Math.abs(idempotencyKey.hashCode() % 1000000);
+            } else if (txId != null && !txId.isEmpty()) {
+                notifId = 8000 + Math.abs(txId.hashCode() % 1000000);
+            }
+
             PendingIntent pendingIntent = PendingIntent.getActivity(
                 context,
-                (int) System.currentTimeMillis(),
+                notifId,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
             );
@@ -510,7 +546,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pendingIntent);
 
-            notificationManager.notify((int) (System.currentTimeMillis() % 100000), builder.build());
+            notificationManager.notify(notifId, builder.build());
         } catch (Exception e) {
             Log.e(TAG, "Failed to show native notification: " + e.getMessage());
         }

@@ -369,11 +369,12 @@ function CustomPortfolioTooltip({
 
   // Format tooltip header date/time (include day of the week and date if hovering intraday time points)
   let displayLabel = label;
-  if (data?.date && typeof label === "string" && label.includes(":")) {
-    const d = new Date(data.date);
+  if (data?.date && (typeof label === "string" && (label.includes(":") || label.toLowerCase() === "now" || data.timestamp))) {
+    const d = new Date(data.timestamp || data.date);
     if (!isNaN(d.getTime())) {
-      const dayStr = d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
-      displayLabel = `${dayStr.toUpperCase()} · ${label}`;
+      const dayStr = d.toLocaleDateString([], { weekday: "short", day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
+      const localTimeStr = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      displayLabel = `${dayStr.toUpperCase()} · ${localTimeStr}`;
     }
   }
 
@@ -2142,19 +2143,36 @@ export function PortfolioView({
       return generatePastDaysSlice(7);
     }
 
-    // Helper to format an intraday slice for the active chart mode
+    // Helper to format an intraday slice for the active chart mode with user local timezone
     const formatIntradaySlice = (slice: any[]) => {
       if (!slice || slice.length === 0) return [];
       
+      const localizedSlice = slice.map((pt, idx) => {
+        let localTime = pt.dateLabel;
+        if (pt.timestamp || pt.date) {
+          try {
+            const d = new Date(pt.timestamp || pt.date);
+            if (!isNaN(d.getTime())) {
+              const isLast = idx === slice.length - 1;
+              localTime = isLast ? "Now" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            }
+          } catch {}
+        }
+        return {
+          ...pt,
+          dateLabel: localTime || pt.dateLabel,
+        };
+      });
+
       if (selectedChartMode === "all" || selectedChartMode === "compare") {
-        return slice;
+        return localizedSlice;
       }
 
       if (["stock_etf", "crypto", "commodity"].includes(selectedChartMode)) {
         const categoryAssets = assets.filter((a) => a.asset_type === selectedChartMode);
         const catInvested = categoryAssets.reduce((sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0), 0);
 
-        return slice.map((pt) => {
+        return localizedSlice.map((pt) => {
           let catVal = 0;
           categoryAssets.forEach((a) => {
             const v = pt[`asset_${a.id}`];
@@ -2181,7 +2199,7 @@ export function PortfolioView({
       const assetKey = targetAsset ? `asset_${targetAsset.id}` : "";
       const assetInvested = targetAsset ? (Number(targetAsset.quantity) || 0) * (Number(targetAsset.buy_price) || 0) : 0;
 
-      return slice.map((pt) => {
+      return localizedSlice.map((pt) => {
         const aVal = typeof pt[assetKey] === "number" ? pt[assetKey] : pt.valuation;
         return {
           ...pt,
@@ -2196,48 +2214,53 @@ export function PortfolioView({
       });
     };
 
-    // 4. 1 Day Intraday
+    // 4. 1 Day Intraday (24-Hour Rolling Window ending at Current Time)
     if (selectedTimeframe === "1d") {
       if (intradayData && intradayData.length > 0) {
         return formatIntradaySlice(intradayData);
       }
 
-      const todayStr = new Date().toISOString().split("T")[0];
-      const todaySnap = (snapshots || []).find((s) => s.snapshot_date?.startsWith(todayStr));
+      const now = Date.now();
       const currentVal = metrics.totalValuation;
       const currentInv = metrics.totalInvested;
       const currentPnL = metrics.totalPnL;
-      const minVal = todaySnap?.min_valuation ? Number(todaySnap.min_valuation) : currentVal;
-      const maxVal = todaySnap?.max_valuation ? Number(todaySnap.max_valuation) : currentVal;
+      const minVal = currentVal;
+      const maxVal = currentVal;
 
       const perAsset: Record<string, number | null> = {};
       assets.forEach((a) => {
         perAsset[`asset_${a.id}`] = parseFloat(((Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0)).toFixed(2));
       });
 
-      const timePoints = [
-        { label: "00:00", val: minVal },
-        { label: "06:00", val: minVal },
-        { label: "12:00", val: maxVal },
-        { label: "18:00", val: currentVal },
-        { label: "Now", val: currentVal },
+      const fallbackTimestamps = [
+        now - 24 * 3600 * 1000,
+        now - 18 * 3600 * 1000,
+        now - 12 * 3600 * 1000,
+        now - 6 * 3600 * 1000,
+        now,
       ];
 
-      const fallbackSlice = timePoints.map((tp, idx) => ({
-        date: `${todayStr}T${tp.label}`,
-        dateLabel: tp.label,
-        valuation: tp.val,
-        actualValuation: tp.val,
-        minValuation: minVal,
-        maxValuation: maxVal,
-        closingValuation: tp.val,
-        projectionValuation: null,
-        invested: currentInv,
-        gainLoss: currentPnL,
-        dayReturn: idx > 0 ? parseFloat((tp.val - timePoints[idx - 1].val).toFixed(2)) : 0,
-        dayReturnPct: 0,
-        ...perAsset,
-      }));
+      const fallbackSlice = fallbackTimestamps.map((t, idx) => {
+        const d = new Date(t);
+        const isLast = idx === fallbackTimestamps.length - 1;
+        const timeLabel = isLast ? "Now" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        return {
+          timestamp: t,
+          date: d.toISOString(),
+          dateLabel: timeLabel,
+          valuation: currentVal,
+          actualValuation: currentVal,
+          minValuation: minVal,
+          maxValuation: maxVal,
+          closingValuation: currentVal,
+          projectionValuation: null,
+          invested: currentInv,
+          gainLoss: currentPnL,
+          dayReturn: 0,
+          dayReturnPct: 0,
+          ...perAsset,
+        };
+      });
       return formatIntradaySlice(fallbackSlice);
     }
 

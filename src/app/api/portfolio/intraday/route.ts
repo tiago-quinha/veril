@@ -41,10 +41,10 @@ async function getAuthUser(req: Request) {
   return user;
 }
 
-// Fetch 5-minute candles for the last 24h via Yahoo Finance with Pre/Post market
+// Fetch 5-minute candles for the last 24-48h via Yahoo Finance with Pre/Post market
 async function fetchYahoo5mCandles(symbol: string): Promise<{ candles: CandlePoint[]; currency: string }> {
   const sym = symbol.toUpperCase().trim();
-  const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=5m&range=1d&includePrePost=true`;
+  const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=5m&range=2d&includePrePost=true`;
   
   const res = await fetch(yfUrl, {
     headers: {
@@ -113,7 +113,7 @@ async function fetchCrypto5mCandles(symbol: string): Promise<{ candles: CandlePo
   };
 
   const coinId = COINGECKO_MAP[sym] || sym.toLowerCase();
-  const cgUrl = `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=1`;
+  const cgUrl = `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=2`;
   const res = await fetch(cgUrl, {
     headers: { "User-Agent": "LEGER_OS/1.0" },
     next: { revalidate: 300 }
@@ -163,18 +163,19 @@ export async function GET(req: Request) {
     }
 
     const now = Date.now();
+    const start24h = now - 24 * 60 * 60 * 1000;
     const assetCandlesMap = new Map<string, CandlePoint[]>();
     const eurUsdRate = await getLiveForexRate("EURUSD=X");
 
     // 1. Fetch candles for each asset (leveraging 5-minute server cache)
     await Promise.all(
       assets.map(async (asset: any) => {
+        const currentLivePrice = Number(asset.current_price) || Number(asset.buy_price) || 0;
         if (!asset.symbol || !asset.symbol.trim()) {
-          // Fixed price / manual asset: create flat candles
-          const p = Number(asset.current_price) || Number(asset.buy_price) || 0;
+          // Fixed price / manual asset: create flat candles across 24h
           const flatPoints: CandlePoint[] = [];
-          for (let m = 288; m >= 0; m -= 5) {
-            flatPoints.push({ time: now - m * 60 * 1000, price: p });
+          for (let t = start24h; t <= now; t += 5 * 60 * 1000) {
+            flatPoints.push({ time: t, price: currentLivePrice });
           }
           assetCandlesMap.set(asset.id, flatPoints);
           return;
@@ -212,9 +213,8 @@ export async function GET(req: Request) {
           } catch (err) {
             console.warn(`Failed to fetch intraday candles for ${sym}:`, err);
             // Fallback: flat points using latest stored current_price
-            const p = Number(asset.current_price) || Number(asset.buy_price) || 0;
-            for (let m = 288; m >= 0; m -= 5) {
-              points.push({ time: now - m * 60 * 1000, price: p });
+            for (let t = start24h; t <= now; t += 5 * 60 * 1000) {
+              points.push({ time: t, price: currentLivePrice });
             }
           }
         }
@@ -233,24 +233,39 @@ export async function GET(req: Request) {
           };
         });
 
+        // Ensure current live price is anchored at current timestamp
+        if (currentLivePrice > 0 && (normalizedPoints.length === 0 || normalizedPoints[normalizedPoints.length - 1].time < now - 5 * 60 * 1000)) {
+          normalizedPoints.push({ time: now, price: currentLivePrice });
+        }
+
         assetCandlesMap.set(asset.id, normalizedPoints);
       })
     );
 
-    // 2. Aggregate unified timestamp series across all assets
-    const allTimestamps = new Set<number>();
-    assetCandlesMap.forEach((pts) => {
-      pts.forEach((p) => allTimestamps.add(p.time));
-    });
-
-    const sortedTimestamps = Array.from(allTimestamps).sort((a, b) => a - b);
-    if (sortedTimestamps.length === 0) {
-      return NextResponse.json({ success: true, intradayTicks: [] });
+    // 2. Build continuous 5-minute sampling timestamps for the rolling 24-hour window
+    const samplingTimestamps: number[] = [];
+    const stepMs = 5 * 60 * 1000;
+    for (let t = start24h; t < now; t += stepMs) {
+      samplingTimestamps.push(t);
     }
+    // Always append exact current time as the final rightmost tick
+    samplingTimestamps.push(now);
 
     // Helper: find nearest candle price for an asset at or before timestamp T
     const getPriceAtTime = (pts: CandlePoint[], targetTime: number, defaultPrice: number): number => {
       if (!pts || pts.length === 0) return defaultPrice;
+      
+      // If targetTime is before the first candle in dataset, return the earliest candle price
+      if (targetTime <= pts[0].time) {
+        return pts[0].price;
+      }
+      
+      // If targetTime is at or after the last candle, return the latest candle price
+      if (targetTime >= pts[pts.length - 1].time) {
+        return pts[pts.length - 1].price;
+      }
+
+      // Binary/linear search for highest timestamp <= targetTime
       let closest = pts[0].price;
       for (let i = 0; i < pts.length; i++) {
         if (pts[i].time <= targetTime) {
@@ -267,10 +282,11 @@ export async function GET(req: Request) {
       0
     );
 
-    // 3. Build unified tick items
-    const intradayTicks = sortedTimestamps.map((t) => {
+    // 3. Build unified tick items for the 24-hour rolling timeline
+    const intradayTicks = samplingTimestamps.map((t, idx) => {
       const d = new Date(t);
-      const timeLabel = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+      const isLast = idx === samplingTimestamps.length - 1;
+      const timeLabel = isLast ? "Now" : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
       const dateStr = d.toISOString();
 
       let totalValuation = 0;

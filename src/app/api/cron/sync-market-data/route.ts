@@ -456,8 +456,8 @@ async function handleSync(req: Request) {
               const price = Number(a.current_price) || Number(a.buy_price) || 0;
               const holdingVal = qty * price;
 
-              // AI Gate: Strictly evaluates if news was published within 75m AND is a major market catalyst
-              const catalyst = await fetchAndFilterAssetCatalyst(sym, a.asset_name, 75);
+              // AI Gate: Strictly evaluates if news was published within 24h (1440 mins) AND is a major market catalyst
+              const catalyst = await fetchAndFilterAssetCatalyst(sym, a.asset_name, 1440);
               if (!catalyst || !catalyst.headline) return null;
 
               try {

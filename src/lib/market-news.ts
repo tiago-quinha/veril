@@ -8,7 +8,7 @@ import { generateAIContent } from "@/lib/ai-bridge";
  * exploits, leadership shifts, acquisitions, macro shocks).
  * 
  * BANS: Routine price recaps, generic market noise, and scheduled batch dumps.
- * ENFORCES: Freshness (published within the last 75 mins) & AI-verified high impact (>= 7/10).
+ * ENFORCES: 24-Hour Rolling Window (published within the last 24 hours / 1440 mins) & AI-verified high impact (>= 7/10).
  */
 
 function cleanHtmlAndEntities(raw: string): string {
@@ -62,81 +62,98 @@ export interface MarketCatalyst {
 }
 
 /**
- * Fetch and strictly evaluate breaking news for an asset using AI.
- * Only returns a catalyst if the article is fresh (<= 75 mins) AND AI classifies it as a major breaking catalyst.
+ * Fetch and strictly evaluate breaking news for an asset using AI over a 24-hour rolling window.
+ * Returns a catalyst if the article is fresh (<= 24 hours / 1440 mins) AND AI classifies it as a major breaking catalyst.
  */
 export async function fetchAndFilterAssetCatalyst(
   symbol: string,
   assetName?: string,
-  maxAgeMinutes: number = 75
+  maxAgeMinutes: number = 1440
 ): Promise<MarketCatalyst | null> {
   try {
     const cleanSym = (symbol || "").trim().toUpperCase();
     if (!cleanSym) return null;
 
     const queryTicker = TICKER_MAP[cleanSym] || cleanSym;
-    const url = `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(queryTicker)}&region=US&lang=en-US`;
+    
+    // Fetch ticker-specific RSS feed + fallback tech/macro feed for AI & compute stocks
+    const urlsToTry = [
+      `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(queryTicker)}&region=US&lang=en-US`,
+    ];
 
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        Accept: "application/rss+xml, application/xml, text/xml",
-      },
-      signal: AbortSignal.timeout(4500),
-      cache: "no-store",
-    });
+    const isTechOrAi = ["NBIS", "NVDA", "AMD", "SMCI", "PLTR", "ARM", "TSM", "GOOGL", "MSFT", "AAPL", "AMZN", "META", "AI", "QQQ"].includes(cleanSym) ||
+      (assetName && (assetName.toLowerCase().includes("nebius") || assetName.toLowerCase().includes("ai") || assetName.toLowerCase().includes("tech") || assetName.toLowerCase().includes("semiconductor")));
 
-    if (!res.ok) return null;
+    if (isTechOrAi) {
+      urlsToTry.push(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=QQQ,NVDA,MSFT,GOOGL&region=US&lang=en-US`);
+    }
 
-    const text = await res.text();
-    if (!text || !text.includes("<item>")) return null;
-
-    // Extract items
-    const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
-    let match: RegExpExecArray | null;
-    const candidates: Array<{ title: string; desc: string; link: string; pubDate: Date; ageMinutes: number }> = [];
-
+    let candidates: Array<{ title: string; desc: string; link: string; pubDate: Date; ageMinutes: number }> = [];
     const now = Date.now();
 
-    while ((match = itemRegex.exec(text)) !== null) {
-      const itemContent = match[1];
-      const titleMatch = itemContent.match(/<title>([\s\S]*?)<\/title>/i);
-      const descMatch = itemContent.match(/<description>([\s\S]*?)<\/description>/i);
-      const linkMatch = itemContent.match(/<link>([\s\S]*?)<\/link>/i);
-      const pubDateMatch = itemContent.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+    for (const url of urlsToTry) {
+      try {
+        const res = await fetch(url, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            Accept: "application/rss+xml, application/xml, text/xml",
+          },
+          signal: AbortSignal.timeout(5000),
+          cache: "no-store",
+        });
 
-      const rawTitle = titleMatch ? titleMatch[1] : "";
-      const rawDesc = descMatch ? descMatch[1] : "";
-      const rawLink = linkMatch ? linkMatch[1] : "";
-      const rawPubDate = pubDateMatch ? pubDateMatch[1] : "";
+        if (!res.ok) continue;
 
-      const title = cleanHtmlAndEntities(rawTitle);
-      const desc = cleanHtmlAndEntities(rawDesc);
-      const link = rawLink.replace(/<!\[CDATA\[(.*?)\]\]>/gi, "$1").trim();
+        const text = await res.text();
+        if (!text || !text.includes("<item>")) continue;
 
-      if (!title) continue;
+        // Extract items
+        const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
+        let match: RegExpExecArray | null;
 
-      let pubDate: Date | null = null;
-      if (rawPubDate) {
-        const parsed = new Date(rawPubDate);
-        if (!isNaN(parsed.getTime())) {
-          pubDate = parsed;
+        while ((match = itemRegex.exec(text)) !== null) {
+          const itemContent = match[1];
+          const titleMatch = itemContent.match(/<title>([\s\S]*?)<\/title>/i);
+          const descMatch = itemContent.match(/<description>([\s\S]*?)<\/description>/i);
+          const linkMatch = itemContent.match(/<link>([\s\S]*?)<\/link>/i);
+          const pubDateMatch = itemContent.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+
+          const rawTitle = titleMatch ? titleMatch[1] : "";
+          const rawDesc = descMatch ? descMatch[1] : "";
+          const rawLink = linkMatch ? linkMatch[1] : "";
+          const rawPubDate = pubDateMatch ? pubDateMatch[1] : "";
+
+          const title = cleanHtmlAndEntities(rawTitle);
+          const desc = cleanHtmlAndEntities(rawDesc);
+          const link = rawLink.replace(/<!\[CDATA\[(.*?)\]\]>/gi, "$1").trim();
+
+          if (!title) continue;
+
+          let pubDate: Date | null = null;
+          if (rawPubDate) {
+            const parsed = new Date(rawPubDate);
+            if (!isNaN(parsed.getTime())) {
+              pubDate = parsed;
+            }
+          }
+
+          if (!pubDate) continue;
+
+          const ageMinutes = Math.max(0, (now - pubDate.getTime()) / (1000 * 60));
+
+          // 24-Hour Freshness Gate: accept articles published within the last maxAgeMinutes (1440 mins / 24h)
+          if (ageMinutes <= maxAgeMinutes) {
+            candidates.push({ title, desc, link, pubDate, ageMinutes });
+          }
         }
+      } catch (fetchErr) {
+        // Non-fatal, try next URL
       }
 
-      // If no valid pubDate, we cannot verify freshness -> skip
-      if (!pubDate) continue;
-
-      const ageMinutes = Math.max(0, (now - pubDate.getTime()) / (1000 * 60));
-
-      // Freshness Gate: ONLY accept articles published within the last maxAgeMinutes (e.g. 75 mins)
-      if (ageMinutes <= maxAgeMinutes) {
-        candidates.push({ title, desc, link, pubDate, ageMinutes });
-      }
+      if (candidates.length > 0) break;
     }
 
     if (candidates.length === 0) {
-      // No fresh breaking articles published right now
       return null;
     }
 
@@ -160,19 +177,19 @@ export async function fetchAndFilterAssetCatalyst(
       return null;
     }
 
-    // AI Gate: Analyze if this is a true high-impact market catalyst
+    // AI Gate: Analyze if this is a true high-impact market catalyst (evaluated over the 24-hour cycle)
     const prompt = `You are an elite quantitative financial news catalyst gate for LEGER_OS.
-Evaluate this fresh headline and summary for held position: ${cleanSym} (${assetName || cleanSym}).
-Published: ${Math.round(targetArticle.ageMinutes)} minutes ago.
+Evaluate this 24-hour headline and summary for held position or sector: ${cleanSym} (${assetName || cleanSym}).
+Published: ${Math.round(targetArticle.ageMinutes / 60)} hours ago (${Math.round(targetArticle.ageMinutes)} mins).
 
 Headline: "${targetArticle.title}"
 Summary: "${targetArticle.desc}"
 
-TASK: Determine if this represents a MAJOR, HIGH-IMPACT, BREAKING MARKET CATALYST that requires an immediate real-time push alert to an investor.
+TASK: Determine if this represents a MAJOR, HIGH-IMPACT MARKET CATALYST from the last 24 hours that heavily impacts the asset or sector.
 
 RULES:
 1. REJECT (isBigNews: false): Routine price recaps ("Bitcoin up 1.5%"), minor analyst price target tweaks, generic sentiment, daily market wraps, clickbait, listicles, or opinion pieces.
-2. ACCEPT (isBigNews: true): ONLY genuine breaking market events (e.g. unexpected quarterly earnings blowout/miss, major lawsuit/SEC regulatory action, CEO/board change, protocol hack/exploit, acquisition/merger, product breakthrough, bankruptcy/delisting, central bank policy shock, megacap sovereign partnership).
+2. ACCEPT (isBigNews: true): Genuine high-impact market events (e.g. OpenAI/Anthropic/Nvidia executive or industry statements causing sector shifts, unexpected quarterly earnings blowout/miss, major lawsuit/SEC regulatory action, CEO/board change, protocol hack/exploit, acquisition/merger, product breakthrough, bankruptcy/delisting, central bank policy shock, megacap sovereign partnership).
 3. If isBigNews is true, produce a clean, punchy, professional natural English headline (max 80 chars, NO uppercase underscore jargon, NO emojis) and a concise 1-sentence insight (max 110 chars).
 
 OUTPUT JSON ONLY (no markdown fences, pure JSON):
@@ -189,7 +206,6 @@ OUTPUT JSON ONLY (no markdown fences, pure JSON):
       const cleaned = rawAi.replace(/```[a-zA-Z]*|```/g, "").trim();
       aiResult = JSON.parse(cleaned);
     } catch (aiErr) {
-      // If AI classification fails, do NOT send unverified news (prevents spam)
       return null;
     }
 
@@ -210,10 +226,10 @@ OUTPUT JSON ONLY (no markdown fences, pure JSON):
 }
 
 /**
- * Backward compatible basic headline fetcher
+ * Backward compatible headline fetcher with 24-hour window
  */
 export async function fetchLiveAssetNews(symbol: string): Promise<{ headline: string; summary: string } | null> {
-  const catalyst = await fetchAndFilterAssetCatalyst(symbol, undefined, 180);
+  const catalyst = await fetchAndFilterAssetCatalyst(symbol, undefined, 1440);
   if (catalyst) {
     return {
       headline: catalyst.headline,

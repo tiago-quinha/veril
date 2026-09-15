@@ -347,15 +347,18 @@ export async function POST(request: Request) {
         }
       }
 
-      // Secondary smart notification triggers (non-blocking)
+      // Secondary smart notification triggers & telemetry refresh (awaited to guarantee execution on serverless)
+      const backgroundTasks: Promise<any>[] = [];
       if (isInflow && (Math.abs(finalAmount) >= 500 || finalMerchant.toLowerCase().includes("ordenado") || finalMerchant.toLowerCase().includes("salary") || finalMerchant.toLowerCase().includes("vencimento") || finalMerchant.toLowerCase().includes("payroll"))) {
-        notifyPaydayCaptured(supabaseAdmin, userId, finalAmount, currencySymbol).catch(console.error)
+        backgroundTasks.push(notifyPaydayCaptured(supabaseAdmin, userId, finalAmount, currencySymbol).catch(console.error));
       } else if (!isInflow && resolvedCategoryId) {
-        notifyCategoryBudgetThreshold(supabaseAdmin, userId, resolvedCategoryId, currencySymbol).catch(console.error)
+        backgroundTasks.push(notifyCategoryBudgetThreshold(supabaseAdmin, userId, resolvedCategoryId, currencySymbol).catch(console.error));
       }
 
-      // Background asynchronous telemetry refresh (non-blocking)
-      updateAndCacheUserTelemetry(supabaseAdmin, userId).catch(console.error)
+      backgroundTasks.push(updateAndCacheUserTelemetry(supabaseAdmin, userId).catch(console.error));
+      if (backgroundTasks.length > 0) {
+        await Promise.allSettled(backgroundTasks);
+      }
     } catch (pushErr) {
       console.error("[Device Push] Web push dispatch non-fatal error:", pushErr)
     }

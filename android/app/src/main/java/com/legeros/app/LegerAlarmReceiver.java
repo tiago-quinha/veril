@@ -379,36 +379,49 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
     private void processSurgeAndNewsAlerts(Context context, JSONObject res) {
         if (res == null) return;
         try {
-            // 1. Process Asset Surge Alerts (e.g. +10% 24h, +/- 3.5%)
+            // 1. Process Asset Surge Alerts (Consolidated into 1 clean notification)
             org.json.JSONArray surgeArray = res.optJSONArray("surgeAlerts");
             if (surgeArray != null && surgeArray.length() > 0) {
-                for (int i = 0; i < surgeArray.length(); i++) {
-                    JSONObject surgeObj = surgeArray.optJSONObject(i);
+                if (surgeArray.length() == 1) {
+                    JSONObject surgeObj = surgeArray.optJSONObject(0);
                     if (surgeObj != null) {
                         String sTitle = surgeObj.optString("title", "").trim();
                         String sBody = surgeObj.optString("body", "").trim();
                         String sRoute = surgeObj.optString("route", "/portfolio").trim();
-                        int sId = surgeObj.optInt("id", 200 + i);
                         if (!sTitle.isEmpty() && !sBody.isEmpty()) {
-                            showSystemNotification(context, sId, sTitle, sBody, sRoute);
+                            showSystemNotification(context, 104, sTitle, sBody, sRoute);
                         }
                     }
+                } else {
+                    // Consolidate multiple movers into 1 clean summary notification
+                    StringBuilder summary = new StringBuilder();
+                    for (int i = 0; i < Math.min(surgeArray.length(), 3); i++) {
+                        JSONObject s = surgeArray.optJSONObject(i);
+                        if (s != null) {
+                            String sym = s.optString("symbol", "");
+                            double ch = s.optDouble("change24h", 0.0);
+                            if (!sym.isEmpty()) {
+                                if (summary.length() > 0) summary.append(", ");
+                                summary.append(sym).append(" (").append(ch >= 0 ? "+" : "").append(String.format(java.util.Locale.US, "%.1f", ch)).append("%)");
+                            }
+                        }
+                    }
+                    String sTitle = "📈 Market Movers · " + surgeArray.length() + " Holdings Active";
+                    String sBody = summary.toString() + " · Tap to view portfolio.";
+                    showSystemNotification(context, 104, sTitle, sBody, "/portfolio");
                 }
             }
 
-            // 2. Process Breaking Market News & Catalyst Alerts
+            // 2. Process Breaking Market News & Catalyst Alerts (Top breaking catalyst only)
             org.json.JSONArray newsArray = res.optJSONArray("newsAlerts");
             if (newsArray != null && newsArray.length() > 0) {
-                for (int i = 0; i < newsArray.length(); i++) {
-                    JSONObject newsObj = newsArray.optJSONObject(i);
-                    if (newsObj != null) {
-                        String nTitle = newsObj.optString("title", "").trim();
-                        String nBody = newsObj.optString("body", "").trim();
-                        String nRoute = newsObj.optString("route", "/portfolio").trim();
-                        int nId = newsObj.optInt("id", 300 + i);
-                        if (!nTitle.isEmpty() && !nBody.isEmpty()) {
-                            showSystemNotification(context, nId, nTitle, nBody, nRoute);
-                        }
+                JSONObject newsObj = newsArray.optJSONObject(0);
+                if (newsObj != null) {
+                    String nTitle = newsObj.optString("title", "").trim();
+                    String nBody = newsObj.optString("body", "").trim();
+                    String nRoute = newsObj.optString("route", "/portfolio").trim();
+                    if (!nTitle.isEmpty() && !nBody.isEmpty()) {
+                        showSystemNotification(context, 105, nTitle, nBody, nRoute);
                     }
                 }
             }
