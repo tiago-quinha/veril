@@ -56,20 +56,6 @@ export default async function ResolvePage({ params }: PageProps) {
 
       txToResolve = refTx
     }
-
-    // 3. Fallback: fetch most recent unnamed transaction
-    if (!txToResolve) {
-      const { data: latestUnnamed } = await supabase
-        .from("tracker_expense")
-        .select("*")
-        .eq("user_id", user.id)
-        .or("merchant.ilike.%unknown%,merchant.ilike.%compra%,merchant.ilike.%movimento%,merchant.ilike.%pagamento%,merchant.ilike.%device ingestion%,merchant.ilike.%santander%,merchant.ilike.%transaction%")
-        .order("date", { ascending: false })
-        .limit(1)
-        .maybeSingle()
-
-      txToResolve = latestUnnamed
-    }
   }
 
   // If no transaction exists or the transaction is already fully resolved, redirect to dashboard

@@ -172,11 +172,12 @@ export function UnnamedTransactionResolver({
 
       // B. Fetch real-time from Supabase
       const numId = parseInt(id, 10)
+      const isPureNumber = !isNaN(numId) && String(numId) === id.trim()
       let query = supabase.from("tracker_expense").select("*")
-      if (!isNaN(numId)) {
+      if (isPureNumber) {
         query = query.eq("id", numId)
       } else {
-        query = query.eq("id", id)
+        query = query.ilike("raw_text", `%${id}%`)
       }
 
       const { data } = await query.maybeSingle()
