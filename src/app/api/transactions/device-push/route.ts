@@ -216,10 +216,10 @@ export async function POST(request: Request) {
     
     const { data: recentTxs } = await supabaseAdmin
       .from("tracker_expense")
-      .select("id, amount, merchant, date, raw_text, created_at")
+      .select("id, amount, merchant, date, raw_text")
       .eq("user_id", userId)
       .eq("amount", finalAmount)
-      .gte("created_at", windowStart)
+      .gte("date", windowStart)
 
     if (recentTxs && recentTxs.length > 0) {
       const matchedDuplicate = (recentTxs as any[]).find((tx: any) => {
@@ -234,12 +234,12 @@ export async function POST(request: Request) {
         }
 
         // C. Match by exact merchant name
-        if (tx.merchant === finalMerchant) return true
+        if (tx.merchant && tx.merchant.trim().toUpperCase() === finalMerchant.trim().toUpperCase()) return true
 
-        // D. Match if created within 10 minutes of the same amount with generic or same bank app
-        const existingTime = new Date(tx.created_at || tx.date).getTime()
+        // D. Match if existing transaction is on the same day/session with same amount (within 24 hours)
+        const existingTime = new Date(tx.date).getTime()
         const incomingTime = body.timestamp ? Number(body.timestamp) : Date.now()
-        if (Math.abs(existingTime - incomingTime) < 10 * 60 * 1000) {
+        if (Math.abs(existingTime - incomingTime) < 24 * 60 * 60 * 1000) {
           return true
         }
 
