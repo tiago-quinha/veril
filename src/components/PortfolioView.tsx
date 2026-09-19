@@ -606,6 +606,7 @@ export function PortfolioView({
   const [yZoomMultiplier, setYZoomMultiplier] = useState<number>(1.0);
   const [isYDragging, setIsYDragging] = useState<boolean>(false);
   const yDragRef = useRef<{ startY: number; startZoom: number; isDragging: boolean } | null>(null);
+  const pinchRef = useRef<{ startDist: number; startZoom: number } | null>(null);
 
   const handleYAxisPointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
@@ -625,10 +626,20 @@ export function PortfolioView({
   const handleYAxisPointerMove = (e: React.PointerEvent) => {
     if (!yDragRef.current || !yDragRef.current.isDragging) return;
     const deltaY = yDragRef.current.startY - e.clientY;
-    // Smooth, controlled drag: 200px drag achieves full +100% zoom
-    const factor = 1 + deltaY / 200;
-    const newZoom = Math.min(2.0, Math.max(0.25, yDragRef.current.startZoom * factor));
-    setYZoomMultiplier(parseFloat(newZoom.toFixed(2)));
+    // Step in clean 10% increments (0.10) per ~25px of drag
+    const stepIncrements = Math.round(deltaY / 25) * 0.1;
+    const steppedZoom = Math.min(2.0, Math.max(0.3, Math.round((yDragRef.current.startZoom + stepIncrements) * 10) / 10));
+    setYZoomMultiplier(parseFloat(steppedZoom.toFixed(2)));
+  };
+
+  const handleYAxisWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const step = e.deltaY < 0 ? 0.1 : -0.1;
+    setYZoomMultiplier((prev) => {
+      const next = Math.min(2.0, Math.max(0.3, Math.round((prev + step) * 10) / 10));
+      return parseFloat(next.toFixed(2));
+    });
   };
 
   const handleYAxisPointerUp = (e: React.PointerEvent) => {
@@ -803,6 +814,12 @@ export function PortfolioView({
     institution: "",
     notes: "",
   });
+  const [selectedQuoteMeta, setSelectedQuoteMeta] = useState<{
+    nativePrice?: number;
+    nativeCurrency?: string;
+    fxRate?: number;
+    fxChange24h?: number;
+  } | null>(null);
   const sheetDragControls = useDragControls();
   const [priceInputMode, setPriceInputMode] = useState<"unit" | "total">("unit");
   const [totalSpentInput, setTotalSpentInput] = useState<string>("");
@@ -2286,9 +2303,8 @@ export function PortfolioView({
     }
 
     const CLEAN_STEPS = [
-      0.01, 0.02, 0.05, 0.1, 0.2, 0.5,
-      1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500, 600, 800, 
-      1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 10000, 20000, 50000, 100000
+      1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500, 
+      1000, 1500, 2000, 2500, 5000, 10000, 25000, 50000, 100000
     ];
 
     if (vals.length === 0) {
@@ -2303,37 +2319,24 @@ export function PortfolioView({
     const maxVal = Math.max(...vals);
 
     if (minVal === maxVal) {
-      const base = minVal >= 10 ? Math.round(minVal / 10) * 10 : minVal;
-      const step = Math.max(1, Math.ceil(5 / Math.max(0.1, yZoomMultiplier)));
+      const base = minVal >= 10 ? Math.round(minVal / 10) * 10 : Math.round(minVal);
+      const step = Math.max(1, Math.round(5 / Math.max(0.1, yZoomMultiplier)));
       const low = minVal >= 0 ? Math.max(0, base - 2 * step) : base - 2 * step;
       const ticks = [low, low + step, low + 2 * step, low + 3 * step, low + 4 * step];
       return {
         yAxisDomain: [ticks[0], ticks[4]],
         yAxisTicks: ticks,
-        yAxisTickFormatter: (val: number) => {
-          if (step < 0.1) return `${currencySymbol}${val.toFixed(2)}`;
-          if (step < 1) return `${currencySymbol}${val.toFixed(1)}`;
-          return `${currencySymbol}${Math.round(val)}`;
-        },
+        yAxisTickFormatter: (val: number) => `${currencySymbol}${Math.round(val)}`,
       };
     }
 
-    const spread = maxVal - minVal;
+    const spread = Math.max(1, maxVal - minVal);
     
-    // Calculate baseline (0% zoom / auto) with 1 step of headroom above maxVal
+    // Baseline (0% zoom / 1.0 multiplier) with clean headroom
     const rawBaseStep = spread / 3.0;
-    let baseStep = CLEAN_STEPS.find((s) => s >= rawBaseStep) || Math.ceil(rawBaseStep);
+    const baseStep = CLEAN_STEPS.find((s) => s >= rawBaseStep) || Math.ceil(rawBaseStep);
     let baseLow = Math.floor(minVal / baseStep) * baseStep;
     while (baseLow + 3 * baseStep < maxVal) {
-      const idx = CLEAN_STEPS.indexOf(baseStep);
-      if (idx !== -1 && idx + 1 < CLEAN_STEPS.length) {
-        baseStep = CLEAN_STEPS[idx + 1];
-      } else {
-        baseStep += 10;
-      }
-      baseLow = Math.floor(minVal / baseStep) * baseStep;
-    }
-    if (baseLow + 4 * baseStep - maxVal < baseStep) {
       baseLow -= baseStep;
     }
     if (minVal >= 0 && baseLow < 0) {
@@ -2341,55 +2344,36 @@ export function PortfolioView({
     }
     const baseHigh = baseLow + 4 * baseStep;
 
-    let curLow: number;
-    let curHigh: number;
-    let curStep: number;
-    let ticks: number[];
+    let domainLow: number;
+    let domainHigh: number;
 
     if (yZoomMultiplier >= 1.0) {
-      // Smoothly interpolate between 0% baseline (with headroom) and +100% zoom (where minVal is at bottom and maxVal is at top)
+      // At +100% zoom (2.0 multiplier), minVal is exactly at bottom and maxVal is exactly at top (the limit before overflow)
       const progress = Math.min(1.0, yZoomMultiplier - 1.0);
-      curLow = baseLow + progress * (minVal - baseLow);
-      curHigh = baseHigh - progress * (baseHigh - maxVal);
-      curStep = (curHigh - curLow) / 4;
-      ticks = [
-        Number(curLow.toFixed(4)),
-        Number((curLow + curStep).toFixed(4)),
-        Number((curLow + 2 * curStep).toFixed(4)),
-        Number((curLow + 3 * curStep).toFixed(4)),
-        Number(curHigh.toFixed(4)),
-      ];
+      domainLow = baseLow + progress * (minVal - baseLow);
+      domainHigh = baseHigh - progress * (baseHigh - maxVal);
     } else {
-      // Zoom out: expand step outward from dataset midpoint
-      const effectiveSpread = spread / Math.max(0.05, yZoomMultiplier);
-      const rawOutStep = effectiveSpread / 4;
-      const outStep = CLEAN_STEPS.find((s) => s >= rawOutStep) || Math.ceil(rawOutStep);
+      // Zoom out: expand domain outward from dataset midpoint
       const midVal = (minVal + maxVal) / 2;
-      const halfSpan = 2 * outStep;
-      curLow = Math.floor((midVal - halfSpan) / outStep) * outStep;
-      if (minVal >= 0 && curLow < 0) {
-        curLow = 0;
-      }
-      curStep = outStep;
-      ticks = [
-        Number(curLow.toFixed(4)),
-        Number((curLow + outStep).toFixed(4)),
-        Number((curLow + 2 * outStep).toFixed(4)),
-        Number((curLow + 3 * outStep).toFixed(4)),
-        Number((curLow + 4 * outStep).toFixed(4)),
-      ];
+      const effectiveSpan = spread / Math.max(0.2, yZoomMultiplier);
+      domainLow = Math.max(0, midVal - effectiveSpan / 2);
+      domainHigh = domainLow + effectiveSpan;
     }
 
+    // Generate 5 evenly spaced whole-integer ticks across the active domain
+    const domainStep = (domainHigh - domainLow) / 4;
+    const ticks = [
+      Math.round(domainLow),
+      Math.round(domainLow + domainStep),
+      Math.round(domainLow + 2 * domainStep),
+      Math.round(domainLow + 3 * domainStep),
+      Math.round(domainHigh),
+    ];
+
     return {
-      yAxisDomain: [ticks[0], ticks[ticks.length - 1]],
+      yAxisDomain: [domainLow, domainHigh],
       yAxisTicks: ticks,
-      yAxisTickFormatter: (val: number) => {
-        if (curStep < 0.1) return `${currencySymbol}${val.toFixed(2)}`;
-        if (curStep < 1.0 || ticks.some((t) => t % 1 !== 0)) {
-          return `${currencySymbol}${val.toFixed(1)}`;
-        }
-        return `${currencySymbol}${Math.round(val)}`;
-      },
+      yAxisTickFormatter: (val: number) => `${currencySymbol}${Math.round(val)}`,
     };
   }, [activeDisplayChartData, currencySymbol, selectedChartMode, assets, yZoomMultiplier]);
 
@@ -2457,29 +2441,23 @@ export function PortfolioView({
   });
 
   const lastTapRef = useRef<{ time: number; x: number; y: number }>({ time: 0, x: 0, y: 0 });
-  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pendingDoubleTapRef = useRef<{
+    timer: NodeJS.Timeout | null;
+    startIndex: number;
+    target: HTMLElement;
+    pointerId: number;
+    startX: number;
+    startY: number;
+  } | null>(null);
   const pointerStartPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  // Helper to map clientX coordinate to data index
+  // Helper to map clientX coordinate to data index using pure mathematical interpolation
   const getIndexFromClientX = useCallback((clientX: number) => {
     if (!chartContainerRef.current || !activeDisplayChartData || activeDisplayChartData.length === 0) return null;
     const rect = chartContainerRef.current.getBoundingClientRect();
     const relX = clientX - rect.left;
-
-    const surface = chartContainerRef.current.querySelector(".recharts-surface");
-    const grid = chartContainerRef.current.querySelector(".recharts-cartesian-grid-horizontal line");
-
-    let left = 40;
-    let right = rect.width - 10;
-    if (grid && surface) {
-      const gridX1 = parseFloat(grid.getAttribute("x1") || "");
-      const gridX2 = parseFloat(grid.getAttribute("x2") || "");
-      if (!isNaN(gridX1) && !isNaN(gridX2) && gridX2 > gridX1) {
-        left = gridX1;
-        right = gridX2;
-      }
-    }
-
+    const left = 40;
+    const right = rect.width - 10;
     const plotWidth = Math.max(1, right - left);
     const progress = Math.max(0, Math.min(1, (relX - left) / plotWidth));
     const count = activeDisplayChartData.length;
@@ -2487,37 +2465,16 @@ export function PortfolioView({
     return Math.round(progress * (count - 1));
   }, [activeDisplayChartData]);
 
-  // Helper to get exact (x, y) coordinates for any data index
+  // Helper to get exact (x, y) coordinates for any data index with 0 DOM layout queries
   const getPointCoordinates = useCallback((index: number) => {
     if (!chartContainerRef.current || !activeDisplayChartData || index < 0 || index >= activeDisplayChartData.length) {
       return null;
     }
     const rect = chartContainerRef.current.getBoundingClientRect();
-    const surface = chartContainerRef.current.querySelector(".recharts-surface");
-    const grid = chartContainerRef.current.querySelector(".recharts-cartesian-grid-horizontal line");
-    const gridLines = chartContainerRef.current.querySelectorAll(".recharts-cartesian-grid-horizontal line");
-
-    let left = 40;
-    let right = rect.width - 10;
-    let top = 12;
-    let bottom = rect.height - 24;
-
-    if (grid && surface) {
-      const gridX1 = parseFloat(grid.getAttribute("x1") || "");
-      const gridX2 = parseFloat(grid.getAttribute("x2") || "");
-      if (!isNaN(gridX1) && !isNaN(gridX2) && gridX2 > gridX1) {
-        left = gridX1;
-        right = gridX2;
-      }
-    }
-    if (gridLines && gridLines.length >= 2) {
-      const topY = parseFloat(gridLines[0].getAttribute("y1") || "");
-      const botY = parseFloat(gridLines[gridLines.length - 1].getAttribute("y1") || "");
-      if (!isNaN(topY) && !isNaN(botY)) {
-        top = Math.min(topY, botY);
-        bottom = Math.max(topY, botY);
-      }
-    }
+    const left = 40;
+    const right = rect.width - 10;
+    const top = 12;
+    const bottom = rect.height - 24;
 
     const plotWidth = Math.max(1, right - left);
     const plotHeight = Math.max(1, bottom - top);
@@ -2579,9 +2536,11 @@ export function PortfolioView({
 
   // Pointer Down on Chart Container
   const handleChartPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Ignore clicks on Y zoom strip, buttons, or dialogs
     const target = e.target as HTMLElement;
     if (target.closest("button") || target.closest("[data-zoom-strip]")) return;
+
+    // If 2-finger pinch is active, ignore single pointer down
+    if (pinchRef.current) return;
 
     setIsTooltipDismissed(false);
     pointerStartPosRef.current = { x: e.clientX, y: e.clientY };
@@ -2593,22 +2552,39 @@ export function PortfolioView({
       Math.hypot(e.clientX - lastTapRef.current.x, e.clientY - lastTapRef.current.y) < 35;
     lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
 
+    // Ruler triggers STRICTLY on double-tap & hold or double-tap & drag
     if (isDoubleTap) {
       e.preventDefault();
-      setIsTooltipDismissed(true);
-      if (typeof navigator !== "undefined" && navigator.vibrate) {
-        try { navigator.vibrate(25); } catch {}
-      }
-      setRulerState({
-        isActive: true,
-        isDragging: true,
-        dragTarget: "end",
+      const targetElem = e.currentTarget as HTMLElement;
+      const pId = e.pointerId;
+
+      // 200ms hold threshold to activate ruler
+      const timer = setTimeout(() => {
+        setIsTooltipDismissed(true);
+        if (typeof navigator !== "undefined" && navigator.vibrate) {
+          try { navigator.vibrate(25); } catch {}
+        }
+        setRulerState({
+          isActive: true,
+          isDragging: true,
+          dragTarget: "end",
+          startIndex: clickedIndex,
+          endIndex: clickedIndex,
+        });
+        try {
+          targetElem.setPointerCapture(pId);
+        } catch {}
+        pendingDoubleTapRef.current = null;
+      }, 200);
+
+      pendingDoubleTapRef.current = {
+        timer,
         startIndex: clickedIndex,
-        endIndex: clickedIndex,
-      });
-      try {
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      } catch {}
+        target: targetElem,
+        pointerId: pId,
+        startX: e.clientX,
+        startY: e.clientY,
+      };
       return;
     }
 
@@ -2639,54 +2615,81 @@ export function PortfolioView({
         }
       }
     }
-
-    // Long press detection: hold for 350ms to activate ruler
-    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
-    longPressTimerRef.current = setTimeout(() => {
-      if (typeof navigator !== "undefined" && navigator.vibrate) {
-        try { navigator.vibrate(30); } catch {}
-      }
-      setIsTooltipDismissed(true);
-      setRulerState({
-        isActive: true,
-        isDragging: true,
-        dragTarget: "end",
-        startIndex: clickedIndex,
-        endIndex: clickedIndex,
-      });
-    }, 350);
   };
 
-  // Prevent page scrolling while dragging ruler handles or drawing ruler
-  useEffect(() => {
-    if (rulerState.isDragging) {
-      const preventTouchScroll = (e: TouchEvent) => {
-        if (e.cancelable) {
-          e.preventDefault();
-        }
-      };
-      window.addEventListener("touchmove", preventTouchScroll, { passive: false });
-      const origOverflow = document.body.style.overflow;
-      const origTouchAction = document.body.style.touchAction;
-      document.body.style.overflow = "hidden";
-      document.body.style.touchAction = "none";
-      return () => {
-        window.removeEventListener("touchmove", preventTouchScroll);
-        document.body.style.overflow = origOverflow;
-        document.body.style.touchAction = origTouchAction;
+  // 2-Finger Touch Pinch Zoom Handlers for Mobile
+  const handleChartTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2) {
+      if (pendingDoubleTapRef.current) {
+        if (pendingDoubleTapRef.current.timer) clearTimeout(pendingDoubleTapRef.current.timer);
+        pendingDoubleTapRef.current = null;
+      }
+      setIsTooltipDismissed(true);
+      if (rulerState.isDragging) {
+        setRulerState((prev) => ({ ...prev, isDragging: false }));
+      }
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      pinchRef.current = {
+        startDist: dist,
+        startZoom: yZoomMultiplier,
       };
     }
-  }, [rulerState.isDragging]);
+  };
+
+  const handleChartTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2 && pinchRef.current && pinchRef.current.startDist > 0) {
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+      const currentDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const ratio = currentDist / pinchRef.current.startDist;
+      const rawZoom = pinchRef.current.startZoom * ratio;
+      // Step in clean 10% increments (0.10) between 0.30 and 2.00
+      const stepped = Math.min(2.0, Math.max(0.3, Math.round(rawZoom * 10) / 10));
+      if (stepped !== yZoomMultiplier) {
+        setYZoomMultiplier(parseFloat(stepped.toFixed(2)));
+      }
+    }
+  };
+
+  const handleChartTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length < 2) {
+      pinchRef.current = null;
+    }
+  };
 
   // Pointer Move on Chart Container
   const handleChartPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    // If pointer moved significantly before long-press timer fired, cancel timer
-    if (longPressTimerRef.current) {
-      const dist = Math.hypot(e.clientX - pointerStartPosRef.current.x, e.clientY - pointerStartPosRef.current.y);
-      if (dist > 10) {
-        clearTimeout(longPressTimerRef.current);
-        longPressTimerRef.current = null;
+    // If pending double-tap and user starts dragging, trigger ruler immediately
+    if (pendingDoubleTapRef.current) {
+      const { timer, startIndex, target, pointerId, startX, startY } = pendingDoubleTapRef.current;
+      const moveDist = Math.hypot(e.clientX - startX, e.clientY - startY);
+      if (moveDist > 6) {
+        if (timer) clearTimeout(timer);
+        setIsTooltipDismissed(true);
+        if (typeof navigator !== "undefined" && navigator.vibrate) {
+          try { navigator.vibrate(25); } catch {}
+        }
+        const currentIdx = getIndexFromClientX(e.clientX) ?? startIndex;
+        setRulerState({
+          isActive: true,
+          isDragging: true,
+          dragTarget: "end",
+          startIndex: startIndex,
+          endIndex: currentIdx,
+        });
+        try {
+          target.setPointerCapture(pointerId);
+        } catch {}
+        pendingDoubleTapRef.current = null;
       }
+      return;
     }
 
     if (!rulerState.isDragging || !rulerState.isActive) return;
@@ -2711,9 +2714,12 @@ export function PortfolioView({
 
   // Pointer Up on Chart Container
   const handleChartPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
+    // If user released pointer before hold threshold, cancel pending activation
+    if (pendingDoubleTapRef.current) {
+      if (pendingDoubleTapRef.current.timer) {
+        clearTimeout(pendingDoubleTapRef.current.timer);
+      }
+      pendingDoubleTapRef.current = null;
     }
 
     if (rulerState.isDragging) {
@@ -3200,6 +3206,10 @@ export function PortfolioView({
                 onPointerMove={handleChartPointerMove}
                 onPointerUp={handleChartPointerUp}
                 onPointerCancel={handleChartPointerUp}
+                onTouchStart={handleChartTouchStart}
+                onTouchMove={handleChartTouchMove}
+                onTouchEnd={handleChartTouchEnd}
+                onTouchCancel={handleChartTouchEnd}
                 className={cn(
                   "h-[300px] md:h-[350px] w-full cursor-pointer relative select-none outline-none focus:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none",
                   rulerState.isDragging || rulerState.isActive ? "touch-none" : "touch-pan-y"
@@ -3234,19 +3244,20 @@ export function PortfolioView({
                   </div>
                 )}
 
-                {/* Interactive Y-Axis Drag Zoom Strip */}
+                {/* Interactive Y-Axis Drag Zoom Strip (Narrow hitbox strictly over left Y-axis labels) */}
                 <div
                   data-zoom-strip="true"
                   className={cn(
-                    "absolute left-0 top-0 bottom-6 w-16 z-20 cursor-ns-resize touch-none select-none group",
-                    isYDragging ? "cursor-grabbing bg-foreground/[0.04]" : "hover:bg-foreground/[0.02]"
+                    "absolute left-0 top-0 bottom-6 w-[28px] z-10 cursor-ns-resize touch-none select-none group",
+                    isYDragging ? "cursor-grabbing bg-foreground/[0.06]" : "hover:bg-foreground/[0.03]"
                   )}
-                  title="Drag up/down to zoom vertical scale · Double click to reset"
+                  title="Drag up/down on Y-axis to zoom vertical scale · Double click to reset"
                   onPointerDown={handleYAxisPointerDown}
                   onPointerMove={handleYAxisPointerMove}
                   onPointerUp={handleYAxisPointerUp}
                   onPointerCancel={handleYAxisPointerUp}
                   onDoubleClick={handleYAxisDoubleClick}
+                  onWheel={handleYAxisWheel}
                 >
                   <div 
                     className={cn(
@@ -3260,11 +3271,12 @@ export function PortfolioView({
                 {yZoomMultiplier !== 1.0 && (
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setYZoomMultiplier(1.0);
                       toast.success("Vertical zoom reset to auto");
                     }}
-                    className="absolute top-2 left-16 z-30 flex items-center gap-1.5 px-2 py-0.5 bg-card/90 backdrop-blur-xs border border-border text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-all cursor-pointer shadow-xs"
+                    className="absolute top-2 left-8 z-30 flex items-center gap-1.5 px-2 py-0.5 bg-card/90 backdrop-blur-xs border border-border text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-all cursor-pointer shadow-xs"
                   >
                     <ArrowUpDown className="h-2.5 w-2.5" />
                     <span>ZOOM {yZoomMultiplier > 1 ? `+${Math.round((yZoomMultiplier - 1) * 100)}%` : `-${Math.round((1 - yZoomMultiplier) * 100)}%`}</span>
@@ -3512,7 +3524,7 @@ export function PortfolioView({
                           baseValue="dataMin"
                           isAnimationActive={true}
                           animationBegin={0}
-                          animationDuration={1000}
+                          animationDuration={220}
                           animationEasing="ease-out"
                         />
                       );
@@ -3529,6 +3541,9 @@ export function PortfolioView({
                         connectNulls={false}
                         baseValue="dataMin"
                         isAnimationActive={true}
+                        animationBegin={0}
+                        animationDuration={220}
+                        animationEasing="ease-out"
                         activeDot={(props: any) => {
                           if (isTooltipDismissed) return null;
                           const { cx, cy, payload } = props;
@@ -3558,6 +3573,9 @@ export function PortfolioView({
                         connectNulls={false}
                         baseValue="dataMin"
                         isAnimationActive={true}
+                        animationBegin={0}
+                        animationDuration={220}
+                        animationEasing="ease-out"
                         activeDot={(props: any) => {
                           if (isTooltipDismissed) return null;
                           const { cx, cy, payload } = props;
@@ -3589,7 +3607,7 @@ export function PortfolioView({
                         baseValue="dataMin"
                         isAnimationActive={true}
                         animationBegin={0}
-                        animationDuration={1000}
+                        animationDuration={220}
                         animationEasing="ease-out"
                         activeDot={(props: any) => {
                           if (isTooltipDismissed) return null;
@@ -4051,36 +4069,79 @@ export function PortfolioView({
                           const meta = asset.metadata || {};
                           const userCurr = (currency || "EUR").toUpperCase();
                           const nativeCurr = (meta.native_currency || (asset.currency && asset.currency.toUpperCase() !== userCurr ? asset.currency : userCurr)).toUpperCase();
+                          const isForeign = nativeCurr !== userCurr;
                           const nativePrice = typeof meta.native_price === "number" && meta.native_price > 0 ? meta.native_price : currP;
                           const nativeSym = getCurrencySymbol(nativeCurr);
+
+                          // FX Rate & Impact calculation
+                          const fxRate = typeof meta.fx_rate === "number" && meta.fx_rate > 0
+                            ? meta.fx_rate
+                            : (currP > 0 && nativePrice > 0 ? nativePrice / currP : 1.0);
+
+                          const fxChange24h = typeof meta.fx_change_24h === "number" ? meta.fx_change_24h : null;
+                          const buyFxRate = typeof meta.buy_fx_rate === "number" && meta.buy_fx_rate > 0
+                            ? meta.buy_fx_rate
+                            : (typeof meta.buy_native_price === "number" && meta.buy_native_price > 0 && buyP > 0 ? meta.buy_native_price / buyP : null);
+
+                          // Calculate exact currency amount of net return attributable to Forex
+                          let fxImpactAmount = 0;
+                          let fxImpactPercent = 0;
+
+                          if (isForeign) {
+                            if (buyFxRate && buyFxRate > 0 && fxRate > 0) {
+                              // Trading 212 standard: Quantity * NativePrice * (1/CurrentFX - 1/BuyFX)
+                              fxImpactAmount = qty * nativePrice * ((1 / fxRate) - (1 / buyFxRate));
+                            } else if (fxChange24h !== null) {
+                              const factor = userCurr === "EUR" ? -fxChange24h / 100 : fxChange24h / 100;
+                              fxImpactAmount = valuation * factor;
+                            } else if (meta.fx_impact_amount !== undefined) {
+                              fxImpactAmount = Number(meta.fx_impact_amount) || 0;
+                            }
+
+                            fxImpactPercent = invested > 0 ? (fxImpactAmount / invested) * 100 : 0;
+                          }
 
                           return (
                             <div className="grid grid-cols-2 gap-3 text-[11px]">
                               {/* Row 1, Col 1: Buy Price */}
                               <div>
                                 <span className="technical-label text-[9px]">BUY PRICE:</span>{" "}
-                                <span className="text-foreground font-bold"><PrivacyValue>{currencySymbol}{formatSmartPrice(buyP)}</PrivacyValue></span>
+                                <span className="text-foreground font-bold">
+                                  <PrivacyValue>{currencySymbol}{formatSmartPrice(buyP)}</PrivacyValue>
+                                </span>
                               </div>
 
-                              {/* Row 1, Col 2: Market Price (Native / Original Currency) */}
+                              {/* Row 1, Col 2: Market Price Native (or Market Price Base if domestic) */}
                               <div>
-                                <span className="technical-label text-[9px]">MARKET PRICE ({nativeCurr}):</span>{" "}
+                                <span className="technical-label text-[9px]">
+                                  {isForeign ? `MARKET PRICE (${nativeCurr}):` : `MARKET PRICE (${userCurr}):`}
+                                </span>{" "}
                                 <span className="text-foreground font-bold">
-                                  <PrivacyValue>{nativeSym}{formatSmartPrice(nativePrice)}</PrivacyValue>
+                                  <PrivacyValue>
+                                    {isForeign ? `${nativeSym}${formatSmartPrice(nativePrice)}` : `${currencySymbol}${formatSmartPrice(currP)}`}
+                                  </PrivacyValue>
                                 </span>
                               </div>
 
                               {/* Row 2, Col 1: Cost Basis */}
                               <div>
                                 <span className="technical-label text-[9px]">COST BASIS:</span>{" "}
-                                <span className="text-foreground font-bold"><PrivacyValue>{currencySymbol}{invested > 0 && invested < 0.01 ? formatSmartPrice(invested) : format2Decimals(invested)}</PrivacyValue></span>
+                                <span className="text-foreground font-bold">
+                                  <PrivacyValue>{currencySymbol}{invested > 0 && invested < 0.01 ? formatSmartPrice(invested) : format2Decimals(invested)}</PrivacyValue>
+                                </span>
                               </div>
 
-                              {/* Row 2, Col 2: Market Price (User Selected Currency) */}
+                              {/* Row 2, Col 2: Market Price Base (or Current Valuation if domestic) */}
                               <div>
-                                <span className="technical-label text-[9px]">MARKET PRICE ({userCurr}):</span>{" "}
+                                <span className="technical-label text-[9px]">
+                                  {isForeign ? `MARKET PRICE (${userCurr}):` : `CURRENT VALUATION:`}
+                                </span>{" "}
                                 <span className="text-foreground font-bold">
-                                  <PrivacyValue>{currencySymbol}{formatSmartPrice(currP)}</PrivacyValue>
+                                  <PrivacyValue>
+                                    {isForeign
+                                      ? `${currencySymbol}${formatSmartPrice(currP)}`
+                                      : `${currencySymbol}${valuation > 0 && valuation < 0.01 ? formatSmartPrice(valuation) : format2Decimals(valuation)}`}
+                                  </PrivacyValue>
                                 </span>
                               </div>
 
@@ -4092,12 +4153,23 @@ export function PortfolioView({
                                 </span>
                               </div>
 
-                              {/* Row 3, Col 2: Total Return */}
+                              {/* Row 3, Col 2: FX Impact Currency Amount (or Domestic status) */}
                               <div>
-                                <span className="technical-label text-[9px]">ALL-TIME RETURN:</span>{" "}
-                                <span className={cn("font-bold font-mono", pnl >= 0 ? "text-emerald-500" : "text-rose-500")}>
-                                  <PrivacyValue>{pnl >= 0 ? "+" : ""}{format2Decimals(pnl)} {currencySymbol} ({pnlPercent >= 0 ? "+" : ""}{format2Decimals(pnlPercent)}%)</PrivacyValue>
-                                </span>
+                                <span className="technical-label text-[9px]">FX IMPACT:</span>{" "}
+                                {isForeign ? (
+                                  <span className={cn("font-bold font-mono", fxImpactAmount >= 0 ? "text-emerald-500" : "text-rose-500")}>
+                                    <PrivacyValue>
+                                      {fxImpactAmount >= 0 ? "+" : ""}{format2Decimals(fxImpactAmount)} {currencySymbol}
+                                      <span className="text-[10px] ml-1">
+                                        ({fxImpactPercent >= 0 ? "+" : ""}{format2Decimals(fxImpactPercent)}%)
+                                      </span>
+                                    </PrivacyValue>
+                                  </span>
+                                ) : (
+                                  <span className="text-muted-foreground font-bold font-mono">
+                                    0.00 {currencySymbol} (DOMESTIC)
+                                  </span>
+                                )}
                               </div>
                             </div>
                           );

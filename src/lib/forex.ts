@@ -1,6 +1,7 @@
 // In-memory FX rate cache with 30-minute TTL
 interface CachedFxRate {
   rate: number;
+  change24h: number;
   timestamp: number;
 }
 
@@ -8,16 +9,16 @@ const fxCache = new Map<string, CachedFxRate>();
 const FX_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 /**
- * Fetch live Forex rate from Yahoo Finance with fallback cache.
+ * Fetch live Forex quote (rate + 24h % change) from Yahoo Finance with fallback cache.
  * Pair examples: "EURUSD=X", "GBPUSD=X", "EURGBP=X"
  */
-export async function getLiveForexRate(pair: string = "EURUSD=X"): Promise<number> {
+export async function getLiveForexQuote(pair: string = "EURUSD=X"): Promise<{ rate: number; change24h: number }> {
   const normalizedPair = pair.toUpperCase().includes("=X") ? pair.toUpperCase() : `${pair.toUpperCase()}=X`;
   const cached = fxCache.get(normalizedPair);
   const now = Date.now();
 
   if (cached && now - cached.timestamp < FX_TTL_MS) {
-    return cached.rate;
+    return { rate: cached.rate, change24h: cached.change24h };
   }
 
   try {
@@ -32,12 +33,18 @@ export async function getLiveForexRate(pair: string = "EURUSD=X"): Promise<numbe
       }
     );
 
-    if (res.ok) {
+  if (res.ok) {
       const data = await res.json();
-      const rate = data?.chart?.result?.[0]?.meta?.regularMarketPrice;
+      const meta = data?.chart?.result?.[0]?.meta;
+      const rate = meta?.regularMarketPrice;
+      const prevClose = meta?.chartPreviousClose || rate;
       if (typeof rate === "number" && rate > 0) {
-        fxCache.set(normalizedPair, { rate, timestamp: now });
-        return rate;
+        const change24h = typeof prevClose === "number" && prevClose > 0
+          ? parseFloat((((rate - prevClose) / prevClose) * 100).toFixed(2))
+          : 0;
+        const entry: CachedFxRate = { rate, change24h, timestamp: now };
+        fxCache.set(normalizedPair, entry);
+        return { rate, change24h };
       }
     }
   } catch (err) {
@@ -45,10 +52,21 @@ export async function getLiveForexRate(pair: string = "EURUSD=X"): Promise<numbe
   }
 
   // Fallbacks if network fails
-  if (normalizedPair.startsWith("EURUSD")) return 1.08;
-  if (normalizedPair.startsWith("GBPUSD")) return 1.28;
-  if (normalizedPair.startsWith("EURGBP")) return 0.85;
-  return 1.0;
+  let fallbackRate = 1.0;
+  if (normalizedPair.startsWith("EURUSD")) fallbackRate = 1.08;
+  else if (normalizedPair.startsWith("GBPUSD")) fallbackRate = 1.28;
+  else if (normalizedPair.startsWith("EURGBP")) fallbackRate = 0.85;
+
+  return { rate: fallbackRate, change24h: 0 };
+}
+
+/**
+ * Fetch live Forex rate from Yahoo Finance with fallback cache.
+ * Pair examples: "EURUSD=X", "GBPUSD=X", "EURGBP=X"
+ */
+export async function getLiveForexRate(pair: string = "EURUSD=X"): Promise<number> {
+  const quote = await getLiveForexQuote(pair);
+  return quote.rate;
 }
 
 /**
@@ -58,7 +76,7 @@ export async function convertCurrency(
   amount: number,
   sourceCurrency: string = "USD",
   targetCurrency: string = "EUR"
-): Promise<{ convertedAmount: number; rate: number }> {
+): Promise<{ convertedAmount: number; rate: number; fxRate?: number; fxPair?: string; fxChange24h?: number }> {
   const src = sourceCurrency.toUpperCase();
   const tgt = targetCurrency.toUpperCase();
 
@@ -81,33 +99,100 @@ export async function convertCurrency(
   }
 
   if (normalizedSrc === "USD" && tgt === "EUR") {
-    const eurusd = await getLiveForexRate("EURUSD=X");
-    return { convertedAmount: baseAmount / eurusd, rate: 1 / eurusd };
+    const quote = await getLiveForexQuote("EURUSD=X");
+    return {
+      convertedAmount: baseAmount / quote.rate,
+      rate: 1 / quote.rate,
+      fxRate: quote.rate,
+      fxPair: "EUR/USD",
+      fxChange24h: quote.change24h,
+    };
   }
 
   if (normalizedSrc === "EUR" && tgt === "USD") {
-    const eurusd = await getLiveForexRate("EURUSD=X");
-    return { convertedAmount: baseAmount * eurusd, rate: eurusd };
+    const quote = await getLiveForexQuote("EURUSD=X");
+    return {
+      convertedAmount: baseAmount * quote.rate,
+      rate: quote.rate,
+      fxRate: quote.rate,
+      fxPair: "EUR/USD",
+      fxChange24h: quote.change24h,
+    };
   }
 
   if (normalizedSrc === "GBP" && tgt === "EUR") {
-    const eurgbp = await getLiveForexRate("EURGBP=X");
-    return { convertedAmount: baseAmount / eurgbp, rate: 1 / eurgbp };
+    const quote = await getLiveForexQuote("EURGBP=X");
+    return {
+      convertedAmount: baseAmount / quote.rate,
+      rate: 1 / quote.rate,
+      fxRate: quote.rate,
+      fxPair: "EUR/GBP",
+      fxChange24h: quote.change24h,
+    };
   }
 
   if (normalizedSrc === "EUR" && tgt === "GBP") {
-    const eurgbp = await getLiveForexRate("EURGBP=X");
-    return { convertedAmount: baseAmount * eurgbp, rate: eurgbp };
+    const quote = await getLiveForexQuote("EURGBP=X");
+    return {
+      convertedAmount: baseAmount * quote.rate,
+      rate: quote.rate,
+      fxRate: quote.rate,
+      fxPair: "EUR/GBP",
+      fxChange24h: quote.change24h,
+    };
   }
 
   if (normalizedSrc === "GBP" && tgt === "USD") {
-    const gbpusd = await getLiveForexRate("GBPUSD=X");
-    return { convertedAmount: baseAmount * gbpusd, rate: gbpusd };
+    const quote = await getLiveForexQuote("GBPUSD=X");
+    return {
+      convertedAmount: baseAmount * quote.rate,
+      rate: quote.rate,
+      fxRate: quote.rate,
+      fxPair: "GBP/USD",
+      fxChange24h: quote.change24h,
+    };
   }
 
   if (normalizedSrc === "USD" && tgt === "GBP") {
-    const gbpusd = await getLiveForexRate("GBPUSD=X");
-    return { convertedAmount: baseAmount / gbpusd, rate: 1 / gbpusd };
+    const quote = await getLiveForexQuote("GBPUSD=X");
+    return {
+      convertedAmount: baseAmount / quote.rate,
+      rate: 1 / quote.rate,
+      fxRate: quote.rate,
+      fxPair: "GBP/USD",
+      fxChange24h: quote.change24h,
+    };
+  }
+
+  // Universal fallback for any global currency pair (e.g. EUR/PLN, EUR/JPY, EUR/CHF, EUR/CAD, USD/JPY, etc.)
+  try {
+    // Try base/src pair (e.g. EURPLN=X)
+    const directPair = `${tgt}${normalizedSrc}=X`;
+    const directQuote = await getLiveForexQuote(directPair);
+    if (directQuote && directQuote.rate > 0 && directQuote.rate !== 1.0) {
+      return {
+        convertedAmount: baseAmount / directQuote.rate,
+        rate: 1 / directQuote.rate,
+        fxRate: directQuote.rate,
+        fxPair: `${tgt}/${normalizedSrc}`,
+        fxChange24h: directQuote.change24h,
+      };
+    }
+
+    // Try src/base pair (e.g. PLNEUR=X)
+    const inversePair = `${normalizedSrc}${tgt}=X`;
+    const inverseQuote = await getLiveForexQuote(inversePair);
+    if (inverseQuote && inverseQuote.rate > 0 && inverseQuote.rate !== 1.0) {
+      return {
+        convertedAmount: baseAmount * inverseQuote.rate,
+        rate: inverseQuote.rate,
+        fxRate: inverseQuote.rate,
+        fxPair: `${normalizedSrc}/${tgt}`,
+        fxChange24h: inverseQuote.change24h,
+      };
+    }
+  } catch (pairErr) {
+    console.warn(`Universal FX lookup failed for ${normalizedSrc}->${tgt}:`, pairErr);
   }
 
   return { convertedAmount: baseAmount, rate: 1.0 };

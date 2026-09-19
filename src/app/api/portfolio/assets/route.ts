@@ -91,7 +91,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { asset_name, symbol, asset_type, quantity, buy_price, current_price, currency, institution, notes } = body;
+    const { asset_name, symbol, asset_type, quantity, buy_price, current_price, currency, institution, notes, metadata } = body;
 
     if (!asset_name || typeof asset_name !== "string" || !asset_name.trim()) {
       return NextResponse.json({ error: "Asset name is required" }, { status: 400 });
@@ -151,7 +151,7 @@ export async function POST(req: Request) {
         currency: currency || "EUR",
         institution: institution && typeof institution === "string" ? institution.trim() : "",
         notes: notes && typeof notes === "string" ? notes.trim() : "",
-        metadata: {},
+        metadata: metadata && typeof metadata === "object" ? metadata : {},
       })
       .select("*")
       .single();
@@ -177,7 +177,7 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { id, asset_name, symbol, asset_type, quantity, buy_price, current_price, currency, institution, notes } = body;
+    const { id, asset_name, symbol, asset_type, quantity, buy_price, current_price, currency, institution, notes, metadata } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Asset ID is required" }, { status: 400 });
@@ -188,7 +188,7 @@ export async function PATCH(req: Request) {
     // Verify ownership
     const { data: existing } = await adminDb
       .from("portfolio_assets")
-      .select("id")
+      .select("id, metadata")
       .eq("id", id)
       .eq("user_id", user.id)
       .single();
@@ -207,6 +207,9 @@ export async function PATCH(req: Request) {
     if (currency !== undefined && currency !== null) updatePayload.currency = currency;
     if (institution !== undefined) updatePayload.institution = institution && typeof institution === "string" ? institution.trim() : "";
     if (notes !== undefined) updatePayload.notes = notes && typeof notes === "string" ? notes.trim() : "";
+    if (metadata !== undefined && metadata !== null) {
+      updatePayload.metadata = { ...(existing.metadata || {}), ...metadata };
+    }
 
     const { data: updated, error: updateError } = await adminDb
       .from("portfolio_assets")

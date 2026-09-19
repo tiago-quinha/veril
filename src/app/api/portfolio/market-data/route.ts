@@ -15,6 +15,8 @@ interface CachedPrice {
   timestamp: number;
   nativePrice?: number;
   nativeCurrency?: string;
+  fxRate?: number;
+  fxChange24h?: number;
 }
 
 const priceCache = new Map<string, CachedPrice>();
@@ -233,7 +235,7 @@ export async function POST(req: Request) {
                   const metaCurrency = (meta?.currency || "USD").toUpperCase();
                   const targetCurrency = (asset.currency || "EUR").toUpperCase();
 
-                  const { convertedAmount: currentPrice } = await convertCurrency(rawPrice, metaCurrency, targetCurrency);
+                  const { convertedAmount: currentPrice, fxRate, fxChange24h } = await convertCurrency(rawPrice, metaCurrency, targetCurrency);
                   const { convertedAmount: prevClose } = await convertCurrency(rawPrevClose, metaCurrency, targetCurrency);
 
                   const change24h = prevClose > 0 ? ((currentPrice - prevClose) / prevClose) * 100 : 0;
@@ -245,6 +247,8 @@ export async function POST(req: Request) {
                     timestamp: now,
                     nativePrice: parseFloat(rawPrice.toFixed(2)),
                     nativeCurrency: metaCurrency,
+                    fxRate: fxRate !== undefined ? parseFloat(fxRate.toFixed(4)) : undefined,
+                    fxChange24h: fxChange24h !== undefined ? parseFloat(fxChange24h.toFixed(2)) : undefined,
                   };
 
                   const cacheKey = `${asset.asset_type}:${sym}`;
@@ -271,6 +275,8 @@ export async function POST(req: Request) {
         change24h: data.change24h,
         native_price: data.nativePrice ?? existingAsset?.metadata?.native_price,
         native_currency: data.nativeCurrency ?? existingAsset?.metadata?.native_currency,
+        fx_rate: data.fxRate ?? existingAsset?.metadata?.fx_rate,
+        fx_change_24h: data.fxChange24h ?? existingAsset?.metadata?.fx_change_24h,
         last_synced_at: new Date().toISOString(),
       };
 
@@ -447,7 +453,15 @@ export async function GET(req: Request) {
     const now = Date.now();
     const resultPrices: Record<
       string,
-      { price: number; change24h: number; currency: string; nativePrice?: number; nativeCurrency?: string }
+      {
+        price: number;
+        change24h: number;
+        currency: string;
+        nativePrice?: number;
+        nativeCurrency?: string;
+        fxRate?: number;
+        fxChange24h?: number;
+      }
     > = {};
     const missingCryptoSymbols: string[] = [];
     const missingStockSymbols: string[] = [];
@@ -464,6 +478,8 @@ export async function GET(req: Request) {
           currency: cached.currency,
           nativePrice: cached.nativePrice,
           nativeCurrency: cached.nativeCurrency,
+          fxRate: cached.fxRate,
+          fxChange24h: cached.fxChange24h,
         };
       } else {
         if (isCrypto) {
@@ -556,7 +572,7 @@ export async function GET(req: Request) {
                 const metaCurrency = (meta?.currency || "USD").toUpperCase();
                 const targetCurrency = currency.toUpperCase();
 
-                const { convertedAmount: currentPrice } = await convertCurrency(rawPrice, metaCurrency, targetCurrency);
+                const { convertedAmount: currentPrice, fxRate, fxChange24h } = await convertCurrency(rawPrice, metaCurrency, targetCurrency);
                 const { convertedAmount: prevClose } = await convertCurrency(rawPrevClose, metaCurrency, targetCurrency);
 
                 const change24h = prevClose > 0 ? ((currentPrice - prevClose) / prevClose) * 100 : 0;
@@ -568,6 +584,8 @@ export async function GET(req: Request) {
                   timestamp: now,
                   nativePrice: parseFloat(rawPrice.toFixed(2)),
                   nativeCurrency: metaCurrency,
+                  fxRate: fxRate !== undefined ? parseFloat(fxRate.toFixed(4)) : undefined,
+                  fxChange24h: fxChange24h !== undefined ? parseFloat(fxChange24h.toFixed(2)) : undefined,
                 };
 
                 priceCache.set(`stock_etf:${sym}`, priceObj);
@@ -577,6 +595,8 @@ export async function GET(req: Request) {
                   currency: priceObj.currency,
                   nativePrice: priceObj.nativePrice,
                   nativeCurrency: priceObj.nativeCurrency,
+                  fxRate: priceObj.fxRate,
+                  fxChange24h: priceObj.fxChange24h,
                 };
               }
             }

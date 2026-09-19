@@ -207,7 +207,7 @@ async function handleSync(req: Request) {
       if (!quote) return;
 
       const targetCurrency = (asset.currency || "EUR").toUpperCase();
-      const { convertedAmount: normalizedPrice } = await convertCurrency(
+      const { convertedAmount: normalizedPrice, fxRate, fxChange24h } = await convertCurrency(
         quote.rawPrice,
         quote.rawCurrency,
         targetCurrency
@@ -224,6 +224,8 @@ async function handleSync(req: Request) {
             change24h: quote.change24h,
             native_price: quote.rawPrice,
             native_currency: quote.rawCurrency,
+            fx_rate: fxRate !== undefined ? parseFloat(fxRate.toFixed(4)) : (asset.metadata?.fx_rate),
+            fx_change_24h: fxChange24h !== undefined ? parseFloat(fxChange24h.toFixed(2)) : (asset.metadata?.fx_change_24h),
             last_synced_at: nowIso,
             source: "server_cron",
           },
