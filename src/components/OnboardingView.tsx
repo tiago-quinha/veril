@@ -278,7 +278,10 @@ export function OnboardingView() {
   const handleCompleteOnboarding = async (targetUrl: string) => {
     const targetId = await getUserId()
     if (targetId) {
-      await supabase.from("profiles").update({ onboarding_completed: true }).eq("id", targetId)
+      await supabase.from("profiles").update({ 
+        onboarding_completed: true,
+        subscription_tier: "PRO",
+      }).eq("id", targetId)
     }
     window.location.href = targetUrl
   }
@@ -372,9 +375,8 @@ export function OnboardingView() {
     }
   }
 
-  // Promo toggle for complimentary early tester campaigns (e.g. temporary promo launches).
-  // Disabled post-August launch. Can be safely activated for future limited-time campaigns.
-  const isEarlyBetaPromoActive = false
+  // Promo toggle for complimentary community tester campaigns (free PRO until end of September 2026).
+  const isEarlyBetaPromoActive = true
 
   return (
     <div className="h-dvh max-h-dvh overflow-hidden flex flex-col justify-start p-4 sm:p-5 max-w-lg mx-auto select-none">
@@ -1161,8 +1163,8 @@ export function OnboardingView() {
                       </div>
                     </motion.div>
                   )
-                ) : (isPro && isEarlyBetaPromoActive) ? (
-                  /* PRO ACTIVE SCREEN (PRESERVED FOR FUTURE PROMO CAMPAIGNS) */
+                ) : (isPro || isEarlyBetaPromoActive) ? (
+                  /* PRO ACTIVE SCREEN (COMPLIMENTARY ACCESS FOR COMMUNITY CAMPAIGN) */
                   <motion.div
                     key="step4-pro-active"
                     initial={{ opacity: 0, scale: 0.98 }}
