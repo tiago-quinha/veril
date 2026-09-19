@@ -2424,22 +2424,27 @@ export function PortfolioView({
 
     const spread = Math.max(1, maxVal - minVal);
     
-    // Baseline (0% zoom / 1.0 multiplier) with clean headroom
-    let stepIndex = CLEAN_STEPS.findIndex((s) => s >= spread / 4.0);
+    // Baseline (0% zoom / 1.0 multiplier) with generous headroom and footroom
+    // We target the data spread to occupy roughly 60-65% of the vertical chart height at 0% zoom
+    const targetSpan = spread * 1.55;
+    let stepIndex = CLEAN_STEPS.findIndex((s) => s >= targetSpan / 4.0);
     if (stepIndex === -1) stepIndex = CLEAN_STEPS.length - 1;
     let baseStep = CLEAN_STEPS[stepIndex];
-    let baseLow = Math.floor(minVal / baseStep) * baseStep;
+    let baseLow = Math.floor((minVal - baseStep * 0.6) / baseStep) * baseStep;
+    if (minVal >= 0 && baseLow < 0) {
+      baseLow = 0;
+    }
 
-    while (baseLow + 4 * baseStep < maxVal && stepIndex < CLEAN_STEPS.length - 1) {
+    while (baseLow + 4 * baseStep < maxVal + baseStep * 0.4 && stepIndex < CLEAN_STEPS.length - 1) {
       stepIndex++;
       baseStep = CLEAN_STEPS[stepIndex];
-      baseLow = Math.floor(minVal / baseStep) * baseStep;
+      baseLow = Math.floor((minVal - baseStep * 0.6) / baseStep) * baseStep;
+      if (minVal >= 0 && baseLow < 0) {
+        baseLow = 0;
+      }
     }
     if (baseLow + 4 * baseStep < maxVal) {
       baseStep = Math.ceil((maxVal - baseLow) / 4);
-    }
-    if (minVal >= 0 && baseLow < 0) {
-      baseLow = 0;
     }
     const baseHigh = baseLow + 4 * baseStep;
 
@@ -2651,12 +2656,23 @@ export function PortfolioView({
       if (typeof navigator !== "undefined" && navigator.vibrate) {
         try { navigator.vibrate(20); } catch {}
       }
+      const dataLen = activeDisplayChartData.length;
+      let startIdx = clickedIndex;
+      let endIdx = clickedIndex;
+      if (dataLen >= 2) {
+        if (clickedIndex < dataLen - 1) {
+          endIdx = clickedIndex + 1;
+        } else {
+          startIdx = clickedIndex - 1;
+          endIdx = clickedIndex;
+        }
+      }
       setRulerState({
         isActive: true,
         isDragging: true,
         dragTarget: "end",
-        startIndex: clickedIndex,
-        endIndex: clickedIndex,
+        startIndex: startIdx,
+        endIndex: endIdx,
       });
       try {
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -2746,14 +2762,24 @@ export function PortfolioView({
 
     const targetIdx = getIndexFromClientX(e.clientX);
     if (targetIdx === null) return;
+    const dataLen = activeDisplayChartData.length;
+    if (dataLen < 2) return;
 
     if (rulerState.dragTarget === "start") {
-      if (targetIdx !== rulerState.startIndex) {
-        setRulerState((prev) => ({ ...prev, startIndex: targetIdx }));
+      const currentEnd = rulerState.endIndex ?? (dataLen - 1);
+      // Guarantee start is at least 1 index before end (impossible for ruler lines to be on the same day)
+      const clampedStart = Math.min(targetIdx, currentEnd - 1);
+      const finalStart = Math.max(0, clampedStart);
+      if (finalStart !== rulerState.startIndex) {
+        setRulerState((prev) => ({ ...prev, startIndex: finalStart }));
       }
     } else {
-      if (targetIdx !== rulerState.endIndex) {
-        setRulerState((prev) => ({ ...prev, endIndex: targetIdx }));
+      const currentStart = rulerState.startIndex ?? 0;
+      // Guarantee end is at least 1 index after start (impossible for ruler lines to be on the same day)
+      const clampedEnd = Math.max(targetIdx, currentStart + 1);
+      const finalEnd = Math.min(dataLen - 1, clampedEnd);
+      if (finalEnd !== rulerState.endIndex) {
+        setRulerState((prev) => ({ ...prev, endIndex: finalEnd }));
       }
     }
   };
