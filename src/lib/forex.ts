@@ -6,6 +6,7 @@ interface CachedFxRate {
 }
 
 const fxCache = new Map<string, CachedFxRate>();
+const inFlightFx = new Map<string, Promise<{ rate: number; change24h: number }>>();
 const FX_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 /**
@@ -21,43 +22,56 @@ export async function getLiveForexQuote(pair: string = "EURUSD=X"): Promise<{ ra
     return { rate: cached.rate, change24h: cached.change24h };
   }
 
-  try {
-    const res = await fetch(
-      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(normalizedPair)}?interval=1d&range=1d`,
-      {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        },
-        next: { revalidate: 1800 },
-      }
-    );
-
-  if (res.ok) {
-      const data = await res.json();
-      const meta = data?.chart?.result?.[0]?.meta;
-      const rate = meta?.regularMarketPrice;
-      const prevClose = meta?.chartPreviousClose || rate;
-      if (typeof rate === "number" && rate > 0) {
-        const change24h = typeof prevClose === "number" && prevClose > 0
-          ? parseFloat((((rate - prevClose) / prevClose) * 100).toFixed(2))
-          : 0;
-        const entry: CachedFxRate = { rate, change24h, timestamp: now };
-        fxCache.set(normalizedPair, entry);
-        return { rate, change24h };
-      }
-    }
-  } catch (err) {
-    console.warn(`Failed to fetch live FX rate for ${normalizedPair}:`, err);
+  // Deduplicate concurrent in-flight requests for the same currency pair
+  if (inFlightFx.has(normalizedPair)) {
+    return inFlightFx.get(normalizedPair)!;
   }
 
-  // Fallbacks if network fails
-  let fallbackRate = 1.0;
-  if (normalizedPair.startsWith("EURUSD")) fallbackRate = 1.08;
-  else if (normalizedPair.startsWith("GBPUSD")) fallbackRate = 1.28;
-  else if (normalizedPair.startsWith("EURGBP")) fallbackRate = 0.85;
+  const fetchPromise = (async () => {
+    try {
+      const res = await fetch(
+        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(normalizedPair)}?interval=1d&range=1d`,
+        {
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          },
+          signal: AbortSignal.timeout(3500),
+          next: { revalidate: 1800 },
+        }
+      );
 
-  return { rate: fallbackRate, change24h: 0 };
+      if (res.ok) {
+        const data = await res.json();
+        const meta = data?.chart?.result?.[0]?.meta;
+        const rate = meta?.regularMarketPrice;
+        const prevClose = meta?.chartPreviousClose || rate;
+        if (typeof rate === "number" && rate > 0) {
+          const change24h = typeof prevClose === "number" && prevClose > 0
+            ? parseFloat((((rate - prevClose) / prevClose) * 100).toFixed(2))
+            : 0;
+          const entry: CachedFxRate = { rate, change24h, timestamp: Date.now() };
+          fxCache.set(normalizedPair, entry);
+          return { rate, change24h };
+        }
+      }
+    } catch (err) {
+      console.warn(`Failed to fetch live FX rate for ${normalizedPair}:`, err);
+    } finally {
+      inFlightFx.delete(normalizedPair);
+    }
+
+    // Fallbacks if network fails or times out
+    let fallbackRate = 1.0;
+    if (normalizedPair.startsWith("EURUSD")) fallbackRate = 1.08;
+    else if (normalizedPair.startsWith("GBPUSD")) fallbackRate = 1.28;
+    else if (normalizedPair.startsWith("EURGBP")) fallbackRate = 0.85;
+
+    return { rate: fallbackRate, change24h: 0 };
+  })();
+
+  inFlightFx.set(normalizedPair, fetchPromise);
+  return fetchPromise;
 }
 
 /**

@@ -23,13 +23,19 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
     redirect("/login");
   }
 
-  const [cycles, assetsRes, balancesRes, txsRes] = await Promise.all([
+  const [cycles, assetsRes, snapshotsRes, balancesRes, txsRes] = await Promise.all([
     getCycles(supabase, user.id),
     supabase
       .from("portfolio_assets")
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("portfolio_snapshots")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("snapshot_date", { ascending: true })
+      .limit(90),
     supabase
       .from("account_balance")
       .select("amount, date")
@@ -110,6 +116,7 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
       cycles={cycles}
       currentCycleId={selectedCycle?.id}
       initialAssets={assetsRes.data || []}
+      initialSnapshots={snapshotsRes.data || []}
       initialLiquidBalance={liveLiquidBalance}
       expenses={selectedCycleExpenses}
       injectedStartBalance={injectedStartBalance}

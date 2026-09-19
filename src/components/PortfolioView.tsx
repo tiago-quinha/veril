@@ -509,10 +509,63 @@ function CustomPortfolioTooltip({
   );
 }
 
+function SyncStatusBadge({
+  isSyncing,
+  isAdmin,
+  onSync,
+  className,
+}: {
+  isSyncing: boolean;
+  isAdmin: boolean;
+  onSync: () => void;
+  className?: string;
+}) {
+  const [countdown, setCountdown] = useState("01:00");
+
+  useEffect(() => {
+    const updateCountdown = () => {
+      const now = new Date();
+      const secs = now.getSeconds();
+      const diffSecs = 60 - secs;
+      const remMins = diffSecs === 60 ? 1 : 0;
+      const remSecs = diffSecs === 60 ? 0 : diffSecs;
+      setCountdown(`${String(remMins).padStart(2, "0")}:${String(remSecs).padStart(2, "0")}`);
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  if (isAdmin) {
+    return (
+      <button
+        onClick={onSync}
+        disabled={isSyncing}
+        className={cn("flex items-center gap-1.5 text-foreground/80 font-bold hover:text-foreground transition-colors cursor-pointer select-none group", className)}
+        title="Admin Quote Refresh"
+      >
+        <span className={cn("h-1.5 w-1.5 rounded-full bg-emerald-500", isSyncing ? "animate-ping" : "animate-pulse")} />
+        <RefreshCw className={cn("h-3 w-3 text-muted-foreground group-hover:text-foreground transition-all", isSyncing && "animate-spin text-emerald-500")} />
+        <span suppressHydrationWarning>SYNC: {isSyncing ? "UPDATING..." : countdown}</span>
+      </button>
+    );
+  }
+
+  return (
+    <div className={cn("flex items-center gap-1.5 text-foreground/80 font-bold select-none", className)}>
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+      <Clock className="h-3 w-3 text-muted-foreground" />
+      <span suppressHydrationWarning>SYNC: {isSyncing ? "UPDATING..." : countdown}</span>
+    </div>
+  );
+}
+
 interface PortfolioViewProps {
   cycles?: Cycle[];
   currentCycleId?: string;
   initialAssets?: PortfolioAsset[];
+  initialSnapshots?: PortfolioSnapshot[];
   initialLiquidBalance?: number;
   expenses?: any[];
   injectedStartBalance?: number;
@@ -522,6 +575,7 @@ export function PortfolioView({
   cycles = [],
   currentCycleId,
   initialAssets = [],
+  initialSnapshots = [],
   initialLiquidBalance = 0,
   expenses = [],
   injectedStartBalance = 0,
@@ -556,8 +610,27 @@ export function PortfolioView({
   };
 
   const [assets, setAssets] = useState<PortfolioAsset[]>(initialAssets);
-  const [snapshots, setSnapshots] = useState<PortfolioSnapshot[]>([]);
+  const [snapshots, setSnapshots] = useState<PortfolioSnapshot[]>(initialSnapshots);
   const [liquidBalance, setLiquidBalance] = useState<number>(initialLiquidBalance);
+
+  useEffect(() => {
+    if (initialAssets) {
+      setAssets(initialAssets);
+    }
+  }, [initialAssets]);
+
+  useEffect(() => {
+    if (initialSnapshots) {
+      setSnapshots(initialSnapshots);
+    }
+  }, [initialSnapshots]);
+
+  useEffect(() => {
+    if (typeof initialLiquidBalance === "number") {
+      setLiquidBalance(initialLiquidBalance);
+    }
+  }, [initialLiquidBalance]);
+
   const [selectedTimeframe, setSelectedTimeframe] = useState<"1d" | "1w" | "1y" | "cycle">("cycle");
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -826,9 +899,9 @@ export function PortfolioView({
   const [mounted, setMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [formSubmitting, setFormSubmitting] = useState(false);
-  const [timeToNextSync, setTimeToNextSync] = useState<string>("01:00");
 
   const [isSyncing, setIsSyncing] = useState(false);
+  const isSyncingRef = useRef(false);
   const [presetLivePrices, setPresetLivePrices] = useState<Record<string, number>>({});
 
   const fetchPresetLivePrices = useCallback(async () => {
@@ -867,15 +940,6 @@ export function PortfolioView({
 
   const fetchPortfolioData = useCallback(async () => {
     try {
-      if (typeof window !== "undefined") {
-        try {
-          const cachedAssets = sessionStorage.getItem("leger_cache_portfolio_assets");
-          const cachedSnapshots = sessionStorage.getItem("leger_cache_portfolio_snapshots");
-          if (cachedAssets) setAssets(JSON.parse(cachedAssets));
-          if (cachedSnapshots) setSnapshots(JSON.parse(cachedSnapshots));
-        } catch {}
-      }
-
       const [assetsRes, snapshotsRes] = await Promise.all([
         fetch("/api/portfolio/assets"),
         fetch("/api/portfolio/snapshots"),
@@ -932,22 +996,58 @@ export function PortfolioView({
     }
   }, []);
 
+  const selectedTimeframeRef = useRef(selectedTimeframe);
+  useEffect(() => {
+    selectedTimeframeRef.current = selectedTimeframe;
+  }, [selectedTimeframe]);
+
   const syncLiveMarketPrices = useCallback(async (force = false, showToast = false) => {
+    if (isSyncingRef.current && !force) return;
+    isSyncingRef.current = true;
+    setIsSyncing(true);
+
+    if (showToast) {
+      toast.info("Fetching live market prices...");
+    }
+
     try {
-      setIsSyncing(true);
-      if (showToast) {
-        toast.info("Fetching live market prices...");
-      }
       const res = await fetch("/api/portfolio/market-data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ force }),
       });
+
       if (res.ok) {
         const data = await res.json();
-        await Promise.all([fetchPortfolioData(), fetchIntradayData()]);
+        if (data.prices && typeof data.prices === "object" && Object.keys(data.prices).length > 0) {
+          setAssets((prev) =>
+            prev.map((a) => {
+              const p = data.prices[a.id];
+              if (p && typeof p.price === "number") {
+                return {
+                  ...a,
+                  current_price: p.price,
+                  metadata: {
+                    ...(a.metadata || {}),
+                    change24h: p.change24h,
+                    native_price: p.nativePrice ?? a.metadata?.native_price,
+                    native_currency: p.nativeCurrency ?? a.metadata?.native_currency,
+                    fx_rate: p.fxRate ?? a.metadata?.fx_rate,
+                    fx_change_24h: p.fxChange24h ?? a.metadata?.fx_change_24h,
+                  },
+                };
+              }
+              return a;
+            })
+          );
+        }
         if (showToast) {
           toast.success(`Market quotes updated (${data.updatedCount || 0} positions synced).`);
+        }
+        // Non-blocking refresh of snapshots in background
+        fetchPortfolioData();
+        if (selectedTimeframeRef.current === "1d") {
+          fetchIntradayData();
         }
       } else if (res.status === 429) {
         const errData = await res.json();
@@ -962,61 +1062,44 @@ export function PortfolioView({
       }
     } finally {
       setIsSyncing(false);
+      isSyncingRef.current = false;
     }
   }, [fetchPortfolioData, fetchIntradayData]);
 
   useEffect(() => {
     setMounted(true);
-    fetchPortfolioData();
-    fetchPresetLivePrices();
-    fetchIntradayData();
+    // Background sync on initial mount
     syncLiveMarketPrices(false);
 
     setIsMobile(window.innerWidth < 768);
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
 
-    let lastSlotKey = "";
-
-    const updateCountdown = () => {
-      const now = new Date();
-      const mins = now.getMinutes();
-      const secs = now.getSeconds();
-      const diffSecs = 60 - secs;
-      const remMins = diffSecs === 60 ? 1 : 0;
-      const remSecs = diffSecs === 60 ? 0 : diffSecs;
-
-      // Slot key format: e.g. "21:45"
-      const slotKey = `${now.getHours()}:${mins}`;
-
-      // When crossing the 1-minute boundary (:00), trigger live price sync
-      if (secs <= 2 && lastSlotKey !== slotKey) {
-        lastSlotKey = slotKey;
-        syncLiveMarketPrices(false);
-      }
-
-      setTimeToNextSync(
-        `${String(remMins).padStart(2, "0")}:${String(remSecs).padStart(2, "0")}`
-      );
-    };
-
-    updateCountdown();
-    const timer = setInterval(updateCountdown, 1000);
+    // Sync every 60 seconds in the background without causing 1-second UI re-renders
+    const syncInterval = setInterval(() => {
+      syncLiveMarketPrices(false);
+    }, 60000);
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        updateCountdown();
         syncLiveMarketPrices(false);
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      clearInterval(timer);
+      clearInterval(syncInterval);
       window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [fetchPortfolioData, fetchPresetLivePrices, fetchIntradayData, syncLiveMarketPrices]);
+  }, [syncLiveMarketPrices]);
+
+  // Lazy fetch preset live prices only when user opens the Add Position modal
+  useEffect(() => {
+    if (isAddModalOpen) {
+      fetchPresetLivePrices();
+    }
+  }, [isAddModalOpen, fetchPresetLivePrices]);
 
   // Eagerly fetch intraday candles when user switches to 1D timeframe
   useEffect(() => {
@@ -1027,6 +1110,14 @@ export function PortfolioView({
 
   // Supabase Realtime: Dynamically update UI without refresh whenever portfolio_assets or snapshots change
   useEffect(() => {
+    let debounceTimer: NodeJS.Timeout | null = null;
+    const triggerDebouncedFetch = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        fetchPortfolioData();
+      }, 1000);
+    };
+
     const channel = supabase
       .channel("portfolio_live_db_sync")
       .on(
@@ -1037,7 +1128,7 @@ export function PortfolioView({
           table: "portfolio_assets",
         },
         () => {
-          fetchPortfolioData();
+          triggerDebouncedFetch();
         }
       )
       .on(
@@ -1048,12 +1139,13 @@ export function PortfolioView({
           table: "portfolio_snapshots",
         },
         () => {
-          fetchPortfolioData();
+          triggerDebouncedFetch();
         }
       )
       .subscribe();
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       supabase.removeChannel(channel);
     };
   }, [fetchPortfolioData]);
@@ -2333,11 +2425,18 @@ export function PortfolioView({
     const spread = Math.max(1, maxVal - minVal);
     
     // Baseline (0% zoom / 1.0 multiplier) with clean headroom
-    const rawBaseStep = spread / 3.0;
-    const baseStep = CLEAN_STEPS.find((s) => s >= rawBaseStep) || Math.ceil(rawBaseStep);
+    let stepIndex = CLEAN_STEPS.findIndex((s) => s >= spread / 4.0);
+    if (stepIndex === -1) stepIndex = CLEAN_STEPS.length - 1;
+    let baseStep = CLEAN_STEPS[stepIndex];
     let baseLow = Math.floor(minVal / baseStep) * baseStep;
-    while (baseLow + 3 * baseStep < maxVal) {
-      baseLow -= baseStep;
+
+    while (baseLow + 4 * baseStep < maxVal && stepIndex < CLEAN_STEPS.length - 1) {
+      stepIndex++;
+      baseStep = CLEAN_STEPS[stepIndex];
+      baseLow = Math.floor(minVal / baseStep) * baseStep;
+    }
+    if (baseLow + 4 * baseStep < maxVal) {
+      baseStep = Math.ceil((maxVal - baseLow) / 4);
     }
     if (minVal >= 0 && baseLow < 0) {
       baseLow = 0;
@@ -2766,24 +2865,11 @@ export function PortfolioView({
               <span>{viewMode === "all-time" ? "Global Portfolio History" : "Active Paycheck Cycle"}</span>
             </div>
             <span className="text-muted-foreground/30">•</span>
-            {isAdmin ? (
-              <button
-                onClick={() => syncLiveMarketPrices(true, true)}
-                disabled={isSyncing}
-                className="flex items-center gap-1.5 text-foreground/80 font-bold hover:text-foreground transition-colors cursor-pointer select-none group"
-                title="Admin Quote Refresh"
-              >
-                <span className={cn("h-1.5 w-1.5 rounded-full bg-emerald-500", isSyncing ? "animate-ping" : "animate-pulse")} />
-                <RefreshCw className={cn("h-3 w-3 text-muted-foreground group-hover:text-foreground transition-all", isSyncing && "animate-spin text-emerald-500")} />
-                <span suppressHydrationWarning>SYNC: {isSyncing ? "UPDATING..." : timeToNextSync}</span>
-              </button>
-            ) : (
-              <div className="flex items-center gap-1.5 text-foreground/80 font-bold select-none">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <Clock className="h-3 w-3 text-muted-foreground" />
-                <span suppressHydrationWarning>SYNC: {timeToNextSync}</span>
-              </div>
-            )}
+            <SyncStatusBadge
+              isSyncing={isSyncing}
+              isAdmin={isAdmin}
+              onSync={() => syncLiveMarketPrices(true, true)}
+            />
           </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
             {isPending ? (
@@ -3835,26 +3921,13 @@ export function PortfolioView({
             </span>
           </div>
 
-          {/* Live Server Sync Status & 15-Minute Countdown Clock */}
-          {isAdmin ? (
-            <button
-              onClick={() => syncLiveMarketPrices(true, true)}
-              disabled={isSyncing}
-              className="flex items-center gap-1.5 px-2.5 py-1 border border-border/60 bg-card/60 text-muted-foreground font-mono text-[9px] hover:border-foreground/40 hover:text-foreground transition-all cursor-pointer select-none group"
-              title="Admin Quote Refresh"
-            >
-              <span className={cn("h-1.5 w-1.5 rounded-full bg-emerald-500", isSyncing ? "animate-ping" : "animate-pulse")} />
-              <RefreshCw className={cn("h-2.5 w-2.5 text-muted-foreground group-hover:text-foreground transition-all", isSyncing && "animate-spin text-emerald-500")} />
-              <span className="uppercase text-[9px] font-bold tracking-wider hidden xs:inline">{isSyncing ? "UPDATING" : "NEXT SYNC:"}</span>
-              <span suppressHydrationWarning className="text-foreground font-mono font-bold">{isSyncing ? "LIVE..." : timeToNextSync}</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 border border-border/60 bg-card/60 text-muted-foreground font-mono text-[9px] select-none">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="uppercase text-[9px] font-bold tracking-wider hidden xs:inline">NEXT SYNC:</span>
-              <span suppressHydrationWarning className="text-foreground font-mono font-bold">{timeToNextSync}</span>
-            </div>
-          )}
+          {/* Live Server Sync Status & 1-Minute Countdown Clock */}
+          <SyncStatusBadge
+            isSyncing={isSyncing}
+            isAdmin={isAdmin}
+            onSync={() => syncLiveMarketPrices(true, true)}
+            className="px-2.5 py-1 border border-border/60 bg-card/60 text-muted-foreground font-mono text-[9px]"
+          />
         </div>
 
         <div className="flex flex-col gap-2">

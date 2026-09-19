@@ -50,6 +50,7 @@ async function fetchYahoo5mCandles(symbol: string): Promise<{ candles: CandlePoi
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     },
+    signal: AbortSignal.timeout(3500),
     next: { revalidate: 300 }
   });
 
@@ -116,6 +117,7 @@ async function fetchCrypto5mCandles(symbol: string): Promise<{ candles: CandlePo
   const cgUrl = `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=2`;
   const res = await fetch(cgUrl, {
     headers: { "User-Agent": "LEGER_OS/1.0" },
+    signal: AbortSignal.timeout(3500),
     next: { revalidate: 300 }
   });
 

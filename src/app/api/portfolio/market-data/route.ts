@@ -159,6 +159,7 @@ export async function POST(req: Request) {
             const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd&include_24hr_change=true`;
             const cgRes = await fetch(cgUrl, {
               headers: { "User-Agent": "LEGER_OS/1.0" },
+              signal: AbortSignal.timeout(3500),
               next: { revalidate: 300 }
             });
 
@@ -208,6 +209,7 @@ export async function POST(req: Request) {
                   "User-Agent":
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
                 },
+                signal: AbortSignal.timeout(3500),
                 next: { revalidate: 60 }
               });
 
@@ -444,11 +446,7 @@ export async function GET(req: Request) {
 
     const targetSymbols = symbolsParam
       ? symbolsParam.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean)
-      : [
-          "BTC", "ETH", "SOL", "ADA", "XRP", "BNB", "LINK", "DOGE", "DOT", "AVAX", "MATIC", "SHIB", "UNI", "LTC", "NEAR", "SUI", "ATOM",
-          "AAPL", "MSFT", "NVDA", "TSLA", "AMZN", "GOOGL", "META", "AMD", "NFLX", "SPY", "QQQ", "VWCE.DE", "SXR8.DE", "XTB",
-          "XAU", "XAG", "WTI"
-        ];
+      : ["BTC", "ETH", "SOL", "AAPL", "NVDA", "SPY", "XAU"];
 
     const now = Date.now();
     const resultPrices: Record<
@@ -501,6 +499,7 @@ export async function GET(req: Request) {
           const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd&include_24hr_change=true`;
           const cgRes = await fetch(cgUrl, {
             headers: { "User-Agent": "LEGER_OS/1.0" },
+            signal: AbortSignal.timeout(3500),
             next: { revalidate: 300 },
           });
 
@@ -546,6 +545,7 @@ export async function GET(req: Request) {
                 "User-Agent":
                   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
               },
+              signal: AbortSignal.timeout(3500),
               next: { revalidate: 60 },
             });
 
