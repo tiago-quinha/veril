@@ -2441,14 +2441,7 @@ export function PortfolioView({
   });
 
   const lastTapRef = useRef<{ time: number; x: number; y: number }>({ time: 0, x: 0, y: 0 });
-  const pendingDoubleTapRef = useRef<{
-    timer: NodeJS.Timeout | null;
-    startIndex: number;
-    target: HTMLElement;
-    pointerId: number;
-    startX: number;
-    startY: number;
-  } | null>(null);
+  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const pointerStartPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // Helper to map clientX coordinate to data index using pure mathematical interpolation
@@ -2552,39 +2545,23 @@ export function PortfolioView({
       Math.hypot(e.clientX - lastTapRef.current.x, e.clientY - lastTapRef.current.y) < 35;
     lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
 
-    // Ruler triggers STRICTLY on double-tap & hold or double-tap & drag
+    // Ruler triggers STRICTLY on double-tap & hold/drag
     if (isDoubleTap) {
       e.preventDefault();
-      const targetElem = e.currentTarget as HTMLElement;
-      const pId = e.pointerId;
-
-      // 200ms hold threshold to activate ruler
-      const timer = setTimeout(() => {
-        setIsTooltipDismissed(true);
-        if (typeof navigator !== "undefined" && navigator.vibrate) {
-          try { navigator.vibrate(25); } catch {}
-        }
-        setRulerState({
-          isActive: true,
-          isDragging: true,
-          dragTarget: "end",
-          startIndex: clickedIndex,
-          endIndex: clickedIndex,
-        });
-        try {
-          targetElem.setPointerCapture(pId);
-        } catch {}
-        pendingDoubleTapRef.current = null;
-      }, 200);
-
-      pendingDoubleTapRef.current = {
-        timer,
+      setIsTooltipDismissed(true);
+      if (typeof navigator !== "undefined" && navigator.vibrate) {
+        try { navigator.vibrate(20); } catch {}
+      }
+      setRulerState({
+        isActive: true,
+        isDragging: true,
+        dragTarget: "end",
         startIndex: clickedIndex,
-        target: targetElem,
-        pointerId: pId,
-        startX: e.clientX,
-        startY: e.clientY,
-      };
+        endIndex: clickedIndex,
+      });
+      try {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {}
       return;
     }
 
@@ -2620,10 +2597,6 @@ export function PortfolioView({
   // 2-Finger Touch Pinch Zoom Handlers for Mobile
   const handleChartTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length === 2) {
-      if (pendingDoubleTapRef.current) {
-        if (pendingDoubleTapRef.current.timer) clearTimeout(pendingDoubleTapRef.current.timer);
-        pendingDoubleTapRef.current = null;
-      }
       setIsTooltipDismissed(true);
       if (rulerState.isDragging) {
         setRulerState((prev) => ({ ...prev, isDragging: false }));
@@ -2666,32 +2639,6 @@ export function PortfolioView({
 
   // Pointer Move on Chart Container
   const handleChartPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    // If pending double-tap and user starts dragging, trigger ruler immediately
-    if (pendingDoubleTapRef.current) {
-      const { timer, startIndex, target, pointerId, startX, startY } = pendingDoubleTapRef.current;
-      const moveDist = Math.hypot(e.clientX - startX, e.clientY - startY);
-      if (moveDist > 6) {
-        if (timer) clearTimeout(timer);
-        setIsTooltipDismissed(true);
-        if (typeof navigator !== "undefined" && navigator.vibrate) {
-          try { navigator.vibrate(25); } catch {}
-        }
-        const currentIdx = getIndexFromClientX(e.clientX) ?? startIndex;
-        setRulerState({
-          isActive: true,
-          isDragging: true,
-          dragTarget: "end",
-          startIndex: startIndex,
-          endIndex: currentIdx,
-        });
-        try {
-          target.setPointerCapture(pointerId);
-        } catch {}
-        pendingDoubleTapRef.current = null;
-      }
-      return;
-    }
-
     if (!rulerState.isDragging || !rulerState.isActive) return;
 
     if (e.cancelable) {
@@ -2714,14 +2661,6 @@ export function PortfolioView({
 
   // Pointer Up on Chart Container
   const handleChartPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    // If user released pointer before hold threshold, cancel pending activation
-    if (pendingDoubleTapRef.current) {
-      if (pendingDoubleTapRef.current.timer) {
-        clearTimeout(pendingDoubleTapRef.current.timer);
-      }
-      pendingDoubleTapRef.current = null;
-    }
-
     if (rulerState.isDragging) {
       try {
         (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
