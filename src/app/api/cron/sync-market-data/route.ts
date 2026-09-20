@@ -350,6 +350,12 @@ async function handleSync(req: Request) {
           }
         }
 
+        // Guard: If user has assets but computed valuation is 0 or NaN, do NOT overwrite with a corrupt 0 snapshot
+        if (refreshedAssets && refreshedAssets.length > 0 && (currVal <= 0 || isNaN(currVal))) {
+          console.warn(`[MarketSync] Skipping snapshot persistence for user ${userId} because computed valuation is ${currVal} despite holding ${refreshedAssets.length} assets.`);
+          return;
+        }
+
         // Upsert snapshot for effective trading session date matching exact schema
         await adminDb.from("portfolio_snapshots").upsert(
           {

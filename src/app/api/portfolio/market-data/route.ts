@@ -402,22 +402,27 @@ export async function POST(req: Request) {
         }
       }
 
-      await adminDb.from("portfolio_snapshots").upsert(
-        {
-          user_id: user.id,
-          snapshot_date: snapshotDate,
-          total_net_worth: parseFloat((liquidCash + totalVal).toFixed(2)),
-          liquid_cash: parseFloat(liquidCash.toFixed(2)),
-          invested_capital: parseFloat(totalCost.toFixed(2)),
-          total_gain_loss: parseFloat((totalVal - totalCost).toFixed(2)),
-          min_valuation: parseFloat(minVal.toFixed(2)),
-          max_valuation: parseFloat(maxVal.toFixed(2)),
-          closing_valuation: currVal,
-          asset_breakdown: breakdown,
-          created_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,snapshot_date" }
-      );
+      // Guard: If user has assets but computed valuation is 0 or NaN, do NOT overwrite with a corrupt 0 snapshot
+      if (validAssets && validAssets.length > 0 && (currVal <= 0 || isNaN(currVal))) {
+        console.warn(`[MarketData] Skipping snapshot persistence for user ${user.id} because computed valuation is ${currVal} despite holding ${validAssets.length} assets.`);
+      } else {
+        await adminDb.from("portfolio_snapshots").upsert(
+          {
+            user_id: user.id,
+            snapshot_date: snapshotDate,
+            total_net_worth: parseFloat((liquidCash + totalVal).toFixed(2)),
+            liquid_cash: parseFloat(liquidCash.toFixed(2)),
+            invested_capital: parseFloat(totalCost.toFixed(2)),
+            total_gain_loss: parseFloat((totalVal - totalCost).toFixed(2)),
+            min_valuation: parseFloat(minVal.toFixed(2)),
+            max_valuation: parseFloat(maxVal.toFixed(2)),
+            closing_valuation: currVal,
+            asset_breakdown: breakdown,
+            created_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,snapshot_date" }
+        );
+      }
     } catch (snapErr) {
       console.warn("Snapshot auto-refresh non-fatal warning:", snapErr);
     }

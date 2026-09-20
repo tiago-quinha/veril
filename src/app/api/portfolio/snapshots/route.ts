@@ -41,14 +41,20 @@ export async function GET(req: Request) {
       .select("*")
       .eq("user_id", user.id)
       .order("snapshot_date", { ascending: true })
-      .limit(90);
+      .limit(365);
 
     if (error) {
       console.error("Failed to fetch portfolio snapshots:", error);
       return NextResponse.json({ error: "Database query failed" }, { status: 500 });
     }
 
-    return NextResponse.json({ snapshots: snapshots || [] });
+    const validSnapshots = (snapshots || []).filter((s: any) => {
+      const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
+      const inv = Number(s.invested_capital) || 0;
+      return val > 0 || inv > 0;
+    });
+
+    return NextResponse.json({ snapshots: validSnapshots });
   } catch (error: any) {
     console.error("GET /api/portfolio/snapshots error:", error);
     return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
@@ -130,6 +136,11 @@ export async function POST(req: Request) {
     const totalGainLoss = portfolioValuation - investedCapital;
     const todayStr = new Date().toISOString().split("T")[0];
     const currVal = parseFloat(portfolioValuation.toFixed(2));
+
+    if (assets && assets.length > 0 && currVal <= 0) {
+      console.warn(`[SnapshotsAPI] Skipping snapshot persistence for user ${user.id} because valuation is 0 despite holding ${assets.length} assets.`);
+      return NextResponse.json({ error: "Cannot record zero valuation snapshot when assets are present" }, { status: 400 });
+    }
 
     // Fetch existing today snapshot to track intraday min/max range
     const { data: existingTodaySnap } = await adminDb

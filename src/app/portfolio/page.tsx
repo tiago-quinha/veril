@@ -35,7 +35,7 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
       .select("*")
       .eq("user_id", user.id)
       .order("snapshot_date", { ascending: true })
-      .limit(90),
+      .limit(365),
     supabase
       .from("account_balance")
       .select("amount, date")

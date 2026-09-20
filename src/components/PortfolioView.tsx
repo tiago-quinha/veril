@@ -610,7 +610,13 @@ export function PortfolioView({
   };
 
   const [assets, setAssets] = useState<PortfolioAsset[]>(initialAssets);
-  const [snapshots, setSnapshots] = useState<PortfolioSnapshot[]>(initialSnapshots);
+  const [snapshots, setSnapshots] = useState<PortfolioSnapshot[]>(() => 
+    (initialSnapshots || []).filter((s) => {
+      const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
+      const inv = Number(s.invested_capital) || 0;
+      return val > 0 || inv > 0;
+    })
+  );
   const [liquidBalance, setLiquidBalance] = useState<number>(initialLiquidBalance);
 
   useEffect(() => {
@@ -621,7 +627,13 @@ export function PortfolioView({
 
   useEffect(() => {
     if (initialSnapshots) {
-      setSnapshots(initialSnapshots);
+      setSnapshots(
+        initialSnapshots.filter((s) => {
+          const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
+          const inv = Number(s.invested_capital) || 0;
+          return val > 0 || inv > 0;
+        })
+      );
     }
   }, [initialSnapshots]);
 
@@ -961,7 +973,12 @@ export function PortfolioView({
 
       if (snapshotsRes.ok) {
         const data = await snapshotsRes.json();
-        const freshSnapshots = data.snapshots || [];
+        const rawSnapshots = data.snapshots || [];
+        const freshSnapshots = rawSnapshots.filter((s: any) => {
+          const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
+          const inv = Number(s.invested_capital) || 0;
+          return val > 0 || inv > 0;
+        });
         setSnapshots(freshSnapshots);
         if (typeof window !== "undefined") {
           try {
@@ -1671,6 +1688,34 @@ export function PortfolioView({
         };
       });
     } else if (selectedChartMode === "all") {
+      const dayAssetValuation = assets.reduce(
+        (sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0),
+        0
+      );
+      const dayAssetInvested = assets.reduce(
+        (sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0),
+        0
+      );
+      const dayValuation = parseFloat(dayAssetValuation.toFixed(2));
+      const dayInvested = parseFloat(dayAssetInvested.toFixed(2));
+      const dayGainLoss = parseFloat((dayAssetValuation - dayAssetInvested).toFixed(2));
+
+      let firstSnap: any = null;
+      (snapshots || []).forEach((s: any) => {
+        if (s.snapshot_date && (Number(s.closing_valuation) > 0 || Number(s.invested_capital) > 0)) {
+          if (!firstSnap || s.snapshot_date < firstSnap.snapshot_date) {
+            firstSnap = s;
+          }
+        }
+      });
+      const initialClose = firstSnap ? Number(firstSnap.closing_valuation) || Number(firstSnap.invested_capital) || 0 : dayAssetInvested;
+      const initialInvested = firstSnap ? Number(firstSnap.invested_capital) || initialClose : dayAssetInvested;
+
+      let lastKnownClose = initialClose;
+      let lastKnownMin = initialClose;
+      let lastKnownMax = initialClose;
+      let lastKnownInvested = initialInvested;
+
       const rawPoints = Array.from({ length: cycleDaysCount }).map((_, i) => {
         const currentUtc = startUtc + i * 86400000;
         const d = new Date(currentUtc);
@@ -1683,37 +1728,47 @@ export function PortfolioView({
         const isPast = dateStr < todayStr;
         const isToday = dateStr === todayStr;
 
-        const dayAssetValuation = assets.reduce(
-          (sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0),
-          0
-        );
-        const dayAssetInvested = assets.reduce(
-          (sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0),
-          0
-        );
+        let dayCloseVal = lastKnownClose;
+        let dayMinVal = lastKnownMin;
+        let dayMaxVal = lastKnownMax;
+        let dayInv = lastKnownInvested;
 
-        const dayValuation = parseFloat(dayAssetValuation.toFixed(2));
-        const dayInvested = parseFloat(dayAssetInvested.toFixed(2));
-        const dayGainLoss = parseFloat((dayAssetValuation - dayAssetInvested).toFixed(2));
-
-        let dayCloseVal = dayValuation;
-        let dayMinVal = dayValuation;
-        let dayMaxVal = dayValuation;
-
-        if (dateStr <= (earliestActiveDate || "2026-08-17")) {
-          // On day of acquisition, initial starting valuation is cost basis
-          dayCloseVal = dayInvested;
-          dayMinVal = dayInvested;
-          dayMaxVal = dayInvested;
-        } else if (isPast || isToday) {
+        if (isToday) {
+          dayCloseVal = dayValuation;
+          dayMinVal = dayValuation;
+          dayMaxVal = dayValuation;
+          dayInv = dayAssetInvested;
+          lastKnownClose = dayValuation;
+          lastKnownMin = dayValuation;
+          lastKnownMax = dayValuation;
+          lastKnownInvested = dayAssetInvested;
+        } else if (isPast) {
           const recordedSnap = snapMap.get(dateStr);
           if (recordedSnap) {
             const snapClose = Number(recordedSnap.closing_valuation);
             const snapMin = Number(recordedSnap.min_valuation);
             const snapMax = Number(recordedSnap.max_valuation);
-            if (!isNaN(snapClose) && snapClose > 0) dayCloseVal = isToday ? dayValuation : snapClose;
-            if (!isNaN(snapMin) && snapMin > 0) dayMinVal = snapMin;
-            if (!isNaN(snapMax) && snapMax > 0) dayMaxVal = snapMax;
+            const snapInv = Number(recordedSnap.invested_capital);
+            if (!isNaN(snapClose) && snapClose > 0) {
+              dayCloseVal = snapClose;
+              dayMinVal = !isNaN(snapMin) && snapMin > 0 ? snapMin : snapClose;
+              dayMaxVal = !isNaN(snapMax) && snapMax > 0 ? snapMax : snapClose;
+              dayInv = !isNaN(snapInv) && snapInv > 0 ? snapInv : lastKnownInvested;
+              lastKnownClose = dayCloseVal;
+              lastKnownMin = dayMinVal;
+              lastKnownMax = dayMaxVal;
+              lastKnownInvested = dayInv;
+            } else {
+              dayCloseVal = lastKnownClose;
+              dayMinVal = lastKnownMin;
+              dayMaxVal = lastKnownMax;
+              dayInv = lastKnownInvested;
+            }
+          } else {
+            dayCloseVal = lastKnownClose;
+            dayMinVal = lastKnownMin;
+            dayMaxVal = lastKnownMax;
+            dayInv = lastKnownInvested;
           }
         }
 
@@ -1723,8 +1778,8 @@ export function PortfolioView({
           dayCloseVal,
           dayMinVal,
           dayMaxVal,
-          dayInvested,
-          dayGainLoss,
+          dayInvested: dayInv,
+          dayGainLoss: parseFloat((dayCloseVal - dayInv).toFixed(2)),
           isPast,
           isToday,
         };
@@ -1783,6 +1838,8 @@ export function PortfolioView({
       );
       const invested = categoryAssets.reduce((sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0), 0);
 
+      let lastKnownVal = invested;
+
       const rawPoints = Array.from({ length: cycleDaysCount }).map((_, i) => {
         const currentUtc = startUtc + i * 86400000;
         const d = new Date(currentUtc);
@@ -1796,19 +1853,23 @@ export function PortfolioView({
         const isToday = dateStr === todayStr;
         const recordedSnap = snapMap.get(dateStr);
 
-        let val = 0;
+        let val = lastKnownVal;
 
         if (dateStr <= (earliestActiveDate || "2026-08-17")) {
           val = invested;
+          lastKnownVal = invested;
         } else if (isToday) {
           val = categoryTodayVal;
+          lastKnownVal = categoryTodayVal;
         } else if (isPast) {
           if (recordedSnap?.asset_breakdown?.[selectedChartMode]?.valuation) {
             val = Number(recordedSnap.asset_breakdown[selectedChartMode].valuation);
+            lastKnownVal = val;
           } else if (recordedSnap?.closing_valuation && totalTodayVal > 0) {
             val = categoryTodayVal * (Number(recordedSnap.closing_valuation) / totalTodayVal);
+            lastKnownVal = val;
           } else {
-            val = categoryTodayVal;
+            val = lastKnownVal;
           }
         }
 
@@ -1857,6 +1918,7 @@ export function PortfolioView({
         };
       });
     } else {
+      // Individual asset mode
       const targetAsset = assets.find(
         (a) => String(a.id) === String(selectedChartMode) || (a.symbol && a.symbol.toLowerCase() === selectedChartMode.toLowerCase())
       );
@@ -1880,6 +1942,8 @@ export function PortfolioView({
         0
       );
 
+      let lastKnownVal: number | null = assetInvested;
+
       const rawPoints = Array.from({ length: cycleDaysCount }).map((_, i) => {
         const currentUtc = startUtc + i * 86400000;
         const d = new Date(currentUtc);
@@ -1896,19 +1960,22 @@ export function PortfolioView({
           ? Number(recordedSnap.closing_valuation) / totalTodayVal
           : 1;
 
-        let val: number | null = null;
+        let val: number | null = lastKnownVal;
 
         if (dateStr < assetAcquisitionDate) {
           val = null;
         } else if (dateStr === assetAcquisitionDate) {
           val = assetInvested;
+          lastKnownVal = assetInvested;
         } else if (isToday) {
           val = assetCurrentVal;
+          lastKnownVal = assetCurrentVal;
         } else if (isPast) {
           if (recordedSnap?.closing_valuation) {
             val = parseFloat((assetCurrentVal * snapRatio).toFixed(2));
+            lastKnownVal = val;
           } else {
-            val = parseFloat((qty * prevPrice).toFixed(2));
+            val = lastKnownVal;
           }
         }
 
@@ -1991,10 +2058,16 @@ export function PortfolioView({
     }
 
     const sorted = [...snapshots]
-      .filter((s) => s.snapshot_date)
+      .filter((s) => {
+        if (!s || !s.snapshot_date) return false;
+        const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
+        const inv = Number(s.invested_capital) || 0;
+        if (assets.length > 0 && val <= 0 && inv <= 0) return false;
+        return val > 0 || inv > 0;
+      })
       .sort((a, b) => (a.snapshot_date > b.snapshot_date ? 1 : -1));
 
-    return sorted.map((s, idx) => {
+    const points = sorted.map((s, idx) => {
       const dStr = s.snapshot_date.split("T")[0];
       const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
       const prevVal = idx > 0 ? Number(sorted[idx - 1].closing_valuation) || Number(sorted[idx - 1].total_net_worth) || val : val;
@@ -2016,6 +2089,31 @@ export function PortfolioView({
         dayReturnPct
       };
     });
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    const lastPoint = points[points.length - 1];
+    if (lastPoint && lastPoint.date < todayStr && assets.length > 0) {
+      const todayVal = metrics.totalValuation;
+      const prevVal = lastPoint.valuation;
+      const dayReturn = prevVal != null ? parseFloat((todayVal - prevVal).toFixed(2)) : 0;
+      const dayReturnPct = prevVal != null && prevVal > 0 ? parseFloat((((todayVal - prevVal) / prevVal) * 100).toFixed(2)) : 0;
+      points.push({
+        date: todayStr,
+        dateLabel: formatChartDate(todayStr),
+        valuation: todayVal,
+        actualValuation: todayVal,
+        minValuation: todayVal,
+        maxValuation: todayVal,
+        closingValuation: todayVal,
+        projectionValuation: null,
+        invested: metrics.totalInvested,
+        gainLoss: metrics.totalPnL,
+        dayReturn,
+        dayReturnPct,
+      });
+    }
+
+    return points;
   }, [snapshots, assets, metrics]);
 
   const activeDisplayChartData = useMemo(() => {
@@ -2029,7 +2127,9 @@ export function PortfolioView({
     // Determine earliest active acquisition / snapshot date
     let earliestActiveDate: string | null = null;
     (snapshots || []).forEach((s) => {
-      if (s.snapshot_date && (Number(s.invested_capital) > 0 || Number(s.closing_valuation) > 0 || Number(s.min_valuation) > 0)) {
+      const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
+      const inv = Number(s.invested_capital) || 0;
+      if (s.snapshot_date && (inv > 0 || val > 0 || Number(s.min_valuation) > 0)) {
         const dStr = s.snapshot_date.split("T")[0];
         if (!earliestActiveDate || dStr < earliestActiveDate) {
           earliestActiveDate = dStr;
@@ -2061,10 +2161,31 @@ export function PortfolioView({
 
       const snapMap = new Map<string, PortfolioSnapshot>();
       (snapshots || []).forEach((s) => {
-        if (s.snapshot_date) {
+        const val = Number(s.closing_valuation) || Number(s.total_net_worth) || 0;
+        const inv = Number(s.invested_capital) || 0;
+        if (s.snapshot_date && (val > 0 || inv > 0)) {
           snapMap.set(s.snapshot_date.split("T")[0], s);
         }
       });
+
+      let firstSnap: any = null;
+      (snapshots || []).forEach((s: any) => {
+        if (s.snapshot_date && (Number(s.closing_valuation) > 0 || Number(s.invested_capital) > 0)) {
+          if (!firstSnap || s.snapshot_date < firstSnap.snapshot_date) {
+            firstSnap = s;
+          }
+        }
+      });
+      const initialClose = firstSnap ? Number(firstSnap.closing_valuation) || Number(firstSnap.invested_capital) || 0 : totalInvested;
+      const initialInvested = firstSnap ? Number(firstSnap.invested_capital) || initialClose : totalInvested;
+
+      let lastKnownTotalClose = initialClose;
+      let lastKnownTotalMin = initialClose;
+      let lastKnownTotalMax = initialClose;
+      let lastKnownInvested = initialInvested;
+      let lastKnownCatVal = 0;
+      let lastKnownAssetVal: number | null = 0;
+      const lastKnownCompareVals: Record<string, number | null> = {};
 
       const rawPoints: any[] = [];
       for (let i = daysCount - 1; i >= 0; i--) {
@@ -2085,21 +2206,29 @@ export function PortfolioView({
         if (selectedChartMode === "compare") {
           const perAsset: Record<string, number | null> = {};
           assets.forEach((a) => {
+            const key = `asset_${a.id}`;
             const qty = Number(a.quantity) || 0;
             const buyPrice = Number(a.buy_price) || Number(a.current_price) || 0;
             const currPrice = Number(a.current_price) || buyPrice;
             const acqDate = a.created_at ? a.created_at.split("T")[0] : "2020-01-01";
 
             if (dateStr < acqDate) {
-              perAsset[`asset_${a.id}`] = null;
+              perAsset[key] = null;
+              lastKnownCompareVals[key] = null;
+            } else if (dateStr === acqDate) {
+              const v = parseFloat((qty * buyPrice).toFixed(2));
+              perAsset[key] = v;
+              lastKnownCompareVals[key] = v;
             } else if (isToday) {
-              perAsset[`asset_${a.id}`] = parseFloat((qty * currPrice).toFixed(2));
+              const v = parseFloat((qty * currPrice).toFixed(2));
+              perAsset[key] = v;
+              lastKnownCompareVals[key] = v;
             } else if (recordedSnap?.closing_valuation) {
-              perAsset[`asset_${a.id}`] = parseFloat((qty * currPrice * snapRatio).toFixed(2));
+              const v = parseFloat((qty * currPrice * snapRatio).toFixed(2));
+              perAsset[key] = v;
+              lastKnownCompareVals[key] = v;
             } else {
-              const change24h = Number(a.metadata?.change24h || 0);
-              const factor = 1 - (change24h / 100) * (i / Math.max(1, daysCount));
-              perAsset[`asset_${a.id}`] = parseFloat((qty * currPrice * Math.max(0.1, factor)).toFixed(2));
+              perAsset[key] = lastKnownCompareVals[key] ?? parseFloat((qty * currPrice).toFixed(2));
             }
           });
 
@@ -2121,15 +2250,21 @@ export function PortfolioView({
           const catInvested = categoryAssets.reduce((sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.buy_price) || 0), 0);
           const catTodayVal = categoryAssets.reduce((sum, a) => sum + (Number(a.quantity) || 0) * (Number(a.current_price) || Number(a.buy_price) || 0), 0);
 
-          let val = catTodayVal;
-          if (!isToday) {
-            if (recordedSnap?.asset_breakdown?.[selectedChartMode]?.valuation) {
-              val = Number(recordedSnap.asset_breakdown[selectedChartMode].valuation);
-            } else if (recordedSnap?.closing_valuation && totalTodayVal > 0) {
-              val = catTodayVal * (Number(recordedSnap.closing_valuation) / totalTodayVal);
-            } else {
-              val = catTodayVal * (1 - 0.003 * i);
-            }
+          let val = lastKnownCatVal;
+          if (dateStr <= (earliestActiveDate || "2026-08-17")) {
+            val = catInvested;
+            lastKnownCatVal = catInvested;
+          } else if (isToday) {
+            val = catTodayVal;
+            lastKnownCatVal = catTodayVal;
+          } else if (recordedSnap?.asset_breakdown?.[selectedChartMode]?.valuation) {
+            val = Number(recordedSnap.asset_breakdown[selectedChartMode].valuation);
+            lastKnownCatVal = val;
+          } else if (recordedSnap?.closing_valuation && totalTodayVal > 0) {
+            val = catTodayVal * (Number(recordedSnap.closing_valuation) / totalTodayVal);
+            lastKnownCatVal = val;
+          } else {
+            val = lastKnownCatVal || catTodayVal;
           }
           val = parseFloat(val.toFixed(2));
 
@@ -2155,16 +2290,23 @@ export function PortfolioView({
           const currPrice = Number(targetAsset?.current_price) || buyPrice;
           const assetInvested = parseFloat((qty * buyPrice).toFixed(2));
           const assetTodayVal = parseFloat((qty * currPrice).toFixed(2));
+          const assetAcqDate = targetAsset?.created_at ? targetAsset.created_at.split("T")[0] : (earliestActiveDate || "2026-08-17");
 
-          let val = assetTodayVal;
-          if (!isToday) {
-            if (recordedSnap?.closing_valuation && totalTodayVal > 0) {
-              val = parseFloat((assetTodayVal * snapRatio).toFixed(2));
-            } else {
-              const change24h = Number(targetAsset?.metadata?.change24h || 0);
-              const factor = 1 - (change24h / 100) * (i / Math.max(1, daysCount));
-              val = parseFloat((assetTodayVal * Math.max(0.1, factor)).toFixed(2));
-            }
+          let val: number | null = lastKnownAssetVal;
+          if (dateStr < assetAcqDate) {
+            val = null;
+            lastKnownAssetVal = null;
+          } else if (dateStr === assetAcqDate) {
+            val = assetInvested;
+            lastKnownAssetVal = assetInvested;
+          } else if (isToday) {
+            val = assetTodayVal;
+            lastKnownAssetVal = assetTodayVal;
+          } else if (recordedSnap?.closing_valuation && totalTodayVal > 0) {
+            val = parseFloat((assetTodayVal * snapRatio).toFixed(2));
+            lastKnownAssetVal = val;
+          } else {
+            val = lastKnownAssetVal ?? assetTodayVal;
           }
 
           rawPoints.push({
@@ -2177,28 +2319,49 @@ export function PortfolioView({
             closingValuation: val,
             projectionValuation: null,
             invested: assetInvested,
-            gainLoss: parseFloat((val - assetInvested).toFixed(2)),
+            gainLoss: val != null ? parseFloat((val - assetInvested).toFixed(2)) : 0,
           });
         } else {
           // Total "all" mode
-          let dayVal = totalTodayVal;
-          let minVal = totalTodayVal;
-          let maxVal = totalTodayVal;
+          let dayVal = lastKnownTotalClose;
+          let minVal = lastKnownTotalMin;
+          let maxVal = lastKnownTotalMax;
+          let dayInvested = lastKnownInvested;
 
-          if (!isToday && recordedSnap) {
+          if (isToday) {
+            dayVal = totalTodayVal;
+            minVal = totalTodayVal;
+            maxVal = totalTodayVal;
+            dayInvested = totalInvested;
+            lastKnownTotalClose = totalTodayVal;
+            lastKnownTotalMin = totalTodayVal;
+            lastKnownTotalMax = totalTodayVal;
+            lastKnownInvested = totalInvested;
+          } else if (recordedSnap) {
             const snapClose = Number(recordedSnap.closing_valuation);
             const snapMin = Number(recordedSnap.min_valuation);
             const snapMax = Number(recordedSnap.max_valuation);
-            if (!isNaN(snapClose) && snapClose > 0) dayVal = snapClose;
-            if (!isNaN(snapMin) && snapMin > 0) minVal = snapMin;
-            if (!isNaN(snapMax) && snapMax > 0) maxVal = snapMax;
-          } else if (!isToday) {
-            const change24h = metrics.total24hChange;
-            const prevBase = totalTodayVal - change24h;
-            const dayChangeFactor = prevBase > 0 ? (change24h / prevBase) : 0;
-            dayVal = parseFloat((totalTodayVal - (dayChangeFactor * totalTodayVal * (i / Math.max(1, daysCount)))).toFixed(2));
-            minVal = dayVal;
-            maxVal = dayVal;
+            const snapInv = Number(recordedSnap.invested_capital);
+            if (!isNaN(snapClose) && snapClose > 0) {
+              dayVal = snapClose;
+              minVal = !isNaN(snapMin) && snapMin > 0 ? snapMin : snapClose;
+              maxVal = !isNaN(snapMax) && snapMax > 0 ? snapMax : snapClose;
+              dayInvested = !isNaN(snapInv) && snapInv > 0 ? snapInv : lastKnownInvested;
+              lastKnownTotalClose = dayVal;
+              lastKnownTotalMin = minVal;
+              lastKnownTotalMax = maxVal;
+              lastKnownInvested = dayInvested;
+            } else {
+              dayVal = lastKnownTotalClose;
+              minVal = lastKnownTotalMin;
+              maxVal = lastKnownTotalMax;
+              dayInvested = lastKnownInvested;
+            }
+          } else {
+            dayVal = lastKnownTotalClose;
+            minVal = lastKnownTotalMin;
+            maxVal = lastKnownTotalMax;
+            dayInvested = lastKnownInvested;
           }
 
           rawPoints.push({
@@ -2210,8 +2373,8 @@ export function PortfolioView({
             maxValuation: maxVal,
             closingValuation: dayVal,
             projectionValuation: null,
-            invested: parseFloat(totalInvested.toFixed(2)),
-            gainLoss: parseFloat((dayVal - totalInvested).toFixed(2)),
+            invested: parseFloat(dayInvested.toFixed(2)),
+            gainLoss: parseFloat((dayVal - dayInvested).toFixed(2)),
           });
         }
       }
@@ -2236,14 +2399,11 @@ export function PortfolioView({
 
     // 1. All-time view mode
     if (viewMode === "all-time") {
-      return allTimeChartData;
+      return generatePastDaysSlice(365);
     }
 
     // 2. 1 Year (365 Days)
     if (selectedTimeframe === "1y") {
-      if (allTimeChartData && allTimeChartData.length > 0) {
-        return allTimeChartData.slice(-365);
-      }
       return generatePastDaysSlice(365);
     }
 
@@ -2547,6 +2707,8 @@ export function PortfolioView({
   const lastTapRef = useRef<{ time: number; x: number; y: number }>({ time: 0, x: 0, y: 0 });
   const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const pointerStartPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragRafRef = useRef<number | null>(null);
+  const dragPendingIndicesRef = useRef<{ start: number; end: number } | null>(null);
 
   // Helper to map clientX coordinate to data index using pure mathematical interpolation
   const getIndexFromClientX = useCallback((clientX: number) => {
@@ -2611,6 +2773,62 @@ export function PortfolioView({
     });
   }, []);
 
+  // Helper to find 3 hours ahead or backward index in 1D intraday mode
+  const getIntraday3HourSpan = useCallback((fromIndex: number) => {
+    const dataLen = activeDisplayChartData.length;
+    if (dataLen < 2) return { startIdx: 0, endIdx: Math.max(0, dataLen - 1) };
+
+    const fromPt = activeDisplayChartData[fromIndex];
+    const fromTime = fromPt?.timestamp ? Number(fromPt.timestamp) : (fromPt?.date ? new Date(fromPt.date).getTime() : 0);
+
+    if (fromTime > 0) {
+      const lastPt = activeDisplayChartData[dataLen - 1];
+      const lastTime = lastPt?.timestamp ? Number(lastPt.timestamp) : (lastPt?.date ? new Date(lastPt.date).getTime() : 0);
+
+      // If clicked point is within 45 mins of the very end of chart, measure 3 hours backwards
+      if (lastTime > 0 && lastTime - fromTime < 45 * 60 * 1000) {
+        const targetBefore = fromTime - 3 * 60 * 60 * 1000;
+        let bestStart = 0;
+        let minDiff = Infinity;
+        for (let k = 0; k < fromIndex; k++) {
+          const ptK = activeDisplayChartData[k];
+          const tK = ptK?.timestamp ? Number(ptK.timestamp) : (ptK?.date ? new Date(ptK.date).getTime() : 0);
+          if (tK > 0) {
+            const diff = Math.abs(tK - targetBefore);
+            if (diff < minDiff) {
+              minDiff = diff;
+              bestStart = k;
+            }
+          }
+        }
+        return { startIdx: bestStart, endIdx: fromIndex };
+      }
+
+      // Default: measure 3 hours ahead from clicked point
+      const targetAhead = fromTime + 3 * 60 * 60 * 1000;
+      let bestEnd = dataLen - 1;
+      let minDiff = Infinity;
+      for (let k = fromIndex + 1; k < dataLen; k++) {
+        const ptK = activeDisplayChartData[k];
+        const tK = ptK?.timestamp ? Number(ptK.timestamp) : (ptK?.date ? new Date(ptK.date).getTime() : 0);
+        if (tK > 0) {
+          const diff = Math.abs(tK - targetAhead);
+          if (diff < minDiff) {
+            minDiff = diff;
+            bestEnd = k;
+          }
+        }
+      }
+      return { startIdx: fromIndex, endIdx: bestEnd };
+    }
+
+    // Fallback: 36 intervals (5 mins each = 180 mins / 3 hours)
+    if (fromIndex + 36 < dataLen) {
+      return { startIdx: fromIndex, endIdx: fromIndex + 36 };
+    }
+    return { startIdx: Math.max(0, fromIndex - 36), endIdx: fromIndex };
+  }, [activeDisplayChartData]);
+
   // Toggle ruler button handler
   const handleToggleRuler = useCallback(() => {
     if (rulerState.isActive) {
@@ -2619,17 +2837,25 @@ export function PortfolioView({
       if (!activeDisplayChartData || activeDisplayChartData.length === 0) return;
       setIsTooltipDismissed(true);
       const lastIdx = activeDisplayChartData.length - 1;
-      const startIdx = Math.max(0, Math.floor(lastIdx * 0.3));
+      let startIdx = Math.max(0, Math.floor(lastIdx * 0.3));
+      let endIdx = lastIdx;
+
+      if (selectedTimeframe === "1d") {
+        const span = getIntraday3HourSpan(lastIdx);
+        startIdx = span.startIdx;
+        endIdx = span.endIdx;
+      }
+
       setRulerState({
         isActive: true,
         isDragging: false,
         dragTarget: null,
         startIndex: startIdx,
-        endIndex: lastIdx,
+        endIndex: endIdx,
       });
-      toast.info("Ruler active: double-tap & drag on chart to measure +€ and +%", { id: "ruler-active", duration: 3000 });
+      toast.info("Ruler active: double-tap on chart to measure +3 hours, drag handles to adjust", { id: "ruler-active", duration: 3000 });
     }
-  }, [rulerState.isActive, activeDisplayChartData, handleDismissRuler]);
+  }, [rulerState.isActive, activeDisplayChartData, handleDismissRuler, selectedTimeframe, getIntraday3HourSpan]);
 
   // Pointer Down on Chart Container
   const handleChartPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -2649,7 +2875,7 @@ export function PortfolioView({
       Math.hypot(e.clientX - lastTapRef.current.x, e.clientY - lastTapRef.current.y) < 35;
     lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
 
-    // Ruler triggers STRICTLY on double-tap & hold/drag
+    // Ruler triggers on double-tap (or click when ruler is active)
     if (isDoubleTap) {
       e.preventDefault();
       setIsTooltipDismissed(true);
@@ -2659,7 +2885,12 @@ export function PortfolioView({
       const dataLen = activeDisplayChartData.length;
       let startIdx = clickedIndex;
       let endIdx = clickedIndex;
-      if (dataLen >= 2) {
+
+      if (selectedTimeframe === "1d") {
+        const span = getIntraday3HourSpan(clickedIndex);
+        startIdx = span.startIdx;
+        endIdx = span.endIdx;
+      } else if (dataLen >= 2) {
         if (clickedIndex < dataLen - 1) {
           endIdx = clickedIndex + 1;
         } else {
@@ -2667,6 +2898,7 @@ export function PortfolioView({
           endIdx = clickedIndex;
         }
       }
+
       setRulerState({
         isActive: true,
         isDragging: true,
@@ -2765,22 +2997,35 @@ export function PortfolioView({
     const dataLen = activeDisplayChartData.length;
     if (dataLen < 2) return;
 
+    let nextStart = rulerState.startIndex ?? 0;
+    let nextEnd = rulerState.endIndex ?? (dataLen - 1);
+
     if (rulerState.dragTarget === "start") {
       const currentEnd = rulerState.endIndex ?? (dataLen - 1);
-      // Guarantee start is at least 1 index before end (impossible for ruler lines to be on the same day)
       const clampedStart = Math.min(targetIdx, currentEnd - 1);
-      const finalStart = Math.max(0, clampedStart);
-      if (finalStart !== rulerState.startIndex) {
-        setRulerState((prev) => ({ ...prev, startIndex: finalStart }));
-      }
+      nextStart = Math.max(0, clampedStart);
+      nextEnd = currentEnd;
     } else {
       const currentStart = rulerState.startIndex ?? 0;
-      // Guarantee end is at least 1 index after start (impossible for ruler lines to be on the same day)
       const clampedEnd = Math.max(targetIdx, currentStart + 1);
-      const finalEnd = Math.min(dataLen - 1, clampedEnd);
-      if (finalEnd !== rulerState.endIndex) {
-        setRulerState((prev) => ({ ...prev, endIndex: finalEnd }));
-      }
+      nextEnd = Math.min(dataLen - 1, clampedEnd);
+      nextStart = currentStart;
+    }
+
+    dragPendingIndicesRef.current = { start: nextStart, end: nextEnd };
+
+    // Throttle rendering using requestAnimationFrame for butter-smooth 60fps interaction
+    if (!dragRafRef.current) {
+      dragRafRef.current = requestAnimationFrame(() => {
+        dragRafRef.current = null;
+        if (dragPendingIndicesRef.current) {
+          const { start, end } = dragPendingIndicesRef.current;
+          setRulerState((prev) => {
+            if (prev.startIndex === start && prev.endIndex === end) return prev;
+            return { ...prev, startIndex: start, endIndex: end };
+          });
+        }
+      });
     }
   };
 
@@ -2790,8 +3035,20 @@ export function PortfolioView({
       try {
         (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
       } catch {}
+
+      if (dragRafRef.current) {
+        cancelAnimationFrame(dragRafRef.current);
+        dragRafRef.current = null;
+      }
+
+      const finalStart = dragPendingIndicesRef.current ? dragPendingIndicesRef.current.start : (rulerState.startIndex ?? 0);
+      const finalEnd = dragPendingIndicesRef.current ? dragPendingIndicesRef.current.end : (rulerState.endIndex ?? (activeDisplayChartData.length - 1));
+      dragPendingIndicesRef.current = null;
+
       setRulerState((prev) => ({
         ...prev,
+        startIndex: finalStart,
+        endIndex: finalEnd,
         isDragging: false,
         dragTarget: null,
       }));
@@ -2824,7 +3081,20 @@ export function PortfolioView({
     if (selectedTimeframe === "1d") {
       const startLbl = pStart.dateLabel || "";
       const endLbl = pEnd.dateLabel || "";
-      spanLabel = startLbl && endLbl && startLbl !== endLbl ? `${startLbl} → ${endLbl}` : "Intraday";
+      const tStart = (pStart as any).timestamp ? Number((pStart as any).timestamp) : (pStart.date ? new Date(pStart.date).getTime() : 0);
+      const tEnd = (pEnd as any).timestamp ? Number((pEnd as any).timestamp) : (pEnd.date ? new Date(pEnd.date).getTime() : 0);
+      let durationStr = "";
+      if (tStart > 0 && tEnd > 0) {
+        const diffMins = Math.max(1, Math.round(Math.abs(tEnd - tStart) / (60 * 1000)));
+        const hours = Math.floor(diffMins / 60);
+        const mins = diffMins % 60;
+        durationStr = hours > 0 ? (mins > 0 ? `${hours}h ${mins}m` : `${hours}h`) : `${mins}m`;
+      }
+      spanLabel = durationStr 
+        ? `${durationStr} · ${startLbl} → ${endLbl}`
+        : startLbl && endLbl && startLbl !== endLbl 
+          ? `${startLbl} → ${endLbl}` 
+          : "Intraday";
     } else {
       const dStart = new Date(pStart.date);
       const dEnd = new Date(pEnd.date);
@@ -2841,6 +3111,9 @@ export function PortfolioView({
     const minX = Math.min(pStart.x, pEnd.x);
     const maxX = Math.max(pStart.x, pEnd.x);
     const midX = (pStart.x + pEnd.x) / 2;
+    const minY = Math.min(pStart.y, pEnd.y);
+    const maxY = Math.max(pStart.y, pEnd.y);
+    const midY = (pStart.y + pEnd.y) / 2;
 
     return {
       startIdx,
@@ -2856,8 +3129,36 @@ export function PortfolioView({
       minX,
       maxX,
       midX,
+      minY,
+      maxY,
+      midY,
     };
   }, [rulerState, activeDisplayChartData, getPointCoordinates, selectedTimeframe]);
+
+  // Frozen / committed metrics for the floating card to prevent rapid text spamming during fast dragging
+  const [committedCardMetrics, setCommittedCardMetrics] = useState<{
+    deltaVal: number;
+    deltaPct: number;
+    isPositive: boolean;
+    spanLabel: string;
+    valStart: number;
+    valEnd: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!rulerState.isDragging && rulerMetrics) {
+      setCommittedCardMetrics({
+        deltaVal: rulerMetrics.deltaVal,
+        deltaPct: rulerMetrics.deltaPct,
+        isPositive: rulerMetrics.isPositive,
+        spanLabel: rulerMetrics.spanLabel,
+        valStart: rulerMetrics.valStart,
+        valEnd: rulerMetrics.valEnd,
+      });
+    } else if (!rulerState.isActive) {
+      setCommittedCardMetrics(null);
+    }
+  }, [rulerState.isDragging, rulerState.isActive, rulerMetrics]);
 
   // Filtered Presets
   const filteredPresets = useMemo(() => {
@@ -3452,64 +3753,80 @@ export function PortfolioView({
                       />
                     </svg>
 
-                    {/* Floating Ruler HUD Badge */}
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.92, y: -4 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.92, y: -4 }}
-                      transition={{ type: "spring", stiffness: 380, damping: 26 }}
-                      className={cn(
-                        "absolute z-40 p-2 sm:p-2.5 bg-card/95 backdrop-blur-xl border ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.6)] font-mono select-none flex flex-col gap-1 w-[200px] sm:w-[230px]",
-                        rulerMetrics.isPositive ? "border-emerald-500/40" : "border-rose-500/40"
-                      )}
-                      style={{
-                        left: `${Math.max(10, Math.min((chartContainerRef.current?.clientWidth || 360) - 240, rulerMetrics.midX - 110))}px`,
-                        top: "8px",
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="w-full flex items-center justify-between gap-2 border-b border-border/60 pb-1">
-                        <div className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-wider text-muted-foreground">
-                          <Ruler className="h-3 w-3 text-foreground shrink-0" />
-                          <span>RULER MEASUREMENT</span>
+                    {/* Floating Ruler HUD Badge - Ghosted with frozen metrics during drag to prevent spamming */}
+                    {rulerMetrics && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.92, y: -4 }}
+                        animate={{ 
+                          opacity: rulerState.isDragging ? 0.35 : 1, 
+                          scale: 1, 
+                          y: 0 
+                        }}
+                        exit={{ opacity: 0, scale: 0.92, y: -4 }}
+                        transition={{ type: "spring", stiffness: 380, damping: 26 }}
+                        className={cn(
+                          "absolute z-40 p-2 sm:p-2.5 bg-card/95 backdrop-blur-xl border ledger-border shadow-[0_12px_32px_rgba(0,0,0,0.6)] font-mono select-none flex flex-col gap-1 w-[200px] sm:w-[230px] transition-[opacity,top] duration-150",
+                          rulerState.isDragging ? "pointer-events-none" : "pointer-events-auto",
+                          (committedCardMetrics?.isPositive ?? rulerMetrics.isPositive) ? "border-emerald-500/40" : "border-rose-500/40"
+                        )}
+                        style={{
+                          left: `${Math.max(10, Math.min((chartContainerRef.current?.clientWidth || 360) - 240, rulerMetrics.midX - 110))}px`,
+                          top: rulerMetrics.minY > 95
+                            ? `${Math.max(8, rulerMetrics.minY - 85)}px`
+                            : `${Math.min((chartContainerRef.current?.clientHeight || 260) - 85, rulerMetrics.maxY + 18)}px`,
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="w-full flex items-center justify-between gap-2 border-b border-border/60 pb-1">
+                          <div className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-wider text-muted-foreground">
+                            <Ruler className="h-3 w-3 text-foreground shrink-0" />
+                            <span>RULER MEASUREMENT</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleDismissRuler}
+                            className="p-0.5 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                            title="Dismiss ruler"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={handleDismissRuler}
-                          className="p-0.5 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                          title="Dismiss ruler"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
 
-                      {/* Metric Row: +€X.XX (+X.XX%) */}
-                      <div className="flex items-center justify-between gap-2 py-0.5">
-                        <span className={cn("text-sm sm:text-base font-bold tracking-tight font-mono", rulerMetrics.isPositive ? "text-emerald-500" : "text-rose-500")}>
-                          <PrivacyValue>
-                            {rulerMetrics.isPositive ? "+" : "-"}{currencySymbol}{format2Decimals(Math.abs(rulerMetrics.deltaVal))}
-                          </PrivacyValue>
-                        </span>
-                        <span className={cn(
-                          "text-[9px] sm:text-[9.5px] font-bold px-1.5 py-0.5 border font-mono",
-                          rulerMetrics.isPositive ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/30" : "text-rose-500 bg-rose-500/10 border-rose-500/30"
-                        )}>
-                          <PrivacyValue>
-                            {rulerMetrics.isPositive ? "+" : ""}{rulerMetrics.deltaPct.toFixed(2)}%
-                          </PrivacyValue>
-                        </span>
-                      </div>
+                        {/* Metric Row: +€X.XX (+X.XX%) */}
+                        {(() => {
+                          const cardData = (rulerState.isDragging && committedCardMetrics) ? committedCardMetrics : rulerMetrics;
+                          return (
+                            <>
+                              <div className="flex items-center justify-between gap-2 py-0.5">
+                                <span className={cn("text-sm sm:text-base font-bold tracking-tight font-mono", cardData.isPositive ? "text-emerald-500" : "text-rose-500")}>
+                                  <PrivacyValue>
+                                    {cardData.isPositive ? "+" : "-"}{currencySymbol}{format2Decimals(Math.abs(cardData.deltaVal))}
+                                  </PrivacyValue>
+                                </span>
+                                <span className={cn(
+                                  "text-[9px] sm:text-[9.5px] font-bold px-1.5 py-0.5 border font-mono",
+                                  cardData.isPositive ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/30" : "text-rose-500 bg-rose-500/10 border-rose-500/30"
+                                )}>
+                                  <PrivacyValue>
+                                    {cardData.isPositive ? "+" : ""}{cardData.deltaPct.toFixed(2)}%
+                                  </PrivacyValue>
+                                </span>
+                              </div>
 
-                      {/* Subtitle Details: Duration & Price Trajectory */}
-                      <div className="w-full text-[8px] sm:text-[8.5px] text-muted-foreground flex items-center justify-between gap-1.5 pt-0.5 border-t border-border/40">
-                        <span className="font-bold text-foreground shrink-0">{rulerMetrics.spanLabel}</span>
-                        <span className="truncate text-right">
-                          <PrivacyValue>
-                            {currencySymbol}{format2Decimals(rulerMetrics.valStart)} → {currencySymbol}{format2Decimals(rulerMetrics.valEnd)}
-                          </PrivacyValue>
-                        </span>
-                      </div>
-                    </motion.div>
+                              {/* Subtitle Details: Duration & Price Trajectory */}
+                              <div className="w-full text-[8px] sm:text-[8.5px] text-muted-foreground flex items-center justify-between gap-1.5 pt-0.5 border-t border-border/40">
+                                <span className="font-bold text-foreground shrink-0">{cardData.spanLabel}</span>
+                                <span className="truncate text-right">
+                                  <PrivacyValue>
+                                    {currencySymbol}{format2Decimals(cardData.valStart)} → {currencySymbol}{format2Decimals(cardData.valEnd)}
+                                  </PrivacyValue>
+                                </span>
+                              </div>
+                            </>
+                          );
+                        })()}
+                      </motion.div>
+                    )}
                   </>
                 )}
 
