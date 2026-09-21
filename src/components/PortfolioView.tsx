@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { useCycleSwipe } from "@/hooks/useCycleSwipe";
 import { CycleMobileBar } from "@/components/ui/cycle-mobile-bar";
 import { SwipeCycleWrapper } from "@/components/ui/swipe-cycle-wrapper";
+import { AssetAllocationTreemap } from "@/components/AssetAllocationTreemap";
 import type { Cycle } from "@/lib/cycles";
 import {
   TrendingUp,
@@ -3183,20 +3184,12 @@ export function PortfolioView({
         disabled={viewMode === "all-time"}
       >
         <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full">
-      {/* 1. Header (Matching Dashboard Layout) */}
-      <header className="flex items-center justify-between gap-4 pb-3 md:pb-4 relative border-b border-border">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-muted-foreground flex-wrap">
-            <div className="flex items-center gap-1.5">
-              {viewMode === "all-time" ? <Globe className="h-3.5 w-3.5" /> : <Briefcase className="h-3.5 w-3.5" />}
-              <span>{viewMode === "all-time" ? "Global Portfolio History" : "Active Paycheck Cycle"}</span>
-            </div>
-            <span className="text-muted-foreground/30">•</span>
-            <SyncStatusBadge
-              isSyncing={isSyncing}
-              isAdmin={isAdmin}
-              onSync={() => syncLiveMarketPrices(true, true)}
-            />
+      {/* 1. Header (Matching Subpage Normalization Standard & Skeleton) */}
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-foreground/10 pb-6 md:pb-8 relative">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
+            <Briefcase className="h-3.5 w-3.5" />
+            <span>{viewMode === "all-time" ? "Global Portfolio History" : "Portfolio Valuation"}</span>
           </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
             {isPending ? (
@@ -4579,6 +4572,12 @@ export function PortfolioView({
             </div>
           )}
         </div>
+
+        {/* 5. Visual Asset Allocation Treemap Card (Trading 212 standard) */}
+        <AssetAllocationTreemap
+          assets={assets}
+          onSelectAsset={(id) => handleSelectAssetChart(id)}
+        />
       </div>
 
       {/* Native Draggable Bottom Drawer mounted cleanly via Portal outside transformed containers */}

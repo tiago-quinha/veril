@@ -4,7 +4,7 @@ import { Briefcase } from "lucide-react";
 
 export default function PortfolioLoading() {
   return (
-    <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-10 md:space-y-12 pb-36 md:pb-8 w-full animate-pulse font-mono">
+    <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full animate-pulse font-mono">
       {/* 1. Header Skeleton */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-foreground/10 pb-6 md:pb-8">
         <div className="space-y-3">
