@@ -12,6 +12,7 @@ import { toast } from "sonner"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { App } from "@capacitor/app"
 import { useMotionPrivacy } from "@/lib/use-motion-privacy"
+import { syncPortfolioWidgetGlobal } from "@/lib/widget-sync"
 
 const BankSyncPlugin = typeof window !== "undefined" && Capacitor.isNativePlatform()
   ? registerPlugin<any>("LegerBankSync")
@@ -221,6 +222,9 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
                 })()
               }
             } catch {}
+
+            // Eagerly sync 24H portfolio widget in background
+            syncPortfolioWidgetGlobal(getCurrencySymbol(profile?.currency || "EUR"))
           }
         } else {
           try {
@@ -261,6 +265,9 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
             }).catch(() => {})
           }
 
+          // Eagerly sync 24H portfolio widget in background
+          syncPortfolioWidgetGlobal(getCurrencySymbol(profile?.currency || "EUR"))
+
           // Silent timezone auto-sync for precision morning notifications
           try {
             const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -289,6 +296,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
     // Capacitor Deep Linking Handler (appUrlOpen) for Native OAuth return
     let appUrlListener: any = null
+    let appStateListener: any = null
     if (typeof window !== "undefined" && Capacitor.isNativePlatform()) {
       App.addListener("appUrlOpen", async (event: { url: string }) => {
         try {
@@ -306,12 +314,22 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       }).then((handle) => {
         appUrlListener = handle
       })
+
+      // Sync 24H portfolio widgets on app resume
+      App.addListener("appStateChange", (state: { isActive: boolean }) => {
+        if (state.isActive) {
+          syncPortfolioWidgetGlobal(currencySymbol)
+        }
+      }).then((handle) => {
+        appStateListener = handle
+      })
     }
 
     return () => {
       isMounted = false
       subscription.unsubscribe()
       if (appUrlListener) appUrlListener.remove()
+      if (appStateListener) appStateListener.remove()
     }
   }, [router])
 

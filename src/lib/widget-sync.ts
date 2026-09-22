@@ -56,3 +56,40 @@ export async function syncWidgetData(data: WidgetSyncData): Promise<void> {
     console.warn("[Widget Sync Warning]:", e)
   }
 }
+
+/**
+ * Global background sync for 24H portfolio intraday candles
+ */
+export async function syncPortfolioWidgetGlobal(currencySymbol = "€"): Promise<void> {
+  if (!LegerWidget) return
+  try {
+    const res = await fetch("/api/portfolio/intraday")
+    if (!res.ok) return
+    const data = await res.json()
+    if (!data.intradayTicks || data.intradayTicks.length < 2) return
+
+    const ticks = data.intradayTicks
+    const firstVal = ticks[0].valuation || 0
+    const lastVal = ticks[ticks.length - 1].valuation || 0
+    const diff = lastVal - firstVal
+    const diffPct = firstVal > 0 ? (diff / firstVal) * 100 : 0
+    const returnSign = diff >= 0 ? "+" : "-"
+    const absDiff = Math.abs(diff).toFixed(2)
+    const absPct = Math.abs(diffPct).toFixed(2)
+
+    const graphPoints = ticks
+      .map((pt: any) => pt.valuation ?? pt.closingValuation ?? 0)
+      .filter((v: number) => !isNaN(v) && v > 0)
+
+    await syncWidgetData({
+      currencySymbol,
+      portfolioTotal: lastVal,
+      portfolioReturn: `${returnSign}${currencySymbol}${absDiff} (${returnSign}${absPct}%) 24h`,
+      portfolioReturnPct: `${returnSign}${absPct}% 24h`,
+      portfolioAssets: "STOCKS · ETFS · CRYPTO · CASH",
+      portfolioGraphPoints: JSON.stringify(graphPoints),
+    })
+  } catch (e) {
+    console.warn("[Global Portfolio Widget Sync Warning]:", e)
+  }
+}
