@@ -35,10 +35,13 @@ public class LegerPortfolioGraphLargeWidget extends AppWidgetProvider {
         int lineColor = Color.parseColor("#ffffff");
         int gradColor = Color.parseColor("#26ffffff");
 
+        boolean isPositive = !dayReturn.startsWith("-");
+        int returnColor = isPositive ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_portfolio_graph_large);
         views.setTextViewText(R.id.widget_pg_large_total, currencySymbol + netWorth);
         views.setTextViewText(R.id.widget_pg_large_return, dayReturn);
-        views.setTextColor(R.id.widget_pg_large_return, Color.parseColor("#a1a1aa"));
+        views.setTextColor(R.id.widget_pg_large_return, returnColor);
         views.setTextViewText(R.id.widget_pg_large_assets, assets);
 
         // Render native 24H chart area (smooth curve matching app CSS)
@@ -51,23 +54,7 @@ public class LegerPortfolioGraphLargeWidget extends AppWidgetProvider {
         );
         views.setImageViewBitmap(R.id.widget_pg_large_chart, chartBitmap);
 
-        // Button 1: Add Asset (+ ASSET) -> opens /portfolio?action=add
-        Intent addIntent = new Intent(context, MainActivity.class);
-        addIntent.setAction(Intent.ACTION_VIEW);
-        addIntent.setData(Uri.parse("https://leger-os.vercel.app/portfolio?action=add"));
-        addIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent addPending = PendingIntent.getActivity(context, (appWidgetId * 10) + 1, addIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_pg_btn_add, addPending);
-
-        // Button 2: Open Portfolio (📈 PORTFOLIO) -> opens /portfolio
-        Intent portIntent = new Intent(context, MainActivity.class);
-        portIntent.setAction(Intent.ACTION_VIEW);
-        portIntent.setData(Uri.parse("https://leger-os.vercel.app/portfolio"));
-        portIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent portPending = PendingIntent.getActivity(context, (appWidgetId * 10) + 2, portIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_pg_btn_portfolio, portPending);
-
-        // Background tap -> Portfolio
+        // Tap widget opens Portfolio
         Intent bgIntent = new Intent(context, MainActivity.class);
         bgIntent.setAction(Intent.ACTION_VIEW);
         bgIntent.setData(Uri.parse("https://leger-os.vercel.app/portfolio"));

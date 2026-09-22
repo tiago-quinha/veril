@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.net.Uri;
 import android.widget.RemoteViews;
 
@@ -31,12 +32,19 @@ public class LegerCommandCenterWidgetProvider extends AppWidgetProvider {
         String pnl24h = prefs.getString("portfolio_return_pct", "+0.84% 24h");
         String status = prefs.getString("status_text", "ONLINE · 0.92x");
 
+        boolean isPacePos = !paceSurplus.startsWith("-");
+        int paceColor = isPacePos ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+        boolean isPnlPos = !pnl24h.startsWith("-");
+        int pnlColor = isPnlPos ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_command_center);
         views.setTextViewText(R.id.widget_command_status, status);
         views.setTextViewText(R.id.widget_command_burn, currencySymbol + safeBurn);
         views.setTextViewText(R.id.widget_command_pace, paceSurplus);
+        views.setTextColor(R.id.widget_command_pace, paceColor);
         views.setTextViewText(R.id.widget_command_networth, currencySymbol + netWorth);
         views.setTextViewText(R.id.widget_command_pnl, pnl24h);
+        views.setTextColor(R.id.widget_command_pnl, pnlColor);
 
         // Button 1: Add Entry (+ ENTRY) -> opens /expenses?action=add
         Intent addIntent = new Intent(context, MainActivity.class);

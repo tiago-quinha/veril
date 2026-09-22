@@ -35,10 +35,13 @@ public class LegerPortfolioGraphMediumWidget extends AppWidgetProvider {
         int lineColor = Color.parseColor("#ffffff");
         int gradColor = Color.parseColor("#26ffffff");
 
+        boolean isPositive = !dayReturn.startsWith("-");
+        int returnColor = isPositive ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_portfolio_graph_medium);
         views.setTextViewText(R.id.widget_pg_medium_total, currencySymbol + netWorth);
         views.setTextViewText(R.id.widget_pg_medium_return, dayReturn);
-        views.setTextColor(R.id.widget_pg_medium_return, Color.parseColor("#a1a1aa"));
+        views.setTextColor(R.id.widget_pg_medium_return, returnColor);
         views.setTextViewText(R.id.widget_pg_medium_assets, assets);
 
         // Render native 24H chart area (smooth curve matching app CSS)
@@ -51,15 +54,7 @@ public class LegerPortfolioGraphMediumWidget extends AppWidgetProvider {
         );
         views.setImageViewBitmap(R.id.widget_pg_medium_chart, chartBitmap);
 
-        // Button: Add Asset (+ ASSET) -> opens /portfolio?action=add
-        Intent addIntent = new Intent(context, MainActivity.class);
-        addIntent.setAction(Intent.ACTION_VIEW);
-        addIntent.setData(Uri.parse("https://leger-os.vercel.app/portfolio?action=add"));
-        addIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent addPending = PendingIntent.getActivity(context, (appWidgetId * 10) + 1, addIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_pg_btn_add, addPending);
-
-        // Tap background opens Portfolio
+        // Tap widget opens Portfolio
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(Intent.ACTION_VIEW);
         intent.setData(Uri.parse("https://leger-os.vercel.app/portfolio"));

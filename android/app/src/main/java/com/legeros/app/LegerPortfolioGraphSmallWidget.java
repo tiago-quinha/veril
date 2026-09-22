@@ -34,10 +34,13 @@ public class LegerPortfolioGraphSmallWidget extends AppWidgetProvider {
         int lineColor = Color.parseColor("#ffffff");
         int gradColor = Color.parseColor("#26ffffff");
 
+        boolean isPositive = !dayReturn.startsWith("-");
+        int returnColor = isPositive ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_portfolio_graph_small);
         views.setTextViewText(R.id.widget_pg_small_total, currencySymbol + netWorth);
         views.setTextViewText(R.id.widget_pg_small_return, dayReturn);
-        views.setTextColor(R.id.widget_pg_small_return, Color.parseColor("#a1a1aa"));
+        views.setTextColor(R.id.widget_pg_small_return, returnColor);
 
         // Render native 24H chart sparkline (smooth curve matching app CSS)
         Bitmap chartBitmap = LegerChartRenderer.renderChartBitmap(

@@ -33,10 +33,14 @@ public class LegerMainGraphLargeWidget extends AppWidgetProvider {
         String daysInfo = prefs.getString("cycle_days_info", "Day 14 of 30 · Safe Burn: €34.20/d");
         String pointsJson = prefs.getString("main_graph_points", "[]");
 
+        boolean isPositiveSurplus = !surplus.startsWith("-");
+        int surplusColor = isPositiveSurplus ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_main_graph_large);
         views.setTextViewText(R.id.widget_mg_large_balance, currencySymbol + balance);
         views.setTextViewText(R.id.widget_mg_large_velocity, velocity);
         views.setTextViewText(R.id.widget_mg_large_surplus, surplus);
+        views.setTextColor(R.id.widget_mg_large_surplus, surplusColor);
         views.setTextViewText(R.id.widget_mg_large_days, daysInfo);
 
         // Render native chart area (matching app monochrome CSS)

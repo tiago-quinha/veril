@@ -33,10 +33,14 @@ public class LegerMainGraphMediumWidget extends AppWidgetProvider {
         String safeBurn = prefs.getString("safe_daily_burn", "34.20");
         String pointsJson = prefs.getString("main_graph_points", "[]");
 
+        boolean isPositiveSurplus = !surplus.startsWith("-");
+        int surplusColor = isPositiveSurplus ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_main_graph_medium);
         views.setTextViewText(R.id.widget_mg_medium_balance, currencySymbol + balance);
         views.setTextViewText(R.id.widget_mg_medium_velocity, velocity);
         views.setTextViewText(R.id.widget_mg_medium_surplus, surplus);
+        views.setTextColor(R.id.widget_mg_medium_surplus, surplusColor);
         views.setTextViewText(R.id.widget_mg_medium_burn_rate, "Safe Burn: " + currencySymbol + safeBurn + "/d");
 
         // Render native chart area (matching app monochrome CSS)
