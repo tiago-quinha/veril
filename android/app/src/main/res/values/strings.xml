@@ -4,4 +4,7 @@
     <string name="title_activity_main">LEGER_OS</string>
     <string name="package_name">com.legeros.app</string>
     <string name="custom_url_scheme">com.legeros.app</string>
+    <string name="widget_burn_desc">Safe Daily Burn &amp; Paycheck Cycle Pace</string>
+    <string name="widget_portfolio_desc">Portfolio Net Worth &amp; 24h Return</string>
+    <string name="widget_command_desc">Financial Command Center &amp; Quick Actions</string>
 </resources>

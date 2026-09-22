@@ -216,20 +216,19 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             }
         }
 
-        // Compute deterministic deduplication hash & idempotency key
+        // Compute deterministic deduplication hash & idempotency key (2-minute window prevents duplicate broadcasts while allowing repeat purchases)
         long postTime = sbn.getPostTime();
         if (postTime <= 0) postTime = System.currentTimeMillis();
         String contentSig = md5(packageName + "::" + title.trim() + "::" + text.trim());
-        long timeSlot = postTime / (60 * 1000); // 1-minute bucket to tolerate postTime jitter
+        long timeSlot = postTime / (2 * 60 * 1000); // 2-minute bucket
         String idempotencyKey = "sbn_" + packageName + "_" + timeSlot + "_" + contentSig;
 
-        if (isProcessedHash(idempotencyKey) || isProcessedHash(contentSig)) {
-            Log.d(TAG, "Notification already processed previously: " + idempotencyKey);
+        if (isProcessedHash(idempotencyKey)) {
+            Log.d(TAG, "Notification already processed previously within 2m window: " + idempotencyKey);
             return false;
         }
 
         markHashProcessed(idempotencyKey);
-        markHashProcessed(contentSig);
 
         Log.d(TAG, "Bank Notification Captured (" + (isRescan ? "Rescan" : "Live") + ") from: " + packageName + " | Title: " + title + " | Text: " + text);
 

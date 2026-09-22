@@ -210,37 +210,31 @@ export async function POST(request: Request) {
       }
     }
 
-    // 6. Robust 24-Hour Deduplication Check (Prevents retries & delayed pushes from creating duplicate entries)
+    // 6. Precise Deduplication Check (Prevents rapid network retries while allowing separate purchases)
     const txDate = customDate ? new Date(customDate).toISOString() : new Date().toISOString()
-    const windowStart = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    const retryWindowStart = new Date(Date.now() - 10 * 60 * 1000).toISOString() // Check last 10 minutes for retries
     
     const { data: recentTxs } = await supabaseAdmin
       .from("tracker_expense")
       .select("id, amount, merchant, date, raw_text")
       .eq("user_id", userId)
       .eq("amount", finalAmount)
-      .gte("date", windowStart)
+      .gte("date", retryWindowStart)
 
     if (recentTxs && recentTxs.length > 0) {
+      const incomingTime = body.timestamp ? Number(body.timestamp) : Date.now()
       const matchedDuplicate = (recentTxs as any[]).find((tx: any) => {
         // A. Match by unique idempotency key inside raw_text
         if (idempotencyKey && tx.raw_text && tx.raw_text.includes(idempotencyKey)) return true
 
-        // B. Match by exact raw_text (ignoring reference tags)
+        // B. Match by exact raw_text within a 2-minute jitter window (handles immediate network retries)
         if (rawTextCombined && tx.raw_text) {
           const cleanExisting = tx.raw_text.replace(/\[ref:[^\]]+\]/g, "").trim()
           const cleanIncoming = rawTextCombined.replace(/\[ref:[^\]]+\]/g, "").trim()
-          if (cleanExisting === cleanIncoming) return true
-        }
-
-        // C. Match by exact merchant name
-        if (tx.merchant && tx.merchant.trim().toUpperCase() === finalMerchant.trim().toUpperCase()) return true
-
-        // D. Match if existing transaction is on the same day/session with same amount (within 24 hours)
-        const existingTime = new Date(tx.date).getTime()
-        const incomingTime = body.timestamp ? Number(body.timestamp) : Date.now()
-        if (Math.abs(existingTime - incomingTime) < 24 * 60 * 60 * 1000) {
-          return true
+          const existingTime = new Date(tx.date).getTime()
+          if (cleanExisting === cleanIncoming && Math.abs(existingTime - incomingTime) < 2 * 60 * 1000) {
+            return true
+          }
         }
 
         return false
@@ -250,7 +244,7 @@ export async function POST(request: Request) {
         return NextResponse.json({
           success: true,
           deduplicated: true,
-          message: "Transaction already processed within 24-hour deduplication window",
+          message: "Transaction already processed (matched retry / idempotency key)",
           transaction: matchedDuplicate
         })
       }

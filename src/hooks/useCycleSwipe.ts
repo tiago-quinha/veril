@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useTransition } from "react"
 import { useRouter } from "next/navigation"
+import { triggerHapticImpact } from "@/lib/haptics"
+import { ImpactStyle } from "@capacitor/haptics"
 
 interface UseCycleSwipeOptions {
   cycles: { id: string }[]
@@ -34,13 +36,7 @@ export function useCycleSwipe({
     const currentIndex = cycles.findIndex((c) => c.id === currentCycleId)
 
     const triggerHaptic = () => {
-      if (typeof navigator !== "undefined" && navigator.vibrate) {
-        try {
-          navigator.vibrate(10)
-        } catch {
-          // Safe fallback
-        }
-      }
+      triggerHapticImpact(ImpactStyle.Light)
     }
 
     const navigate = (dir: "prev" | "next") => {

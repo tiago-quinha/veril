@@ -19,6 +19,7 @@ import { useCycleSwipe } from "@/hooks/useCycleSwipe";
 import { CycleMobileBar } from "@/components/ui/cycle-mobile-bar";
 import { SwipeCycleWrapper } from "@/components/ui/swipe-cycle-wrapper";
 import { AssetAllocationTreemap } from "@/components/AssetAllocationTreemap";
+import { syncWidgetData } from "@/lib/widget-sync";
 import type { Cycle } from "@/lib/cycles";
 import {
   TrendingUp,
@@ -1479,6 +1480,8 @@ export function PortfolioView({
     };
   }, [assets, liquidBalance, currentCycle, currentIndex, snapshots, customInvestedCapital]);
 
+
+
   const [selectedChartMode, setSelectedChartMode] = useState<string>("all");
   const [isSelectorOpen, setIsSelectorOpen] = useState<boolean>(false);
   const selectorRef = useRef<HTMLDivElement>(null);
@@ -2029,6 +2032,30 @@ export function PortfolioView({
       });
     }
   }, [selectedChartMode, assets, snapshots, currentCycle, expenses, injectedStartBalance, liquidBalance, metrics]);
+
+  // Sync Portfolio metrics and sparkline points to Android native widgets
+  useEffect(() => {
+    if (!metrics) return;
+    const returnSign = metrics.total24hChange >= 0 ? "+" : "-";
+    const absChange = Math.abs(metrics.total24hChange).toFixed(2);
+    const pct = metrics.total24hChangePct.toFixed(2);
+    
+    // Extract trajectory points for native Canvas graph widgets
+    const graphPoints = (chartData || []).map((pt: any) => {
+      if (pt.valuation !== null && pt.valuation !== undefined) return pt.valuation;
+      if (pt.closingValuation !== null && pt.closingValuation !== undefined) return pt.closingValuation;
+      return 0;
+    });
+
+    syncWidgetData({
+      currencySymbol,
+      portfolioTotal: metrics.totalValuation,
+      portfolioReturn: `${returnSign}${currencySymbol}${absChange} (${returnSign}${pct}%)`,
+      portfolioReturnPct: `${returnSign}${pct}% 24h`,
+      portfolioAssets: "Stocks · ETFs · Crypto · Cash",
+      portfolioGraphPoints: JSON.stringify(graphPoints),
+    });
+  }, [metrics, currencySymbol, chartData]);
 
   // All-Time Chart Data across full history
   const allTimeChartData = useMemo(() => {

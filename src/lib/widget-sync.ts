@@ -1,0 +1,58 @@
+"use client"
+
+import { Capacitor, registerPlugin } from "@capacitor/core"
+
+interface LegerWidgetPluginInterface {
+  updateWidgetData: (options: Record<string, string>) => Promise<void>
+}
+
+const LegerWidget = typeof window !== "undefined" && Capacitor.isNativePlatform()
+  ? registerPlugin<LegerWidgetPluginInterface>("LegerWidget")
+  : null
+
+export interface WidgetSyncData {
+  currencySymbol?: string
+  safeDailyBurn?: string | number
+  velocity?: string
+  cyclePace?: string
+  surplusText?: string
+  portfolioTotal?: string | number
+  portfolioReturn?: string
+  portfolioReturnPct?: string
+  portfolioAssets?: string
+  statusText?: string
+  cycleBalance?: string | number
+  cycleDaysInfo?: string
+  mainGraphPoints?: string
+  portfolioGraphPoints?: string
+}
+
+/**
+ * Pushes live financial telemetry to native Android home screen widgets
+ */
+export async function syncWidgetData(data: WidgetSyncData): Promise<void> {
+  if (!LegerWidget) return
+
+  try {
+    const payload: Record<string, string> = {}
+
+    if (data.currencySymbol !== undefined) payload.currencySymbol = String(data.currencySymbol)
+    if (data.safeDailyBurn !== undefined) payload.safeDailyBurn = typeof data.safeDailyBurn === "number" ? data.safeDailyBurn.toFixed(2) : String(data.safeDailyBurn)
+    if (data.velocity !== undefined) payload.velocity = String(data.velocity)
+    if (data.cyclePace !== undefined) payload.cyclePace = String(data.cyclePace)
+    if (data.surplusText !== undefined) payload.surplusText = String(data.surplusText)
+    if (data.portfolioTotal !== undefined) payload.portfolioTotal = typeof data.portfolioTotal === "number" ? data.portfolioTotal.toFixed(2) : String(data.portfolioTotal)
+    if (data.portfolioReturn !== undefined) payload.portfolioReturn = String(data.portfolioReturn)
+    if (data.portfolioReturnPct !== undefined) payload.portfolioReturnPct = String(data.portfolioReturnPct)
+    if (data.portfolioAssets !== undefined) payload.portfolioAssets = String(data.portfolioAssets)
+    if (data.statusText !== undefined) payload.statusText = String(data.statusText)
+    if (data.cycleBalance !== undefined) payload.cycleBalance = typeof data.cycleBalance === "number" ? data.cycleBalance.toFixed(2) : String(data.cycleBalance)
+    if (data.cycleDaysInfo !== undefined) payload.cycleDaysInfo = String(data.cycleDaysInfo)
+    if (data.mainGraphPoints !== undefined) payload.mainGraphPoints = String(data.mainGraphPoints)
+    if (data.portfolioGraphPoints !== undefined) payload.portfolioGraphPoints = String(data.portfolioGraphPoints)
+
+    await LegerWidget.updateWidgetData(payload)
+  } catch (e) {
+    console.warn("[Widget Sync Warning]:", e)
+  }
+}

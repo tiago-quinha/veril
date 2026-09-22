@@ -5,6 +5,8 @@ export interface AIBridgeOptions {
   customKey?: string;
   jsonMode?: boolean;
   modelType?: "pro" | "flash";
+  imageBase64?: string;
+  imageMimeType?: string;
 }
 
 // Robust JSON extraction helper to isolate JSON structures from markdown wrappers or conversational fluff
@@ -103,7 +105,22 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
           model: mName,
           generationConfig: options.jsonMode ? { responseMimeType: "application/json" } : undefined
         });
-        const result = await model.generateContent(prompt);
+        
+        let result;
+        if (options.imageBase64) {
+          result = await model.generateContent([
+            prompt,
+            {
+              inlineData: {
+                data: options.imageBase64,
+                mimeType: options.imageMimeType || "image/jpeg"
+              }
+            }
+          ]);
+        } else {
+          result = await model.generateContent(prompt);
+        }
+
         const response = await result.response;
         rawContent = response.text();
         success = true;

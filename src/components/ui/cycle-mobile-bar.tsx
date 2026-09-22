@@ -4,6 +4,8 @@ import { useState, useTransition } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
+import { triggerHapticImpact } from "@/lib/haptics"
+import { ImpactStyle } from "@capacitor/haptics"
 import { cn } from "@/lib/utils"
 
 interface CycleMobileBarProps {
@@ -41,9 +43,7 @@ export function CycleMobileBar({
   const canNext = currentIndex > 0
 
   const triggerHaptic = () => {
-    if (typeof navigator !== "undefined" && navigator.vibrate) {
-      try { navigator.vibrate(10) } catch {}
-    }
+    triggerHapticImpact(ImpactStyle.Light)
   }
 
   const navigateToCycleIndex = (targetIndex: number) => {

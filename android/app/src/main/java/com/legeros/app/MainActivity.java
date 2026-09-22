@@ -9,9 +9,20 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(LegerBankSyncPlugin.class);
+        registerPlugin(LegerWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         LegerScheduler.scheduleAllDailyAlarms(this);
         handleResolveTxIntent(getIntent());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (LegerBankNotificationListenerService.instance != null) {
+            LegerBankNotificationListenerService.instance.syncActiveNotifications();
+        } else {
+            LegerBankNotificationListenerService.drainRetryQueueStatic(this);
+        }
     }
 
     @Override

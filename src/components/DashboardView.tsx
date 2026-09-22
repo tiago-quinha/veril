@@ -40,6 +40,7 @@ import { useRouter } from "next/navigation"
 import { NumberTicker } from "@/components/ui/number-ticker"
 import { PrivacyValue } from "@/components/ui/privacy-value"
 import { useSystem } from "@/lib/SystemContext"
+import { syncWidgetData } from "@/lib/widget-sync"
 import { CycleMobileBar } from "@/components/ui/cycle-mobile-bar"
 import { useCycleSwipe } from "@/hooks/useCycleSwipe"
 import { SwipeCycleWrapper } from "@/components/ui/swipe-cycle-wrapper"
@@ -644,6 +645,8 @@ export function DashboardView({
 
   const delta = cycleEndBalance - previousCycleEndBalance
 
+
+
   const handleCycleSelect = (newCycleId: string) => {
     const targetIdx = cycles.findIndex(c => c.id === newCycleId)
     if (targetIdx !== -1 && targetIdx !== currentIndex) {
@@ -950,6 +953,31 @@ export function DashboardView({
       scheduledBills
     }
   }), [totalDaysInCycle, startDate, today, expenses, injectedStartBalance, totalIn, isCurrentCycle, expertProjection])
+
+  // Real-time Android Native Home Screen Widget Sync (Metrics + Canvas Chart Sparkline)
+  useEffect(() => {
+    const safeBurn = expertProjection.currentDailyVariableBurn || (daysElapsed > 0 ? (totalOut / daysElapsed) : 0)
+    const surplus = (projectedTotalIn || totalIn) - projectedTotalOut
+    
+    // Extract trajectory points for native Canvas graph widgets
+    const graphPoints = (hybridData || []).map((pt: any) => {
+      if (pt.actualBalance !== null && pt.actualBalance !== undefined) return pt.actualBalance
+      if (pt.projectionBalance !== null && pt.projectionBalance !== undefined) return pt.projectionBalance
+      return 0
+    })
+
+    syncWidgetData({
+      currencySymbol,
+      safeDailyBurn: safeBurn,
+      velocity: `${velocity.toFixed(2)}x ${onTrack ? "ON PACE" : "PACING FAST"}`,
+      cyclePace: `Day ${daysElapsed}/${totalDaysInCycle} · ${surplus >= 0 ? "+" : ""}${currencySymbol}${surplus.toFixed(0)} Projected`,
+      surplusText: `${surplus >= 0 ? "+" : ""}${currencySymbol}${surplus.toFixed(0)} Surplus`,
+      statusText: `ONLINE · ${velocity.toFixed(2)}x`,
+      cycleBalance: cycleEndBalance,
+      cycleDaysInfo: `DAY ${daysElapsed}/${totalDaysInCycle}`,
+      mainGraphPoints: JSON.stringify(graphPoints)
+    })
+  }, [currencySymbol, expertProjection, daysElapsed, totalDaysInCycle, totalOut, projectedTotalIn, totalIn, projectedTotalOut, velocity, onTrack, cycleEndBalance, hybridData])
 
   // GENERATE ALL-TIME CONTINUOUS HYBRID DATA (only evaluated when viewMode === 'all-time')
   const allTimeHybridData = useMemo(() => {

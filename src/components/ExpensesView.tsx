@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Sparkles, Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck } from "lucide-react"
+import { Sparkles, Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck, Camera } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { AuditTracePanel } from "@/components/AuditTracePanel"
 import { useSystem } from "@/lib/SystemContext"
@@ -43,6 +43,8 @@ import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
 import { FloatingTooltip } from "@/components/unlumen-ui/floating-tooltip"
 import { UnnamedTransactionResolver } from "@/components/UnnamedTransactionResolver"
+import { ReceiptScannerDrawer } from "@/components/ReceiptScannerDrawer"
+import { OfflineSyncBanner } from "@/components/OfflineSyncBanner"
 import { 
   parseUniversalCsv, 
   parseMultiLineStatement, 
@@ -112,6 +114,12 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     const tabParam = searchParams?.get("tab")
     if (tabParam && (tabParam === "history" || tabParam === "rules" || tabParam === "ingest")) {
       setActiveTab(tabParam)
+    }
+    const actionParam = searchParams?.get("action")
+    if (actionParam === "add") {
+      setIsAddOpen(true)
+    } else if (actionParam === "scan") {
+      setIsCameraReceiptOpen(true)
     }
   }, [searchParams])
   const [isCategorizing, setIsCategorizing] = useState(false)
@@ -444,6 +452,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   // Manual Ingestion State
   const [isAddOpen, setIsAddOpen] = useState(false)
+  const [isCameraReceiptOpen, setIsCameraReceiptOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const sheetDragControls = useDragControls()
 
@@ -454,6 +463,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   const handleFabAddTransactionClick = useCallback(() => {
     setIsAddOpen(true)
+  }, [])
+
+  const handleFabScanReceiptClick = useCallback(() => {
+    setIsCameraReceiptOpen(true)
   }, [])
 
   useEffect(() => {
@@ -1494,6 +1507,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   return (
     <>
+      <OfflineSyncBanner />
       <motion.div
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
@@ -1526,6 +1540,12 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 onAddExpense={handleAddManualExpense}
                 categories={categories}
                 currencySymbol={currencySymbol}
+              />
+
+              <ReceiptScannerDrawer
+                isOpen={isCameraReceiptOpen}
+                onClose={() => setIsCameraReceiptOpen(false)}
+                onSuccess={(newTxs) => setExpenses(prev => [...newTxs, ...prev])}
               />
 
              <MagneticButton 
@@ -2915,6 +2935,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       </motion.div>
       {/* Mobile Floating Action Button (FAB) & Smooth Speed Dial Popup */}
       <MobileSpeedDialFAB
+        onScanReceiptClick={handleFabScanReceiptClick}
         onIngestClick={handleFabIngestClick}
         onAddTransactionClick={handleFabAddTransactionClick}
       />
@@ -2968,10 +2989,12 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
  */
 const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
   onIngestClick,
-  onAddTransactionClick
+  onAddTransactionClick,
+  onScanReceiptClick
 }: {
   onIngestClick: () => void
   onAddTransactionClick: () => void
+  onScanReceiptClick: () => void
 }) {
   const [isOpen, setIsOpen] = useState(false)
 
@@ -2999,7 +3022,24 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
               style={{ transformOrigin: "bottom right" }}
               className="relative z-50 mb-2.5 space-y-2 flex flex-col items-end pointer-events-auto select-none"
             >
-              {/* Option 1: Ingest Statement */}
+              {/* Option 1: Scan Receipt */}
+              <button
+                onClick={() => {
+                  setIsOpen(false)
+                  onScanReceiptClick()
+                }}
+                className="w-48 h-12 flex items-center justify-end gap-2.5 pl-3 pr-1.5 py-1.5 bg-card/95 backdrop-blur-md border border-border text-foreground shadow-2xl hover:bg-secondary/90 transition-all cursor-pointer group active:scale-95 rounded-xl"
+              >
+                <div className="text-right">
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground leading-tight whitespace-nowrap">SCAN RECEIPT</p>
+                  <p className="text-[9px] font-mono text-muted-foreground uppercase leading-tight whitespace-nowrap">Camera OCR & AI Split</p>
+                </div>
+                <div className="w-9 h-9 rounded-lg bg-secondary border border-border flex items-center justify-center text-foreground group-hover:bg-foreground group-hover:text-background transition-colors shrink-0">
+                  <Camera className="h-4 w-4 stroke-[2]" />
+                </div>
+              </button>
+
+              {/* Option 2: Ingest Statement */}
               <button
                 onClick={() => {
                   setIsOpen(false)
@@ -3016,7 +3056,7 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
                 </div>
               </button>
 
-              {/* Option 2: Add Transaction */}
+              {/* Option 3: Add Transaction */}
               <button
                 onClick={() => {
                   setIsOpen(false)

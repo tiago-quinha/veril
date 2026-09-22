@@ -76,6 +76,123 @@
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+
+        <!-- Widget 1: Safe Daily Burn & Paycheck Pace -->
+        <receiver
+            android:name=".LegerBurnWidgetProvider"
+            android:label="LEGER_OS Safe Burn"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_safe_burn_info" />
+        </receiver>
+
+        <!-- Widget 2: Portfolio & Net Worth Valuation -->
+        <receiver
+            android:name=".LegerPortfolioWidgetProvider"
+            android:label="LEGER_OS Portfolio"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_portfolio_info" />
+        </receiver>
+
+        <!-- Widget 3: Financial Command Center (Large) -->
+        <receiver
+            android:name=".LegerCommandCenterWidgetProvider"
+            android:label="LEGER_OS Command Center"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_command_center_info" />
+        </receiver>
+
+        <!-- Widget 4: Main Graph Small (2x1) -->
+        <receiver
+            android:name=".LegerMainGraphSmallWidget"
+            android:label="LEGER_OS Burn Graph (Small)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_main_graph_small_info" />
+        </receiver>
+
+        <!-- Widget 5: Main Graph Medium (4x2) -->
+        <receiver
+            android:name=".LegerMainGraphMediumWidget"
+            android:label="LEGER_OS Cycle Forecast (Medium)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_main_graph_medium_info" />
+        </receiver>
+
+        <!-- Widget 6: Main Graph Large (4x4) -->
+        <receiver
+            android:name=".LegerMainGraphLargeWidget"
+            android:label="LEGER_OS Projection Engine (Large)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_main_graph_large_info" />
+        </receiver>
+
+        <!-- Widget 7: Portfolio Graph Small (2x1) -->
+        <receiver
+            android:name=".LegerPortfolioGraphSmallWidget"
+            android:label="LEGER_OS Net Worth (Small)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_portfolio_graph_small_info" />
+        </receiver>
+
+        <!-- Widget 8: Portfolio Graph Medium (4x2) -->
+        <receiver
+            android:name=".LegerPortfolioGraphMediumWidget"
+            android:label="LEGER_OS Portfolio Chart (Medium)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_portfolio_graph_medium_info" />
+        </receiver>
+
+        <!-- Widget 9: Portfolio Graph Large (4x4) -->
+        <receiver
+            android:name=".LegerPortfolioGraphLargeWidget"
+            android:label="LEGER_OS Asset Intelligence (Large)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_portfolio_graph_large_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

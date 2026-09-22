@@ -11,6 +11,7 @@ import { FeedbackDrawer } from "@/components/FeedbackDrawer"
 import { toast } from "sonner"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { App } from "@capacitor/app"
+import { useMotionPrivacy } from "@/lib/use-motion-privacy"
 
 const BankSyncPlugin = typeof window !== "undefined" && Capacitor.isNativePlatform()
   ? registerPlugin<any>("LegerBankSync")
@@ -89,6 +90,10 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   const [isPrivacyMode, setPrivacyMode] = useState(false)
+  
+  // Trading 212 style Motion Privacy Shield (Shake & Flip face-down to mask balances)
+  useMotionPrivacy({ isPrivacyMode, setPrivacyMode })
+  
   const [isSidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [chartCurve, setChartCurveState] = useState<ChartCurveType>("stepAfter")
 

@@ -5,6 +5,8 @@ import { motion, useMotionValue, useTransform, animate } from "framer-motion"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { shouldPreventSwipe } from "@/hooks/useCycleSwipe"
 import { cn } from "@/lib/utils"
+import { triggerHapticImpact } from "@/lib/haptics"
+import { ImpactStyle } from "@capacitor/haptics"
 
 interface SwipeCycleWrapperProps {
   children: React.ReactNode
@@ -70,13 +72,7 @@ export function SwipeCycleWrapper({
   }, [currentCycleId, cycles])
 
   const triggerHaptic = () => {
-    if (typeof navigator !== "undefined" && navigator.vibrate) {
-      try {
-        navigator.vibrate(12)
-      } catch {
-        // Safe fallback
-      }
-    }
+    triggerHapticImpact(ImpactStyle.Light)
   }
 
   const handleTouchStart = (e: React.TouchEvent) => {
