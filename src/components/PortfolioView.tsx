@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useTransition, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import { useSystem } from "@/lib/SystemContext";
 import { getCurrencySymbol } from "@/lib/format";
@@ -808,7 +808,14 @@ export function PortfolioView({
     });
   }, [assets, activeTab, searchQuery, sortMode]);
 
+  const searchParams = useSearchParams();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (searchParams?.get("action") === "add") {
+      setIsAddModalOpen(true);
+    }
+  }, [searchParams]);
   const [editingAsset, setEditingAsset] = useState<PortfolioAsset | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);

@@ -76,11 +76,12 @@
         android:layout_weight="1"
         android:scaleType="fitXY" />
 
-    <!-- Asset Allocation Pill Footer -->
+    <!-- Asset Allocation & Quick Action -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
@@ -89,16 +90,25 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:fontFamily="monospace"
-            android:text="STOCKS · ETFS · CRYPTO · CASH"
+            android:includeFontPadding="false"
+            android:text="STOCKS · CRYPTO · CASH"
             android:textColor="#71717a"
             android:textSize="8sp" />
 
         <TextView
+            android:id="@+id/widget_pg_btn_add"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="22dp"
+            android:background="@drawable/widget_btn_bg"
+            android:clickable="true"
+            android:focusable="true"
             android:fontFamily="monospace"
-            android:text="All-Time Verified Ticks"
-            android:textColor="#52525b"
-            android:textSize="7.5sp" />
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:paddingHorizontal="6dp"
+            android:text="+ ASSET"
+            android:textColor="#ffffff"
+            android:textSize="8sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

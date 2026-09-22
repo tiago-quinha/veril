@@ -34,7 +34,15 @@ public class LegerPortfolioWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_portfolio_return, dayReturn);
         views.setTextViewText(R.id.widget_portfolio_assets, assets);
 
-        // Intent to launch portfolio on widget tap
+        // Button: Add Asset (+ ASSET) -> opens /portfolio?action=add
+        Intent addIntent = new Intent(context, MainActivity.class);
+        addIntent.setAction(Intent.ACTION_VIEW);
+        addIntent.setData(Uri.parse("https://leger-os.vercel.app/portfolio?action=add"));
+        addIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent addPending = PendingIntent.getActivity(context, (appWidgetId * 10) + 1, addIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        views.setOnClickPendingIntent(R.id.widget_portfolio_btn_add, addPending);
+
+        // Intent to launch portfolio on widget body tap
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(Intent.ACTION_VIEW);
         intent.setData(Uri.parse("https://leger-os.vercel.app/portfolio"));
@@ -42,7 +50,7 @@ public class LegerPortfolioWidgetProvider extends AppWidgetProvider {
 
         PendingIntent pendingIntent = PendingIntent.getActivity(
             context,
-            appWidgetId,
+            appWidgetId * 10,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
