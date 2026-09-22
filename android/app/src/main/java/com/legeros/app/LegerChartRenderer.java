@@ -139,14 +139,14 @@ public class LegerChartRenderer {
         linePaint.setStrokeJoin(Paint.Join.ROUND);
         canvas.drawPath(linePath, linePaint);
 
-        // 4. Draw Glowing End Tick Indicator Dot
+        // 4. Draw Precision End Tick Indicator Dot (Matching App CSS)
         float lastVal = points.get(count - 1);
         float endY = paddingTop + (1f - ((lastVal - minVal) / (maxVal - minVal))) * drawHeight;
 
         Paint dotGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
         dotGlow.setColor(lineColor);
         dotGlow.setStyle(Paint.Style.FILL);
-        dotGlow.setAlpha(80);
+        dotGlow.setAlpha(40);
         canvas.drawCircle(lastX, endY, 6f * scale, dotGlow);
 
         Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -155,7 +155,7 @@ public class LegerChartRenderer {
         canvas.drawCircle(lastX, endY, 3.5f * scale, dotPaint);
 
         Paint dotRing = new Paint(Paint.ANTI_ALIAS_FLAG);
-        dotRing.setColor(lineColor);
+        dotRing.setColor(Color.parseColor("#09090b"));
         dotRing.setStyle(Paint.Style.STROKE);
         dotRing.setStrokeWidth(1.5f * scale);
         canvas.drawCircle(lastX, endY, 3.5f * scale, dotRing);

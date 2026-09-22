@@ -39,12 +39,12 @@ public class LegerMainGraphMediumWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_mg_medium_surplus, surplus);
         views.setTextViewText(R.id.widget_mg_medium_burn_rate, "Safe Burn: " + currencySymbol + safeBurn + "/d");
 
-        // Render native chart area
+        // Render native chart area (matching app monochrome CSS)
         Bitmap chartBitmap = LegerChartRenderer.renderChartBitmap(
             pointsJson,
             480, 140,
-            Color.parseColor("#10b981"),
-            Color.parseColor("#3310b981"),
+            Color.parseColor("#ffffff"),
+            Color.parseColor("#26ffffff"),
             true
         );
         views.setImageViewBitmap(R.id.widget_mg_medium_chart, chartBitmap);

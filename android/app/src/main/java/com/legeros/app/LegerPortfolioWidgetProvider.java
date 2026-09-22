@@ -30,13 +30,10 @@ public class LegerPortfolioWidgetProvider extends AppWidgetProvider {
         String dayReturn = prefs.getString("portfolio_return", "+€124.50 (+0.84%) 24h");
         String assets = prefs.getString("portfolio_assets", "Stocks · ETFs · Crypto · Cash");
 
-        boolean isPositive = !dayReturn.startsWith("-");
-        int returnColor = isPositive ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
-
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_portfolio);
         views.setTextViewText(R.id.widget_portfolio_total, currencySymbol + netWorth);
         views.setTextViewText(R.id.widget_portfolio_return, dayReturn);
-        views.setTextColor(R.id.widget_portfolio_return, returnColor);
+        views.setTextColor(R.id.widget_portfolio_return, Color.parseColor("#a1a1aa"));
         views.setTextViewText(R.id.widget_portfolio_assets, assets);
 
         // Button: Add Asset (+ ASSET) -> opens /portfolio?action=add

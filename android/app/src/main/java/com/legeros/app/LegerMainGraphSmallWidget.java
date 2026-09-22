@@ -35,12 +35,12 @@ public class LegerMainGraphSmallWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_mg_small_burn, currencySymbol + safeBurn + "/d");
         views.setTextViewText(R.id.widget_mg_small_pace, cyclePace);
 
-        // Render native chart sparkline
+        // Render native chart sparkline (smooth monochrome matching app CSS)
         Bitmap chartBitmap = LegerChartRenderer.renderChartBitmap(
             pointsJson,
             240, 90,
-            Color.parseColor("#10b981"),
-            Color.parseColor("#3310b981"),
+            Color.parseColor("#ffffff"),
+            Color.parseColor("#26ffffff"),
             true
         );
         views.setImageViewBitmap(R.id.widget_mg_small_chart, chartBitmap);
