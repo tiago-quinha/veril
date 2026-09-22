@@ -31,16 +31,21 @@ public class LegerPortfolioGraphSmallWidget extends AppWidgetProvider {
         String dayReturn = prefs.getString("portfolio_return_pct", "+0.84% 24h");
         String pointsJson = prefs.getString("portfolio_graph_points", "[]");
 
+        boolean isPositive = !dayReturn.startsWith("-");
+        int lineColor = isPositive ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+        int gradColor = isPositive ? Color.parseColor("#3310b981") : Color.parseColor("#33ef4444");
+
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_portfolio_graph_small);
         views.setTextViewText(R.id.widget_pg_small_total, currencySymbol + netWorth);
         views.setTextViewText(R.id.widget_pg_small_return, dayReturn);
+        views.setTextColor(R.id.widget_pg_small_return, lineColor);
 
-        // Render native chart sparkline (smooth curve)
+        // Render native 24H chart sparkline (smooth curve)
         Bitmap chartBitmap = LegerChartRenderer.renderChartBitmap(
             pointsJson,
             240, 90,
-            Color.parseColor("#10b981"),
-            Color.parseColor("#3310b981"),
+            lineColor,
+            gradColor,
             false
         );
         views.setImageViewBitmap(R.id.widget_pg_small_chart, chartBitmap);

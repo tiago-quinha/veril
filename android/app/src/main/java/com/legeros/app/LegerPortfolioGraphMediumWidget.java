@@ -28,21 +28,26 @@ public class LegerPortfolioGraphMediumWidget extends AppWidgetProvider {
 
         String currencySymbol = prefs.getString("currency_symbol", "€");
         String netWorth = prefs.getString("portfolio_total", "14,850.20");
-        String dayReturn = prefs.getString("portfolio_return", "+€124.50 (+0.84%)");
+        String dayReturn = prefs.getString("portfolio_return", "+€124.50 (+0.84%) 24h");
         String assets = prefs.getString("portfolio_assets", "STOCKS · ETFS · CRYPTO · CASH");
         String pointsJson = prefs.getString("portfolio_graph_points", "[]");
+
+        boolean isPositive = !dayReturn.startsWith("-");
+        int lineColor = isPositive ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
+        int gradColor = isPositive ? Color.parseColor("#3310b981") : Color.parseColor("#33ef4444");
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_portfolio_graph_medium);
         views.setTextViewText(R.id.widget_pg_medium_total, currencySymbol + netWorth);
         views.setTextViewText(R.id.widget_pg_medium_return, dayReturn);
+        views.setTextColor(R.id.widget_pg_medium_return, lineColor);
         views.setTextViewText(R.id.widget_pg_medium_assets, assets);
 
-        // Render native chart area (smooth curve)
+        // Render native 24H chart area (smooth curve)
         Bitmap chartBitmap = LegerChartRenderer.renderChartBitmap(
             pointsJson,
             480, 140,
-            Color.parseColor("#10b981"),
-            Color.parseColor("#3310b981"),
+            lineColor,
+            gradColor,
             false
         );
         views.setImageViewBitmap(R.id.widget_pg_medium_chart, chartBitmap);

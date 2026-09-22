@@ -1096,6 +1096,7 @@ export function PortfolioView({
     setMounted(true);
     // Background sync on initial mount
     syncLiveMarketPrices(false);
+    fetchIntradayData();
 
     setIsMobile(window.innerWidth < 768);
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -2047,22 +2048,42 @@ export function PortfolioView({
     const absChange = Math.abs(metrics.total24hChange).toFixed(2);
     const pct = metrics.total24hChangePct.toFixed(2);
     
-    // Extract trajectory points for native Canvas graph widgets
-    const graphPoints = (chartData || []).map((pt: any) => {
-      if (pt.valuation !== null && pt.valuation !== undefined) return pt.valuation;
-      if (pt.closingValuation !== null && pt.closingValuation !== undefined) return pt.closingValuation;
-      return 0;
-    });
+    // Extract true 24-hour trajectory points for native Canvas graph widgets
+    let graphPoints: number[] = [];
+    if (intradayData && intradayData.length > 1) {
+      graphPoints = intradayData
+        .map((pt: any) => {
+          if (pt.valuation !== null && pt.valuation !== undefined) return Number(pt.valuation);
+          if (pt.closingValuation !== null && pt.closingValuation !== undefined) return Number(pt.closingValuation);
+          if (pt.actualValuation !== null && pt.actualValuation !== undefined) return Number(pt.actualValuation);
+          return 0;
+        })
+        .filter((v: number) => !isNaN(v) && v > 0);
+    }
+
+    // Fallback: create high-fidelity 12-point 24H curve from 24h ago to current valuation
+    if (!graphPoints || graphPoints.length < 2) {
+      const currentVal = metrics.totalValuation || 0;
+      const prevVal = currentVal - (metrics.total24hChange || 0);
+      const steps = 12;
+      const points: number[] = [];
+      for (let i = 0; i < steps; i++) {
+        const progress = i / (steps - 1);
+        const interpolated = prevVal + (currentVal - prevVal) * progress;
+        points.push(parseFloat(interpolated.toFixed(2)));
+      }
+      graphPoints = points;
+    }
 
     syncWidgetData({
       currencySymbol,
       portfolioTotal: metrics.totalValuation,
-      portfolioReturn: `${returnSign}${currencySymbol}${absChange} (${returnSign}${pct}%)`,
+      portfolioReturn: `${returnSign}${currencySymbol}${absChange} (${returnSign}${pct}%) 24h`,
       portfolioReturnPct: `${returnSign}${pct}% 24h`,
       portfolioAssets: "Stocks · ETFs · Crypto · Cash",
       portfolioGraphPoints: JSON.stringify(graphPoints),
     });
-  }, [metrics, currencySymbol, chartData]);
+  }, [metrics, currencySymbol, intradayData]);
 
   // All-Time Chart Data across full history
   const allTimeChartData = useMemo(() => {

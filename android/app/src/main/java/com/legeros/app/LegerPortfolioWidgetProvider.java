@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.net.Uri;
 import android.widget.RemoteViews;
 
@@ -26,12 +27,16 @@ public class LegerPortfolioWidgetProvider extends AppWidgetProvider {
 
         String currencySymbol = prefs.getString("currency_symbol", "€");
         String netWorth = prefs.getString("portfolio_total", "14,850.20");
-        String dayReturn = prefs.getString("portfolio_return", "+€124.50 (+0.84%)");
+        String dayReturn = prefs.getString("portfolio_return", "+€124.50 (+0.84%) 24h");
         String assets = prefs.getString("portfolio_assets", "Stocks · ETFs · Crypto · Cash");
+
+        boolean isPositive = !dayReturn.startsWith("-");
+        int returnColor = isPositive ? Color.parseColor("#10b981") : Color.parseColor("#ef4444");
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_portfolio);
         views.setTextViewText(R.id.widget_portfolio_total, currencySymbol + netWorth);
         views.setTextViewText(R.id.widget_portfolio_return, dayReturn);
+        views.setTextColor(R.id.widget_portfolio_return, returnColor);
         views.setTextViewText(R.id.widget_portfolio_assets, assets);
 
         // Button: Add Asset (+ ASSET) -> opens /portfolio?action=add
