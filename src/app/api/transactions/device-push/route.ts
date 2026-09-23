@@ -210,10 +210,34 @@ export async function POST(request: Request) {
       }
     }
 
-    // 6. Precise Deduplication Check (Prevents rapid network retries while allowing separate purchases)
-    const txDate = customDate ? new Date(customDate).toISOString() : new Date().toISOString()
-    const retryWindowStart = new Date(Date.now() - 10 * 60 * 1000).toISOString() // Check last 10 minutes for retries
-    
+    // 6. Precise Deduplication Check (Global idempotency key check + jitter window)
+    const txDate = customDate 
+      ? new Date(customDate).toISOString() 
+      : (body.timestamp ? new Date(Number(body.timestamp)).toISOString() : new Date().toISOString())
+
+    // A. Check by unique idempotency key across recent 30 days (prevents duplicate retries/rescans regardless of elapsed time)
+    if (idempotencyKey) {
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+      const { data: existingIdempotentTxs } = await supabaseAdmin
+        .from("tracker_expense")
+        .select("id, amount, merchant, date, raw_text")
+        .eq("user_id", userId)
+        .gte("date", thirtyDaysAgo)
+        .like("raw_text", `%[ref:${idempotencyKey}]%`)
+        .limit(1)
+
+      if (existingIdempotentTxs && existingIdempotentTxs.length > 0) {
+        return NextResponse.json({
+          success: true,
+          deduplicated: true,
+          message: "Transaction already processed (matched idempotency key)",
+          transaction: existingIdempotentTxs[0]
+        })
+      }
+    }
+
+    // B. Fallback: Rapid jitter window deduplication for non-ref manual pushes
+    const retryWindowStart = new Date(Date.now() - 10 * 60 * 1000).toISOString()
     const { data: recentTxs } = await supabaseAdmin
       .from("tracker_expense")
       .select("id, amount, merchant, date, raw_text")
@@ -224,10 +248,6 @@ export async function POST(request: Request) {
     if (recentTxs && recentTxs.length > 0) {
       const incomingTime = body.timestamp ? Number(body.timestamp) : Date.now()
       const matchedDuplicate = (recentTxs as any[]).find((tx: any) => {
-        // A. Match by unique idempotency key inside raw_text
-        if (idempotencyKey && tx.raw_text && tx.raw_text.includes(idempotencyKey)) return true
-
-        // B. Match by exact raw_text within a 2-minute jitter window (handles immediate network retries)
         if (rawTextCombined && tx.raw_text) {
           const cleanExisting = tx.raw_text.replace(/\[ref:[^\]]+\]/g, "").trim()
           const cleanIncoming = rawTextCombined.replace(/\[ref:[^\]]+\]/g, "").trim()
@@ -236,7 +256,6 @@ export async function POST(request: Request) {
             return true
           }
         }
-
         return false
       })
 
@@ -244,7 +263,7 @@ export async function POST(request: Request) {
         return NextResponse.json({
           success: true,
           deduplicated: true,
-          message: "Transaction already processed (matched retry / idempotency key)",
+          message: "Transaction already processed (matched recent jitter retry)",
           transaction: matchedDuplicate
         })
       }

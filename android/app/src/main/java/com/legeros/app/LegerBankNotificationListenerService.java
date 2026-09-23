@@ -260,13 +260,22 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
 
     private synchronized void markHashProcessed(String hash) {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        Set<String> processed = new HashSet<>(prefs.getStringSet(KEY_PROCESSED_HASHES, new HashSet<>()));
+        Set<String> existing = prefs.getStringSet(KEY_PROCESSED_HASHES, new HashSet<>());
+        Set<String> processed = new HashSet<>(existing);
         processed.add(hash);
-        if (processed.size() > 250) {
-            processed.clear();
-            processed.add(hash);
+        if (processed.size() > 500) {
+            // Retain recent items instead of completely wiping cache
+            Set<String> trimmed = new HashSet<>();
+            int count = 0;
+            for (String item : processed) {
+                trimmed.add(item);
+                count++;
+                if (count >= 250) break;
+            }
+            trimmed.add(hash);
+            processed = trimmed;
         }
-        prefs.edit().putStringSet(KEY_PROCESSED_HASHES, processed).apply();
+        prefs.edit().putStringSet(KEY_PROCESSED_HASHES, processed).commit();
     }
 
     private void dispatchToLegerOS(String packageName, String title, String text, long postTime, String idempotencyKey) {
@@ -407,8 +416,8 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             conn.setRequestProperty("Content-Type", "application/json; utf-8");
             conn.setRequestProperty("Accept", "application/json");
             conn.setDoOutput(true);
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(15000);
 
             JSONObject payload = new JSONObject();
             payload.put("appName", packageName);
