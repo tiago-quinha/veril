@@ -285,23 +285,23 @@ export const INFLOW_INTENT_PATTERNS: Record<string, string[]> = {
   ]
 }
 
-// Multi-Lingual Positive Outflow Intent Dictionary
+/// Multi-Lingual Positive Outflow Intent Dictionary
 export const OUTFLOW_INTENT_PATTERNS: Record<string, string[]> = {
   pt: [
-    "saída", "saida", "débito", "debito", "compra", "compra com cartão", "compra cartao", "pagamento",
+    "saída", "saida", "débito", "debito", "compra", "compra com cartão", "compra cartao", "compra apple pay", "pagamento",
     "pagamento de serviços", "pagamento de servicos", "pagamento contactless", "transferência enviada",
     "transferencia enviada", "transferência realizada", "transferencia realizada", "débito direto", "debito direto",
     "levantamento", "levantamento multibanco", "mb way enviado", "mbway enviado", "envio mb way", "envio mbway",
-    "autorização de débito", "comissão", "imposto do selo", "despesa", "gasto"
+    "autorização de débito", "comissão", "imposto do selo", "despesa", "gasto", "apple pay"
   ],
   en: [
     "spent", "debit", "debited", "withdrawal", "withdrew", "paid", "payment to", "payment sent", "charge",
     "charged", "purchase", "card purchase", "pos transaction", "direct debit", "fee", "transfer sent",
-    "sent money to", "bill payment", "contactless payment", "apple pay purchase", "google pay purchase", "card transaction"
+    "sent money to", "bill payment", "contactless payment", "apple pay purchase", "apple pay", "google pay purchase", "card transaction"
   ],
   es: [
     "cargo", "cargo en cuenta", "salida", "pago", "pago con tarjeta", "pago de servicios", "retirada",
-    "retirada en cajero", "bizum enviado", "transferencia emitida", "recibo domiciliado", "gasto"
+    "retirada en cajero", "bizum enviado", "transferencia emitida", "recibo domiciliado", "gasto", "compra apple pay"
   ],
   fr: [
     "achat", "paiement", "paiement par carte", "retrait", "virement émis", "virement envoyé", "prélèvement", "prelevement", "dépense"
@@ -356,7 +356,7 @@ export const GLOBAL_BANK_APP_REGISTRY: BankAppConfig[] = [
   { name: "Monzo", packagePatterns: ["monzo"], preferredLanguage: "en" },
   { name: "Starling Bank", packagePatterns: ["starling"], preferredLanguage: "en" },
   { name: "Curve", packagePatterns: ["curve"], preferredLanguage: "en" },
-  { name: "Apple Pay", packagePatterns: ["apple.passbook", "apple.wallet", "apple"], preferredLanguage: "en" },
+  { name: "Apple Pay", packagePatterns: ["apple.passbook", "apple.wallet", "apple", "apple_pay", "apple-pay", "apple-shortcuts", "apple_shortcuts"], preferredLanguage: "en" },
   { name: "Google Wallet", packagePatterns: ["google.android.apps.walletnfcrel", "google.wallet", "google.pay"], preferredLanguage: "en" },
 
   // UK & USA

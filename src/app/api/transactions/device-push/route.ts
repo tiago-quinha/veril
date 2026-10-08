@@ -11,6 +11,119 @@ import { evaluateNotificationLayers } from "@/lib/notification-filter-engine"
 
 const supabaseAdmin = getAdminClient()
 
+/**
+ * Leniently parses incoming payload from standard JSON, unquoted pseudo-JSON (e.g. Apple Shortcuts text output),
+ * URL-encoded forms, or plain text.
+ */
+function parseLenientPayload(raw: string): Record<string, any> {
+  if (!raw || typeof raw !== "string") return {}
+  const trimmed = raw.trim()
+  if (!trimmed) return {}
+
+  // 1. Try standard JSON
+  try {
+    const parsed = JSON.parse(trimmed)
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed
+    }
+  } catch {}
+
+  // 2. Try URL search params if it looks like key=value&key2=value2
+  if (trimmed.includes("=") && !trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+    try {
+      const params = new URLSearchParams(trimmed)
+      const res: Record<string, any> = {}
+      for (const [k, v] of params.entries()) {
+        res[k] = v
+      }
+      if (Object.keys(res).length > 0) return res
+    } catch {}
+  }
+
+  // 3. Relaxed / unquoted JSON parsing for payloads like:
+  // {amount : -V_AMOUNT , merchant : V_MERCHANT , source : apple_pay, raw_text : Compra Apple Pay V_MERCHANT V_AMOUNT}
+  const result: Record<string, any> = {}
+  const kvRegex = /(?:^|[,{\n;])\s*([a-zA-Z0-9_$-]+|"[^"]+"|'[^']+')\s*[:=]\s*([\s\S]*?)(?=(?:,\s*(?:[a-zA-Z0-9_$-]+|"[^"]+"|'[^']+')\s*[:=])|(?:\s*})|$)/g
+
+  let match: RegExpExecArray | null
+  while ((match = kvRegex.exec(trimmed)) !== null) {
+    const key = match[1].trim().replace(/^["']|["']$/g, "")
+    const val = match[2].trim().replace(/^["']|["']$/g, "")
+    if (key) {
+      result[key] = val
+    }
+  }
+
+  if (Object.keys(result).length > 0) {
+    return result
+  }
+
+  return { raw_text: trimmed }
+}
+
+/**
+ * Cleans and parses arbitrary amount inputs from numbers, strings, negative signs with spaces, currency symbols, and European decimals.
+ */
+function cleanAndParseAmount(val: any): number | null {
+  if (val === undefined || val === null) return null
+  if (typeof val === "number" && !isNaN(val)) return val
+
+  const str = String(val).trim()
+  if (!str) return null
+
+  // Ignore template placeholders like V_AMOUNT or -V_AMOUNT
+  if (/v_amount/i.test(str)) return null
+
+  const isNegative = str.includes("-")
+  let clean = str
+    .replace(/[€$£¥₹₩₺₴₸₫₭฿₱₲RCHFkrzłKčFtlei\s]/gi, "")
+    .replace(/EUR|USD|GBP|BRL|CAD|AUD|CHF|PLN|CZK|SEK|NOK|DKK/gi, "")
+    .trim()
+  clean = clean.replace(/^[+-]+/, "").trim()
+
+  if (!clean) return null
+
+  if (clean.includes(",") && clean.includes(".")) {
+    if (clean.indexOf(",") < clean.indexOf(".")) {
+      clean = clean.replace(/,/g, "")
+    } else {
+      clean = clean.replace(/\./g, "").replace(",", ".")
+    }
+  } else if (clean.includes(",")) {
+    clean = clean.replace(",", ".")
+  }
+
+  const num = parseFloat(clean)
+  if (isNaN(num)) return null
+
+  return isNegative ? -Math.abs(num) : num
+}
+
+/**
+ * Extracts merchant and amount from Apple Pay style raw text if explicit fields were omitted or placeholders.
+ */
+function extractFromRawTextFallback(rawText: string) {
+  if (!rawText) return {}
+  const cleaned = rawText.trim()
+
+  // Pattern 1: Compra Apple Pay <MERCHANT> <AMOUNT>
+  // e.g. "Compra Apple Pay Starbucks 14.50" or "Compra Apple Pay Continente 24.50 €"
+  const applePayPattern = /Compra\s+Apple\s+Pay\s+(.+?)\s+([+-]?\s*\d+(?:[.,]\d+)?\s*(?:€|\$|EUR|USD|GBP|R\$)?)\s*$/i
+  const match = cleaned.match(applePayPattern)
+  if (match) {
+    const rawAmt = match[2]
+    const parsedAmt = cleanAndParseAmount(rawAmt)
+    const mName = match[1].trim()
+    return {
+      extractedMerchant: !/v_merchant/i.test(mName) ? mName : null,
+      extractedAmount: parsedAmt !== null ? -Math.abs(parsedAmt) : null,
+      flowDirection: "outflow" as const
+    }
+  }
+
+  return {}
+}
+
 export async function POST(request: Request) {
   try {
     const url = new URL(request.url)
@@ -18,19 +131,14 @@ export async function POST(request: Request) {
     const authHeader = request.headers.get("authorization") || request.headers.get("x-device-token") || request.headers.get("x-webhook-secret")
     const secretParam = url.searchParams.get("secret") || url.searchParams.get("key") || url.searchParams.get("token")
 
-    let body: any = {}
-    const contentType = request.headers.get("content-type") || ""
-
-    if (contentType.includes("application/json")) {
-      body = await request.json().catch(() => ({}))
-    } else {
-      const rawText = await request.text()
-      try {
-        body = JSON.parse(rawText)
-      } catch {
-        body = { raw_text: rawText }
-      }
+    let rawBodyText = ""
+    try {
+      rawBodyText = await request.text()
+    } catch {
+      rawBodyText = ""
     }
+
+    const body: any = parseLenientPayload(rawBodyText)
 
     const { 
       amount, 
@@ -48,7 +156,30 @@ export async function POST(request: Request) {
     } = body
 
     const idempotencyKey = idempotency_key || event_id || null
-    const rawTextCombined = raw_text || (body.title ? `${body.title} - ${body.text || ""}` : "")
+    const rawTextCombined = raw_text || (body.title ? `${body.title} - ${body.text || ""}` : (typeof body === "string" ? body : ""))
+
+    // Resolve default bank_app for Apple Pay shortcuts
+    const isAppleSource = 
+      source === "apple_pay" || 
+      source === "apple-pay" || 
+      source === "apple_shortcuts" || 
+      source === "apple-shortcuts" ||
+      rawTextCombined.toLowerCase().includes("apple pay")
+
+    const resolvedBankApp = bank_app || (isAppleSource ? "Apple Pay" : undefined)
+
+    // Parse direct amount and merchant with robust fallbacks
+    let directParsedAmount = cleanAndParseAmount(amount)
+    let directParsedMerchant = merchant && !/v_merchant/i.test(String(merchant)) ? String(merchant).trim() : null
+
+    // Fallback extraction from raw_text
+    const rawFallback = extractFromRawTextFallback(rawTextCombined)
+    if (directParsedAmount === null && rawFallback.extractedAmount !== undefined && rawFallback.extractedAmount !== null) {
+      directParsedAmount = rawFallback.extractedAmount
+    }
+    if (!directParsedMerchant && rawFallback.extractedMerchant) {
+      directParsedMerchant = rawFallback.extractedMerchant
+    }
 
     // 1. Resolve & Authenticate User ID
     let userId: string | null = null
@@ -128,8 +259,8 @@ export async function POST(request: Request) {
     // 3. Dynamic Multi-Layer Filter Engine Evaluation
     const filterResult = await evaluateNotificationLayers(
       {
-        appName: bank_app || body.appName,
-        packageName: body.packageName || bank_app,
+        appName: resolvedBankApp || body.appName,
+        packageName: body.packageName || resolvedBankApp,
         title: body.title,
         text: body.text,
         raw_text: rawTextCombined,
@@ -142,8 +273,8 @@ export async function POST(request: Request) {
       }
     )
 
-    // If the multi-layer pipeline rejected the notification, exit cleanly with zero false notifications
-    if (!filterResult.isAccepted) {
+    // If the multi-layer pipeline rejected the notification and no explicit amount was provided, exit cleanly
+    if (!filterResult.isAccepted && directParsedAmount === null) {
       return NextResponse.json({
         success: true,
         ignored: true,
@@ -154,11 +285,25 @@ export async function POST(request: Request) {
       })
     }
 
-    let finalMerchant = (merchant || filterResult.extractedMerchant || "").trim()
-    let finalAmountRaw = amount !== undefined && amount !== null ? amount : filterResult.extractedAmount
-    let flowDirection = filterResult.flowDirection || "outflow"
+    let finalMerchant = (directParsedMerchant || filterResult.extractedMerchant || "").trim()
+    let flowDirection = filterResult.flowDirection || (isAppleSource ? "outflow" : "outflow")
 
-    if (finalAmountRaw === undefined || finalAmountRaw === null || isNaN(Number(String(finalAmountRaw).replace(',', '.')))) {
+    // Determine final signed amount
+    let finalAmount: number
+    if (directParsedAmount !== null) {
+      if (directParsedAmount < 0) {
+        finalAmount = -Math.abs(directParsedAmount)
+        flowDirection = "outflow"
+      } else if (flowDirection === "inflow" || rawTextCombined.toLowerCase().includes("vencimento") || rawTextCombined.toLowerCase().includes("salary") || rawTextCombined.toLowerCase().includes("reembolso")) {
+        finalAmount = Math.abs(directParsedAmount)
+        flowDirection = "inflow"
+      } else {
+        // In explicit payment/apple pay contexts, positive amounts are outflows
+        finalAmount = isAppleSource || rawTextCombined.toLowerCase().includes("compra") ? -Math.abs(directParsedAmount) : -Math.abs(directParsedAmount)
+      }
+    } else if (filterResult.extractedAmount !== null && filterResult.extractedAmount !== undefined) {
+      finalAmount = flowDirection === "inflow" ? Math.abs(filterResult.extractedAmount) : -Math.abs(filterResult.extractedAmount)
+    } else {
       return NextResponse.json(
         { error: "Could not extract valid transaction amount from payload", raw_text: rawTextCombined },
         { status: 400 }
@@ -166,12 +311,8 @@ export async function POST(request: Request) {
     }
 
     if (!finalMerchant) {
-      finalMerchant = bank_app ? `Transaction via ${bank_app}` : "Device Ingestion"
+      finalMerchant = resolvedBankApp ? `Transaction via ${resolvedBankApp}` : (isAppleSource ? "Apple Pay Purchase" : "Device Ingestion")
     }
-
-    // 4. Flow Direction & Signed Amount Calculation
-    let parsedAmount = parseFloat(String(finalAmountRaw).replace(',', '.'))
-    let finalAmount = flowDirection === "inflow" ? Math.abs(parsedAmount) : -Math.abs(parsedAmount)
 
     // 5. Automatic Category Classification
     let resolvedCategoryId = category_id || null

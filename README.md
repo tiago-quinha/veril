@@ -54,7 +54,7 @@ Future liquidity is projected daily using statistical analysis rather than stati
 
 ### 4. Multi-Provider Conversational AI Bridge
 Integrated neural interface supporting custom API keys and local offline inference:
-* **Google Gemini** (`gemini-2.5-pro`)
+* **Google Gemini** (`gemini-3.1-pro-preview` / `gemini-3.5-flash-lite`)
 * **OpenAI** (`gpt-4o-mini`)
 * **Groq** (`llama-3.3-70b-versatile`)
 * **Local Ollama** (100% free local offline inference without external API tokens)

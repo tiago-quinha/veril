@@ -911,7 +911,7 @@ export function SystemConfigView() {
                           onChange={(e) => setAiProviderInput(e.target.value)}
                           className="w-full bg-background border border-input rounded-none h-10 px-3 pr-10 text-xs outline-none focus:border-foreground appearance-none font-bold text-foreground"
                         >
-                          <option value="gemini">Google Gemini (Default · gemini-2.5-pro)</option>
+                          <option value="gemini">Google Gemini (Default · gemini-3.1-pro-preview)</option>
                           <option value="openai">OpenAI (GPT-4o-mini)</option>
                           <option value="groq">Groq (Llama 3.3 70B Fast)</option>
                           <option value="ollama">Ollama (Local / Self-hosted)</option>
