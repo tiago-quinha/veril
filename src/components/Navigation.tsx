@@ -355,7 +355,7 @@ export function Navigation() {
           data-no-swipe="true"
           className="md:hidden fixed bottom-0 left-0 right-0 z-[99999] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 pointer-events-none"
         >
-          <div className="pointer-events-auto mx-auto max-w-md rounded-2xl bg-background/92 dark:bg-[#101015]/92 backdrop-blur-xl border border-foreground/[0.09] shadow-[0_12px_32px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] overflow-hidden">
+          <div className="pointer-events-auto mx-auto max-w-md rounded-2xl bg-background/96 dark:bg-[#101015]/96 border border-foreground/[0.09] shadow-[0_12px_32px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] overflow-hidden">
             {/* Portal slot for CycleMobileBar — seamlessly fuses cycle switcher into the top of the dock */}
             <div id="veril-mobile-cycle-slot" />
 

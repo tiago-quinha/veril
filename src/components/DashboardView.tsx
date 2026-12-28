@@ -1356,7 +1356,7 @@ export function DashboardView({
                     <SegmentedControl
                       layoutId="dashMetricTab"
                       value={activeTab}
-                      onChange={(val) => setActiveTab(val)}
+                      onChange={(val) => React.startTransition(() => setActiveTab(val))}
                       options={[
                         { value: "liquidity", label: "Liquidity" },
                         { value: "burn", label: "Burn" },
@@ -1372,11 +1372,13 @@ export function DashboardView({
                   layoutId="dashViewMode"
                   value={viewMode}
                   onChange={(val) => {
-                    setViewMode(val)
-                    if (val !== 'graph') {
-                      setIsSimulating(false)
-                      setSimulatedImpulse(0)
-                    }
+                    React.startTransition(() => {
+                      setViewMode(val)
+                      if (val !== 'graph') {
+                        setIsSimulating(false)
+                        setSimulatedImpulse(0)
+                      }
+                    })
                     if (val === 'graph' || val === 'all-time') {
                       localStorage.removeItem('leger_pro_graph_dismissed_until')
                     }

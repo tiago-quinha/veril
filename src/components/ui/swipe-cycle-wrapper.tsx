@@ -210,7 +210,7 @@ export function SwipeCycleWrapper({
             scale: prevArrowScale,
             x: prevArrowX,
           }}
-          className="fixed top-1/2 -translate-y-1/2 left-3 z-50 pointer-events-none flex items-center justify-center h-11 w-11 bg-background/90 border border-border text-foreground shadow-2xl backdrop-blur-md rounded-full"
+          className="fixed top-1/2 -translate-y-1/2 left-3 z-50 pointer-events-none flex items-center justify-center h-11 w-11 bg-background/95 border border-border text-foreground shadow-xl rounded-full"
         >
           <ChevronLeft className="h-6 w-6 text-foreground" />
         </motion.div>
@@ -223,7 +223,7 @@ export function SwipeCycleWrapper({
             scale: nextArrowScale,
             x: nextArrowX,
           }}
-          className="fixed top-1/2 -translate-y-1/2 right-3 z-50 pointer-events-none flex items-center justify-center h-11 w-11 bg-background/90 border border-border text-foreground shadow-2xl backdrop-blur-md rounded-full"
+          className="fixed top-1/2 -translate-y-1/2 right-3 z-50 pointer-events-none flex items-center justify-center h-11 w-11 bg-background/95 border border-border text-foreground shadow-xl rounded-full"
         >
           <ChevronRight className="h-6 w-6 text-foreground" />
         </motion.div>

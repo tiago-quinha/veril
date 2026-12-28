@@ -2150,7 +2150,7 @@ export function LegerAIAssistant() {
                   opacity: { duration: 0.25, ease: "easeOut" }
                 }}
                 className={cn(
-                  "h-12 bg-[#14141a]/95 backdrop-blur-xl border border-white/[0.14] shadow-[0_8px_24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-full text-foreground relative overflow-hidden flex items-center justify-center transition-shadow",
+                  "h-12 bg-[#14141a]/98 md:backdrop-blur-xl border border-white/[0.14] shadow-[0_8px_24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-full text-foreground relative overflow-hidden flex items-center justify-center transition-shadow",
                   !showExpandedPill && "hover:border-white/[0.25]"
                 )}
               >
