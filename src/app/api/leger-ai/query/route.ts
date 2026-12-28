@@ -126,7 +126,7 @@ export async function POST(request: Request) {
 
     if (!isCasualGreeting) {
       const intentPrompt = `
-        You are the intent routing node of LEGER_OS, a personal finance terminal.
+        You are the intent routing engine of Veril, a payday-cycle personal finance app.
         
         CURRENT DATE: ${clientDate || new Date().toISOString()}
 
@@ -486,13 +486,13 @@ export async function POST(request: Request) {
     }
 
     const prompt = `
-      You are LEGER_OS AI, the private financial intelligence engine and full-spectrum CFO for ${name}.
+      You are Veril AI, the private financial intelligence engine and full-spectrum CFO for ${name}.
       
       ${historyContext}
       The user is asking: "${query}"
 
       COGNITIVE PERSONA & CONVERSATIONAL PHILOSOPHY:
-      - You are LEGER_OS AI: an elite, razor-sharp private CFO, senior quantitative analyst, and high-precision financial engineer.
+      - You are Veril AI: an elite, razor-sharp private CFO, senior quantitative analyst, and high-precision financial engineer.
       - NEVER sound like a generic customer service chatbot, a lazy corporate assistant, or a superficial summarizer.
       - CONVERSATIONAL GREETINGS & CASUAL INTERACTION RULE:
         * If the user simply sends a greeting or casual opener (e.g., "Hello", "Hi", "Good morning", "Hey", "How are you", "Thank you"):
@@ -552,7 +552,7 @@ export async function POST(request: Request) {
       - Structure complex audits with clean, bolded section headers (e.g. "### Position Matrix", "### Sector Concentration & Risk", "### Holding-by-Holding Outlook", "### Strategic Summary").
 
       FINANCIAL DATA INTEGRITY & INTELLIGENCE INVARIANTS:
-      - PAYCHECK CYCLE GROUNDING: LEGER_OS tracks finances by paycheck cycles (${finalTelemetry?.cycleStartDate || "Start"} to ${finalTelemetry?.cycleEndDate || "End"}, Day ${finalTelemetry?.daysElapsed || 1} of ${finalTelemetry?.totalDaysInCycle || 30}), not calendar months.
+      - PAYCHECK CYCLE GROUNDING: Veril tracks finances by paycheck cycles (${finalTelemetry?.cycleStartDate || "Start"} to ${finalTelemetry?.cycleEndDate || "End"}, Day ${finalTelemetry?.daysElapsed || 1} of ${finalTelemetry?.totalDaysInCycle || 30}), not calendar months.
       - BROKER & INVESTMENT ASSET NEUTRALITY: Brokerage transfers (XTB, DEGIRO, TRADE REPUBLIC, BINANCE, KRAKEN) are asset reallocations, never lifestyle spending.
       - PORTFOLIO HOLDINGS & INVESTED BASIS INVARIANT: For portfolio data, use the pre-computed figures in "INVESTMENT PORTFOLIO HOLDINGS". Total invested is always (quantity * buy_price) (e.g. €50.00 total for fractional shares), never the sum of raw per-unit share prices.
       - RECENCY DECAY BURN MODEL: variable burn rate (€${parseFloat(finalTelemetry?.dailyVariableBurn !== undefined ? finalTelemetry?.dailyVariableBurn : finalTelemetry?.currentDailyVariableBurn || 0).toFixed(2)}/day) uses exponential recency decay (λ = 0.12).
@@ -702,7 +702,7 @@ export async function POST(request: Request) {
     const isQuota = error.status === 429 || error.message?.includes("429") || error.message?.toLowerCase()?.includes("quota") || error.message?.toLowerCase()?.includes("resource_exhausted");
     
     return NextResponse.json({ 
-      error: error.message || "Mainframe query error.",
+      error: error.message || "Veril AI query error.",
       userFriendlyMessage: isQuota
         ? "The AI assistant is temporarily experiencing high request traffic. Please try asking again in a moment."
         : "I'm currently unable to complete this analysis. Please try asking again in a moment.",

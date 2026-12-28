@@ -1,7 +1,5 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { useInView, useMotionValue, useSpring, motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 
 interface NumberTickerProps {
@@ -10,63 +8,53 @@ interface NumberTickerProps {
   decimalPlaces?: number
   prefix?: string
   suffix?: string
+  splitDecimals?: boolean
 }
 
+/**
+ * High-performance tabular figure renderer.
+ * Eliminates per-digit AnimatePresence popLayout GPU layer explosions (80-100+ layers),
+ * rendering razor-sharp lining tabular numerals with optional split-weight decimals.
+ */
 export function NumberTicker({
   value,
   className,
   decimalPlaces = 2,
   prefix = "",
   suffix = "",
+  splitDecimals = true,
 }: NumberTickerProps) {
-  // Split the number into individual digits for the slot machine effect
-  const formatNumber = (val: number) => {
-    return val.toLocaleString("en-GB", {
-      minimumFractionDigits: decimalPlaces,
-      maximumFractionDigits: decimalPlaces,
-    })
-  }
-
-  // Force conversion to number to prevent string toLocaleString formatting bypass
   const numValue = Number(value)
-  const digits = formatNumber(isNaN(numValue) ? 0 : numValue).split("")
+  const safeVal = Number.isFinite(numValue) ? numValue : 0
+  const isNegative = safeVal < 0
+  const absFormatted = Math.abs(safeVal).toLocaleString("en-GB", {
+    minimumFractionDigits: decimalPlaces,
+    maximumFractionDigits: decimalPlaces,
+  })
+
+  const dotIdx = decimalPlaces > 0 ? absFormatted.lastIndexOf(".") : -1
+  const intPart = dotIdx >= 0 ? absFormatted.slice(0, dotIdx) : absFormatted
+  const decPart = dotIdx >= 0 ? absFormatted.slice(dotIdx) : ""
 
   return (
-    <span className={cn("inline-flex items-baseline overflow-hidden leading-none tabular-nums", className)}>
-      {prefix && <span className="mr-0.5">{prefix}</span>}
-      {digits.map((digit, i) => {
-        if (isNaN(parseInt(digit))) {
-          return <span key={i} className="align-baseline">{digit}</span>
-        }
-        return <Digit key={i} digit={digit} />
-      })}
-      {suffix && <span className="ml-0.5">{suffix}</span>}
-    </span>
-  )
-}
-
-function Digit({ digit }: { digit: string }) {
-  return (
-    <span className="relative h-[1em] w-[0.6em] overflow-hidden inline-block">
-      <AnimatePresence mode="popLayout">
-        <motion.span
-          key={digit}
-          initial={{ y: "100%", translateZ: 0 }}
-          animate={{ y: "0%", translateZ: 0 }}
-          exit={{ y: "-100%", translateZ: 0 }}
-          transition={{ 
-            type: "spring", 
-            stiffness: 300, 
-            damping: 30,
-            mass: 0.8
-          }}
-          className="absolute inset-0 flex items-center justify-center"
-          style={{ willChange: "transform", backfaceVisibility: "hidden" }}
-        >
-          {digit}
-        </motion.span>
-      </AnimatePresence>
-      <span className="invisible">{digit}</span>
+    <span className={cn("inline-flex items-baseline leading-none tabular-nums tracking-tight", className)}>
+      {isNegative && <span className="mr-0.5">-</span>}
+      {prefix && (
+        <span className={cn("mr-0.5", splitDecimals && "text-[0.62em] font-medium opacity-65")}>
+          {prefix}
+        </span>
+      )}
+      <span>{intPart}</span>
+      {decPart && (
+        <span className={cn(splitDecimals && "text-[0.58em] font-medium opacity-55")}>
+          {decPart}
+        </span>
+      )}
+      {suffix && (
+        <span className={cn("ml-0.5", splitDecimals && "text-[0.6em] font-medium opacity-65")}>
+          {suffix}
+        </span>
+      )}
     </span>
   )
 }

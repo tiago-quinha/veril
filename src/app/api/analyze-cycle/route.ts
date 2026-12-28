@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const netDelta = (totalIn || 0) - (totalOut || 0);
 
     const prompt = `
-      You are the LEGER_OS AI, a high-precision strategic wealth agent for ${name}.
+      You are Veril AI, a high-precision strategic wealth advisor for ${name}.
       Speak directly to ${name}. Be helpful, concise, and clear. 
 
       TYPOGRAPHY RULES:
@@ -84,8 +84,8 @@ export async function POST(request: Request) {
         
         return NextResponse.json(aiJson);
     } catch (parseError) {
-        console.error("Leger AI JSON Parse Error:", text);
-        return NextResponse.json({ error: "Leger AI is having trouble formatting its thoughts." }, { status: 500 });
+        console.error("Veril AI JSON Parse Error:", text);
+        return NextResponse.json({ error: "Veril AI is having trouble formatting its thoughts." }, { status: 500 });
     }
   } catch (error: any) {
     console.error("Gemini/Leger Error:", error);

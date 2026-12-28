@@ -53,3 +53,12 @@ lighthouse-report.json
 !public/terms.txt
 .mcp.json
 *.png
+*.blend
+*.blend1
+
+# Showcase renders & isolated Remotion studio binaries
+showcase/
+showcase-studio/node_modules/
+showcase-studio/public/blender_passes/
+showcase-studio/public/audio/
+showcase-studio/public/backdrops/

@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
     const cleanBase64 = imageBase64 ? imageBase64.replace(/^data:image\/[a-z]+;base64,/, "") : ""
 
-    const prompt = `You are the high-precision LEGER_OS Receipt OCR & Deconstruction Engine.
+    const prompt = `You are the high-precision Veril Receipt OCR & Deconstruction Engine.
 Examine this receipt image carefully. Extract the merchant/supermarket name, execution date, total transaction sum, and itemized product breakdown.
 
 For each item, determine:

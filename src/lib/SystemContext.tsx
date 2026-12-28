@@ -1,18 +1,29 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect } from "react"
+import React, { createContext, useContext, useState, useEffect, useMemo } from "react"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { User, Session } from "@supabase/supabase-js"
 import { formatCurrency as formatCurr, formatDate as formatDt, getCurrencySymbol, getProPrice } from "@/lib/format"
-import { StripePaymentModal } from "@/components/StripePaymentModal"
-import { StripeManageDrawer } from "@/components/StripeManageDrawer"
-import { FeedbackDrawer } from "@/components/FeedbackDrawer"
 import { toast } from "sonner"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { App } from "@capacitor/app"
 import { useMotionPrivacy } from "@/lib/use-motion-privacy"
 import { syncPortfolioWidgetGlobal } from "@/lib/widget-sync"
+
+const StripePaymentModal = dynamic(
+  () => import("@/components/StripePaymentModal").then(m => ({ default: m.StripePaymentModal })),
+  { ssr: false }
+)
+const StripeManageDrawer = dynamic(
+  () => import("@/components/StripeManageDrawer").then(m => ({ default: m.StripeManageDrawer })),
+  { ssr: false }
+)
+const FeedbackDrawer = dynamic(
+  () => import("@/components/FeedbackDrawer").then(m => ({ default: m.FeedbackDrawer })),
+  { ssr: false }
+)
 
 const BankSyncPlugin = typeof window !== "undefined" && Capacitor.isNativePlatform()
   ? registerPlugin<any>("LegerBankSync")
@@ -96,7 +107,17 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   useMotionPrivacy({ isPrivacyMode, setPrivacyMode })
   
   const [isSidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [chartCurve, setChartCurveState] = useState<ChartCurveType>("stepAfter")
+  const [chartCurve, setChartCurveState] = useState<ChartCurveType>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("leger_chart_curve")
+        if (saved && ["stepAfter", "natural", "monotone", "linear"].includes(saved)) {
+          return saved as ChartCurveType
+        }
+      } catch {}
+    }
+    return "stepAfter"
+  })
 
   // Load chart curve preference from localStorage / profile (defaults to stepAfter)
   useEffect(() => {
@@ -106,6 +127,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         setChartCurveState(saved as ChartCurveType)
       } else if (profile?.chart_curve && ["stepAfter", "natural", "monotone", "linear"].includes(profile.chart_curve)) {
         setChartCurveState(profile.chart_curve as ChartCurveType)
+        localStorage.setItem("leger_chart_curve", profile.chart_curve)
       } else {
         setChartCurveState("stepAfter")
       }
@@ -294,18 +316,59 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       if (isMounted) setIsLoading(false)
     })
 
-    // Capacitor Deep Linking Handler (appUrlOpen) for Native OAuth return
+    // Capacitor Deep Linking Handler (appUrlOpen) for Native OAuth return from Chrome Custom Tab
     let appUrlListener: any = null
     let appStateListener: any = null
     if (typeof window !== "undefined" && Capacitor.isNativePlatform()) {
       App.addListener("appUrlOpen", async (event: { url: string }) => {
         try {
-          if (event.url.includes("auth/callback") || event.url.includes("code=") || event.url.includes("com.legeros.app")) {
+          if (event.url.includes("auth/callback") || event.url.includes("code=") || event.url.includes("access_token=") || event.url.includes("com.legeros.app")) {
+            // Close the Chrome Custom Tab / ASWebAuthenticationSession cleanly
+            import("@capacitor/browser").then(({ Browser }) => Browser.close().catch(() => {})).catch(() => {})
+
+            // 1. Hydrate WebView session directly from hash fragment tokens handed off by /auth/callback?source=capacitor
+            const hashIdx = event.url.indexOf("#")
+            if (hashIdx !== -1) {
+              const hashParams = new URLSearchParams(event.url.slice(hashIdx + 1))
+              const accessToken = hashParams.get("access_token")
+              const refreshToken = hashParams.get("refresh_token")
+              if (accessToken && refreshToken) {
+                const { data, error } = await supabase.auth.setSession({
+                  access_token: accessToken,
+                  refresh_token: refreshToken,
+                })
+                if (!error && data.session) {
+                  setSession(data.session)
+                  setUser(data.session.user)
+                  window.location.href = "/"
+                  return
+                }
+              }
+            }
+
+            // 2. Fallback: exchange PKCE ?code= if returned directly
+            const queryIdx = event.url.indexOf("?")
+            if (queryIdx !== -1) {
+              const queryEnd = hashIdx !== -1 && hashIdx > queryIdx ? hashIdx : event.url.length
+              const queryParams = new URLSearchParams(event.url.slice(queryIdx + 1, queryEnd))
+              const code = queryParams.get("code")
+              if (code) {
+                const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+                if (!error && data.session) {
+                  setSession(data.session)
+                  setUser(data.session.user)
+                  window.location.href = "/"
+                  return
+                }
+              }
+            }
+
+            // 3. Final fallback: check existing WebView session
             const { data: { session } } = await supabase.auth.getSession()
             if (session) {
               setSession(session)
               setUser(session.user)
-              router.push("/")
+              window.location.href = "/"
             }
           }
         } catch (e) {
@@ -392,23 +455,14 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     router.push('/login')
   }
 
-  // Simulate jitter in latency
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSystemLatency(prev => {
-        const jitter = Math.floor(Math.random() * 5) - 2
-        return Math.max(8, Math.min(25, prev + jitter))
-      })
-    }, 5000)
-    return () => clearInterval(interval)
-  }, [])
+  // Stable nominal latency (removed 5s artificial jitter timer that triggered global re-renders)
 
   const currency = profile?.currency || "EUR"
   const language = profile?.language || "en-US"
   const currencySymbol = getCurrencySymbol(currency)
   const isSeptember2026Promo = true
   const rawTier = (profile?.subscription_tier || (isSeptember2026Promo ? "PRO" : "FREE")).toUpperCase()
-  const subscriptionTier = rawTier === "PRO" ? "PRO" : "FREE"
+  const subscriptionTier: "FREE" | "PRO" = rawTier === "PRO" ? "PRO" : "FREE"
   const isPro = subscriptionTier === "PRO" || isSeptember2026Promo
   const isAdmin = profile?.is_admin === true || profile?.role === "admin" || profile?.role === "super_admin"
   const aiProvider = profile?.ai_provider || "gemini"
@@ -466,7 +520,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       const fallbackData = await fallbackRes.json()
       if (!fallbackRes.ok) throw new Error(fallbackData.error || "Failed to upgrade")
 
-      toast.success("Welcome to LEGER_OS PRO! All advanced AI & predictive models unlocked.")
+      toast.success("Welcome to Veril PRO! All advanced AI & predictive models unlocked.")
       await refreshProfile()
       refreshData()
     } catch (err: any) {
@@ -492,7 +546,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Failed to cancel")
 
-      toast.success("LEGER_OS PRO subscription cancelled. Returned to Core Base Tier.")
+      toast.success("Veril PRO subscription cancelled. Returned to Core Base Tier.")
       await refreshProfile()
       refreshData()
     } catch (err: any) {
@@ -618,74 +672,89 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     return formatDt(dateStr, language)
   }
 
+  const contextValue = useMemo(() => ({
+    user,
+    session,
+    profile,
+    isLoading,
+    currency,
+    language,
+    currencySymbol,
+    formatCurrency,
+    formatDate,
+    subscriptionTier,
+    isPro,
+    isAdmin,
+    aiProvider,
+    customApiKey,
+    decayWeight,
+    paycheckKeyword,
+    upgradeToPro,
+    cancelPro,
+    claimProDiscount,
+    openStripePortal,
+    openStripeManageDrawer,
+    isPrivacyMode,
+    setPrivacyMode,
+    isSidebarCollapsed,
+    setSidebarCollapsed,
+    toggleSidebar,
+    isAuditPanelOpen,
+    setAuditPanelOpen,
+    activeTransactionId,
+    setActiveTransactionId,
+    systemLatency,
+    nodeStatus,
+    refreshData,
+    refreshProfile,
+    signOut,
+    isSettingsOpen,
+    setSettingsOpen,
+    settingsActiveTab,
+    setSettingsActiveTab,
+    isSubscriptionOnly,
+    setSubscriptionOnly,
+    chartCurve,
+    setChartCurve,
+    isFeedbackOpen: feedbackState.isOpen,
+    setFeedbackOpen,
+    openFeedbackDrawer,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [
+    user, session, profile, isLoading, currency, language, currencySymbol,
+    subscriptionTier, isPro, isAdmin, aiProvider, customApiKey, decayWeight, paycheckKeyword,
+    isPrivacyMode, isSidebarCollapsed, isAuditPanelOpen, activeTransactionId,
+    systemLatency, nodeStatus, isSettingsOpen, settingsActiveTab, isSubscriptionOnly,
+    chartCurve, feedbackState.isOpen
+  ])
+
   return (
-    <SystemContext.Provider value={{ 
-      user,
-      session,
-      profile,
-      isLoading,
-      currency,
-      language,
-      currencySymbol,
-      formatCurrency,
-      formatDate,
-      subscriptionTier,
-      isPro,
-      isAdmin,
-      aiProvider,
-      customApiKey,
-      decayWeight,
-      paycheckKeyword,
-      upgradeToPro,
-      cancelPro,
-      claimProDiscount,
-      openStripePortal,
-      openStripeManageDrawer,
-      isPrivacyMode, 
-      setPrivacyMode, 
-      isSidebarCollapsed,
-      setSidebarCollapsed,
-      toggleSidebar,
-      isAuditPanelOpen, 
-      setAuditPanelOpen, 
-      activeTransactionId, 
-      setActiveTransactionId,
-      systemLatency,
-      nodeStatus,
-      refreshData,
-      refreshProfile,
-      signOut,
-      isSettingsOpen,
-      setSettingsOpen,
-      settingsActiveTab,
-      setSettingsActiveTab,
-      isSubscriptionOnly,
-      setSubscriptionOnly,
-      chartCurve,
-      setChartCurve,
-      isFeedbackOpen: feedbackState.isOpen,
-      setFeedbackOpen,
-      openFeedbackDrawer,
-    }}>
+    <SystemContext.Provider value={contextValue}>
       {children}
-      <StripePaymentModal
-        isOpen={stripeModalState.isOpen}
-        onClose={() => setStripeModalState(prev => ({ ...prev, isOpen: false }))}
-        clientSecret={stripeModalState.clientSecret}
-        amountFormatted={stripeModalState.amountFormatted}
-        isDiscountClaim={stripeModalState.isDiscountClaim}
-      />
-      <StripeManageDrawer
-        isOpen={stripeManageState.isOpen}
-        onClose={() => setStripeManageState(prev => ({ ...prev, isOpen: false }))}
-        clientSecret={stripeManageState.clientSecret}
-      />
-      <FeedbackDrawer
-        isOpen={feedbackState.isOpen}
-        onClose={() => setFeedbackState(prev => ({ ...prev, isOpen: false }))}
-        initialCategory={feedbackState.category}
-        initialContext={feedbackState.context}
-      />
+      {stripeModalState.isOpen && (
+        <StripePaymentModal
+          isOpen={stripeModalState.isOpen}
+          onClose={() => setStripeModalState(prev => ({ ...prev, isOpen: false }))}
+          clientSecret={stripeModalState.clientSecret}
+          amountFormatted={stripeModalState.amountFormatted}
+          isDiscountClaim={stripeModalState.isDiscountClaim}
+        />
+      )}
+      {stripeManageState.isOpen && (
+        <StripeManageDrawer
+          isOpen={stripeManageState.isOpen}
+          onClose={() => setStripeManageState(prev => ({ ...prev, isOpen: false }))}
+          clientSecret={stripeManageState.clientSecret}
+        />
+      )}
+      {feedbackState.isOpen && (
+        <FeedbackDrawer
+          isOpen={feedbackState.isOpen}
+          onClose={() => setFeedbackState(prev => ({ ...prev, isOpen: false }))}
+          initialCategory={feedbackState.category}
+          initialContext={feedbackState.context}
+        />
+      )}
     </SystemContext.Provider>
   )
 }

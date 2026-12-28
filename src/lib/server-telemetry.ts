@@ -2,6 +2,7 @@ import { SupabaseClient } from "@supabase/supabase-js"
 import { getCycles } from "./cycles"
 import { cache } from "./cache"
 import { runEmpiricalProjection } from "./projection-engine"
+import { fetchAllUserExpenses } from "./supabase-queries"
 
 export async function calculateServerTelemetry(supabase: SupabaseClient, userId: string, clientDateStr?: string) {
   const cacheKey = `telemetry:${userId}:${clientDateStr || 'now'}`;
@@ -79,11 +80,10 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
 
   // 3. Fetch all user transactions, categories, budgets, and balance snapshots in parallel
   const [allTxRes, categoriesRes, budgetsRes, balancesRes] = await Promise.all([
-    supabase
-      .from("tracker_expense")
-      .select("*")
-      .eq("user_id", userId)
-      .order("date", { ascending: false }),
+    fetchAllUserExpenses(supabase, userId, {
+      select: "*",
+      ascending: false,
+    }),
     supabase
       .from("categories")
       .select("*")

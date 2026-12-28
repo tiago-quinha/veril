@@ -17,7 +17,7 @@ interface ProLockOverlayProps {
 
 export function ProLockOverlay({ 
   title = "PRO TIER FEATURE", 
-  description = "This feature is reserved for LEGER_OS PRO. Upgrade to unlock real-time neural automation and predictive simulations.", 
+  description = "This feature is reserved for Veril PRO. Upgrade to unlock real-time automation and predictive simulations.", 
   className,
   compact = false,
   onUpgrade
@@ -36,7 +36,7 @@ export function ProLockOverlay({
 
   if (compact) {
     return (
-      <div className={`p-3 bg-emerald-500/10 border border-emerald-500/30 space-y-2 font-mono text-xs ${className || ""}`}>
+      <div className={`p-3.5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30 space-y-2 font-mono text-xs ${className || ""}`}>
         <div className="flex items-center justify-between">
           <span className="font-mono text-[10px] font-bold text-emerald-500 uppercase flex items-center gap-1.5">
             <Lock className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
@@ -49,7 +49,7 @@ export function ProLockOverlay({
         <Button
           type="button"
           onClick={handleUpgrade}
-          className="w-full rounded-none h-8 bg-emerald-500 text-black hover:bg-emerald-400 font-mono text-[9px] uppercase font-bold tracking-widest cursor-pointer shadow-sm"
+          className="w-full rounded-[8px] h-9 bg-emerald-500 text-black hover:bg-emerald-400 font-mono text-[9px] uppercase font-bold tracking-widest cursor-pointer shadow-sm"
         >
           <Sparkles className="h-3 w-3 mr-1" /> Upgrade to PRO ({proPrice}/mo)
         </Button>
@@ -58,7 +58,7 @@ export function ProLockOverlay({
   }
 
   return (
-    <div className={`inset-0 bg-card/90 backdrop-blur-md border border-emerald-500/30 p-6 font-mono text-xs flex flex-col items-center justify-center text-center space-y-4 shadow-2xl relative overflow-hidden ${className || ""}`}>
+    <div className={`inset-0 rounded-2xl bg-[#101015]/95 backdrop-blur-md border border-emerald-500/30 p-6 font-mono text-xs flex flex-col items-center justify-center text-center space-y-4 shadow-2xl relative overflow-hidden ${className || ""}`}>
       <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
         <Lock className="h-6 w-6" />
       </div>
@@ -77,7 +77,7 @@ export function ProLockOverlay({
       <Button
         type="button"
         onClick={handleUpgrade}
-        className="h-9 px-6 rounded-none bg-emerald-500 text-black hover:bg-emerald-400 font-mono text-[10px] uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
+        className="h-10 px-6 rounded-[8px] bg-emerald-500 text-black hover:bg-emerald-400 font-mono text-[10px] uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
       >
         <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Upgrade to PRO ({proPrice}/mo)
       </Button>

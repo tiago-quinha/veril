@@ -467,7 +467,7 @@ export async function POST(request: Request) {
         ? "Inflow detected · Tap to review & categorize." 
         : isGenericMerchant 
         ? "Tap to identify store & categorize." 
-        : "Transaction logged in LEGER_OS · Tap to view."
+        : "Transaction logged in Veril · Tap to view."
 
       // 8. Trigger Web Push Notification to User Phone / Browser (Skip if source is native_android_listener or offline retry)
       if (source !== "native_android_listener" && !is_retry) {

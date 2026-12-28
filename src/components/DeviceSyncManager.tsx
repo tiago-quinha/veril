@@ -70,7 +70,7 @@ function BankIconBadge({ domain, name }: { domain?: string; name: string }) {
   )
 }
 
-export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading: propIsLoading, onUpgradeClick, compact = false }: DeviceSyncManagerProps) {
+export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading: propIsLoading, onUpgradeClick, compact = false }: DeviceSyncManagerProps) {
   const { user: sysUser, profile, isPro: sysIsPro, isLoading: sysIsLoading } = useSystem()
   const user = propUser || sysUser
   const isPro = propIsPro !== undefined ? propIsPro : sysIsPro
@@ -194,7 +194,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
     if (Capacitor.isNativePlatform()) {
       const BankSync = registerPlugin<any>("LegerBankSync")
       BankSync?.openNotificationAccessSettings().then(() => {
-        toast.info("Enable LEGER_OS in Device & App Notifications settings.")
+        toast.info("Enable Veril in Device & App Notifications settings.")
       }).catch(() => {
         toast.error("Could not open system notification settings automatically.")
       })
@@ -334,15 +334,15 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
   return (
     <div className="space-y-4">
       {showPlatformSwitcher ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 bg-secondary/30 p-1 border border-border">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 surface-well rounded-[10px] p-1 border border-border/60">
           <button
             type="button"
             onClick={() => setActivePlatform("android")}
             className={cn(
-              "h-9 px-2 text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer",
+              "h-9 px-2 rounded-[7px] text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer",
               activePlatform === "android"
                 ? "bg-foreground text-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
             )}
           >
             <AndroidIcon className="h-3.5 w-3.5" />
@@ -353,10 +353,10 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
             type="button"
             onClick={() => setActivePlatform("ios")}
             className={cn(
-              "h-9 px-2 text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer",
+              "h-9 px-2 rounded-[7px] text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer",
               activePlatform === "ios"
                 ? "bg-foreground text-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
             )}
           >
             <Apple className="h-3.5 w-3.5" />
@@ -368,10 +368,10 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
               type="button"
               onClick={() => setActivePlatform("macrodroid")}
               className={cn(
-                "h-9 px-2 text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer col-span-2 sm:col-span-1",
+                "h-9 px-2 rounded-[7px] text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer col-span-2 sm:col-span-1",
                 activePlatform === "macrodroid"
                   ? "bg-foreground text-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+                  : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
               )}
             >
               <Terminal className="h-3.5 w-3.5" />
@@ -380,7 +380,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
           )}
         </div>
       ) : (
-        <div className="flex items-center justify-between p-2.5 bg-secondary/20 border border-border text-[10px]">
+        <div className="flex items-center justify-between p-3 surface-instrument rounded-[10px] text-[10px]">
           <div className="flex items-center gap-2">
             {detectedOS === "ios" ? (
               <>
@@ -401,21 +401,21 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
       )}
 
       {isLoading ? (
-        <div className="p-6 bg-secondary/15 border border-border space-y-3">
-          <Skeleton className="h-5 w-48 rounded-none" />
-          <Skeleton className="h-4 w-full rounded-none" />
-          <Skeleton className="h-20 w-full rounded-none" />
+        <div className="p-6 surface-instrument rounded-[10px] space-y-3">
+          <Skeleton className="h-5 w-48 rounded-[6px]" />
+          <Skeleton className="h-4 w-full rounded-[6px]" />
+          <Skeleton className="h-20 w-full rounded-[8px]" />
         </div>
       ) : !isPro ? (
         <ProLockOverlay 
           title="AUTONOMOUS DEVICE PUSH SYNC (PRO)"
-          description="Real-time bank notification listening, automatic expense logging, and background projection recalculation are exclusive to LEGER_OS PRO."
+          description="Real-time bank notification listening, automatic expense logging, and background projection recalculation are exclusive to Veril PRO."
         />
       ) : (
         <div className="space-y-4">
           {activePlatform === "android" && (
             <div className="space-y-4">
-              <div className="p-4 bg-secondary/15 border border-border space-y-3">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
                 <div className="flex items-start gap-2.5">
                   <ShieldCheck className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
                   <div className="space-y-1">
@@ -423,17 +423,17 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       Google Play In-App Permission Disclosure
                     </span>
                     <p className="text-[10px] font-sans text-muted-foreground leading-relaxed">
-                      LEGER_OS utilizes Android’s <code className="font-mono text-foreground bg-secondary px-1">NotificationListenerService</code> solely to detect payment confirmations and debit transactions from your selected banking applications in real-time.
+                      Veril utilizes Android’s <code className="font-mono text-foreground bg-secondary px-1 rounded-[4px]">NotificationListenerService</code> solely to detect payment confirmations and debit transactions from your selected banking applications in real-time.
                     </p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[9px] font-mono pt-1">
-                  <div className="p-2 bg-background border border-border/70 flex items-center gap-2">
+                  <div className="p-2.5 bg-white/[0.02] border border-white/[0.08] rounded-[8px] flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                     <span>Zero Storage: Raw push texts are processed in memory and discarded.</span>
                   </div>
-                  <div className="p-2 bg-background border border-border/70 flex items-center gap-2">
+                  <div className="p-2.5 bg-white/[0.02] border border-white/[0.08] rounded-[8px] flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                     <span>Zero Snooping: Personal chats, 2FA codes, and OTPs are 100% ignored.</span>
                   </div>
@@ -442,7 +442,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
 
               {Capacitor.isNativePlatform() && (
                 <div className={cn(
-                  "p-3 border flex items-center justify-between gap-3 text-xs font-mono transition-all",
+                  "p-3.5 border rounded-[10px] flex items-center justify-between gap-3 text-xs font-mono transition-all",
                   hasNotificationAccess
                     ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
                     : "bg-amber-500/10 border-amber-500/30 text-amber-300"
@@ -455,8 +455,8 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       </span>
                       <span className="text-[10px] text-muted-foreground block truncate">
                         {hasNotificationAccess
-                          ? "LEGER_OS is monitoring selected bank push notifications in real time."
-                          : "Enable LEGER_OS in Android device settings to allow auto-ingestion."}
+                          ? "Veril is monitoring selected bank push notifications in real time."
+                          : "Enable Veril in Android device settings to allow auto-ingestion."}
                       </span>
                     </div>
                   </div>
@@ -466,7 +466,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       variant="outline"
                       disabled={isSyncingNotifications}
                       onClick={handleSyncActiveNotifications}
-                      className="h-7 text-[10px] font-mono uppercase bg-card/60 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/20 font-bold shrink-0 rounded-none cursor-pointer flex items-center gap-1.5"
+                      className="h-8 text-[10px] font-mono uppercase bg-card/60 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/20 font-bold shrink-0 rounded-[8px] cursor-pointer flex items-center gap-1.5"
                     >
                       <RotateCcw className={cn("h-3 w-3", isSyncingNotifications && "animate-spin")} />
                       <span>{isSyncingNotifications ? "Scanning..." : "Check Active Alerts"}</span>
@@ -475,7 +475,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                     <Button
                       size="sm"
                       onClick={handleOpenNativeSettings}
-                      className="h-7 text-[10px] font-mono uppercase bg-amber-500 text-black hover:bg-amber-400 font-bold shrink-0 rounded-none cursor-pointer"
+                      className="h-8 text-[10px] font-mono uppercase bg-amber-500 text-black hover:bg-amber-400 font-bold shrink-0 rounded-[8px] cursor-pointer"
                     >
                       Grant Access
                     </Button>
@@ -483,8 +483,8 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                 </div>
               )}
 
-              <div className="p-4 bg-card border border-border space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/40 pb-3">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
                   <div>
                     <span className="text-xs uppercase font-mono font-bold text-foreground block">
                       {installedApps.length > 0 ? "Installed Apps on Your Device" : "Select Your Banking & Payment Apps"}
@@ -496,7 +496,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary border-border text-foreground grid place-items-center leading-none select-none">
+                    <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border bg-secondary border-border text-foreground grid place-items-center leading-none select-none">
                       {selectedBanks.length} Monitored
                     </span>
                     {selectedBanks.length > 0 && (
@@ -514,10 +514,10 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                 <div className="relative pt-1">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground mt-0.5" />
                   <Input
-                    placeholder="Search bank name or app (Santander, Revolut, MB WAY, CGD, N26...)"
+                    placeholder="Search bank or payment app (Revolut, N26, Wise, PayPal...)"
                     value={bankSearchQuery}
                     onChange={(e) => setBankSearchQuery(e.target.value)}
-                    className="pl-8 text-xs h-8 rounded-none font-mono bg-background"
+                    className="pl-8 text-base sm:text-xs h-9 rounded-[8px] font-mono bg-background/80 border-white/[0.1]"
                   />
                 </div>
 
@@ -526,10 +526,10 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                     type="button"
                     onClick={() => setAppScopeTab("finance")}
                     className={cn(
-                      "px-3.5 py-1.5 text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
+                      "px-3.5 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
                       appScopeTab === "finance"
                         ? "bg-foreground border-foreground text-background font-black"
-                        : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
+                        : "bg-white/[0.03] border-white/[0.08] text-muted-foreground hover:border-white/[0.16] hover:text-foreground"
                     )}
                   >
                     Finance & Banking ({financeAppsCount})
@@ -538,10 +538,10 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                     type="button"
                     onClick={() => setAppScopeTab("all")}
                     className={cn(
-                      "px-3.5 py-1.5 text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
+                      "px-3.5 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
                       appScopeTab === "all"
                         ? "bg-foreground border-foreground text-background font-black"
-                        : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
+                        : "bg-white/[0.03] border-white/[0.08] text-muted-foreground hover:border-white/[0.16] hover:text-foreground"
                     )}
                   >
                     All Installed Apps ({allAppsCount})
@@ -549,7 +549,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                 </div>
 
                 {filteredBanks.length === 0 ? (
-                  <div className="p-6 border border-dashed border-border/80 bg-secondary/10 text-center space-y-3">
+                  <div className="p-6 border border-dashed border-white/[0.14] rounded-[10px] bg-white/[0.02] text-center space-y-3">
                     <div className="mx-auto w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground">
                       <Building2 className="h-4 w-4" />
                     </div>
@@ -569,7 +569,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                         variant="outline"
                         size="sm"
                         onClick={() => setAppScopeTab("all")}
-                        className="text-[9px] font-mono uppercase tracking-wider font-bold h-7 rounded-none border-border cursor-pointer"
+                        className="text-[9px] font-mono uppercase tracking-wider font-bold h-8 rounded-[8px] border-border cursor-pointer"
                       >
                         Select from All {allAppsCount} Apps on Phone &rarr;
                       </Button>
@@ -584,10 +584,10 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                           key={bank.id}
                           onClick={() => toggleBankSelection(bank.id)}
                           className={cn(
-                            "p-2.5 border cursor-pointer transition-all flex flex-col justify-between space-y-1.5",
+                            "p-2.5 border rounded-[8px] cursor-pointer transition-all flex flex-col justify-between space-y-1.5",
                             isSelected
-                              ? "bg-foreground/5 border-foreground ring-1 ring-foreground"
-                              : "bg-card border-border hover:bg-secondary/20 opacity-70"
+                              ? "bg-white/[0.06] border-foreground/80 ring-1 ring-foreground/60"
+                              : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] opacity-80"
                           )}
                         >
                           <div className="flex items-center justify-between gap-1">
@@ -598,7 +598,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                               </span>
                             </div>
                             <div className={cn(
-                              "w-3.5 h-3.5 flex items-center justify-center border shrink-0",
+                              "w-4 h-4 rounded-[4px] flex items-center justify-center border shrink-0",
                               isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background"
                             )}>
                               {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
@@ -619,8 +619,8 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                           key={customName}
                           onClick={() => toggleBankSelection(customName)}
                           className={cn(
-                            "p-2.5 border cursor-pointer flex flex-col justify-between space-y-1.5",
-                            isSelected ? "border-foreground bg-foreground/5" : "border-border bg-card opacity-70"
+                            "p-2.5 border rounded-[8px] cursor-pointer flex flex-col justify-between space-y-1.5",
+                            isSelected ? "border-foreground/80 bg-white/[0.06]" : "border-white/[0.08] bg-white/[0.02] opacity-80"
                           )}
                         >
                           <div className="flex items-center justify-between gap-1">
@@ -628,7 +628,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                               {customName}
                             </span>
                             <div className={cn(
-                              "w-3.5 h-3.5 flex items-center justify-center border shrink-0",
+                              "w-4 h-4 rounded-[4px] flex items-center justify-center border shrink-0",
                               isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background"
                             )}>
                               {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
@@ -641,7 +641,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-1 border-t border-border/40">
+                <div className="flex items-center justify-between pt-1 border-t border-white/[0.08]">
                   <button
                     type="button"
                     onClick={handleSelectAllVisible}
@@ -655,16 +655,16 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   </span>
                 </div>
 
-                <form onSubmit={handleAddCustomBank} className="flex gap-2 pt-2 border-t border-border/40">
+                <form onSubmit={handleAddCustomBank} className="flex gap-2 pt-2 border-t border-white/[0.08]">
                   <Input
                     placeholder="Add unlisted bank package (e.g. com.mybank.app)"
                     value={customBankInput}
                     onChange={(e) => setCustomBankInput(e.target.value)}
-                    className="rounded-none text-xs h-9 font-mono bg-background"
+                    className="rounded-[8px] text-base sm:text-xs h-9 font-mono bg-background/80 border-white/[0.1]"
                   />
                   <Button
                     type="submit"
-                    className="rounded-none uppercase font-mono text-[9px] font-bold h-9 px-4 bg-foreground text-background hover:bg-foreground/90 shrink-0 cursor-pointer"
+                    className="rounded-[8px] uppercase font-mono text-[9px] font-bold h-9 px-4 bg-foreground text-background hover:bg-foreground/90 shrink-0 cursor-pointer"
                   >
                     Add Bank
                   </Button>
@@ -675,8 +675,8 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
 
           {activePlatform === "ios" && (
             <div className="space-y-4">
-              <div className="p-4 bg-card border border-border space-y-4">
-                <div className="flex items-center justify-between border-b border-border/40 pb-3">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-4">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                   <div className="space-y-0.5">
                     <span className="text-xs uppercase font-mono font-bold text-foreground flex items-center gap-1.5">
                       <Apple className="h-4 w-4 text-foreground" /> Apple Shortcuts Automation (iOS 17+)
@@ -685,7 +685,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       Connect Apple Wallet automations to stream card transactions autonomously in real-time.
                     </p>
                   </div>
-                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
+                  <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
                     Active Node
                   </span>
                 </div>
@@ -699,7 +699,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                         window.location.href = "shortcuts://"
                       }
                     }}
-                    className="w-full rounded-none uppercase font-mono text-[10px] font-bold tracking-wider h-10 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+                    className="w-full rounded-[8px] uppercase font-mono text-[10px] font-bold tracking-wider h-10 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-xs"
                   >
                     <Apple className="h-3.5 w-3.5" />
                     <span>Open Apple Shortcuts App</span>
@@ -737,7 +737,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                         toast.error(err.message || "Failed to send test payload")
                       }
                     }}
-                    className="w-full rounded-none uppercase font-mono text-[10px] font-bold tracking-wider h-10 bg-card border-border hover:bg-secondary/40 text-foreground cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full rounded-[8px] uppercase font-mono text-[10px] font-bold tracking-wider h-10 bg-white/[0.03] border-white/[0.1] hover:bg-white/[0.07] text-foreground cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
                     <span>Test Webhook Payload</span>
@@ -754,12 +754,12 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       256-Bit SSL Encrypted
                     </span>
                   </div>
-                  <div className="bg-secondary/40 border border-border p-2.5 font-mono text-[9px] break-all select-all flex items-center justify-between gap-2 text-foreground">
+                  <div className="surface-well border border-white/[0.08] rounded-[8px] p-2.5 font-mono text-[9px] break-all select-all flex items-center justify-between gap-2 text-foreground">
                     <span className="truncate">{productionEndpoint}</span>
                     <button
                       type="button"
                       onClick={() => handleCopyUrl(productionEndpoint, "iOS Webhook URL")}
-                      className="hover:text-emerald-500 shrink-0 p-1 cursor-pointer"
+                      className="hover:text-emerald-500 shrink-0 p-1.5 rounded-[6px] hover:bg-white/[0.06] cursor-pointer"
                       title="Copy URL"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -768,13 +768,13 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                 </div>
 
                 {/* 3-Step Setup Guide */}
-                <div className="space-y-2 pt-2 border-t border-border/40 text-[10px] font-sans text-muted-foreground leading-relaxed">
+                <div className="space-y-2 pt-2 border-t border-white/[0.08] text-[10px] font-sans text-muted-foreground leading-relaxed">
                   <p className="font-mono text-[9px] font-bold text-foreground uppercase">1-Minute Setup in Apple Shortcuts:</p>
                   <ol className="list-decimal list-inside space-y-1.5">
-                    <li>Open <strong className="text-foreground">Shortcuts</strong> on your iPhone $\rightarrow$ Tap the <strong className="text-foreground">Automation</strong> tab at the bottom $\rightarrow$ Tap <strong className="text-foreground">+</strong>.</li>
-                    <li>Create Personal Automation $\rightarrow$ Choose <strong className="text-foreground">Transaction</strong> (Apple Pay / Wallet) $\rightarrow$ Card: <strong className="text-foreground">Any</strong>.</li>
+                    <li>Open <strong className="text-foreground">Shortcuts</strong> on your iPhone &rarr; Tap the <strong className="text-foreground">Automation</strong> tab at the bottom &rarr; Tap <strong className="text-foreground">+</strong>.</li>
+                    <li>Create Personal Automation &rarr; Choose <strong className="text-foreground">Transaction</strong> (Apple Pay / Wallet) &rarr; Card: <strong className="text-foreground">Any</strong>.</li>
                     <li>Select <strong className="text-foreground">Run Immediately</strong> and disable "Notify When Run".</li>
-                    <li>Add Action: <strong className="text-foreground">Get Contents of URL</strong> $\rightarrow$ Set Method to <strong className="text-foreground">POST</strong> $\rightarrow$ Paste your URL above $\rightarrow$ Set Request Body to <strong className="text-foreground">Shortcut Input</strong>.</li>
+                    <li>Add Action: <strong className="text-foreground">Get Contents of URL</strong> &rarr; Set Method to <strong className="text-foreground">POST</strong> &rarr; Paste your URL above &rarr; Set Request Body to <strong className="text-foreground">Shortcut Input</strong>.</li>
                   </ol>
                 </div>
               </div>
@@ -783,8 +783,8 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
 
           {activePlatform === "macrodroid" && isSuperUser && (
             <div className="space-y-4">
-              <div className="p-4 bg-card border border-border space-y-3">
-                <div className="flex items-center justify-between border-b border-border/40 pb-2">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
                   <div className="space-y-0.5">
                     <span className="text-xs uppercase font-mono font-bold text-foreground flex items-center gap-1.5">
                       <Terminal className="h-3.5 w-3.5" /> MacroDroid / Tasker Development Bridge
@@ -793,7 +793,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                       Active developer webhook for MacroDroid and external Android automation runners. (Internal / Dev accounts only).
                     </p>
                   </div>
-                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
+                  <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
                     Dev Active
                   </span>
                 </div>
@@ -802,12 +802,12 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   <Label className="text-[9px] font-mono uppercase font-bold text-muted-foreground">
                     MacroDroid Ingestion Endpoint
                   </Label>
-                  <div className="bg-secondary/40 border border-border p-2.5 font-mono text-[9px] break-all select-all flex items-center justify-between gap-2 text-foreground">
+                  <div className="surface-well border border-white/[0.08] rounded-[8px] p-2.5 font-mono text-[9px] break-all select-all flex items-center justify-between gap-2 text-foreground">
                     <span className="truncate">{legacyMacrodroidEndpoint}</span>
                     <button
                       type="button"
                       onClick={() => handleCopyUrl(legacyMacrodroidEndpoint, "MacroDroid URL")}
-                      className="hover:text-emerald-500 shrink-0 p-1 cursor-pointer"
+                      className="hover:text-emerald-500 shrink-0 p-1.5 rounded-[6px] hover:bg-white/[0.06] cursor-pointer"
                       title="Copy URL"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -815,7 +815,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   </div>
                 </div>
 
-                <div className="space-y-2 pt-2 border-t border-border/40 text-[10px] font-sans text-muted-foreground leading-relaxed">
+                <div className="space-y-2 pt-2 border-t border-white/[0.08] text-[10px] font-sans text-muted-foreground leading-relaxed">
                   <p className="font-mono text-[9px] font-bold text-foreground uppercase">MacroDroid Configuration Parameters:</p>
                   <ul className="list-disc list-inside space-y-1 font-mono text-[9px]">
                     <li>Trigger: <span className="text-foreground">Notification Received (Select Bank Apps)</span></li>
@@ -830,10 +830,10 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
         </div>
       )}
 
-      <div className="p-4 bg-card border border-border space-y-3">
+      <div className="p-4 surface-instrument rounded-[10px] space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="h-8 w-8 bg-foreground/10 border border-border flex items-center justify-center shrink-0 mt-0.5">
+            <div className="h-8 w-8 rounded-[8px] bg-white/[0.06] border border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5">
               <Bell className="h-4 w-4 text-foreground" />
             </div>
             <div className="space-y-0.5">
@@ -842,11 +842,11 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   Push Notification Alerts
                 </h4>
                 {isPushSubscribed ? (
-                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
+                  <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
                     Active
                   </span>
                 ) : (
-                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">
+                  <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">
                     Disabled
                   </span>
                 )}
@@ -865,7 +865,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   variant="outline"
                   size="sm"
                   onClick={sendTestPush}
-                  className="h-8 rounded-none border-border font-mono text-[10px] uppercase cursor-pointer flex items-center gap-1.5"
+                  className="h-9 rounded-[8px] border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.07] font-mono text-[10px] uppercase cursor-pointer flex items-center gap-1.5"
                 >
                   <Send className="h-3 w-3" /> Test Alert
                 </Button>
@@ -875,7 +875,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                   size="sm"
                   disabled={isPushLoading}
                   onClick={unsubscribePush}
-                  className="h-8 rounded-none border-border font-mono text-[10px] uppercase text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="h-9 rounded-[8px] border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.07] font-mono text-[10px] uppercase text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   Disable
                 </Button>
@@ -886,7 +886,7 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
                 size="sm"
                 disabled={isPushLoading}
                 onClick={subscribePush}
-                className="h-8 px-4 rounded-none bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer shadow-xs"
+                className="h-9 px-4 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer shadow-xs"
               >
                 {isPushLoading ? "Enabling..." : "Enable Push Alerts"}
               </Button>
@@ -896,4 +896,4 @@ export function DeviceSyncManager({ user: propUser, isPro: propIsPro, isLoading:
       </div>
     </div>
   )
-}
+})

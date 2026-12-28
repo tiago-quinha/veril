@@ -120,11 +120,16 @@ export function shouldPreventSwipe(target: HTMLElement | Element | null): boolea
       htmlEl.closest(".sonner-toast") ||
       htmlEl.closest(".toaster") ||
       htmlEl.closest("[data-radix-portal]") ||
+      htmlEl.closest("[data-base-ui-portal]") ||
+      htmlEl.closest("[data-vaul-drawer]") ||
+      htmlEl.closest("[data-cycle-bar='true']") ||
       htmlEl.closest("[data-no-swipe='true']") ||
       htmlEl.closest(".no-swipe") ||
+      htmlEl.closest("[aria-modal='true']") ||
       htmlEl.closest("[role='dialog']") ||
       htmlEl.closest("[role='menu']") ||
-      htmlEl.closest("[role='listbox']")
+      htmlEl.closest("[role='listbox']") ||
+      htmlEl.closest("[role='slider']")
     ) {
       return true
     }
@@ -132,10 +137,13 @@ export function shouldPreventSwipe(target: HTMLElement | Element | null): boolea
 
   let el: HTMLElement | null = target as HTMLElement
   while (el && el !== document.body && el !== document.documentElement) {
-    // Explicit swipe prevention indicators
+    // Explicit swipe prevention indicators or custom touch-action interactive zones (charts, drag handles, sliders)
     if (
       el.getAttribute("data-no-swipe") === "true" ||
-      el.classList.contains("no-swipe")
+      el.getAttribute("data-cycle-bar") === "true" ||
+      el.classList.contains("no-swipe") ||
+      el.classList.contains("touch-none") ||
+      el.classList.contains("recharts-wrapper")
     ) {
       return true
     }
@@ -153,8 +161,11 @@ export function shouldPreventSwipe(target: HTMLElement | Element | null): boolea
       return true
     }
 
-    // Detect horizontal scrollability (e.g., horizontal tag lists or tables)
+    // Detect horizontal scrollability (e.g., horizontal tag lists or tables) or CSS touch-action: none/pan-x
     const style = window.getComputedStyle(el)
+    if (style.touchAction === "none" || style.touchAction === "pan-x") {
+      return true
+    }
     const overflowX = style.overflowX
 
     const isScrollableX = (overflowX === "auto" || overflowX === "scroll") && el.scrollWidth > el.clientWidth + 4

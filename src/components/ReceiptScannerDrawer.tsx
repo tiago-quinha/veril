@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useRef } from "react"
+import React, { useState, useRef, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { Camera, Upload, X, Check, Loader2, Sparkles, AlertCircle, RefreshCw } from "lucide-react"
 import { Capacitor } from "@capacitor/core"
@@ -227,15 +228,15 @@ export function ReceiptScannerDrawer({
     onClose()
   }
 
-  if (!isOpen) return null
+  if (!isOpen || typeof document === "undefined") return null
 
   const selectedTotal = parsedResult?.items
     .filter(i => i.selected)
     .reduce((acc, curr) => acc + curr.amount, 0) || 0
 
-  return (
+  return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-auto">
+      <div className="fixed inset-0 z-[100010] flex items-end justify-center pointer-events-auto">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -257,7 +258,7 @@ export function ReceiptScannerDrawer({
           onDragEnd={(_, info) => {
             if (info.offset.y > 100) resetAndClose()
           }}
-          className="relative z-50 w-full max-w-xl bg-card border-t border-border rounded-t-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+          className="relative z-10 w-full max-w-xl bg-[#09090b] border-t border-white/[0.1] rounded-t-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           {/* Top Drag Handle */}
           <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto my-2.5 cursor-grab active:cursor-grabbing" />
@@ -438,6 +439,7 @@ export function ReceiptScannerDrawer({
           )}
         </motion.div>
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   )
 }

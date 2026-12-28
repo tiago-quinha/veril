@@ -47,7 +47,7 @@ export default function ApplePayShortcutsPage() {
           <Link href="/" className="flex items-center gap-3 group">
             <LegerLogo size={32} variant="blade" className="transition-transform group-hover:scale-105" />
             <div>
-              <span className="text-sm font-bold uppercase tracking-tighter block leading-none">LEGER_OS</span>
+              <span className="text-sm font-bold uppercase tracking-tighter block leading-none">VERIL</span>
               <span className="text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">Shortcuts Gateway</span>
             </div>
           </Link>
@@ -229,7 +229,7 @@ export default function ApplePayShortcutsPage() {
                     <Terminal className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <h3 className="text-base font-bold uppercase tracking-tight text-foreground">
-                    POST to LEGER_OS
+                    POST to Veril
                   </h3>
                   <p className="text-xs text-muted-foreground font-sans leading-relaxed">
                     Add the <strong>Get Contents of URL</strong> action. Set Method to <strong>POST</strong>, paste your private webhook endpoint, and pass <strong>Shortcut Input</strong> in the body.
@@ -358,7 +358,7 @@ export default function ApplePayShortcutsPage() {
               Ready to automate your personal finance?
             </h2>
             <p className="text-xs md:text-sm text-muted-foreground font-sans max-w-xl">
-              Initialize your LEGER_OS node in 45 seconds. Core Base Tier is 100% free with unlimited manual tracking and CSV exports.
+              Initialize your Veril workspace in 45 seconds. Core Base Tier is 100% free with unlimited manual tracking and CSV exports.
             </p>
           </div>
 

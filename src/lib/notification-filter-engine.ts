@@ -564,7 +564,7 @@ export async function evaluateNotificationLayers(
   if (options.isProUser && combinedRaw.length >= 10) {
     try {
       const aiPrompt = `
-You are the universal multi-lingual financial notification filter for LEGER_OS.
+You are the universal multi-lingual financial notification filter for Veril.
 Analyze this notification from an app / bank (${incomingApp || "mobile device"}):
 "${combinedRaw}"
 

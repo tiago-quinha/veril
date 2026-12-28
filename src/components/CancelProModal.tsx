@@ -87,17 +87,17 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100005] bg-background w-full h-full flex flex-col overflow-hidden select-none font-mono">
+      <div className="fixed inset-0 z-[100020] bg-[#0a0a0d] w-full h-full flex flex-col overflow-hidden select-none font-mono">
         <motion.div
           initial={{ y: "100%" }}
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="w-full h-full flex flex-col bg-background text-foreground overflow-hidden"
+          className="w-full h-full flex flex-col bg-[#0a0a0d] text-foreground overflow-hidden pb-[env(safe-area-inset-bottom)]"
         >
 
           {/* Header Bar */}
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between shrink-0 bg-card/40">
+          <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0 bg-[#101015]">
             <div className="space-y-0.5">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
                 Subscription & Plan
@@ -115,7 +115,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
             </div>
             <button
               onClick={handleKeepPro}
-              className="p-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer border border-border bg-card/80 hover:bg-secondary/40"
+              className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               title="Close and stay on PRO"
             >
               <X className="h-4 w-4" />
@@ -138,10 +138,10 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     </p>
                   </div>
 
-                  <div className="divide-y divide-border border border-border bg-card/30">
+                  <div className="divide-y divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
                     {LOST_FEATURES.map((f) => (
-                      <div key={f.label} className="flex items-start gap-3 px-4 py-3">
-                        <div className="p-1 bg-destructive/10 border border-destructive/20 text-destructive shrink-0 mt-0.5">
+                      <div key={f.label} className="flex items-start gap-3 px-4 py-3.5">
+                        <div className="p-1 rounded-[6px] bg-destructive/10 border border-destructive/20 text-destructive shrink-0 mt-0.5">
                           <X className="h-3 w-3" />
                         </div>
                         <div className="min-w-0">
@@ -155,7 +155,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                   <div className="space-y-2.5">
                     <Button
                       onClick={handleKeepPro}
-                      className="w-full h-11 rounded-none bg-emerald-600 text-white hover:bg-emerald-500 text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm"
+                      className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm"
                     >
                       <Sparkles className="h-3.5 w-3.5 mr-2" />
                       Keep My PRO Access — {fullPriceFormatted}/mo
@@ -163,7 +163,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     <button
                       type="button"
                       onClick={() => setStep(2)}
-                      className="w-full text-center text-[10px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1"
+                      className="w-full text-center text-[10px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1.5"
                     >
                       I still want to downgrade...
                     </button>
@@ -183,7 +183,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     </p>
                   </div>
 
-                  <div className="divide-y divide-border border border-border bg-card/30">
+                  <div className="divide-y divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
                     {CHURN_REASONS.map((item) => {
                       const isSelected = selectedReason === item.id
                       return (
@@ -191,22 +191,22 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           key={item.id}
                           type="button"
                           onClick={() => setSelectedReason(item.id)}
-                          className={`w-full flex items-center justify-between px-4 py-3 text-left transition-colors cursor-pointer ${
-                            isSelected ? "bg-foreground/5 font-bold text-foreground" : "hover:bg-secondary/30 text-muted-foreground"
+                          className={`w-full flex items-center justify-between px-4 py-3.5 text-left transition-colors cursor-pointer ${
+                            isSelected ? "bg-white/[0.06] font-bold text-foreground" : "hover:bg-white/[0.03] text-muted-foreground"
                           }`}
                         >
                           <span className="text-xs text-foreground">{item.label}</span>
-                          <div className={`w-3.5 h-3.5 border shrink-0 flex items-center justify-center transition-colors ${
-                            isSelected ? "bg-foreground border-foreground text-background" : "border-border"
+                          <div className={`w-4 h-4 rounded-[4px] border shrink-0 flex items-center justify-center transition-colors ${
+                            isSelected ? "bg-foreground border-foreground text-background" : "border-white/[0.2]"
                           }`}>
-                            {isSelected && <Check className="h-2.5 w-2.5" />}
+                            {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                           </div>
                         </button>
                       )
                     })}
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <label className="text-[10px] uppercase text-muted-foreground/70">
                       Additional feedback (optional)
                     </label>
@@ -215,22 +215,22 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                       onChange={(e) => setFeedbackText(e.target.value)}
                       placeholder="Tell us what we could improve..."
                       rows={2}
-                      className="w-full bg-card border border-border px-3 py-2.5 text-xs text-foreground outline-none resize-none placeholder:text-muted-foreground/40 font-sans"
+                      className="w-full rounded-[8px] bg-white/[0.04] border border-white/[0.12] px-3 py-2.5 text-base sm:text-xs text-foreground outline-none focus:border-foreground/50 resize-none placeholder:text-muted-foreground/40 font-sans"
                     />
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-2.5">
                     <Button
                       variant="outline"
                       onClick={() => setStep(1)}
-                      className="rounded-none h-10 text-xs uppercase w-1/3 cursor-pointer"
+                      className="rounded-[8px] h-10 text-xs uppercase w-1/3 border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer"
                     >
                       <ArrowLeft className="h-3 w-3 mr-1" /> Back
                     </Button>
                     <Button
                       disabled={!selectedReason}
                       onClick={() => setStep(3)}
-                      className="rounded-none h-10 text-xs uppercase font-bold bg-foreground text-background hover:bg-foreground/90 w-2/3 cursor-pointer disabled:opacity-30"
+                      className="rounded-[8px] h-10 text-xs uppercase font-bold bg-foreground text-background hover:bg-foreground/90 w-2/3 cursor-pointer disabled:opacity-30"
                     >
                       Continue <ArrowRight className="h-3 w-3 ml-1" />
                     </Button>
@@ -253,8 +253,8 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                         </p>
                       </div>
 
-                      <div className="divide-y divide-border border border-border bg-card/30">
-                        <div className="flex items-start gap-3 px-4 py-3">
+                      <div className="divide-y divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
+                        <div className="flex items-start gap-3 px-4 py-3.5">
                           <Check className="h-3.5 w-3.5 text-emerald-500 mt-0.5 shrink-0" />
                           <p className="text-xs font-sans text-muted-foreground">
                             <strong className="text-foreground font-mono">Transactions & categories</strong> stay stored permanently on Core.
@@ -269,7 +269,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                       <div className="space-y-2.5">
                         <Button
                           onClick={handleKeepPro}
-                          className="w-full h-11 rounded-none bg-foreground text-background hover:bg-foreground/90 text-xs uppercase font-bold tracking-wider cursor-pointer"
+                          className="w-full h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 text-xs uppercase font-bold tracking-wider cursor-pointer"
                         >
                           Actually, I'll Stay on PRO ({fullPriceFormatted}/mo)
                         </Button>
@@ -277,7 +277,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           type="button"
                           disabled={isSubmitting}
                           onClick={handleFinalCancel}
-                          className="w-full text-center text-[9px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1 disabled:opacity-30"
+                          className="w-full text-center text-[9px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1.5 disabled:opacity-30"
                         >
                           {isSubmitting ? "Processing..." : "Complete cancellation"}
                         </button>
@@ -298,11 +298,11 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                       </div>
 
                       {/* Main Combined Green Offer Card */}
-                      <div className="border border-emerald-500/40 bg-emerald-500/10 divide-y divide-emerald-500/20">
+                      <div className="border border-emerald-500/40 bg-emerald-500/10 rounded-[12px] overflow-hidden divide-y divide-emerald-500/20">
                         {/* Price & Savings Header */}
-                        <div className="px-4 py-3 flex items-center justify-between">
+                        <div className="px-4 py-3.5 flex items-center justify-between">
                           <div className="space-y-0.5">
-                            <span className="text-[9px] uppercase bg-emerald-500 text-emerald-950 font-bold px-1.5 py-0.5 tracking-wider inline-block">
+                            <span className="text-[9px] uppercase bg-emerald-500 text-emerald-950 font-bold px-2 py-0.5 rounded-[5px] tracking-wider inline-block">
                               ONE-TIME 50% DISCOUNT
                             </span>
                             <p className="text-xs font-bold text-foreground mt-1">
@@ -342,7 +342,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                         <Button
                           disabled={isSubmitting}
                           onClick={handleClaimDiscount}
-                          className="w-full h-11 rounded-none bg-emerald-600 text-white hover:bg-emerald-500 text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm"
+                          className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm"
                         >
                           {isSubmitting ? "Applying Offer..." : `Claim 50% Discount (${halfPriceFormatted}/mo)`}
                         </Button>
@@ -350,7 +350,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           type="button"
                           disabled={isSubmitting}
                           onClick={handleFinalCancel}
-                          className="w-full text-center text-[9px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1 disabled:opacity-30"
+                          className="w-full text-center text-[9px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1.5 disabled:opacity-30"
                         >
                           {isSubmitting ? "Processing..." : "No thanks, complete cancellation"}
                         </button>

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase-server"
+import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { LegerAIPageView } from "@/components/LegerAIPageView"
 import { getCycles } from "@/lib/cycles"
 import { redirect } from "next/navigation"
@@ -33,13 +34,12 @@ export default async function LegerAIPage({ searchParams }: PageProps) {
   const startDateStr = selectedCycle.startDate
   const endDateStr = selectedCycle.endDate || '9999-12-31'
 
-  const { data: expenses } = await supabase
-    .from("tracker_expense")
-    .select("id, amount, merchant, date, category_id, is_anomaly")
-    .eq("user_id", user.id)
-    .gte("date", startDateStr)
-    .lt("date", endDateStr)
-    .order("date", { ascending: false })
+  const { data: expenses } = await fetchAllUserExpenses(supabase, user.id, {
+    select: "id, amount, merchant, date, category_id, is_anomaly",
+    ascending: false,
+    gteDate: startDateStr,
+    ltDate: endDateStr,
+  })
 
   return (
     <LegerAIPageView 

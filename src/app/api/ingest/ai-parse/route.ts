@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     const currentMonth = new Date().getMonth() + 1;
 
     const prompt = `
-You are an expert financial data extractor and bank statement parser for Leger OS.
+You are an expert financial data extractor and bank statement parser for Veril.
 I will provide raw text or CSV from a bank statement or credit card extract from any bank in the world (Santander, Revolut, ActivoBank, Millennium, N26, Chase, Deutsche Bank, BNP Paribas, BBVA, Barclays, etc., in English, Portuguese, Spanish, French, German, Italian, Dutch, etc.).
 Your task is to extract all individual financial transactions from this text and return them as a structured JSON object.
 
@@ -254,6 +254,6 @@ CRITICAL PARSING RULES:
       }, { status: 429 });
     }
 
-    return NextResponse.json({ error: error.message || "Failed to parse statement via Leger AI" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Failed to parse statement via Veril AI" }, { status: 500 });
   }
 }

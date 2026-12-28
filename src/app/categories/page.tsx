@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase-server"
+import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { CategoriesView } from "@/components/CategoriesView"
-import { getCycles } from "@/lib/cycles"
+import { computeCyclesFromExpenses } from "@/lib/cycles"
 import { redirect } from "next/navigation"
 
 export const dynamic = "force-dynamic"
@@ -17,13 +18,16 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
     redirect("/login")
   }
 
-  const [cycles, expensesRes, categoriesRes] = await Promise.all([
-    getCycles(supabase, user.id),
+  const [profileRes, expensesRes, categoriesRes] = await Promise.all([
     supabase
-      .from("tracker_expense")
-      .select("id, amount, merchant, date, category_id, is_anomaly, raw_text")
-      .eq("user_id", user.id)
-      .order("date", { ascending: false }),
+      .from("profiles")
+      .select("paycheck_keyword, paycheck_frequency")
+      .eq("id", user.id)
+      .maybeSingle(),
+    fetchAllUserExpenses(supabase, user.id, {
+      select: "id, amount, merchant, date, category_id, is_anomaly, raw_text",
+      ascending: false,
+    }),
     supabase
       .from("categories")
       .select("*")
@@ -31,13 +35,16 @@ export default async function CategoriesPage({ searchParams }: PageProps) {
       .order("name")
   ])
 
+  const allExpenses = expensesRes.data || []
+  const cycles = computeCyclesFromExpenses(allExpenses, profileRes.data || undefined)
+
   const selectedCycle = params.cycleId 
     ? (cycles.find(c => c.id === params.cycleId) || cycles[0]) 
     : cycles[0]
 
   return (
     <CategoriesView 
-      expenses={expensesRes.data || []} 
+      expenses={allExpenses} 
       categories={categoriesRes.data || []}
       cycles={cycles || []}
       currentCycleId={selectedCycle?.id || ""}

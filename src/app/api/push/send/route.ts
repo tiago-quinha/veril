@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const supabaseAdmin = getAdminClient()
 
     const result = await sendPushToUser(supabaseAdmin, user.id, {
-      title: title || "LEGER_OS // Test Alert",
+      title: title || "Veril · Test Alert",
       body: msgBody || "Your Web Push notification pipeline is active and verified.",
       url: url || (txId ? `/resolve/${txId}` : "/"),
       data: {

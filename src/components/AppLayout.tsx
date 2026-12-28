@@ -4,7 +4,6 @@ import React, { Suspense } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Navigation } from "@/components/Navigation"
 import { Toaster } from "@/components/ui/sonner"
-import { FloatingTooltipProvider } from "@/components/unlumen-ui/floating-tooltip"
 import { LegerAIAssistant } from "@/components/LegerAIAssistant"
 import { useSystem } from "@/lib/SystemContext"
 import { useWebPush } from "@/hooks/useWebPush"
@@ -40,24 +39,22 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <FloatingTooltipProvider>
-      <div className="flex flex-col md:flex-row flex-1 h-dvh md:h-screen overflow-hidden min-w-0 max-w-full relative">
-        <Suspense fallback={<div className="hidden md:flex md:w-64 bg-background border-r border-border shrink-0" />}>
-          <Navigation />
-        </Suspense>
-        <main 
-          id="main-content" 
-          className={cn(
-            "flex-1 min-w-0 max-w-full h-[calc(100dvh-56px)] md:h-full overflow-y-auto overflow-x-hidden transition-[padding] duration-300",
-            isSidebarCollapsed ? "md:pl-16" : "md:pl-64"
-          )}
-        >
-          {children}
-        </main>
-        <Toaster />
-        <LegerAIAssistant />
-      </div>
-    </FloatingTooltipProvider>
+    <div className="flex flex-col md:flex-row flex-1 h-dvh md:h-screen overflow-hidden min-w-0 max-w-full relative">
+      <Suspense fallback={<div className="hidden md:flex md:w-64 bg-background border-r border-border shrink-0" />}>
+        <Navigation />
+      </Suspense>
+      <main 
+        id="main-content" 
+        className={cn(
+          "flex-1 min-w-0 max-w-full h-[calc(100dvh-56px)] md:h-full overflow-y-auto overflow-x-hidden transition-[padding] duration-300",
+          isSidebarCollapsed ? "md:pl-16" : "md:pl-64"
+        )}
+      >
+        {children}
+      </main>
+      <Toaster />
+      <LegerAIAssistant />
+    </div>
   )
 }
 

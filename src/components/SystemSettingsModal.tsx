@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect, useRef, useTransition } from "react"
 import { motion, AnimatePresence, useDragControls } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -111,6 +111,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   const { theme, setTheme } = useTheme()
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<string>("preferences")
+  const [, startTabTransition] = useTransition()
+  const loadedTabsRef = useRef<{ rules?: boolean; userTickets?: boolean; adminTickets?: boolean }>({})
 
   // Form states
   const [keywordInput, setKeywordInput] = useState("")
@@ -212,23 +214,31 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     }
   }
 
+  // Lazy-load heavy Settings datasets ONLY when their tab is opened (prevents 4x cascading fetch stalls on modal open)
   useEffect(() => {
-    if (open) {
-      loadRulesAndCategories()
-      loadUserTickets()
-      if (isSuperUser) {
-        loadAdminTickets()
-      }
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleOpenChange(false)
     }
-  }, [open, isSuperUser])
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open])
 
   useEffect(() => {
-    if (activeTab === "account") {
+    if (!open) return
+    if ((activeTab === "habits" || activeTab === "ai") && !loadedTabsRef.current.rules) {
+      loadedTabsRef.current.rules = true
+      loadRulesAndCategories()
+    }
+    if (activeTab === "account" && !loadedTabsRef.current.userTickets) {
+      loadedTabsRef.current.userTickets = true
       loadUserTickets()
-    } else if (activeTab === "devtools" && isSuperUser) {
+    }
+    if (activeTab === "devtools" && isSuperUser) {
+      loadedTabsRef.current.adminTickets = true
       loadAdminTickets()
     }
-  }, [activeTab, adminTicketFilter])
+  }, [open, activeTab, adminTicketFilter, isSuperUser])
 
   useEffect(() => {
     if (isSubscriptionOnly) {
@@ -424,7 +434,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
   const handleExportDiagnostics = () => {
     const diagnosticData = {
-      system: "LEGER_OS v4.0",
+      system: "Veril v4.0",
       timestamp: new Date().toISOString(),
       user: {
         id: user?.id,
@@ -445,7 +455,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
     a.href = url
-    a.download = `leger_os_diagnostics_${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `veril_diagnostics_${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     toast.success("Diagnostics exported")
   }
@@ -469,7 +479,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
         ? `leger_transactions_${new Date().toISOString().split("T")[0]}.csv`
         : type === "portfolio"
         ? `leger_portfolio_${new Date().toISOString().split("T")[0]}.csv`
-        : `leger_os_vault_backup_${new Date().toISOString().split("T")[0]}.json`
+        : `veril_vault_backup_${new Date().toISOString().split("T")[0]}.json`
       document.body.appendChild(a)
       a.click()
       window.URL.revokeObjectURL(url)
@@ -543,7 +553,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[100000] overflow-hidden pointer-events-none">
+        <div className="fixed inset-0 z-[100005] overflow-hidden pointer-events-none">
           {/* Backdrop Overlay */}
           <motion.div 
             initial={{ opacity: 0 }}
@@ -551,7 +561,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => handleOpenChange(false)}
-            className="absolute inset-0 bg-black/70 backdrop-blur-md pointer-events-auto"
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto"
           />
 
           {/* Draggable Settings Sheet Drawer */}
@@ -569,20 +579,20 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             initial={{ y: "100%", opacity: 0.95 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-6 sm:left-auto sm:right-6 w-full sm:w-[620px] md:w-[720px] lg:w-[840px] h-[85vh] sm:h-[680px] max-h-[92vh] border-t border-x sm:border border-border bg-card/95 backdrop-blur-md shadow-2xl flex flex-col overflow-hidden rounded-t-2xl sm:rounded-xl font-mono text-xs z-[100001]"
+            transition={{ type: "spring", damping: 28, stiffness: 320 }}
+            className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-6 sm:left-auto sm:right-6 w-full sm:w-[620px] md:w-[720px] lg:w-[840px] h-[88vh] sm:h-[680px] max-h-[92vh] border-t border-x sm:border border-white/[0.12] bg-[#101015]/98 backdrop-blur-xl shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-mono text-xs z-[100006] pb-[env(safe-area-inset-bottom)]"
           >
             {/* Drag Handle Bar */}
             <div 
-              className="w-full flex justify-center py-3 cursor-grab active:cursor-grabbing border-b border-border/40 select-none shrink-0 bg-secondary/20 hover:bg-secondary/30 transition-colors touch-none"
+              className="w-full flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
               onPointerDown={(e) => sheetDragControls.start(e)}
             >
-              <div className="w-14 h-1.5 rounded-full bg-muted-foreground/40" />
+              <div className="w-12 h-1 rounded-full bg-white/[0.22]" />
             </div>
 
             {/* Sheet Header */}
             <div 
-              className="p-4 sm:p-5 border-b border-border shrink-0 space-y-1 relative cursor-grab active:cursor-grabbing select-none touch-none"
+              className="px-4 sm:px-5 pb-3.5 pt-1 border-b border-white/[0.08] shrink-0 space-y-1 relative cursor-grab active:cursor-grabbing select-none touch-none"
               onPointerDown={(e) => {
                 // Only initiate drag if clicking outside buttons/inputs
                 if (!(e.target as HTMLElement).closest('button, input, select, a')) {
@@ -593,49 +603,49 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
               <button 
                 type="button"
                 onClick={() => handleOpenChange(false)}
-                className="absolute top-3.5 right-4 p-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                className="absolute top-0.5 right-4 h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
                 title="Close settings"
               >
-                <X className="h-4.5 w-4.5" />
+                <X className="h-4 w-4" />
               </button>
-              <div className="flex items-center justify-between gap-3 pr-8">
+              <div className="flex items-center justify-between gap-3 pr-12">
                 <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider flex items-center gap-2 truncate text-foreground">
                   <Sliders className="h-4 w-4 text-foreground shrink-0" />
                   <span>System Settings</span>
                 </h3>
               </div>
-              <p className="text-[10px] text-muted-foreground font-sans">
+              <p className="text-[11px] text-muted-foreground font-sans pr-10">
                 Configure financial cycles, AI parameters, and system preferences.
               </p>
             </div>
 
             {/* Modal Tabs & Body */}
             <div className="flex-1 flex flex-col min-h-0 p-4 sm:p-5 overflow-hidden">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col min-h-0 space-y-4 overflow-hidden">
+          <Tabs value={activeTab} onValueChange={(val) => startTabTransition(() => setActiveTab(val))} className="w-full flex-1 flex flex-col min-h-0 space-y-4 overflow-hidden">
             <TabsList className={cn(
-              "bg-secondary/40 border border-border rounded-none p-1 !h-auto w-full grid gap-1 shrink-0",
+              "surface-well border border-white/[0.08] rounded-[10px] p-1 !h-auto w-full grid gap-1 shrink-0",
               isSuperUser ? "grid-cols-3 sm:grid-cols-7" : "grid-cols-3 sm:grid-cols-6"
             )}>
-              <TabsTrigger value="preferences" className="rounded-none h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
+              <TabsTrigger value="preferences" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
                 <Sliders className="h-3.5 w-3.5" /> <span>General</span>
               </TabsTrigger>
-              <TabsTrigger value="ai" className="rounded-none h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
+              <TabsTrigger value="ai" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
                 <Brain className="h-3.5 w-3.5" /> <span>AI Engine</span>
               </TabsTrigger>
-              <TabsTrigger value="habits" className="rounded-none h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
+              <TabsTrigger value="habits" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
                 <Sparkles className="h-3.5 w-3.5" /> <span>Rules</span>
               </TabsTrigger>
-              <TabsTrigger value="phone" className="rounded-none h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
+              <TabsTrigger value="phone" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
                 <Smartphone className="h-3.5 w-3.5" /> <span>Sync</span>
               </TabsTrigger>
-              <TabsTrigger value="pro" className="rounded-none h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+              <TabsTrigger value="pro" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
                 <Sparkles className="h-3.5 w-3.5" /> <span>PRO</span>
               </TabsTrigger>
-              <TabsTrigger value="account" className="rounded-none h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
+              <TabsTrigger value="account" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
                 <Shield className="h-3.5 w-3.5" /> <span>Account</span>
               </TabsTrigger>
               {isSuperUser && (
-                <TabsTrigger value="devtools" className="rounded-none h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1 col-span-3 sm:col-span-1">
+                <TabsTrigger value="devtools" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1 col-span-3 sm:col-span-1">
                   <Terminal className="h-3.5 w-3.5" /> <span>Dev</span>
                 </TabsTrigger>
               )}
@@ -643,12 +653,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
             {/* TAB 1: GENERAL PREFERENCES */}
             <TabsContent value="preferences" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div 
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
                   className={cn(
-                    "p-3 border cursor-pointer transition-all flex items-center justify-between gap-2 select-none",
-                    isPrivacyMode ? "bg-foreground/5 border-foreground ring-1 ring-foreground" : "bg-card border-border hover:bg-secondary/20 opacity-80"
+                    "p-3 border rounded-[10px] cursor-pointer transition-all flex items-center justify-between gap-2 select-none",
+                    isPrivacyMode ? "bg-white/[0.06] border-foreground/70 ring-1 ring-foreground/50" : "surface-instrument hover:bg-white/[0.04]"
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -658,14 +668,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <span className="text-[9px] text-muted-foreground font-mono">Hide balances</span>
                     </div>
                   </div>
-                  <span className={cn("text-[9px] font-mono uppercase px-2 py-0.5 font-bold border shrink-0", isPrivacyMode ? "bg-foreground text-background border-foreground" : "bg-secondary text-muted-foreground border-border")}>
+                  <span className={cn("text-[9px] font-mono uppercase px-2 py-0.5 rounded-[6px] font-bold border shrink-0", isPrivacyMode ? "bg-foreground text-background border-foreground" : "bg-white/[0.05] text-muted-foreground border-white/[0.1]")}>
                     {isPrivacyMode ? "ON" : "OFF"}
                   </span>
                 </div>
 
                 <div 
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  className="p-3 border border-border bg-card hover:bg-secondary/20 cursor-pointer transition-all flex items-center justify-between gap-2 select-none opacity-80"
+                  className="p-3 surface-instrument rounded-[10px] hover:bg-white/[0.04] cursor-pointer transition-all flex items-center justify-between gap-2 select-none"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {theme === "dark" ? <Moon className="h-4 w-4 text-foreground shrink-0" /> : <Sun className="h-4 w-4 text-amber-500 shrink-0" />}
@@ -674,14 +684,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <span className="text-[9px] text-muted-foreground font-mono capitalize">{theme === "dark" ? "Dark" : "Light"}</span>
                     </div>
                   </div>
-                  <span className="text-[9px] font-mono uppercase px-2 py-0.5 font-bold bg-secondary text-foreground border border-border shrink-0">
+                  <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-[6px] font-bold bg-white/[0.06] text-foreground border border-white/[0.1] shrink-0">
                     TOGGLE
                   </span>
                 </div>
               </div>
 
               {/* Graph Curve Geometry Setting */}
-              <div className="space-y-2 bg-secondary/10 p-3 border border-border">
+              <div className="space-y-2.5 surface-instrument p-3.5 rounded-[10px]">
                 <div className="flex items-center justify-between">
                   <Label className="text-[10px] uppercase font-mono font-bold text-muted-foreground flex items-center gap-1.5">
                     <Activity className="h-3.5 w-3.5 text-foreground" /> Graph Curve Geometry
@@ -706,17 +716,17 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           toast.success(`Graph rendering set to ${mode.title}`)
                         }}
                         className={cn(
-                          "p-2.5 border cursor-pointer transition-all space-y-1 rounded-none flex flex-col justify-between select-none",
+                          "p-2.5 border cursor-pointer transition-all space-y-1 rounded-[8px] flex flex-col justify-between select-none",
                           isSelected
-                            ? "bg-foreground/5 border-foreground shadow-xs ring-1 ring-foreground"
-                            : "bg-card border-border hover:bg-secondary/20 opacity-75 hover:opacity-100"
+                            ? "bg-white/[0.07] border-foreground/80 shadow-xs ring-1 ring-foreground/60"
+                            : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] opacity-80 hover:opacity-100"
                         )}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-bold uppercase tracking-wider text-[9.5px] font-mono">{mode.title}</span>
                           {isSelected && <Check className="h-3 w-3 text-emerald-500 stroke-[3] shrink-0" />}
                         </div>
-                        <p className="text-[8.5px] text-muted-foreground font-sans leading-tight">
+                        <p className="text-[9px] text-muted-foreground font-sans leading-tight">
                           {mode.subtitle}
                         </p>
                       </div>
@@ -760,12 +770,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             }
                           }}
                           className={cn(
-                            "p-3 border cursor-pointer transition-all space-y-1 rounded-none flex flex-col justify-between select-none relative",
+                            "p-3 border cursor-pointer transition-all space-y-1 rounded-[10px] flex flex-col justify-between select-none relative",
                             isLocked
-                              ? "bg-card/40 border-border/60 opacity-60 hover:opacity-100"
+                              ? "bg-white/[0.015] border-white/[0.06] opacity-60 hover:opacity-100"
                               : isSelected
-                                ? "bg-foreground/5 border-foreground shadow-sm ring-1 ring-foreground"
-                                : "bg-card border-border hover:bg-secondary/20 opacity-70"
+                                ? "bg-white/[0.07] border-foreground/80 shadow-sm ring-1 ring-foreground/60"
+                                : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] opacity-80"
                           )}
                         >
                           <div className="flex items-center justify-between">
@@ -776,7 +786,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[3] shrink-0" />
                             ) : null}
                           </div>
-                          <p className="text-[9px] text-muted-foreground font-sans leading-relaxed">
+                          <p className="text-[9.5px] text-muted-foreground font-sans leading-relaxed">
                             {cadence.subtitle}
                           </p>
                         </div>
@@ -786,7 +796,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 </div>
 
                 {paycheckFrequencyInput !== "calendar" && cycleMode !== "monthly" && (
-                  <div className="space-y-1 bg-secondary/15 p-3 border border-border">
+                  <div className="space-y-1.5 surface-instrument p-3.5 rounded-[10px]">
                     <Label htmlFor="modalPaycheckKw" className="text-[9px] uppercase font-mono font-bold text-foreground">
                       Employer / Paycheck Keyword
                     </Label>
@@ -795,9 +805,9 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       placeholder="e.g. SALARY, PAYCHECK, DIRECT DEPOSIT..."
                       value={keywordInput}
                       onChange={(e) => setKeywordInput(e.target.value)}
-                      className="rounded-none text-xs uppercase bg-background border-border h-9 font-bold"
+                      className="rounded-[8px] text-base sm:text-xs uppercase bg-background/80 border-white/[0.1] h-10 font-bold"
                     />
-                    <span className="text-[8px] text-muted-foreground block font-sans">
+                    <span className="text-[9px] text-muted-foreground block font-sans">
                       Deposits with this keyword will trigger your {paycheckFrequencyInput} payroll cycle.
                     </span>
                   </div>
@@ -813,7 +823,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         id="modalCurrency"
                         value={currencyInput}
                         onChange={(e) => setCurrencyInput(e.target.value)}
-                        className="w-full rounded-none font-mono text-xs h-9 bg-background border border-border px-3 pr-8 font-bold text-foreground focus:outline-none focus:border-foreground appearance-none"
+                        className="w-full rounded-[8px] font-mono text-base sm:text-xs h-10 bg-background/80 border border-white/[0.1] px-3 pr-8 font-bold text-foreground focus:outline-none focus:border-foreground appearance-none"
                       >
                         {Object.entries(SUPPORTED_CURRENCIES).map(([code, info]: [string, { symbol: string; name: string }]) => (
                           <option key={code} value={code}>{info.name}</option>
@@ -832,7 +842,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         id="modalLanguage"
                         value={languageInput}
                         onChange={(e) => setLanguageInput(e.target.value)}
-                        className="w-full rounded-none font-mono text-xs h-9 bg-background border border-border px-3 pr-8 font-bold text-foreground focus:outline-none focus:border-foreground appearance-none"
+                        className="w-full rounded-[8px] font-mono text-base sm:text-xs h-10 bg-background/80 border border-white/[0.1] px-3 pr-8 font-bold text-foreground focus:outline-none focus:border-foreground appearance-none"
                       >
                         {Object.entries(SUPPORTED_LANGUAGES).map(([code, info]: [string, { name: string }]) => (
                           <option key={code} value={code}>{info.name}</option>
@@ -854,7 +864,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       value={targetIncomeInput}
                       onChange={(e) => setTargetIncomeInput(e.target.value)}
                       placeholder="2500"
-                      className="rounded-none text-xs h-9 bg-background text-emerald-500 font-bold"
+                      className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-white/[0.1] text-emerald-500 font-bold"
                     />
                   </div>
                   <div className="space-y-1">
@@ -867,7 +877,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       value={targetSpendInput}
                       onChange={(e) => setTargetSpendInput(e.target.value)}
                       placeholder="1500"
-                      className="rounded-none text-xs h-9 bg-background font-bold"
+                      className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-white/[0.1] font-bold"
                     />
                   </div>
                 </div>
@@ -875,7 +885,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 <Button
                   type="submit"
                   disabled={isSaving}
-                  className="w-full h-9 rounded-none bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[10px] font-bold tracking-widest cursor-pointer"
+                  className="w-full h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[10px] font-bold tracking-widest cursor-pointer"
                 >
                   {isSaving ? "SAVING..." : "SAVE GENERAL CONFIGURATION"}
                 </Button>
@@ -886,8 +896,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             <TabsContent value="ai" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
               <form onSubmit={handleSaveSettings} className="space-y-4">
                 {/* 1. Provider & Credentials Card */}
-                <div className="p-4 bg-card border border-border space-y-3">
-                  <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                <div className="p-4 surface-instrument rounded-[10px] space-y-3">
+                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
                     <div>
                       <span className="text-xs uppercase tracking-wider font-mono text-foreground font-bold flex items-center gap-1.5">
                         <Brain className="h-4 w-4 text-emerald-500" /> AI Provider & Credentials
@@ -898,7 +908,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div className="space-y-1.5">
                       <Label htmlFor="modalAiProvider" className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
                         AI Provider Engine
@@ -908,7 +918,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           id="modalAiProvider"
                           value={aiProviderInput}
                           onChange={(e) => setAiProviderInput(e.target.value)}
-                          className="w-full bg-background border border-border rounded-none h-9 px-3 pr-8 text-xs font-mono text-foreground outline-none focus:border-foreground appearance-none font-bold"
+                          className="w-full bg-background/80 border border-white/[0.1] rounded-[8px] h-10 px-3 pr-8 text-base sm:text-xs font-mono text-foreground outline-none focus:border-foreground appearance-none font-bold"
                         >
                           <option value="gemini">Google Gemini (Default)</option>
                           <option value="openai">OpenAI (GPT-4o-mini)</option>
@@ -930,15 +940,15 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         value={customKeyInput}
                         onChange={(e) => setCustomKeyInput(e.target.value)}
                         placeholder={aiProviderInput === "ollama" ? "http://localhost:11434" : "e.g. AIzaSy..."}
-                        className="rounded-none font-mono text-xs h-9 bg-background font-bold"
+                        className="rounded-[8px] font-mono text-base sm:text-xs h-10 bg-background/80 border-white/[0.1] font-bold"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* 2. Response Calibration & Decay Parameters */}
-                <div className="p-4 bg-card border border-border space-y-3">
-                  <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                <div className="p-4 surface-instrument rounded-[10px] space-y-3">
+                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
                     <div>
                       <span className="text-xs uppercase tracking-wider font-mono text-foreground font-bold flex items-center gap-1.5">
                         <Sliders className="h-3.5 w-3.5 text-foreground" /> Intelligence Calibration
@@ -950,15 +960,15 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
 
                   {isLoading ? (
-                    <div className="p-4 bg-secondary/15 border border-border space-y-3">
-                      <Skeleton className="h-4 w-44 rounded-none" />
-                      <Skeleton className="h-8 w-full rounded-none" />
+                    <div className="p-4 surface-well rounded-[10px] space-y-3">
+                      <Skeleton className="h-4 w-44 rounded-[6px]" />
+                      <Skeleton className="h-8 w-full rounded-[8px]" />
                     </div>
                   ) : !isPro ? (
                     <ProLockOverlay 
                       compact
                       title="ADVANCED AI CALIBRATION (PRO)"
-                      description="Custom AI response depth and mathematical recency-decay half-life parameters are exclusive to LEGER_OS PRO nodes."
+                      description="Custom AI response depth and mathematical recency-decay half-life parameters are exclusive to Veril PRO."
                     />
                   ) : (
                     <div className="space-y-4 pt-1">
@@ -972,7 +982,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             id="modalYapLevel"
                             value={aiYapLevelInput}
                             onChange={(e) => setAiYapLevelInput(e.target.value as any)}
-                            className="w-full bg-background border border-border rounded-none h-9 px-3 pr-8 text-xs font-mono outline-none appearance-none text-foreground focus:border-foreground font-bold"
+                            className="w-full bg-background/80 border border-white/[0.1] rounded-[8px] h-10 px-3 pr-8 text-base sm:text-xs font-mono outline-none appearance-none text-foreground focus:border-foreground font-bold"
                           >
                             <option value="concise">Concise & Direct (Brief)</option>
                             <option value="standard">Standard (Balanced context)</option>
@@ -983,7 +993,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       </div>
 
                       {/* Recency Half-Life Calibration (Mobile-Optimized Fast-Tap Presets + Stepper, No Sliders) */}
-                      <div className="space-y-2 pt-2 border-t border-border/40">
+                      <div className="space-y-2 pt-2 border-t border-white/[0.08]">
                         <div className="flex items-center justify-between">
                           <Label className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
                             Projection Half-Life Window
@@ -1004,10 +1014,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               key={preset.days}
                               type="button"
                               onClick={() => setHalfLifeDaysInput(preset.days)}
-                              className={`py-1.5 px-2 text-[10px] font-mono border text-center transition-all cursor-pointer ${
+                              className={`py-2 px-2 rounded-[7px] text-[10px] font-mono border text-center transition-all cursor-pointer ${
                                 halfLifeDaysInput === preset.days
                                   ? "bg-foreground text-background border-foreground font-bold"
-                                  : "bg-secondary/30 text-muted-foreground border-border hover:text-foreground"
+                                  : "bg-white/[0.03] text-muted-foreground border-white/[0.08] hover:text-foreground"
                               }`}
                             >
                               {preset.label}
@@ -1020,7 +1030,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           <button
                             type="button"
                             onClick={() => setHalfLifeDaysInput(prev => Math.max(1, prev - 1))}
-                            className="h-9 w-10 bg-secondary/80 hover:bg-secondary border border-border flex items-center justify-center text-foreground font-bold font-mono text-sm active:scale-95 transition-transform cursor-pointer"
+                            className="h-10 w-11 rounded-[8px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] flex items-center justify-center text-foreground font-bold font-mono text-sm active:scale-95 transition-transform cursor-pointer"
                             aria-label="Decrease days"
                           >
                             -
@@ -1035,7 +1045,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                 const val = parseInt(e.target.value)
                                 if (!isNaN(val)) setHalfLifeDaysInput(Math.min(90, Math.max(1, val)))
                               }}
-                              className="w-full h-9 bg-background border border-border text-center font-mono font-bold text-xs text-foreground px-2 focus:border-foreground outline-none"
+                              className="w-full h-10 rounded-[8px] bg-background/80 border border-white/[0.1] text-center font-mono font-bold text-base sm:text-xs text-foreground px-2 focus:border-foreground outline-none"
                             />
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-muted-foreground pointer-events-none">
                               days
@@ -1044,7 +1054,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           <button
                             type="button"
                             onClick={() => setHalfLifeDaysInput(prev => Math.min(90, prev + 1))}
-                            className="h-9 w-10 bg-secondary/80 hover:bg-secondary border border-border flex items-center justify-center text-foreground font-bold font-mono text-sm active:scale-95 transition-transform cursor-pointer"
+                            className="h-10 w-11 rounded-[8px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] flex items-center justify-center text-foreground font-bold font-mono text-sm active:scale-95 transition-transform cursor-pointer"
                             aria-label="Increase days"
                           >
                             +
@@ -1062,7 +1072,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 <Button
                   type="submit"
                   disabled={isSaving}
-                  className="w-full h-9 rounded-none bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[10px] font-bold tracking-widest cursor-pointer"
+                  className="w-full h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[10px] font-bold tracking-widest cursor-pointer"
                 >
                   {isSaving ? "SAVING..." : "SAVE AI ENGINE CONFIGURATION"}
                 </Button>
@@ -1071,7 +1081,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
             {/* TAB 3: HABITS & MERCHANT RULES */}
             <TabsContent value="habits" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
-              <div className="p-4 bg-card border border-border space-y-4">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-4">
                 <div className="space-y-2">
                   <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">
                     1. Pre-built Spending Habit Clusters
@@ -1084,17 +1094,17 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           key={preset.id}
                           onClick={() => toggleHabit(preset.id)}
                           className={cn(
-                            "p-2.5 border cursor-pointer transition-all flex flex-col justify-between space-y-1.5 rounded-none",
-                            isSelected ? "bg-foreground/5 border-foreground ring-1 ring-foreground" : "bg-card border-border hover:bg-secondary/20 opacity-75"
+                            "p-3 border cursor-pointer transition-all flex flex-col justify-between space-y-1.5 rounded-[8px]",
+                            isSelected ? "bg-white/[0.07] border-foreground/80 ring-1 ring-foreground/60" : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] opacity-80"
                           )}
                         >
                           <div className="flex items-start justify-between gap-1">
                             <span className="font-bold uppercase tracking-wider text-[10px] font-mono text-foreground">{preset.name}</span>
-                            <div className={cn("w-3.5 h-3.5 flex items-center justify-center border shrink-0", isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background")}>
-                              {isSelected && <Check className="h-2.5 w-2.5" />}
+                            <div className={cn("w-4 h-4 rounded-[4px] flex items-center justify-center border shrink-0", isSelected ? "bg-foreground text-background border-foreground" : "border-white/[0.15] bg-background/80")}>
+                              {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                             </div>
                           </div>
-                          <p className="text-[9px] text-muted-foreground font-sans leading-tight">
+                          <p className="text-[9.5px] text-muted-foreground font-sans leading-tight">
                             {preset.desc}
                           </p>
                         </div>
@@ -1102,14 +1112,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     })}
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-2.5 bg-secondary/20 border border-border">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-3 surface-well rounded-[10px] border border-white/[0.08]">
                     <span className="text-[10px] font-mono uppercase text-muted-foreground">
                       Selected: <strong className="text-foreground">{selectedHabits.length}</strong> Habit Clusters
                     </span>
                     <Button
                       onClick={handleSeedHabits}
                       disabled={isSeeding || selectedHabits.length === 0}
-                      className="w-full sm:w-auto h-8 px-4 rounded-none bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[9px] font-bold tracking-widest cursor-pointer"
+                      className="w-full sm:w-auto h-9 px-4 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[9px] font-bold tracking-widest cursor-pointer"
                     >
                       <Sparkles className="h-3 w-3 mr-1" />
                       {isSeeding ? "SEEDING..." : `SEED ${selectedHabits.length} CLUSTERS`}
@@ -1117,7 +1127,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
                 </div>
 
-                <div className="border-t border-border pt-4 space-y-3">
+                <div className="border-t border-white/[0.08] pt-4 space-y-3">
                   <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">
                     2. Register Custom Merchant Rule
                   </span>
@@ -1126,11 +1136,11 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       placeholder="Merchant Keyword (e.g. UBER, APPLE)"
                       value={newRuleKw}
                       onChange={(e) => setNewRuleKw(e.target.value)}
-                      className="rounded-none text-xs h-9 bg-background uppercase font-mono w-full sm:flex-1"
+                      className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-white/[0.1] uppercase font-mono w-full sm:flex-1"
                     />
                     <div className="w-full sm:w-48">
                       <Select value={newRuleCat || "none"} onValueChange={(val) => setNewRuleCat(val === "none" ? "" : (val || ""))}>
-                        <SelectTrigger className="bg-background border border-border rounded-none px-3 text-xs font-mono h-9 w-full uppercase">
+                        <SelectTrigger className="bg-background/80 border border-white/[0.1] rounded-[8px] px-3 text-xs font-mono h-10 w-full uppercase">
                           {newRuleCat ? (
                             (() => {
                               const cat = categories.find(c => c.id.toString() === newRuleCat)
@@ -1146,7 +1156,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             <span className="text-muted-foreground">SELECT CATEGORY...</span>
                           )}
                         </SelectTrigger>
-                        <SelectContent className="bg-[#121215] border border-border font-mono text-xs uppercase">
+                        <SelectContent className="bg-[#121215] border border-white/[0.12] rounded-[10px] font-mono text-xs uppercase">
                           <SelectItem value="none">SELECT CATEGORY...</SelectItem>
                           {categories.map((c) => (
                             <SelectItem key={c.id} value={c.id.toString()}>
@@ -1159,7 +1169,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button type="submit" className="rounded-none uppercase font-mono text-[9px] font-bold h-9 px-4 w-full sm:w-auto bg-foreground text-background hover:bg-foreground/90 cursor-pointer">
+                    <Button type="submit" className="rounded-[8px] uppercase font-mono text-[9px] font-bold h-10 px-4 w-full sm:w-auto bg-foreground text-background hover:bg-foreground/90 cursor-pointer">
                       <Plus className="h-3.5 w-3.5 mr-1" /> Add Rule
                     </Button>
                   </form>
@@ -1171,24 +1181,24 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           Active Rules ({filteredRules.length} of {existingRules.length})
                         </span>
                         <div className="relative w-40">
-                          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
+                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
                           <Input
                             placeholder="Filter..."
                             value={ruleSearchQuery}
                             onChange={(e) => setRuleSearchQuery(e.target.value)}
-                            className="pl-7 h-7 text-[9px] rounded-none bg-background border-border"
+                            className="pl-7 h-8 text-[10px] rounded-[8px] bg-background/80 border-white/[0.1]"
                           />
                         </div>
                       </div>
 
-                      <div className="max-h-[220px] overflow-y-auto border border-border divide-y divide-border bg-card">
+                      <div className="max-h-[220px] overflow-y-auto border border-white/[0.08] rounded-[10px] divide-y divide-white/[0.06] bg-white/[0.015]">
                         {filteredRules.map((rule) => {
                           const cat = categories.find(c => c.id === rule.category_id)
                           return (
-                            <div key={rule.id} className="p-2 flex items-center justify-between text-xs hover:bg-secondary/20 transition-colors">
+                            <div key={rule.id} className="px-3 py-2 flex items-center justify-between text-xs hover:bg-white/[0.04] transition-colors">
                               <div className="flex items-center gap-2">
                                 <span className="font-bold text-foreground uppercase">{rule.keyword}</span>
-                                <span className="text-[8px] text-muted-foreground px-1.5 py-0.5 bg-secondary border border-border inline-flex items-center gap-1.5 font-mono uppercase">
+                                <span className="text-[8.5px] text-muted-foreground px-2 py-0.5 rounded-[5px] bg-white/[0.05] border border-white/[0.08] inline-flex items-center gap-1.5 font-mono uppercase">
                                   {cat && (
                                     <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
                                   )}
@@ -1198,9 +1208,9 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               <button
                                 type="button"
                                 onClick={() => handleDeleteRule(rule.id)}
-                                className="p-1 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+                                className="p-1.5 rounded-[6px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                               >
-                                <Trash2 className="h-3 w-3" />
+                                <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           )
@@ -1227,21 +1237,21 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             {/* TAB 5: PRO PLAN */}
             <TabsContent value="pro" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
               {/* HIGH CONVERSION PRO HERO CARD */}
-              <div className="p-5 bg-card border-2 border-emerald-500/50 space-y-4 relative overflow-hidden shadow-[0_0_25px_rgba(16,185,129,0.12)]">
-                <div className="absolute top-0 right-0 bg-emerald-500 text-black font-mono font-bold text-[8px] px-2.5 py-1 uppercase tracking-widest">
+              <div className="p-5 bg-white/[0.03] border border-emerald-500/40 rounded-[12px] space-y-4 relative overflow-hidden shadow-[0_0_25px_rgba(16,185,129,0.1)]">
+                <div className="absolute top-0 right-0 bg-emerald-500 text-black font-mono font-bold text-[8px] px-3 py-1 rounded-bl-[8px] uppercase tracking-widest">
                   RECOMMENDED
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
                   <div className="space-y-0.5">
                     <h4 className="text-sm font-bold uppercase tracking-wider flex items-center gap-1.5 text-foreground font-mono">
-                      <Sparkles className="h-4 w-4 text-emerald-500" /> LEGER_OS PRO
+                      <Sparkles className="h-4 w-4 text-emerald-500" /> Veril PRO
                     </h4>
                     <p className="text-[10px] text-emerald-500 font-mono font-medium">Autonomous Financial Mainframe</p>
                   </div>
                   <div className="text-left sm:text-right">
                     <span className="text-2xl font-bold font-mono text-foreground">{getProPrice(currencyInput).formatted}<span className="text-xs text-muted-foreground font-normal">/mo</span></span>
-                    <p className="text-[8px] font-mono text-muted-foreground uppercase">Instant Activation • Cancel Anytime</p>
+                    <p className="text-[8.5px] font-mono text-muted-foreground uppercase">Instant Activation • Cancel Anytime</p>
                   </div>
                 </div>
 
@@ -1249,20 +1259,20 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   Unlock autonomous bank push synchronization, AI neural transaction categorization, and precision recency-decay predictive cash flow simulations.
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-[10px] font-mono">
-                  <div className="flex items-center gap-2 p-2 bg-secondary/30 border border-border/40">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[10px] font-mono">
+                  <div className="flex items-center gap-2 p-2.5 rounded-[8px] bg-white/[0.03] border border-white/[0.07]">
                     <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                     <span className="text-foreground font-bold">Android Push Notification Sync</span>
                   </div>
-                  <div className="flex items-center gap-2 p-2 bg-secondary/30 border border-border/40">
+                  <div className="flex items-center gap-2 p-2.5 rounded-[8px] bg-white/[0.03] border border-white/[0.07]">
                     <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                     <span className="text-foreground font-bold">AI Neural Ingestion & Categorization</span>
                   </div>
-                  <div className="flex items-center gap-2 p-2 bg-secondary/30 border border-border/40">
+                  <div className="flex items-center gap-2 p-2.5 rounded-[8px] bg-white/[0.03] border border-white/[0.07]">
                     <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                     <span className="text-foreground font-bold">Recency-Decay (λ) Forecasting</span>
                   </div>
-                  <div className="flex items-center gap-2 p-2 bg-secondary/30 border border-border/40">
+                  <div className="flex items-center gap-2 p-2.5 rounded-[8px] bg-white/[0.03] border border-white/[0.07]">
                     <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                     <span className="text-foreground font-bold">Conversational AI Overrides</span>
                   </div>
@@ -1272,7 +1282,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <Button 
                     type="button"
                     onClick={openStripeManageDrawer}
-                    className="w-full rounded-none font-mono text-xs uppercase font-bold h-10 bg-card border border-border text-foreground hover:bg-secondary/40 transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2"
+                    className="w-full rounded-[8px] font-mono text-xs uppercase font-bold h-10 bg-white/[0.05] border border-white/[0.12] text-foreground hover:bg-white/[0.1] transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2"
                   >
                     <CreditCard className="h-3.5 w-3.5 text-emerald-500" />
                     Manage Payment Methods & Invoices
@@ -1281,7 +1291,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <Button 
                     type="button"
                     onClick={upgradeToPro}
-                    className="w-full rounded-none font-mono text-xs uppercase font-bold h-10 bg-emerald-500 text-black hover:bg-emerald-400 transition-all cursor-pointer shadow-lg"
+                    className="w-full rounded-[8px] font-mono text-xs uppercase font-bold h-10 bg-emerald-500 text-black hover:bg-emerald-400 transition-all cursor-pointer shadow-lg"
                   >
                     Upgrade to PRO ({getProPrice(currencyInput).formatted}/mo)
                   </Button>
@@ -1289,11 +1299,11 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
               </div>
 
               {/* CORE FREE BASE PLAN */}
-              <div className="p-3 bg-card/40 border border-border/40 opacity-70 space-y-2 select-none">
+              <div className="p-3.5 rounded-[10px] bg-white/[0.02] border border-white/[0.07] opacity-80 space-y-2 select-none">
                 <div className="flex justify-between items-center">
                   <div>
-                    <h5 className="font-bold text-[10px] uppercase text-muted-foreground tracking-wider font-mono">LEGER_OS CORE</h5>
-                    <p className="text-[8px] text-muted-foreground/80 font-mono">Manual tracking • Standard base</p>
+                    <h5 className="font-bold text-[10px] uppercase text-muted-foreground tracking-wider font-mono">Veril Core</h5>
+                    <p className="text-[8.5px] text-muted-foreground/80 font-mono">Manual tracking • Standard base</p>
                   </div>
                   <span className="text-[10px] font-mono text-muted-foreground">{currencySymbol}0/mo</span>
                 </div>
@@ -1302,7 +1312,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   disabled={!isPro} 
                   variant="ghost" 
                   onClick={() => setIsCancelModalOpen(true)}
-                  className="w-full rounded-none font-mono text-[8px] uppercase h-7 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/5 cursor-pointer"
+                  className="w-full rounded-[7px] font-mono text-[9px] uppercase h-8 text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
                 >
                   {!isPro ? "Current Active Base Plan" : "Cancel PRO Subscription"}
                 </Button>
@@ -1318,8 +1328,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             {/* TAB 6: ACCOUNT & SECURITY */}
             <TabsContent value="account" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
               {/* DATA PORTABILITY & VAULT BACKUP */}
-              <div className="p-4 bg-card border border-border space-y-3 font-mono">
-                <div className="border-b border-border/40 pb-2.5">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-3 font-mono">
+                <div className="border-b border-white/[0.08] pb-2.5">
                   <div className="space-y-0.5">
                     <span className="text-xs font-bold uppercase text-foreground flex items-center gap-1.5 font-mono">
                       <Database className="h-3.5 w-3.5 text-foreground" /> Data Portability & Vault Backup
@@ -1335,7 +1345,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     type="button"
                     onClick={() => handleExport("json", "vault")}
                     disabled={isExporting}
-                    className="w-full rounded-none h-9 text-[10px] uppercase font-mono font-bold bg-foreground text-background hover:bg-foreground/90 transition-all cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full rounded-[8px] h-10 text-[10px] uppercase font-mono font-bold bg-foreground text-background hover:bg-foreground/90 transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Download className="h-3.5 w-3.5" /> Download Full Vault Snapshot (.JSON)
                   </Button>
@@ -1346,7 +1356,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       onClick={() => handleExport("csv", "transactions")}
                       disabled={isExporting}
                       variant="outline"
-                      className="rounded-none h-8 text-[9px] uppercase font-mono font-bold bg-secondary/30 hover:bg-secondary/70 border-border text-foreground cursor-pointer flex items-center justify-center gap-1.5"
+                      className="rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.1] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <FileSpreadsheet className="h-3 w-3 text-muted-foreground" /> Ledger (.CSV)
                     </Button>
@@ -1355,21 +1365,21 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       onClick={() => handleExport("csv", "portfolio")}
                       disabled={isExporting}
                       variant="outline"
-                      className="rounded-none h-8 text-[9px] uppercase font-mono font-bold bg-secondary/30 hover:bg-secondary/70 border-border text-foreground cursor-pointer flex items-center justify-center gap-1.5"
+                      className="rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.1] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <FileSpreadsheet className="h-3 w-3 text-muted-foreground" /> Portfolio (.CSV)
                     </Button>
                   </div>
                 </div>
 
-                <div className="pt-2.5 border-t border-border/40 space-y-2">
+                <div className="pt-2.5 border-t border-white/[0.08] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] uppercase font-bold text-muted-foreground">Restore from Backup Snapshot</span>
                     <span className="text-[9px] font-mono text-muted-foreground">JSON Snapshot</span>
                   </div>
                   <div
                     onClick={() => !isRestoring && fileInputRef.current?.click()}
-                    className="group border-2 border-dashed border-border/80 hover:border-foreground/80 bg-secondary/20 hover:bg-secondary/40 p-4 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
+                    className="group border-2 border-dashed border-white/[0.14] hover:border-foreground/70 rounded-[10px] bg-white/[0.02] hover:bg-white/[0.05] p-4 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
                   >
                     <input
                       type="file"
@@ -1378,7 +1388,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       accept=".json,application/json"
                       className="hidden"
                     />
-                    <div className="w-8 h-8 rounded-full bg-secondary border border-border flex items-center justify-center mb-1.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
+                    <div className="w-8 h-8 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center mb-1.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
                       <Upload className="h-4 w-4 stroke-[2]" />
                     </div>
                     <p className="text-[11px] font-mono font-bold uppercase tracking-tight text-foreground">
@@ -1387,14 +1397,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     <p className="text-[8.5px] font-mono text-muted-foreground uppercase mt-0.5">
                       Automatic deduplication on import
                     </p>
-                    <span className="mt-2 text-[9px] font-sans font-medium h-[20px] px-3 rounded-md bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">
+                    <span className="mt-2 text-[9px] font-sans font-medium h-[22px] px-3 rounded-md bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">
                       Browse File
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="p-4 bg-card border border-border space-y-3">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-mono text-xs font-bold uppercase text-foreground flex items-center gap-1.5">
@@ -1412,14 +1422,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     openFeedbackDrawer("general")
                   }}
                   variant="outline"
-                  className="w-full rounded-none h-8 text-[9px] uppercase font-mono font-bold bg-secondary/30 hover:bg-foreground hover:text-background border-border cursor-pointer flex items-center justify-center gap-1.5"
+                  className="w-full rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-white/[0.03] hover:bg-foreground hover:text-background border-white/[0.1] cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <MessageSquare className="h-3 w-3" /> Transmit Anomaly or Feedback Report
                 </Button>
               </div>
 
               {/* USER TICKETS & STATUS INBOX */}
-              <div className="p-4 bg-card border border-border space-y-3">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-mono text-xs font-bold uppercase text-foreground flex items-center gap-1.5">
@@ -1435,7 +1445,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     size="sm"
                     onClick={loadUserTickets}
                     disabled={isLoadingUserTickets}
-                    className="h-7 px-2 text-[10px] font-mono text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="h-8 px-2.5 rounded-[7px] text-[10px] font-mono text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <RefreshCw className={cn("h-3 w-3 mr-1", isLoadingUserTickets && "animate-spin")} />
                     Refresh
@@ -1447,7 +1457,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading ticket status...
                   </div>
                 ) : userTickets.length === 0 ? (
-                  <div className="py-4 px-3 border border-border/60 bg-secondary/10 text-center space-y-1">
+                  <div className="py-4 px-3 rounded-[8px] border border-white/[0.08] bg-white/[0.02] text-center space-y-1">
                     <span className="font-mono text-[11px] font-bold uppercase text-foreground block">No Active Tickets</span>
                     <p className="font-mono text-[10px] text-muted-foreground">You haven't submitted any bug reports or feedback tickets yet.</p>
                   </div>
@@ -1457,13 +1467,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       const isResolved = ticket.status === "resolved"
                       const isInProgress = ticket.status === "in_progress"
                       return (
-                        <div key={ticket.id} className="p-3 border border-border bg-secondary/15 space-y-2 text-xs font-mono">
+                        <div key={ticket.id} className="p-3 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2 text-xs font-mono">
                           <div className="flex items-center justify-between">
-                            <span className="px-2 py-0.5 text-[9px] font-bold uppercase border bg-card border-border text-foreground">
+                            <span className="px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border bg-white/[0.04] border-white/[0.08] text-foreground">
                               {ticket.category || "GENERAL"}
                             </span>
                             <span className={cn(
-                              "px-2 py-0.5 text-[9px] font-bold uppercase border flex items-center gap-1",
+                              "px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border flex items-center gap-1",
                               isResolved && "bg-emerald-500/10 text-emerald-500 border-emerald-500/30",
                               isInProgress && "bg-blue-500/10 text-blue-500 border-blue-500/30",
                               !isResolved && !isInProgress && "bg-amber-500/10 text-amber-500 border-amber-500/30"
@@ -1478,7 +1488,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           </p>
 
                           {ticket.admin_reply ? (
-                            <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/30 space-y-1 mt-2">
+                            <div className="p-2.5 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 space-y-1 mt-2">
                               <div className="flex items-center justify-between text-[9px] font-mono font-bold text-emerald-500 uppercase">
                                 <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Response from Engineering</span>
                                 <span>{ticket.replied_at ? new Date(ticket.replied_at).toLocaleDateString() : "Just now"}</span>
@@ -1503,7 +1513,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 )}
               </div>
 
-              <div className="p-4 bg-card border border-border space-y-3">
+              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
                 <div>
                   <span className="font-mono text-xs font-bold uppercase text-foreground block">Session Node</span>
                   <span className="font-mono text-[10px] text-muted-foreground truncate block">{user?.email || "USER"}</span>
@@ -1512,13 +1522,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   type="button"
                   onClick={() => signOut()}
                   variant="outline"
-                  className="w-full rounded-none h-8 text-[9px] uppercase font-mono font-bold bg-destructive/10 text-destructive hover:bg-destructive hover:text-background border-destructive/30 cursor-pointer"
+                  className="w-full rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-destructive/10 text-destructive hover:bg-destructive hover:text-background border-destructive/30 cursor-pointer"
                 >
                   <LogOut className="h-3 w-3 mr-1.5" /> Disconnect Session & Sign Out
                 </Button>
               </div>
 
-              <div className="p-4 bg-destructive/5 border border-destructive/20 space-y-2">
+              <div className="p-4 rounded-[10px] bg-destructive/5 border border-destructive/25 space-y-2">
                 <div className="flex items-center gap-1.5 text-destructive font-mono font-bold text-xs uppercase">
                   <Trash2 className="h-3.5 w-3.5" /> Delete Account & Purge Data
                 </div>
@@ -1551,7 +1561,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     }
                   }}
                   variant="outline"
-                  className="w-full rounded-none h-8 text-[9px] uppercase font-mono font-bold bg-destructive/10 text-destructive hover:bg-destructive hover:text-background border-destructive/30 cursor-pointer"
+                  className="w-full rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-destructive/10 text-destructive hover:bg-destructive hover:text-background border-destructive/30 cursor-pointer"
                 >
                   Purge All Data & Delete Account
                 </Button>
@@ -1561,8 +1571,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             {/* TAB 7: DEV TOOLS (SUPER USERS ONLY) */}
             {isSuperUser && (
               <TabsContent value="devtools" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
-                <div className="p-4 bg-card border border-border space-y-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] uppercase border border-border p-3 bg-secondary/10">
+                <div className="p-4 surface-instrument rounded-[10px] space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] uppercase border border-white/[0.08] rounded-[8px] p-3 bg-white/[0.02]">
                     <div>
                       <span className="text-muted-foreground block text-[8px]">Auth Role:</span>
                       <span className="font-bold text-foreground">{profile?.role ? profile.role.toUpperCase().replace("_", " ") : "Super User"}</span>
@@ -1582,7 +1592,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3 border border-border bg-card space-y-2 flex flex-col justify-between">
+                    <div className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
                           <Rocket className="h-3.5 w-3.5 text-primary" /> Setup Wizard
@@ -1594,13 +1604,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <Button 
                         onClick={() => { handleOpenChange(false); router.push("/?onboarding=true"); }}
                         variant="outline" 
-                        className="w-full rounded-none uppercase text-[9px] font-bold tracking-widest h-8 bg-secondary/40 hover:bg-foreground hover:text-background cursor-pointer"
+                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-white/[0.04] border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
                         Start Setup Wizard
                       </Button>
                     </div>
 
-                    <div className="p-3 border border-border bg-card space-y-2 flex flex-col justify-between">
+                    <div className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
                           <Zap className="h-3.5 w-3.5 text-purple-500" /> Probe AI Bridge
@@ -1613,13 +1623,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         onClick={handlePingGemini}
                         disabled={isPingingAI}
                         variant="outline" 
-                        className="w-full rounded-none uppercase text-[9px] font-bold tracking-widest h-8 bg-secondary/40 hover:bg-foreground hover:text-background cursor-pointer"
+                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-white/[0.04] border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
                         {isPingingAI ? "PROBING..." : "TEST AI LATENCY"}
                       </Button>
                     </div>
 
-                    <div className="p-3 border border-border bg-card space-y-2 flex flex-col justify-between">
+                    <div className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
                           <Database className="h-3.5 w-3.5 text-amber-500" /> Seed Default Rules
@@ -1632,13 +1642,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         onClick={handleSeedHabits}
                         disabled={isSeeding}
                         variant="outline" 
-                        className="w-full rounded-none uppercase text-[9px] font-bold tracking-widest h-8 bg-secondary/40 hover:bg-foreground hover:text-background cursor-pointer"
+                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-white/[0.04] border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
                         {isSeeding ? "INJECTING..." : "SEED DEFAULT RULES"}
                       </Button>
                     </div>
 
-                    <div className="p-3 border border-border bg-card space-y-2 flex flex-col justify-between">
+                    <div className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
                           <FileJson className="h-3.5 w-3.5 text-blue-500" /> Export JSON Log
@@ -1650,7 +1660,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <Button 
                         onClick={handleExportDiagnostics}
                         variant="outline" 
-                        className="w-full rounded-none uppercase text-[9px] font-bold tracking-widest h-8 bg-secondary/40 hover:bg-foreground hover:text-background cursor-pointer"
+                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-white/[0.04] border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
                         DOWNLOAD JSON LOG
                       </Button>
@@ -1659,7 +1669,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 </div>
 
                 {/* ADMIN FEEDBACK & SUPPORT TICKETS HUB */}
-                <div className="p-4 bg-card border border-border space-y-4">
+                <div className="p-4 surface-instrument rounded-[10px] space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="font-mono text-xs font-bold uppercase text-foreground flex items-center gap-1.5">
@@ -1675,7 +1685,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       size="sm"
                       onClick={loadAdminTickets}
                       disabled={isLoadingAdminTickets}
-                      className="h-7 px-2 text-[10px] font-mono text-muted-foreground hover:text-foreground cursor-pointer"
+                      className="h-8 px-2.5 rounded-[7px] text-[10px] font-mono text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                       <RefreshCw className={cn("h-3 w-3 mr-1", isLoadingAdminTickets && "animate-spin")} />
                       Refresh
@@ -1683,17 +1693,17 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
 
                   {/* Filter tabs */}
-                  <div className="flex items-center gap-1 border-b border-border pb-2 text-[10px] font-mono">
+                  <div className="flex items-center gap-1 border-b border-white/[0.08] pb-2 text-[10px] font-mono">
                     {(["all", "open", "in_progress", "resolved"] as const).map((filterVal) => (
                       <button
                         key={filterVal}
                         type="button"
                         onClick={() => setAdminTicketFilter(filterVal)}
                         className={cn(
-                          "px-2.5 py-1 uppercase font-bold transition-colors cursor-pointer",
+                          "px-2.5 py-1 rounded-[6px] uppercase font-bold transition-colors cursor-pointer",
                           adminTicketFilter === filterVal
                             ? "bg-foreground text-background"
-                            : "bg-secondary/20 text-muted-foreground hover:text-foreground"
+                            : "bg-white/[0.03] text-muted-foreground hover:text-foreground"
                         )}
                       >
                         {filterVal.replace("_", " ")}
@@ -1706,7 +1716,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading all user tickets...
                     </div>
                   ) : adminTickets.length === 0 ? (
-                    <div className="py-6 px-3 border border-border/60 bg-secondary/10 text-center space-y-1">
+                    <div className="py-6 px-3 rounded-[8px] border border-white/[0.08] bg-white/[0.02] text-center space-y-1">
                       <span className="font-mono text-[11px] font-bold uppercase text-foreground block">No Tickets in this Filter</span>
                       <p className="font-mono text-[10px] text-muted-foreground">All tickets are resolved or no matching reports found.</p>
                     </div>
@@ -1718,10 +1728,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         const isReplying = selectedTicketForReply === ticket.id
 
                         return (
-                          <div key={ticket.id} className="p-3.5 border border-border bg-secondary/15 space-y-3 text-xs font-mono">
+                          <div key={ticket.id} className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-3 text-xs font-mono">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 text-[9px] font-bold uppercase border bg-card border-border text-foreground">
+                                <span className="px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border bg-white/[0.04] border-white/[0.08] text-foreground">
                                   {ticket.category || "GENERAL"}
                                 </span>
                                 <span className="text-[10px] text-muted-foreground font-mono truncate max-w-[180px]">
@@ -1729,7 +1739,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                 </span>
                               </div>
                               <span className={cn(
-                                "px-2 py-0.5 text-[9px] font-bold uppercase border flex items-center gap-1",
+                                "px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border flex items-center gap-1",
                                 isResolved && "bg-emerald-500/10 text-emerald-500 border-emerald-500/30",
                                 isInProgress && "bg-blue-500/10 text-blue-500 border-blue-500/30",
                                 !isResolved && !isInProgress && "bg-amber-500/10 text-amber-500 border-amber-500/30"
@@ -1738,12 +1748,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               </span>
                             </div>
 
-                            <p className="text-[11px] text-foreground/90 font-sans leading-relaxed bg-card/60 p-2.5 border border-border/40">
+                            <p className="text-[11px] text-foreground/90 font-sans leading-relaxed bg-white/[0.03] p-2.5 rounded-[7px] border border-white/[0.06]">
                               {ticket.message}
                             </p>
 
                             {ticket.admin_reply && (
-                              <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/30 space-y-1">
+                              <div className="p-2.5 rounded-[7px] bg-emerald-500/10 border border-emerald-500/30 space-y-1">
                                 <div className="flex items-center justify-between text-[9px] font-bold text-emerald-500 uppercase">
                                   <span>Admin Response:</span>
                                   <span>{ticket.replied_at ? new Date(ticket.replied_at).toLocaleString() : ""}</span>
@@ -1755,14 +1765,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             )}
 
                             {isReplying ? (
-                              <div className="space-y-2.5 pt-2 border-t border-border">
+                              <div className="space-y-2.5 pt-2 border-t border-white/[0.08]">
                                 <div className="space-y-1">
                                   <label className="text-[9px] uppercase font-bold text-muted-foreground">Admin Response:</label>
                                   <textarea
                                     value={adminReplyText}
                                     onChange={(e) => setAdminReplyText(e.target.value)}
                                     placeholder="Type response to user (e.g. 'Issue fixed in latest release, thank you!')..."
-                                    className="w-full h-20 p-2 text-xs bg-background border border-border rounded-none font-sans text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-foreground resize-none"
+                                    className="w-full h-20 p-2.5 text-base sm:text-xs bg-background/80 border border-white/[0.1] rounded-[8px] font-sans text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-foreground resize-none"
                                   />
                                 </div>
 
@@ -1772,7 +1782,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                     <select
                                       value={adminReplyStatus}
                                       onChange={(e) => setAdminReplyStatus(e.target.value as any)}
-                                      className="h-7 px-2 text-[10px] bg-background border border-border rounded-none text-foreground font-mono uppercase cursor-pointer"
+                                      className="h-8 px-2 text-[10px] bg-background/80 border border-white/[0.1] rounded-[7px] text-foreground font-mono uppercase cursor-pointer"
                                     >
                                       <option value="resolved">Resolved</option>
                                       <option value="in_progress">In Progress</option>
@@ -1786,7 +1796,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => setSelectedTicketForReply(null)}
-                                      className="h-7 px-2.5 text-[10px] font-mono cursor-pointer"
+                                      className="h-8 px-2.5 rounded-[7px] text-[10px] font-mono cursor-pointer"
                                     >
                                       Cancel
                                     </Button>
@@ -1795,7 +1805,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                       size="sm"
                                       onClick={() => handleUpdateTicket(ticket.id)}
                                       disabled={isSubmittingReply}
-                                      className="h-7 px-3 text-[10px] font-mono font-bold uppercase bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center gap-1"
+                                      className="h-8 px-3 rounded-[7px] text-[10px] font-mono font-bold uppercase bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center gap-1"
                                     >
                                       <Send className="h-3 w-3" /> {isSubmittingReply ? "Sending..." : "Submit Reply"}
                                     </Button>
@@ -1816,7 +1826,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                     setAdminReplyText(ticket.admin_reply || "")
                                     setAdminReplyStatus(ticket.status === "open" ? "resolved" : ticket.status)
                                   }}
-                                  className="h-6 px-2 text-[9px] font-mono uppercase font-bold bg-secondary/30 hover:bg-foreground hover:text-background border-border cursor-pointer"
+                                  className="h-7 px-2.5 rounded-[7px] text-[9px] font-mono uppercase font-bold bg-white/[0.04] hover:bg-foreground hover:text-background border-white/[0.1] cursor-pointer"
                                 >
                                   {ticket.admin_reply ? "Edit Reply / Status" : "Reply to User"}
                                 </Button>

@@ -46,7 +46,7 @@ function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amoun
       setErrorMessage(error.message || "Payment failed")
       setIsProcessing(false)
     } else if (paymentIntent && paymentIntent.status === "succeeded") {
-      toast.success("Payment confirmed! Welcome to LEGER_OS PRO.")
+      toast.success("Payment confirmed! Welcome to Veril PRO.")
       await refreshProfile()
       refreshData()
       setIsProcessing(false)
@@ -75,7 +75,7 @@ function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amoun
       />
 
       {errorMessage && (
-        <div className="p-2.5 bg-destructive/10 border border-destructive/20 text-destructive text-[11px] font-mono">
+        <div className="p-2.5 rounded-[8px] bg-destructive/10 border border-destructive/20 text-destructive text-[11px] font-mono">
           {errorMessage}
         </div>
       )}
@@ -84,7 +84,7 @@ function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amoun
         <Button
           type="submit"
           disabled={!stripe || isProcessing}
-          className="w-full h-10 rounded-none bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm disabled:opacity-40"
+          className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm disabled:opacity-40"
         >
           {isProcessing ? "Processing Payment..." : `Pay ${amountFormatted}`}
         </Button>
@@ -124,12 +124,12 @@ export function StripePaymentModal({
     theme: "night" as const,
     variables: {
       colorPrimary: "#10b981", // Emerald 500
-      colorBackground: "#09090b", // LEGER_OS Dark Background
+      colorBackground: "#09090b", // Veril Dark Background
       colorText: "#ffffff", // Bright white for labels
       colorTextSecondary: "#a1a1aa", // Zinc 400
       colorDanger: "#ef4444",
       fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-      borderRadius: "0px", // Sharp LEGER_OS borders
+      borderRadius: "8px",
       colorIcon: "#10b981",
       spacingGridRow: "10px",
       spacingGridColumn: "10px",
@@ -138,7 +138,7 @@ export function StripePaymentModal({
       ".Tab": {
         border: "1px solid #27272a",
         boxShadow: "none",
-        borderRadius: "0px",
+        borderRadius: "8px",
         padding: "10px 12px",
         backgroundColor: "#09090b",
       },
@@ -174,11 +174,11 @@ export function StripePaymentModal({
         backgroundColor: "#09090b !important",
         border: "1px solid #27272a !important",
         boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.9) !important",
-        borderRadius: "0px !important",
+        borderRadius: "10px !important",
       },
       ".MenuButton": {
         color: "#f4f4f5 !important",
-        borderRadius: "0px !important",
+        borderRadius: "6px !important",
       },
       ".MenuButton:hover": {
         backgroundColor: "rgba(16, 185, 129, 0.15) !important",
@@ -186,7 +186,7 @@ export function StripePaymentModal({
       },
       ".Input": {
         border: "1px solid #27272a",
-        borderRadius: "0px",
+        borderRadius: "8px",
         backgroundColor: "#09090b",
         color: "#ffffff",
         padding: "10px 12px",
@@ -214,22 +214,22 @@ export function StripePaymentModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100010] bg-background/80 backdrop-blur-sm flex items-end justify-center font-mono p-0 md:p-6">
+      <div className="fixed inset-0 z-[100020] bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center font-mono p-0 md:p-6">
         <motion.div
           initial={{ y: "100%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "100%", opacity: 0 }}
-          transition={{ type: "spring", damping: 28, stiffness: 280 }}
-          className="w-full max-w-lg bg-background border-t md:border border-border text-foreground shadow-2xl flex flex-col overflow-hidden max-h-[92vh]"
+          transition={{ type: "spring", damping: 28, stiffness: 300 }}
+          className="w-full max-w-lg bg-[#09090b] border-t md:border border-white/[0.12] rounded-t-2xl md:rounded-2xl text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[92vh] pb-[env(safe-area-inset-bottom)]"
         >
           {/* Top Grab Handle on mobile */}
-          <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto my-2 md:hidden" />
+          <div className="w-12 h-1 bg-white/[0.22] rounded-full mx-auto mt-2.5 mb-1 md:hidden" />
 
           {/* Header */}
-          <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-card/40">
+          <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
             <div className="space-y-0.5">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold whitespace-nowrap">
-                LEGER_OS // Secure Checkout
+                Veril · Secure Checkout
               </p>
               <p className="text-xs font-bold text-foreground whitespace-nowrap">
                 {isDiscountClaim ? "Claim 50% Special Offer" : "Upgrade to PRO"} — {amountFormatted}
@@ -237,7 +237,7 @@ export function StripePaymentModal({
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer border border-border bg-card/80 hover:bg-secondary/40"
+              className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

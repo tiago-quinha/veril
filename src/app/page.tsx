@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase-server"
-import { getCycles } from "@/lib/cycles"
+import { fetchAllUserExpenses } from "@/lib/supabase-queries"
+import { computeCyclesFromExpenses } from "@/lib/cycles"
 import { DashboardView } from "@/components/DashboardView"
 import { OnboardingView } from "@/components/OnboardingView"
 import { redirect } from "next/navigation"
@@ -31,11 +32,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       .select("onboarding_completed, target_monthly_income, target_monthly_spend, paycheck_keyword, paycheck_frequency")
       .eq("id", user.id)
       .single(),
-    supabase
-      .from("tracker_expense")
-      .select("id, amount, merchant, date, category_id, is_anomaly, source")
-      .eq("user_id", user.id)
-      .order("date", { ascending: false }),
+    fetchAllUserExpenses(supabase, user.id, {
+      select: "id, amount, merchant, date, category_id, is_anomaly, source",
+      ascending: false,
+    }),
     supabase
       .from("categories")
       .select("*")
@@ -63,8 +63,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     return <OnboardingView />
   }
 
-  // Fetch cycles with preloaded profile metadata to prevent redundant queries
-  const cycles = await getCycles(supabase, user.id, profile || undefined)
+  // Compute cycles in memory from already-fetched dataset (0 extra Postgres round-trips!)
+  const allExpenses = allTxRes.data || []
+  const cycles = computeCyclesFromExpenses(allExpenses, profile || undefined)
 
   if (cycles.length === 0) {
     const now = new Date()
@@ -83,7 +84,6 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     ? cycles.find(c => c.id === params.cycleId) || cycles[0]
     : cycles[0]
 
-  const allExpenses = allTxRes.data || []
   const categories = categoriesRes.data || []
   const balances = balancesRes.data || []
   const budgets = budgetsRes.data || []

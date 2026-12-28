@@ -70,7 +70,7 @@ function SetupForm({ onClose }: { onClose: () => void }) {
       />
 
       {errorMessage && (
-        <div className="p-2.5 bg-destructive/10 border border-destructive/20 text-destructive text-[11px] font-mono">
+        <div className="p-2.5 rounded-[8px] bg-destructive/10 border border-destructive/20 text-destructive text-[11px] font-mono">
           {errorMessage}
         </div>
       )}
@@ -79,7 +79,7 @@ function SetupForm({ onClose }: { onClose: () => void }) {
         <Button
           type="submit"
           disabled={!stripe || isProcessing}
-          className="w-full h-10 rounded-none bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm disabled:opacity-40"
+          className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm disabled:opacity-40"
         >
           {isProcessing ? "Updating Method..." : "Save New Payment Method"}
         </Button>
@@ -118,12 +118,12 @@ export function StripeManageDrawer({
     theme: "night" as const,
     variables: {
       colorPrimary: "#10b981", // Emerald 500
-      colorBackground: "#09090b", // LEGER_OS Dark Background
+      colorBackground: "#09090b", // Veril Dark Background
       colorText: "#ffffff",
       colorTextSecondary: "#a1a1aa",
       colorDanger: "#ef4444",
       fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-      borderRadius: "0px",
+      borderRadius: "8px",
       colorIcon: "#10b981",
       spacingGridRow: "10px",
       spacingGridColumn: "10px",
@@ -132,7 +132,7 @@ export function StripeManageDrawer({
       ".Tab": {
         border: "1px solid #27272a",
         boxShadow: "none",
-        borderRadius: "0px",
+        borderRadius: "8px",
         padding: "10px 12px",
         backgroundColor: "#09090b",
       },
@@ -164,7 +164,7 @@ export function StripeManageDrawer({
       },
       ".Input": {
         border: "1px solid #27272a",
-        borderRadius: "0px",
+        borderRadius: "8px",
         backgroundColor: "#09090b",
         color: "#ffffff",
         padding: "10px 12px",
@@ -192,23 +192,23 @@ export function StripeManageDrawer({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100010] bg-background/80 backdrop-blur-sm flex items-end justify-center font-mono p-0 md:p-6 select-none">
+      <div className="fixed inset-0 z-[100020] bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center font-mono p-0 md:p-6 select-none">
         <motion.div
           initial={{ y: "100%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "100%", opacity: 0 }}
-          transition={{ type: "spring", damping: 28, stiffness: 280 }}
-          className="w-full max-w-lg bg-background border-t md:border border-border text-foreground shadow-2xl flex flex-col overflow-hidden max-h-[92vh]"
+          transition={{ type: "spring", damping: 28, stiffness: 300 }}
+          className="w-full max-w-lg bg-[#09090b] border-t md:border border-white/[0.12] rounded-t-2xl md:rounded-2xl text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[92vh] pb-[env(safe-area-inset-bottom)]"
         >
           {/* Top Grab Handle on mobile */}
-          <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto my-2 md:hidden" />
+          <div className="w-12 h-1 bg-white/[0.22] rounded-full mx-auto mt-2.5 mb-1 md:hidden" />
 
           {/* Header */}
-          <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-card/40">
+          <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
             <div className="space-y-0.5">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold whitespace-nowrap flex items-center gap-1.5">
                 <CreditCard className="h-3.5 w-3.5 text-emerald-500" />
-                LEGER_OS // Subscription Management
+                Veril · Subscription Management
               </p>
               <p className="text-xs font-bold text-foreground whitespace-nowrap">
                 Manage Payment Methods & Invoices
@@ -216,20 +216,20 @@ export function StripeManageDrawer({
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer border border-border bg-card/80 hover:bg-secondary/40"
+              className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
           {/* Subscription Summary Card */}
-          <div className="p-4 bg-emerald-950/20 border-b border-border flex items-center justify-between">
+          <div className="p-4 bg-emerald-950/20 border-b border-white/[0.08] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500">
+              <div className="h-8 w-8 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500">
                 <CheckCircle2 className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-xs font-bold text-foreground">LEGER_OS PRO Membership</p>
+                <p className="text-xs font-bold text-foreground">Veril PRO Membership</p>
                 <p className="text-[10px] text-emerald-400 font-mono">Active Subscription</p>
               </div>
             </div>
@@ -240,7 +240,7 @@ export function StripeManageDrawer({
           </div>
 
           {/* Tabs */}
-          <div className="flex border-b border-border bg-card/30">
+          <div className="flex border-b border-white/[0.08] bg-white/[0.02]">
             <button
               onClick={() => setActiveTab("card")}
               className={`flex-1 py-2.5 text-xs font-bold font-mono transition-colors border-b-2 cursor-pointer ${
@@ -277,7 +277,7 @@ export function StripeManageDrawer({
               )
             ) : (
               <div className="space-y-4 py-2">
-                <div className="p-3 border border-border bg-card/40 space-y-2">
+                <div className="p-3.5 rounded-[10px] surface-instrument space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-foreground">Official Stripe Billing Portal</span>
                     <ShieldCheck className="h-4 w-4 text-emerald-500" />
@@ -289,7 +289,7 @@ export function StripeManageDrawer({
 
                 <Button
                   onClick={openStripePortal}
-                  className="w-full h-10 rounded-none bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   Open Stripe Billing & Invoices Portal

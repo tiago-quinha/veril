@@ -26,6 +26,8 @@ import { detectRecurringCadence, DetectedSubscription } from "@/lib/cadence-dete
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
 import { PrivacyValue } from "@/components/ui/privacy-value"
+import { MerchantTile } from "@/components/ui/merchant-tile"
+import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { toast } from "sonner"
 
 interface SubscriptionRadarProps {
@@ -241,6 +243,70 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         </Tilt>
       </div>
 
+      {/* 1.5 "Next Up" Horizontal Renewals Runway */}
+      {radarData.subscriptions.length > 0 && (() => {
+        const nowTs = Date.now()
+        const upcomingSorted = [...radarData.subscriptions]
+          .map((sub) => {
+            const nextTs = Date.parse(sub.nextExpectedDate)
+            const daysUntil = isNaN(nextTs) ? 999 : Math.ceil((nextTs - nowTs) / 86400000)
+            return { sub, daysUntil }
+          })
+          .filter((item) => item.daysUntil >= -1 && item.daysUntil <= 35)
+          .sort((a, b) => a.daysUntil - b.daysUntil)
+          .slice(0, 6)
+
+        if (upcomingSorted.length === 0) return null
+
+        return (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+              <span>NEXT UP · UPCOMING RENEWALS</span>
+              <span>{upcomingSorted.length} SCHEDULED</span>
+            </div>
+            <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
+              {upcomingSorted.map(({ sub, daysUntil }) => {
+                const badge =
+                  daysUntil <= 0
+                    ? "TODAY"
+                    : daysUntil === 1
+                      ? "TOMORROW"
+                      : `IN ${daysUntil}D`
+                const isSoon = daysUntil <= 3
+                return (
+                  <button
+                    key={sub.merchant}
+                    type="button"
+                    onClick={() => setSelectedSubForDetails(sub)}
+                    className="shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-[10px] surface-instrument hover:border-foreground/25 transition-colors cursor-pointer active:scale-[0.98]"
+                  >
+                    <MerchantTile merchant={sub.merchant} size="sm" isRecurring />
+                    <div className="text-left min-w-0">
+                      <p className="text-[11px] font-mono font-bold uppercase text-foreground truncate max-w-[115px]">
+                        {sub.merchant}
+                      </p>
+                      <span
+                        className={cn(
+                          "text-[9px] font-mono uppercase font-semibold",
+                          isSoon ? "text-amber-400" : "text-muted-foreground"
+                        )}
+                      >
+                        {badge}
+                      </span>
+                    </div>
+                    <div className="pl-2 border-l border-border/50">
+                      <PrivacyValue>
+                        <CurrencyFigure amount={sub.latestAmount} symbol={currencySymbol} size="xs" className="text-foreground font-mono" />
+                      </PrivacyValue>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })()}
+
       {/* 2. Silent Price Hike Banner (if any) */}
       {radarData.priceIncreases.length > 0 && (
         <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-2">
@@ -369,89 +435,104 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         )}
       </div>
 
-      {/* Subscription Details & Explicit Cadence Switcher Modal */}
-      {selectedSubForDetails && (
-        <div 
-          className="fixed inset-0 z-[100003] flex items-center justify-center p-4 bg-background/80 backdrop-blur-md animate-in fade-in duration-150"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedSubForDetails(null)
-          }}
-        >
-          <div className="w-full max-w-sm bg-[#09090b] border border-border rounded-xl shadow-2xl p-5 space-y-4 text-xs font-mono">
-            <div className="flex items-center justify-between border-b border-border/40 pb-3">
-              <div className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-foreground" />
-                <span className="font-bold uppercase">{selectedSubForDetails.merchant}</span>
-              </div>
-              <button 
-                type="button" 
-                onClick={() => setSelectedSubForDetails(null)}
-                className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3 py-1">
-              {/* Cadence Selector Switcher */}
-              <div className="space-y-1.5">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">SUBSCRIPTION CADENCE</span>
-                <div className="grid grid-cols-2 gap-1.5 bg-secondary/30 p-1 border border-border">
-                  <button
-                    type="button"
-                    onClick={() => handleSetCadence(selectedSubForDetails.merchant, "monthly")}
-                    className={cn(
-                      "h-8 text-[10px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1",
-                      selectedSubForDetails.cadence === "monthly" 
-                        ? "bg-foreground text-background" 
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <span>MONTHLY</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSetCadence(selectedSubForDetails.merchant, "annual")}
-                    className={cn(
-                      "h-8 text-[10px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1",
-                      selectedSubForDetails.cadence === "annual" 
-                        ? "bg-foreground text-background" 
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <span>ANNUAL</span>
-                  </button>
+      {/* Subscription Details & Explicit Cadence Switcher — Native Draggable Bottom Drawer */}
+      <AnimatePresence>
+        {selectedSubForDetails && (
+          <div
+            className="fixed inset-0 z-[100003] flex items-end justify-center bg-background/75 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedSubForDetails(null)
+            }}
+          >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 30, stiffness: 360 }}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0.05, bottom: 0.6 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 70 || info.velocity.y > 350) setSelectedSubForDetails(null)
+              }}
+              className="w-full max-w-md bg-[#09090b] border-t sm:border border-white/[0.1] rounded-t-2xl sm:rounded-2xl sm:mb-6 shadow-2xl px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 space-y-4 text-xs font-mono"
+            >
+              <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto my-2 cursor-grab active:cursor-grabbing" />
+              <div className="flex items-center justify-between border-b border-border/40 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <MerchantTile merchant={selectedSubForDetails.merchant} size="sm" isRecurring />
+                  <span className="font-bold uppercase text-foreground">{selectedSubForDetails.merchant}</span>
                 </div>
+                <button 
+                  type="button" 
+                  onClick={() => setSelectedSubForDetails(null)}
+                  className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
-              <div className="space-y-2 pt-1 border-t border-border/30">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground uppercase">LATEST AMOUNT</span>
-                  <span className="font-bold text-foreground">{currencySymbol}{selectedSubForDetails.latestAmount.toFixed(2)}</span>
+              <div className="space-y-3 py-1">
+                {/* Cadence Selector Switcher */}
+                <div className="space-y-1.5">
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider">SUBSCRIPTION CADENCE</span>
+                  <div className="grid grid-cols-2 gap-1.5 surface-well p-1 rounded-[8px]">
+                    <button
+                      type="button"
+                      onClick={() => handleSetCadence(selectedSubForDetails.merchant, "monthly")}
+                      className={cn(
+                        "h-8 rounded-[6px] text-[10px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1",
+                        selectedSubForDetails.cadence === "monthly" 
+                          ? "bg-foreground text-background" 
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <span>MONTHLY</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetCadence(selectedSubForDetails.merchant, "annual")}
+                      className={cn(
+                        "h-8 rounded-[6px] text-[10px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1",
+                        selectedSubForDetails.cadence === "annual" 
+                          ? "bg-foreground text-background" 
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <span>ANNUAL</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground uppercase">FREQUENCY</span>
-                  <span className="font-bold text-foreground">{selectedSubForDetails.occurrences}x detected</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground uppercase">NEXT ESTIMATED CHARGE</span>
-                  <span className="font-bold text-foreground">{selectedSubForDetails.nextExpectedDate.split("T")[0]}</span>
+
+                <div className="space-y-2 pt-2 border-t border-border/30">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground uppercase">LATEST AMOUNT</span>
+                    <span className="font-bold text-foreground">{currencySymbol}{selectedSubForDetails.latestAmount.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground uppercase">FREQUENCY</span>
+                    <span className="font-bold text-foreground">{selectedSubForDetails.occurrences}X DETECTED</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground uppercase">NEXT ESTIMATED CHARGE</span>
+                    <span className="font-bold text-foreground">{selectedSubForDetails.nextExpectedDate.split("T")[0]}</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="pt-3 border-t border-border/40 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleDismiss(selectedSubForDetails.merchant)}
-                className="w-full h-9 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer rounded-lg"
-              >
-                EXCLUDE FROM SUBSCRIPTION RADAR
-              </button>
-            </div>
+              <div className="pt-3 border-t border-border/40 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleDismiss(selectedSubForDetails.merchant)}
+                  className="w-full h-10 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer rounded-[8px]"
+                >
+                  EXCLUDE FROM SUBSCRIPTION RADAR
+                </button>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   )
 }

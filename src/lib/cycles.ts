@@ -8,6 +8,135 @@ export interface Cycle {
   paycheckAmount: number
 }
 
+/**
+ * Pure in-memory cycle builder from an already-fetched expense list + profile metadata.
+ * Eliminates redundant sequential Postgres queries on Server Component routes.
+ */
+export function computeCyclesFromExpenses(
+  expenses: { id?: any; amount: any; merchant?: string | null; date: string }[],
+  profile?: { paycheck_keyword?: string | null; paycheck_frequency?: string | null }
+): Cycle[] {
+  const keyword = (profile?.paycheck_keyword || "SALARY").trim()
+  const frequency = (profile?.paycheck_frequency || "monthly").toLowerCase()
+  const isCalendarMode = keyword === "MONTHLY" || frequency === "calendar" || frequency === "monthly_calendar"
+  const kwLower = keyword.toLowerCase()
+
+  const paychecks = !isCalendarMode
+    ? expenses
+        .filter((e) => (e.merchant || "").toLowerCase().includes(kwLower))
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+    : []
+
+  let baseCycles: Cycle[] = []
+
+  if (!isCalendarMode && paychecks.length > 0) {
+    const clusterDaysThreshold = frequency === "weekly" ? 2 : frequency === "biweekly" ? 5 : 12
+    const clusters: { startDate: string; paycheckAmount: number }[] = []
+
+    for (const pc of paychecks) {
+      const pcDate = new Date(pc.date)
+      const amt = parseFloat(pc.amount) || 0
+      if (clusters.length === 0) {
+        clusters.push({ startDate: pc.date, paycheckAmount: amt })
+      } else {
+        const lastCluster = clusters[clusters.length - 1]
+        const lastDate = new Date(lastCluster.startDate)
+        const diffDays = Math.abs((pcDate.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24))
+        if (diffDays <= clusterDaysThreshold) {
+          lastCluster.paycheckAmount += amt
+        } else {
+          clusters.push({ startDate: pc.date, paycheckAmount: amt })
+        }
+      }
+    }
+
+    baseCycles = clusters.map((c, index) => {
+      const startDate = new Date(c.startDate)
+      const nextCluster = clusters[index + 1]
+      const endDateForLabel = nextCluster
+        ? new Date(new Date(nextCluster.startDate).getTime() - 86400000)
+        : new Date()
+      const startMonthStr = startDate.toLocaleDateString("en-GB", { month: "short" }).replace(/Sept/g, "Sep")
+      const endMonthStr = endDateForLabel.toLocaleDateString("en-GB", { month: "short" }).replace(/Sept/g, "Sep")
+      return {
+        id: `pc-${index + 1}`,
+        label: `Cycle: ${startDate.getUTCDate().toString().padStart(2, "0")} ${startMonthStr} - ${nextCluster ? endDateForLabel.getUTCDate().toString().padStart(2, "0") + " " + endMonthStr : "Present"}`,
+        startDate: c.startDate,
+        endDate: nextCluster ? nextCluster.startDate : null,
+        paycheckAmount: c.paycheckAmount,
+      }
+    })
+
+    if (baseCycles.length > 0) {
+      const firstPcDate = new Date(baseCycles[0].startDate)
+      if (firstPcDate.getUTCDate() > 1) {
+        const initialDateObj = new Date(Date.UTC(firstPcDate.getUTCFullYear(), firstPcDate.getUTCMonth(), 1))
+        const initialEndObj = new Date(firstPcDate.getTime() - 86400000)
+        const initStartMonth = initialDateObj.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep")
+        const initEndMonth = initialEndObj.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep")
+        baseCycles.unshift({
+          id: "pc-0",
+          label: `Cycle: 01 ${initStartMonth} - ${initialEndObj.getUTCDate().toString().padStart(2, "0")} ${initEndMonth}`,
+          startDate: initialDateObj.toISOString(),
+          endDate: baseCycles[0].startDate,
+          paycheckAmount: 0,
+        })
+      }
+    }
+  } else if (expenses.length > 0) {
+    let earliestTs = Infinity
+    for (const e of expenses) {
+      const ts = Date.parse(e.date)
+      if (!isNaN(ts) && ts < earliestTs) earliestTs = ts
+    }
+    if (earliestTs !== Infinity) {
+      const firstDate = new Date(earliestTs)
+      const today = new Date()
+      let current = new Date(today.getFullYear(), today.getMonth(), 1)
+      let count = 0
+      while (current >= new Date(firstDate.getFullYear(), firstDate.getMonth(), 1) && count < 12) {
+        const monthStart = new Date(current.getFullYear(), current.getMonth(), 1)
+        const monthEnd = new Date(current.getFullYear(), current.getMonth() + 1, 0)
+        baseCycles.push({
+          id: `mo-${current.getFullYear()}-${current.getMonth() + 1}`,
+          label: `Monthly: ${monthStart.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}`,
+          startDate: monthStart.toISOString(),
+          endDate: new Date(monthEnd.getTime() + 86400000).toISOString(),
+          paycheckAmount: 0,
+        })
+        current = new Date(current.getFullYear(), current.getMonth() - 1, 1)
+        count++
+      }
+      baseCycles.reverse()
+    }
+  }
+
+  if (baseCycles.length === 0) {
+    const today = new Date()
+    for (let i = 0; i < 4; i++) {
+      const current = new Date(today.getFullYear(), today.getMonth() - i, 1)
+      const monthStart = new Date(Date.UTC(current.getFullYear(), current.getMonth(), 1))
+      const monthEnd = new Date(Date.UTC(current.getFullYear(), current.getMonth() + 1, 0, 23, 59, 59))
+      const isCurrentMonth = i === 0
+      const startMonth = monthStart.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep")
+      const endDay = monthEnd.getUTCDate().toString().padStart(2, "0")
+      const endMonth = monthEnd.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep")
+      baseCycles.push({
+        id: `mo-${current.getFullYear()}-${current.getMonth() + 1}`,
+        label: isCurrentMonth
+          ? `Cycle: 01 ${startMonth} - Present`
+          : `Cycle: 01 ${startMonth} - ${endDay} ${endMonth}`,
+        startDate: monthStart.toISOString(),
+        endDate: isCurrentMonth ? null : monthEnd.toISOString(),
+        paycheckAmount: 0,
+      })
+    }
+    return baseCycles
+  }
+
+  return [...baseCycles].reverse()
+}
+
 export async function getCycles(
   supabase: SupabaseClient, 
   userId: string,

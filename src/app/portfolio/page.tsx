@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { createClient } from "@/lib/supabase-server";
+import { fetchAllUserExpenses } from "@/lib/supabase-queries";
 import { PortfolioView } from "@/components/PortfolioView";
 import { getCycles } from "@/lib/cycles";
 import { redirect } from "next/navigation";
@@ -7,7 +8,7 @@ import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Portfolio & Net Worth // LEGER_OS",
+  title: "Portfolio & Net Worth — Veril",
   description: "Track multi-asset holdings, stocks, ETFs, crypto, cash balances, and total net worth analytics by paycheck cycle.",
 };
 
@@ -41,11 +42,10 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
       .select("amount, date")
       .eq("user_id", user.id)
       .order("date", { ascending: false }),
-    supabase
-      .from("tracker_expense")
-      .select("amount, date")
-      .eq("user_id", user.id)
-      .order("date", { ascending: true }),
+    fetchAllUserExpenses(supabase, user.id, {
+      select: "amount, date",
+      ascending: true,
+    }),
   ]);
 
   if (cycles.length === 0) {

@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
             <LegerLogo size={28} variant="blade" className="transition-transform group-hover:scale-105 sm:w-8 sm:h-8" />
             <div>
-              <span className="text-xs sm:text-sm font-bold uppercase tracking-tighter block leading-none">LEGER_OS</span>
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-tighter block leading-none">VERIL</span>
               <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">Privacy &amp; GDPR</span>
             </div>
           </Link>
@@ -155,7 +155,7 @@ export default function PrivacyPolicyPage() {
                 <span className="font-mono text-xs text-muted-foreground">04.</span> Payment Processing (Stripe)
               </h2>
               <p>
-                All subscription billing is executed directly via Stripe Elements. Payment data (credit card numbers, bank routing numbers) is transmitted directly to Stripe under PCI-DSS Level 1 compliance. LEGER_OS only stores a customer reference ID (<code className="font-mono text-xs bg-secondary px-1 py-0.5">stripe_customer_id</code>) and active subscription status.
+                All subscription billing is executed directly via Stripe Elements. Payment data (credit card numbers, bank routing numbers) is transmitted directly to Stripe under PCI-DSS Level 1 compliance. Veril only stores a customer reference ID (<code className="font-mono text-xs bg-secondary px-1 py-0.5">stripe_customer_id</code>) and active subscription status.
               </p>
             </section>
 

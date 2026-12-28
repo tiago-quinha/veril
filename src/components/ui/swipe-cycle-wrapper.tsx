@@ -181,6 +181,20 @@ export function SwipeCycleWrapper({
     }
   })
 
+  // Imperative GPU nudge when cycle changes without unmounting/remounting the entire page tree
+  useEffect(() => {
+    if (prevCycleIdRef.current !== currentCycleId) {
+      prevCycleIdRef.current = currentCycleId
+      liveDragX.set(direction === 'next' ? 18 : -18)
+      animate(liveDragX, 0, {
+        type: "spring",
+        stiffness: 420,
+        damping: 36,
+        mass: 0.7,
+      })
+    }
+  }, [currentCycleId, direction, liveDragX])
+
   return (
     <div
       onTouchStart={handleTouchStart}
@@ -215,25 +229,10 @@ export function SwipeCycleWrapper({
         </motion.div>
       )}
 
-      {/* Main Active Cycle Content */}
+      {/* Main Active Cycle Content — never remounts on cycle change */}
       <motion.div
-        key={currentCycleId}
-        initial={{
-          x: direction === 'next' ? 24 : -24,
-          opacity: 0.92,
-        }}
-        animate={{
-          x: 0,
-          opacity: 1,
-        }}
-        transition={{
-          type: "spring",
-          stiffness: 400,
-          damping: 34,
-          mass: 0.8,
-        }}
         style={{
-          x: isSwipingState ? liveDragX : 0,
+          x: liveDragX,
           transform: "translateZ(0)",
           willChange: isSwipingState ? "transform" : "auto",
         }}

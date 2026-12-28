@@ -178,7 +178,7 @@ export async function fetchAndFilterAssetCatalyst(
     }
 
     // AI Gate: Analyze if this is a true high-impact market catalyst (evaluated over the 24-hour cycle)
-    const prompt = `You are an elite quantitative financial news catalyst gate for LEGER_OS.
+    const prompt = `You are an elite quantitative financial news catalyst gate for Veril.
 Evaluate this 24-hour headline and summary for held position or sector: ${cleanSym} (${assetName || cleanSym}).
 Published: ${Math.round(targetArticle.ageMinutes / 60)} hours ago (${Math.round(targetArticle.ageMinutes)} mins).
 

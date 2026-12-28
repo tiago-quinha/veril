@@ -90,7 +90,7 @@ export async function notifyTransactionCaptured(
     ? "Inflow received · Tap to identify sender & categorize."
     : isGenericMerchant 
     ? "Tap to identify store & categorize."
-    : "Transaction logged in LEGER_OS · Tap to view."
+    : "Transaction logged in Veril · Tap to view."
 
   return await sendPushToUser(supabaseAdmin, userId, {
     title,
@@ -635,7 +635,7 @@ export async function notifyMarketOpenPulse(
   const moreCount = heldSymbols.length > 3 ? ` +${heldSymbols.length - 3} more` : ""
 
   const title = `🔔 Market Open · ${symbolPreview}${moreCount}`
-  const body = `Session open. Real-time market data & order books active in LEGER_OS.`
+  const body = `Session open. Real-time market data & order books active in Veril.`
 
   const pushRes = await sendPushToUser(supabaseAdmin, userId, {
     title,

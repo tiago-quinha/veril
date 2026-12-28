@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.legeros.app',
-  appName: 'LEGER_OS',
+  appName: 'Veril',
   webDir: 'public',
   server: {
     // For live production updates and dynamic SSR routes

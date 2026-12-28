@@ -1,19 +1,41 @@
 "use client"
 
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect } from "react"
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Home, List, PieChart, Briefcase, Landmark, Shield, ShieldOff, Cpu, Activity, Database, LogOut, User, Sun, Moon, Sliders, Menu, X, ChevronRight, Tag, Brain, Radio, PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import {
+  Home,
+  List,
+  PieChart,
+  Briefcase,
+  Shield,
+  ShieldOff,
+  LogOut,
+  User,
+  Sun,
+  Moon,
+  Sliders,
+  Tag,
+  Brain,
+  Radio,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LayoutGrid,
+  X,
+} from "lucide-react"
 import { useTheme } from "next-themes"
 import { cn } from "@/lib/utils"
 import { useSystem } from "@/lib/SystemContext"
 import { motion, AnimatePresence } from "framer-motion"
-import { Button } from "@/components/ui/button"
-import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
-import { FloatingTooltipTrigger } from "@/components/unlumen-ui/floating-tooltip"
-import { SystemSettingsModal } from "@/components/SystemSettingsModal"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { LegerLogo } from "@/components/LegerLogo"
+import { triggerHapticImpact } from "@/lib/haptics"
+import { ImpactStyle } from "@capacitor/haptics"
+
+const SystemSettingsModal = dynamic(
+  () => import("@/components/SystemSettingsModal").then((m) => ({ default: m.SystemSettingsModal })),
+  { ssr: false }
+)
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Home, desc: "Global Overview" },
@@ -25,15 +47,18 @@ const navigation = [
   { name: "Memory", href: "/memory", icon: Brain, desc: "AI Context Memory" },
 ]
 
-// Mobile bottom bar routes
-const mobileNavigation = [
-  { name: "Dashboard", href: "/", icon: Home },
+// 4 primary thumb destinations + 5th "More" utility sheet
+const mobilePrimaryNav = [
+  { name: "Home", href: "/", icon: Home },
   { name: "Ledger", href: "/expenses", icon: List },
-  { name: "Radar", href: "/radar", icon: Radio },
   { name: "Portfolio", href: "/portfolio", icon: Briefcase },
-  { name: "Categories", href: "/categories", icon: Tag },
-  { name: "Budgets", href: "/budgets", icon: PieChart },
-  { name: "Memory", href: "/memory", icon: Brain },
+  { name: "Radar", href: "/radar", icon: Radio },
+]
+
+const mobileSecondaryNav = [
+  { name: "Categories", href: "/categories", icon: Tag, desc: "Spending structure" },
+  { name: "Budgets", href: "/budgets", icon: PieChart, desc: "Cycle limits" },
+  { name: "Memory", href: "/memory", icon: Brain, desc: "AI overrides" },
 ]
 
 export function Navigation() {
@@ -41,134 +66,125 @@ export function Navigation() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const cycleId = searchParams ? searchParams.get("cycleId") : null
-  const { 
-    isPrivacyMode, 
-    setPrivacyMode, 
-    systemLatency, 
-    nodeStatus, 
-    profile, 
-    signOut, 
-    user, 
-    isPro, 
-    isSettingsOpen, 
-    setSettingsOpen, 
-    setSettingsActiveTab, 
+  const {
+    isPrivacyMode,
+    setPrivacyMode,
+    profile,
+    signOut,
+    isPro,
+    isSettingsOpen,
+    setSettingsOpen,
+    setSettingsActiveTab,
     setSubscriptionOnly,
     isSidebarCollapsed,
-    toggleSidebar
+    toggleSidebar,
   } = useSystem()
   const [mounted, setMounted] = useState(false)
+  const [isMoreOpen, setIsMoreOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
-  const prevMobileIndexRef = useRef<number>(-1)
 
-  const activeHref = (pendingHref?.split('?')[0]) ?? pathname
-  const mobileActiveIndex = (() => {
-    const navIdx = mobileNavigation.findIndex(i => i.href === activeHref);
-    if (navIdx >= 0) return navIdx;
-    // System button appears after mobileNavigation items
-    return activeHref === '/system' ? mobileNavigation.length : -1;
-  })();
+  const activeHref = pendingHref?.split("?")[0] ?? pathname
+  const isSecondaryActive =
+    activeHref === "/categories" || activeHref === "/budgets" || activeHref === "/memory"
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  // Clear optimistic active state once real navigation completes
   useEffect(() => {
     setPendingHref(null)
+    setIsMoreOpen(false)
   }, [pathname])
 
-  // Track previous active index for sliding stagger — update after animation has started
-  useEffect(() => {
-    const t = setTimeout(() => {
-      prevMobileIndexRef.current = mobileActiveIndex
-    }, 350)
-    return () => clearTimeout(t)
-  }, [mobileActiveIndex])
-
-  const navigateTo = (href: string) => {
-    setPendingHref(href)
-    router.push(href)
+  const getTargetHref = (href: string) => {
+    const isCycleRoute =
+      href === "/" || href === "/expenses" || href === "/categories" || href === "/budgets"
+    return isCycleRoute && cycleId ? `${href}?cycleId=${cycleId}` : href
   }
 
-  const getMobileScale = (idx: number) => {
-    if (mobileActiveIndex < 0) return 1
-    const dist = Math.abs(idx - mobileActiveIndex)
-    if (dist === 0) return 1.22
-    if (dist === 1) return 1.08
-    return 1
-  }
-
-  const getMobileTransition = (idx: number) => {
-    const prev = prevMobileIndexRef.current
-    const curr = mobileActiveIndex
-    const base = { type: "spring" as const, stiffness: 380, damping: 26 }
-    if (prev < 0 || prev === curr) return base
-    const min = Math.min(prev, curr)
-    const max = Math.max(prev, curr)
-    // Only stagger buttons along the travel path
-    if (idx < min || idx > max) return base
-    return { ...base, delay: Math.abs(idx - prev) * 0.055 }
-  }
-
-  const isPublicPage = pathname === '/login' || pathname === '/signup'
+  const isPublicPage = pathname === "/login" || pathname === "/signup"
   if (isPublicPage) return null
 
   return (
     <>
-      {/* Desktop / Tablet Terminal Sidebar */}
-      <aside className={cn(
-        "hidden md:flex md:flex-col md:fixed md:inset-y-0 left-0 bg-background border-r border-border z-40 transition-all duration-300",
-        isSidebarCollapsed ? "md:w-16" : "md:w-64"
-      )}>
+      {/* Desktop / Tablet Machined Rail Sidebar */}
+      <aside
+        className={cn(
+          "hidden md:flex md:flex-col md:fixed md:inset-y-0 left-0 bg-background border-r border-border/80 z-40 transition-all duration-300",
+          isSidebarCollapsed ? "md:w-16" : "md:w-64"
+        )}
+      >
         <div className="flex flex-col h-full pt-5 pb-4">
-          {/* Mainframe ID & Collapse Toggle */}
+          {/* Brand & Collapse Toggle */}
           <div className={cn("mb-5 space-y-3", isSidebarCollapsed ? "px-2.5" : "px-5")}>
-            <div className={cn("flex items-center", isSidebarCollapsed ? "flex-col gap-2 justify-center" : "justify-between")}>
-              <div className="flex items-center gap-3 group cursor-default min-w-0">
+            <div
+              className={cn(
+                "flex items-center",
+                isSidebarCollapsed ? "flex-col gap-2 justify-center" : "justify-between"
+              )}
+            >
+              <Link href="/" prefetch={true} className="flex items-center gap-3 group min-w-0">
                 <LegerLogo size={30} variant="blade" className="transition-transform group-hover:scale-105" />
                 {!isSidebarCollapsed && (
                   <div className="min-w-0">
-                    <h1 className="text-base font-bold tracking-tighter uppercase leading-none text-foreground truncate">LEGER_OS</h1>
-                    <p className="text-[8.5px] font-mono text-muted-foreground tracking-widest uppercase mt-0.5 truncate">Finance Mainframe</p>
+                    <h1 className="text-base font-black tracking-[-0.04em] uppercase leading-none text-foreground truncate flex items-baseline">
+                      <span>VERIL</span>
+                      <span className="inline-block w-1.5 h-1.5 rounded-[2px] bg-emerald-500 ml-1 mb-[0.06em]" />
+                    </h1>
+                    <p className="text-[8.5px] font-mono text-muted-foreground tracking-widest uppercase mt-0.5 truncate">
+                      Personal Finance
+                    </p>
                   </div>
                 )}
-              </div>
+              </Link>
 
-              {/* Collapse / Expand Toggle Button */}
               <button
                 type="button"
                 onClick={toggleSidebar}
-                className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors border border-border/40 cursor-pointer shrink-0"
+                className="h-7 w-7 rounded-[6px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors border border-border/60 cursor-pointer shrink-0"
                 title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
               >
-                {isSidebarCollapsed ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
+                {isSidebarCollapsed ? (
+                  <PanelLeftOpen className="h-3.5 w-3.5" />
+                ) : (
+                  <PanelLeftClose className="h-3.5 w-3.5" />
+                )}
               </button>
             </div>
 
-            {/* User Identity Node */}
-            {profile && (
-              !isSidebarCollapsed ? (
-                <div className="p-2.5 bg-secondary/30 border border-border ledger-border space-y-1.5">
+            {/* User Identity Plaque */}
+            {profile &&
+              (!isSidebarCollapsed ? (
+                <div className="p-2.5 rounded-[10px] surface-instrument space-y-1.5">
                   <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
-                    <span className="flex items-center gap-1.5 uppercase"><User className="h-2.5 w-2.5" /> User</span>
-                    <button onClick={signOut} className="hover:text-destructive transition-colors text-[9px] uppercase font-bold flex items-center gap-1" title="Disconnect Session">
+                    <span className="flex items-center gap-1.5 uppercase">
+                      <User className="h-2.5 w-2.5" /> Account
+                    </span>
+                    <button
+                      onClick={signOut}
+                      className="hover:text-destructive transition-colors text-[9px] uppercase font-bold flex items-center gap-1 cursor-pointer"
+                      title="Sign Out"
+                    >
                       <span>Sign Out</span> <LogOut className="h-2.5 w-2.5" />
                     </button>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-bold font-mono uppercase truncate text-foreground">{profile.username || "USER"}</p>
+                    <p className="text-[11px] font-semibold truncate text-foreground">
+                      {profile.username || "User"}
+                    </p>
                     {isPro ? (
-                      <span className="px-2 py-0.5 text-[8px] uppercase font-mono font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/30">PRO</span>
+                      <span className="px-2 py-0.5 rounded-[5px] text-[8px] uppercase font-mono font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/30">
+                        PRO
+                      </span>
                     ) : (
-                      <button 
+                      <button
                         onClick={() => {
-                          setSettingsActiveTab("pro");
-                          setSubscriptionOnly(true);
-                          setSettingsOpen(true);
-                        }} 
-                        className="px-1.5 py-0.5 bg-foreground text-background text-[8px] uppercase font-mono font-bold tracking-tighter hover:bg-emerald-500 hover:text-white transition-colors shrink-0"
+                          setSettingsActiveTab("pro")
+                          setSubscriptionOnly(true)
+                          setSettingsOpen(true)
+                        }}
+                        className="px-2 py-0.5 rounded-[5px] bg-foreground text-background text-[8px] uppercase font-mono font-bold tracking-tight hover:bg-emerald-500 hover:text-white transition-colors shrink-0 cursor-pointer"
                       >
                         Upgrade
                       </button>
@@ -176,80 +192,98 @@ export function Navigation() {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center py-1.5 bg-secondary/30 border border-border/60 ledger-border" title={`${profile.username || "USER"} (${isPro ? "PRO" : "CORE"})`}>
+                <div
+                  className="flex flex-col items-center justify-center py-1.5 rounded-[8px] surface-instrument"
+                  title={`${profile.username || "User"} (${isPro ? "PRO" : "Core"})`}
+                >
                   <User className="h-3.5 w-3.5 text-muted-foreground" />
                   {isPro && <span className="text-[7px] font-mono font-bold text-emerald-500 mt-0.5">PRO</span>}
                 </div>
-              )
-            )}
+              ))}
           </div>
 
-          {/* Core Navigation Links */}
-          <nav className={cn("flex-1 space-y-1 overflow-y-auto", isSidebarCollapsed ? "px-1.5" : "px-2")}>
+          {/* Core Navigation Links — Prefetched Next.js Links */}
+          <nav className={cn("flex-1 space-y-1 overflow-y-auto", isSidebarCollapsed ? "px-2" : "px-3")}>
             {navigation.map((item) => {
-              const isCycleRoute = item.href === "/" || item.href === "/expenses" || item.href === "/categories" || item.href === "/budgets"
-              const targetHref = (isCycleRoute && cycleId) ? `${item.href}?cycleId=${cycleId}` : item.href
-              const isActive = (pendingHref ?? pathname) === item.href
+              const targetHref = getTargetHref(item.href)
+              const isActive = activeHref === item.href
               return (
-                <div key={item.name}>
-                  <button
-                    onClick={() => navigateTo(targetHref)}
-                    data-tour={item.name === "Ledger" ? "nav-ledger" : undefined}
-                    title={isSidebarCollapsed ? item.name : undefined}
-                    aria-label={item.name}
-                    className={cn(
-                      "group relative flex items-center w-full transition-all duration-300 border border-transparent cursor-pointer select-none",
-                      isSidebarCollapsed 
-                        ? "justify-center py-3 px-0" 
-                        : "justify-between px-4 py-3",
-                      isActive ? "bg-secondary/70 border-border/50 text-foreground" : "text-muted-foreground hover:bg-muted/30 hover:text-foreground"
-                    )}
-                  >
-                    {isActive && (
-                      <motion.div 
-                        layoutId="activeNavDesktop"
-                        className="absolute left-0 top-0 bottom-0 w-1 bg-foreground" 
-                      />
-                    )}
-                    <div className={cn("flex items-center", isSidebarCollapsed ? "justify-center w-full" : "gap-3")}>
-                      <item.icon data-tour={item.name === "Ledger" ? "nav-ledger-icon" : undefined} className={cn("h-4 w-4 transition-colors shrink-0", isSidebarCollapsed && "mx-auto", isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")} />
-                      {!isSidebarCollapsed && (
-                        <span className="text-[11px] font-bold uppercase tracking-[0.15em] truncate">
-                          {item.name}
-                        </span>
+                <Link
+                  key={item.name}
+                  href={targetHref}
+                  prefetch={true}
+                  onClick={() => setPendingHref(targetHref)}
+                  onMouseEnter={() => router.prefetch(targetHref)}
+                  data-tour={item.name === "Ledger" ? "nav-ledger" : undefined}
+                  title={isSidebarCollapsed ? item.name : undefined}
+                  aria-label={item.name}
+                  className={cn(
+                    "group relative flex items-center w-full rounded-[8px] transition-colors duration-150 select-none",
+                    isSidebarCollapsed ? "justify-center py-2.5 px-0" : "justify-between px-3 py-2.5",
+                    isActive
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:bg-foreground/[0.03] hover:text-foreground"
+                  )}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeNavDesktop"
+                      transition={{ type: "spring", stiffness: 500, damping: 36 }}
+                      className="absolute inset-0 -z-10 rounded-[8px] surface-elevated"
+                    />
+                  )}
+                  <div className={cn("flex items-center", isSidebarCollapsed ? "justify-center w-full" : "gap-3")}>
+                    <item.icon
+                      data-tour={item.name === "Ledger" ? "nav-ledger-icon" : undefined}
+                      className={cn(
+                        "h-4 w-4 transition-colors shrink-0",
+                        isSidebarCollapsed && "mx-auto",
+                        isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
                       )}
-                    </div>
-                  </button>
-                </div>
+                    />
+                    {!isSidebarCollapsed && (
+                      <span className="text-[12px] font-medium tracking-tight truncate">
+                        {item.name}
+                      </span>
+                    )}
+                  </div>
+                  {!isSidebarCollapsed && isActive && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-foreground/80 shrink-0" />
+                  )}
+                </Link>
               )
             })}
           </nav>
-          
-          {/* Quick Controls & Hardware Status Footer */}
-          <div className={cn("border-t border-border mt-auto pt-3", isSidebarCollapsed ? "px-2" : "px-5")}>
+
+          {/* Hardware Quick Controls Footer */}
+          <div className={cn("border-t border-border/70 mt-auto pt-3", isSidebarCollapsed ? "px-2" : "px-4")}>
             {!isSidebarCollapsed ? (
-              <div className="grid grid-cols-3 border border-border/80 bg-card/60 divide-x divide-border/60 shadow-xs">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-[9px] surface-well">
                 <button
                   type="button"
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
                   aria-label="Toggle Safe-Deposit Privacy Mode"
                   className={cn(
-                    "flex items-center justify-center py-2 px-1 transition-all text-[8px] font-mono uppercase font-bold gap-1 select-none cursor-pointer",
+                    "flex items-center justify-center py-1.5 px-1 rounded-[6px] transition-colors text-[9px] font-mono uppercase font-semibold gap-1 select-none cursor-pointer",
                     isPrivacyMode
                       ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
+                      : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]"
                   )}
-                  title="Toggle Safe-Deposit Privacy Mode"
+                  title="Toggle Privacy Mode"
                 >
-                  {isPrivacyMode ? <Shield className="h-3 w-3 shrink-0" /> : <ShieldOff className="h-3 w-3 shrink-0 opacity-60" />}
-                  <span>{isPrivacyMode ? "Secure" : "Privacy"}</span>
+                  {isPrivacyMode ? (
+                    <Shield className="h-3 w-3 shrink-0" />
+                  ) : (
+                    <ShieldOff className="h-3 w-3 shrink-0 opacity-65" />
+                  )}
+                  <span>{isPrivacyMode ? "Hidden" : "Privacy"}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
                   aria-label="Switch Theme"
-                  className="flex items-center justify-center py-2 px-1 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-all text-[8px] font-mono uppercase font-bold gap-1 select-none cursor-pointer"
+                  className="flex items-center justify-center py-1.5 px-1 rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors text-[9px] font-mono uppercase font-semibold gap-1 select-none cursor-pointer"
                   title="Switch Theme"
                 >
                   {!mounted ? (
@@ -266,8 +300,8 @@ export function Navigation() {
                   type="button"
                   onClick={() => setSettingsOpen(true)}
                   aria-label="System Settings"
-                  className="flex items-center justify-center py-2 px-1 text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-all text-[8px] font-mono uppercase font-bold gap-1 select-none cursor-pointer"
-                  title="System Configuration Matrix"
+                  className="flex items-center justify-center py-1.5 px-1 rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors text-[9px] font-mono uppercase font-semibold gap-1 select-none cursor-pointer"
+                  title="Settings"
                 >
                   <Sliders className="h-3 w-3 shrink-0" />
                   <span>Config</span>
@@ -280,12 +314,12 @@ export function Navigation() {
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
                   aria-label="Toggle Safe-Deposit Privacy Mode"
                   className={cn(
-                    "h-8 w-8 flex items-center justify-center border transition-all text-[8px] font-mono cursor-pointer select-none",
+                    "h-8 w-8 rounded-[7px] flex items-center justify-center border transition-colors cursor-pointer select-none",
                     isPrivacyMode
                       ? "bg-foreground text-background border-foreground"
                       : "border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
                   )}
-                  title={isPrivacyMode ? "Privacy Mode Active (Click to disable)" : "Enable Safe-Deposit Privacy"}
+                  title={isPrivacyMode ? "Privacy Active" : "Enable Privacy Mode"}
                 >
                   {isPrivacyMode ? <Shield className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5 opacity-60" />}
                 </button>
@@ -294,7 +328,7 @@ export function Navigation() {
                   type="button"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
                   aria-label="Switch Theme"
-                  className="h-8 w-8 flex items-center justify-center border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer select-none"
+                  className="h-8 w-8 rounded-[7px] flex items-center justify-center border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
                   title="Toggle Theme"
                 >
                   {theme === "dark" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
@@ -304,8 +338,8 @@ export function Navigation() {
                   type="button"
                   onClick={() => setSettingsOpen(true)}
                   aria-label="System Settings"
-                  className="h-8 w-8 flex items-center justify-center border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground transition-all cursor-pointer select-none"
-                  title="System Settings"
+                  className="h-8 w-8 rounded-[7px] flex items-center justify-center border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                  title="Settings"
                 >
                   <Sliders className="h-3.5 w-3.5" />
                 </button>
@@ -315,71 +349,215 @@ export function Navigation() {
         </div>
       </aside>
 
-      {/* Mobile Terminal Bottom Bar — rendered inline, fixed positioning handles placement */}
+      {/* Mobile 5-Slot Unified Floating Frosted Console (Docked Cycle Strip + Nav Bar) */}
       {mounted && (
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border z-[99999] p-0 pb-[env(safe-area-inset-bottom)] shadow-2xl">
-          {/* Persistent sliding indicator */}
-          <motion.div
-            className="absolute top-0 left-0 h-0.5 flex items-center justify-center z-50 pointer-events-none"
-            style={{ width: `${100 / (mobileNavigation.length + 1)}%` }}
-            initial={false}
-            animate={{ x: mobileActiveIndex >= 0 ? `${mobileActiveIndex * 100}%` : "0%" }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-          >
-            <div className="w-8 h-full bg-foreground mx-auto" />
-          </motion.div>
+        <nav
+          data-no-swipe="true"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-[99999] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 pointer-events-none"
+        >
+          <div className="pointer-events-auto mx-auto max-w-md rounded-2xl bg-background/92 dark:bg-[#101015]/92 backdrop-blur-xl border border-foreground/[0.09] shadow-[0_12px_32px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] overflow-hidden">
+            {/* Portal slot for CycleMobileBar — seamlessly fuses cycle switcher into the top of the dock */}
+            <div id="veril-mobile-cycle-slot" />
 
-          <div className="grid grid-cols-8 h-14 w-full">
-            {mobileNavigation.map((item, idx) => {
-              const isCycleRoute = item.href === "/" || item.href === "/expenses" || item.href === "/categories" || item.href === "/budgets";
-              const targetHref = (isCycleRoute && cycleId) ? `${item.href}?cycleId=${cycleId}` : item.href;
-              const isActive = activeHref === item.href;
-              return (
-                <button
-                  key={item.name}
-                  onClick={() => navigateTo(targetHref)}
-                  data-tour={item.name === "Ledger" ? "nav-ledger-mobile" : undefined}
-                  aria-label={item.name}
-                  className={cn(
-                    "flex flex-col items-center justify-center w-full h-full transition-colors relative select-none p-0 cursor-pointer",
-                    isActive ? "text-foreground font-bold" : "text-muted-foreground hover:text-foreground"
-                  )}
-                  title={item.name}
-                >
-                  <motion.div
-                    className="flex items-center justify-center w-full h-full"
-                    animate={{ scale: getMobileScale(idx) }}
-                    transition={getMobileTransition(idx)}
+            <div className="px-1.5 py-1">
+              <div className="grid grid-cols-5 h-12 items-center">
+              {mobilePrimaryNav.map((item) => {
+                const targetHref = getTargetHref(item.href)
+                const isActive = activeHref === item.href
+                return (
+                  <Link
+                    key={item.name}
+                    href={targetHref}
+                    prefetch={true}
+                    onTouchStart={() => router.prefetch(targetHref)}
+                    onClick={() => {
+                      triggerHapticImpact(ImpactStyle.Light)
+                      setPendingHref(targetHref)
+                    }}
+                    data-tour={item.name === "Ledger" ? "nav-ledger-mobile" : undefined}
+                    aria-label={item.name}
+                    className={cn(
+                      "relative flex flex-col items-center justify-center gap-0.5 h-11 rounded-xl transition-colors select-none active:scale-95",
+                      isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                    )}
                   >
-                    <item.icon className={cn("h-5 w-5 shrink-0 mx-auto", isActive && "text-foreground")} />
-                  </motion.div>
-                </button>
-              );
-            })}
+                    {isActive && (
+                      <motion.span
+                        layoutId="activeNavMobilePill"
+                        transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                        className="absolute inset-0 -z-10 rounded-xl bg-foreground/[0.08] border border-foreground/[0.07]"
+                      />
+                    )}
+                    <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={isActive ? 2.2 : 1.75} />
+                    <span className="text-[10px] font-medium leading-none tracking-tight">{item.name}</span>
+                  </Link>
+                )
+              })}
 
-            {/* System / Menu Trigger */}
-            <button
-              onClick={() => setSettingsOpen(true)}
-              aria-label="System Settings"
-              className={cn(
-                "flex flex-col items-center justify-center w-full h-full text-muted-foreground hover:text-foreground transition-colors select-none p-0 cursor-pointer",
-                isSettingsOpen && "text-foreground font-bold"
-              )}
-              title="System Settings"
-            >
-              <motion.div
-                className="flex items-center justify-center w-full h-full"
-                animate={{ scale: getMobileScale(mobileNavigation.length) }}
-                transition={getMobileTransition(mobileNavigation.length)}
+              {/* 5th Slot: More Utility Sheet */}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHapticImpact(ImpactStyle.Light)
+                  setIsMoreOpen((prev) => !prev)
+                }}
+                aria-label="More navigation and tools"
+                className={cn(
+                  "relative flex flex-col items-center justify-center gap-0.5 h-11 rounded-xl transition-colors select-none cursor-pointer active:scale-95",
+                  isMoreOpen || isSecondaryActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
               >
-                <Sliders className="h-5 w-5 shrink-0 mx-auto" />
-              </motion.div>
-            </button>
+                {(isMoreOpen || isSecondaryActive) && (
+                  <motion.span
+                    layoutId="activeNavMobilePill"
+                    transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                    className="absolute inset-0 -z-10 rounded-xl bg-foreground/[0.08] border border-foreground/[0.07]"
+                  />
+                )}
+                <LayoutGrid className="h-[18px] w-[18px] shrink-0" strokeWidth={isMoreOpen || isSecondaryActive ? 2.2 : 1.75} />
+                <span className="text-[10px] font-medium leading-none tracking-tight">More</span>
+              </button>
+              </div>
+            </div>
           </div>
         </nav>
       )}
 
-      <SystemSettingsModal open={isSettingsOpen} onOpenChange={setSettingsOpen} />
+      {/* Mobile "More" Native Draggable Bottom Sheet */}
+      <AnimatePresence>
+        {isMoreOpen && (
+          <div className="md:hidden fixed inset-0 z-[100005] flex items-end justify-center">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMoreOpen(false)}
+              className="fixed inset-0 bg-background/70 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 30, stiffness: 360 }}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0.05, bottom: 0.6 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 70 || info.velocity.y > 350) setIsMoreOpen(false)
+              }}
+              className="relative z-10 w-full bg-[#101015] border-t border-white/[0.14] rounded-t-2xl px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-4"
+            >
+              <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto my-1.5 cursor-grab active:cursor-grabbing" />
+
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-foreground truncate">Workspace & Controls</p>
+                      {isPro && (
+                        <span className="px-1.5 py-0.5 rounded-[5px] text-[8px] font-mono font-bold uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 shrink-0">
+                          PRO
+                        </span>
+                      )}
+                    </div>
+                    {profile?.username && (
+                      <p className="text-[10px] font-mono text-muted-foreground truncate">{profile.username}</p>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMoreOpen(false)}
+                  aria-label="Close workspace controls"
+                  className="h-10 w-10 rounded-full bg-white/[0.05] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.1] cursor-pointer shrink-0"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Secondary Views Grid */}
+              <div className="grid grid-cols-3 gap-2">
+                {mobileSecondaryNav.map((item) => {
+                  const targetHref = getTargetHref(item.href)
+                  const isActive = activeHref === item.href
+                  return (
+                    <Link
+                      key={item.name}
+                      href={targetHref}
+                      prefetch={true}
+                      onClick={() => {
+                        triggerHapticImpact(ImpactStyle.Light)
+                        setPendingHref(targetHref)
+                        setIsMoreOpen(false)
+                      }}
+                      className={cn(
+                        "flex flex-col items-start gap-2 p-3 rounded-[10px] surface-instrument transition-colors active:scale-[0.98] min-w-0",
+                        isActive && "border-foreground/30 bg-foreground/[0.06]"
+                      )}
+                    >
+                      <item.icon className="h-4 w-4 text-foreground shrink-0" />
+                      <div className="min-w-0 w-full">
+                        <p className="text-xs font-semibold text-foreground leading-tight truncate">{item.name}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5 leading-tight truncate">{item.desc}</p>
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+
+              {/* Quick Hardware Toggles */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHapticImpact(ImpactStyle.Light)
+                    setPrivacyMode(!isPrivacyMode)
+                  }}
+                  className={cn(
+                    "min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-[9px] text-[10px] font-mono uppercase font-semibold border transition-colors cursor-pointer",
+                    isPrivacyMode
+                      ? "bg-foreground text-background border-foreground"
+                      : "surface-instrument text-foreground"
+                  )}
+                >
+                  {isPrivacyMode ? <Shield className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5 opacity-60" />}
+                  <span>{isPrivacyMode ? "Hidden" : "Privacy"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHapticImpact(ImpactStyle.Light)
+                    setTheme(theme === "dark" ? "light" : "dark")
+                  }}
+                  className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-[9px] surface-instrument text-[10px] font-mono uppercase font-semibold text-foreground cursor-pointer"
+                >
+                  {theme === "dark" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+                  <span>{theme === "dark" ? "Dark" : "Light"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHapticImpact(ImpactStyle.Light)
+                    setIsMoreOpen(false)
+                    setSettingsOpen(true)
+                  }}
+                  className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-[9px] surface-elevated text-[10px] font-mono uppercase font-semibold text-foreground cursor-pointer"
+                >
+                  <Sliders className="h-3.5 w-3.5" />
+                  <span>Settings</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Only mount & hydrate the 94KB Settings Modal when opened */}
+      {isSettingsOpen && (
+        <SystemSettingsModal open={isSettingsOpen} onOpenChange={setSettingsOpen} />
+      )}
     </>
   )
 }

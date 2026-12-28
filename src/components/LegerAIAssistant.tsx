@@ -571,7 +571,7 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
         },
         {
           banner: `Account subscription tier: ${profile?.subscription_tier || 'PRO'}...`,
-          query: `What features are unlocked with my LEGER_OS PRO subscription?`
+          query: `What features are unlocked with my Veril PRO subscription?`
         }
       ]
 
@@ -684,7 +684,7 @@ function TransactionDraftCard({
 }
 
 export function LegerAIAssistant() {
-  const { profile, user, refreshProfile, refreshData, currencySymbol, language, aiProvider, customApiKey, isPro, isLoading: isAuthLoading, isSettingsOpen, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly } = useSystem()
+  const { profile, user, refreshProfile, refreshData, currencySymbol, language, aiProvider, customApiKey, isPro, isLoading: isAuthLoading, isSettingsOpen, isAuditPanelOpen, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly } = useSystem()
   const pathname = usePathname()
   const sheetDragControls = useDragControls()
   
@@ -752,12 +752,12 @@ export function LegerAIAssistant() {
   const [placeholderIdx, setPlaceholderIdx] = useState(0)
 
   useEffect(() => {
-    if (isListening || inputVal.trim()) return
+    if (!isOpen || isListening || inputVal.trim()) return
     const timer = setInterval(() => {
       setPlaceholderIdx(prev => (prev + 1) % PLACEHOLDER_ROTATION.length)
     }, 2800)
     return () => clearInterval(timer)
-  }, [isListening, inputVal, PLACEHOLDER_ROTATION.length])
+  }, [isOpen, isListening, inputVal, PLACEHOLDER_ROTATION.length])
 
   // Slash commands state & autocomplete
   const isSlashMode = inputVal.startsWith("/")
@@ -875,33 +875,13 @@ export function LegerAIAssistant() {
     return () => observer.disconnect()
   }, [])
 
-  // Listen for floating '+' FAB and cycle mobile bar presence to dynamically adjust pill width and floating height
-  const [hasCycleBar, setHasCycleBar] = useState(false)
-  const [hasFloatingFab, setHasFloatingFab] = useState(false)
+  // Derive floating '+' FAB and cycle mobile bar presence cleanly from route without heavy DOM MutationObservers
+  const hasFloatingFab = useMemo(() => {
+    return pathname === "/expenses" || pathname === "/portfolio" || pathname === "/radar" || pathname === "/"
+  }, [pathname])
 
-  useEffect(() => {
-    const checkFabAndCycle = () => {
-      const fabEl = document.querySelector('button[aria-label="Add transaction"]') ||
-                    document.querySelector('button[aria-label="Add position"]') ||
-                    document.querySelector('button[aria-label="Pin recurring bill"]') ||
-                    document.querySelector('button[aria-label="Ledger quick actions menu"]') ||
-                    document.querySelector('[data-fab="true"]')
-      setHasFloatingFab(!!fabEl || pathname === "/expenses" || pathname === "/portfolio" || pathname === "/radar")
-
-      const cycleEl = document.querySelector('[data-cycle-bar="true"]') ||
-                      document.querySelector('.cycle-mobile-bar')
-      setHasCycleBar(!!cycleEl)
-    }
-    checkFabAndCycle()
-    const t1 = setTimeout(checkFabAndCycle, 100)
-    const t2 = setTimeout(checkFabAndCycle, 400)
-    const observer = new MutationObserver(checkFabAndCycle)
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true })
-    return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
-      observer.disconnect()
-    }
+  const hasCycleBar = useMemo(() => {
+    return pathname === "/" || pathname === "/expenses" || pathname === "/portfolio" || pathname === "/categories" || pathname === "/budgets"
   }, [pathname])
 
   // State counter for smooth variation rotation across page visits
@@ -1280,7 +1260,7 @@ export function LegerAIAssistant() {
         return {
           name: "System Core",
           suggestions: [
-            "How does LEGER_OS process bank extracts?",
+            "How does Veril process bank extracts?",
             "Explain paycheck cycle rules",
             "How to sync bank notifications"
           ]
@@ -1399,7 +1379,7 @@ export function LegerAIAssistant() {
     }
 
     if (!isPro) {
-      toast.error("Conversational AI Queries are a LEGER_OS PRO feature.", {
+      toast.error("Conversational AI Queries are a Veril PRO feature.", {
         description: "Upgrade to PRO to unlock conversational overrides and custom projections.",
       })
       setSettingsActiveTab("pro")
@@ -1558,277 +1538,284 @@ export function LegerAIAssistant() {
   if (pathname === "/login" || pathname === "/signup") return null
 
   return (
-    <div ref={dragRef} className="fixed inset-0 pointer-events-none z-[100000] overflow-hidden">
+    <div ref={dragRef} className="fixed inset-0 pointer-events-none z-[100004] overflow-hidden">
       <div className="absolute inset-0 pointer-events-none">
         
         {/* Chat Drawer Window */}
         <AnimatePresence>
           {isOpen && (
-            <motion.div
-              drag="y"
-              dragListener={false}
-              dragControls={sheetDragControls}
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={{ top: 0, bottom: 0.6 }}
-              onDragEnd={(event, info) => {
-                if (info.offset.y > 80 || info.velocity.y > 250) {
-                  setIsOpen(false)
-                }
-              }}
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-              className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-20 sm:left-auto sm:right-6 w-full sm:w-[410px] h-[82vh] sm:h-[540px] max-h-[90vh] sm:max-h-[calc(100vh-140px)] border-t border-x sm:border border-border bg-card/95 backdrop-blur-md shadow-2xl flex flex-col overflow-hidden rounded-t-2xl sm:rounded-xl font-sans z-[100000]"
-            >
-              {/* Full-width Drag Handle Bar with spacious hitbox */}
-              <div 
-                className="w-full flex justify-center py-3.5 cursor-grab active:cursor-grabbing border-b border-border/40 select-none shrink-0 bg-secondary/20 hover:bg-secondary/30 transition-colors touch-none" 
-                onPointerDown={(e) => sheetDragControls.start(e)}
-              >
-                <div className="w-16 h-1.5 bg-muted-foreground/40 rounded-full" />
-              </div>
-
-              {/* Scanline background */}
-              <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(128,128,128,0.01)_1px,transparent_1px),linear-gradient(to_bottom,rgba(128,128,128,0.01)_1px,transparent_1px)] bg-[size:16px_16px] pointer-events-none" />
-
-              {/* Chat Header */}
-              <div 
-                className="px-3.5 py-3 border-b border-border bg-secondary/15 flex items-center justify-between z-10 cursor-grab active:cursor-grabbing select-none touch-none"
-                onPointerDown={(e) => {
-                  if (!(e.target as HTMLElement).closest('button, input, select, a')) {
-                    sheetDragControls.start(e)
+            <>
+              {/* Backdrop for crisp contrast & outside tap dismiss */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setIsOpen(false)}
+                className="fixed inset-0 bg-black/65 backdrop-blur-xs pointer-events-auto sm:bg-black/35 sm:backdrop-blur-none z-[100004]"
+              />
+              <motion.div
+                drag="y"
+                dragListener={false}
+                dragControls={sheetDragControls}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.6 }}
+                onDragEnd={(event, info) => {
+                  if (info.offset.y > 80 || info.velocity.y > 250) {
+                    setIsOpen(false)
                   }
                 }}
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 28, stiffness: 320 }}
+                className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-20 sm:left-auto sm:right-6 w-full sm:w-[420px] h-[84vh] sm:h-[560px] max-h-[92vh] sm:max-h-[calc(100vh-140px)] border-t border-x sm:border border-white/[0.12] bg-[#101015]/98 backdrop-blur-xl shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-sans z-[100005]"
               >
-                <div className="flex items-center gap-2 max-w-[55%]">
-                  <div className="p-1.5 bg-primary/10 border border-primary/20 rounded-md shrink-0">
-                    <Brain className="h-4 w-4 text-foreground animate-pulse" />
-                  </div>
-                  <button
-                    onClick={() => setIsHistoryViewOpen(prev => !prev)}
-                    className="text-left truncate group flex items-center gap-1.5 hover:bg-secondary/60 px-1.5 py-0.5 rounded transition-colors cursor-pointer"
-                    title="Switch or view past chats (30-day retention)"
-                  >
-                    <div className="truncate">
-                      <h3 className="text-xs font-bold uppercase tracking-wider font-sans truncate flex items-center gap-1">
-                        <span className="truncate">{activeSession?.title || "Leger AI"}</span>
-                        <ChevronDown className={cn("h-3 w-3 text-muted-foreground transition-transform shrink-0", isHistoryViewOpen && "rotate-180")} />
-                      </h3>
-                      <p className="text-[8px] font-mono text-muted-foreground uppercase truncate">Context: {pageContext.name}</p>
-                    </div>
-                  </button>
+                {/* Drag Handle Bar */}
+                <div 
+                  className="w-full flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none" 
+                  onPointerDown={(e) => sheetDragControls.start(e)}
+                >
+                  <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button 
-                    onClick={() => createNewChat()}
-                    title="New chat"
-                    className="p-1.5 hover:bg-secondary border border-transparent hover:border-border transition-all cursor-pointer rounded text-muted-foreground hover:text-foreground"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                  <button 
-                    onClick={() => setIsHistoryViewOpen(prev => !prev)}
-                    title="30-day Chat History"
-                    className={cn(
-                      "p-1.5 border transition-all cursor-pointer rounded",
-                      isHistoryViewOpen ? "bg-foreground text-background border-foreground" : "hover:bg-secondary border-transparent hover:border-border text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <History className="h-3.5 w-3.5" />
-                  </button>
-                  <button 
-                    onClick={() => setIsOpen(false)}
-                    title="Close"
-                    className="p-1.5 hover:bg-secondary border border-transparent hover:border-border transition-all cursor-pointer rounded text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Multiple Chat Sessions History Drawer Panel */}
-              <AnimatePresence>
-                {isHistoryViewOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 15 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute inset-0 bg-card z-30 flex flex-col overflow-hidden rounded-t-2xl sm:rounded-xl font-sans"
-                  >
-                    {/* Drag Handle Bar */}
-                    <div 
-                      className="w-full flex justify-center py-3.5 cursor-grab active:cursor-grabbing border-b border-border/40 select-none shrink-0 bg-secondary/20 hover:bg-secondary/30 transition-colors touch-none" 
-                      onPointerDown={(e) => sheetDragControls.start(e)}
-                    >
-                      <div className="w-16 h-1.5 bg-muted-foreground/40 rounded-full" />
+                {/* Chat Header */}
+                <div 
+                  className="px-4 pb-3 pt-1 border-b border-white/[0.08] flex items-center justify-between z-10 cursor-grab active:cursor-grabbing select-none touch-none"
+                  onPointerDown={(e) => {
+                    if (!(e.target as HTMLElement).closest('button, input, select, a')) {
+                      sheetDragControls.start(e)
+                    }
+                  }}
+                >
+                  <div className="flex items-center gap-2.5 max-w-[60%]">
+                    <div className="h-8 w-8 bg-white/[0.06] border border-white/[0.1] rounded-[8px] flex items-center justify-center shrink-0">
+                      <Brain className="h-4 w-4 text-foreground" />
                     </div>
-
-                    {/* History Header */}
-                    <div className="px-4 py-3 border-b border-border bg-secondary/15 flex items-center justify-between z-10 shrink-0">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-primary/10 border border-primary/20 rounded-md shrink-0">
-                          <History className="h-4 w-4 text-foreground" />
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-bold uppercase tracking-wider">Chat History</h4>
-                          <p className="text-[8px] font-mono text-muted-foreground uppercase">Retained locally for 30 days</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => setIsHistoryViewOpen(false)}
-                        title="Close history"
-                        className="p-1.5 hover:bg-secondary border border-transparent hover:border-border transition-all cursor-pointer rounded text-muted-foreground hover:text-foreground"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-
-                    {/* Scrollable Sessions List */}
-                    <div className="flex-1 space-y-2 overflow-y-auto p-4 pb-20 scrollbar-thin">
-                      {sessions.length === 0 ? (
-                        <div className="h-full min-h-[200px] flex flex-col items-center justify-center p-6 text-center space-y-3 my-auto">
-                          <div className="p-3 bg-secondary/40 border border-border/60 rounded-full text-muted-foreground">
-                            <MessagesSquare className="h-5 w-5 opacity-60" />
-                          </div>
-                          <div className="space-y-1 font-mono">
-                            <p className="text-xs font-bold uppercase tracking-wider text-foreground">No chat history</p>
-                            <p className="text-[10px] text-muted-foreground">Start a new conversation using the + button.</p>
-                          </div>
-                        </div>
-                      ) : (
-                        sessions.map((sess) => {
-                          const isActive = sess.id === activeSessionId
-                          const daysRemaining = Math.max(1, 30 - Math.floor((Date.now() - (sess.updatedAt || sess.createdAt)) / (1000 * 60 * 60 * 24)))
-                          const lastMsg = sess.messages[sess.messages.length - 1]
-                          
-                          return (
-                            <div
-                              key={sess.id}
-                              onClick={() => {
-                                setIsLoading(false)
-                                setActiveSessionId(sess.id)
-                                setIsHistoryViewOpen(false)
-                              }}
-                              className={cn(
-                                "p-3 rounded-lg border text-left transition-all cursor-pointer group flex items-center justify-between gap-3",
-                                isActive
-                                  ? "bg-secondary/70 border-foreground/30 shadow-sm"
-                                  : "bg-card hover:bg-secondary/30 border-border/70"
-                              )}
-                            >
-                              <div className="flex-1 min-w-0 space-y-1">
-                                <div className="flex items-center gap-2">
-                                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />}
-                                  <h5 className="text-xs font-bold font-sans truncate text-foreground">
-                                    {sess.title}
-                                  </h5>
-                                </div>
-                                {lastMsg && (
-                                  <p className="text-[10px] text-muted-foreground truncate font-sans">
-                                    {lastMsg.text.replace(/\*\*/g, "").slice(0, 65)}
-                                  </p>
-                                )}
-                                <div className="flex items-center gap-3 text-[9px] font-mono text-muted-foreground/70">
-                                  <span>{sess.messages.length} messages</span>
-                                  <span>•</span>
-                                  <span className="flex items-center gap-1">
-                                    <Clock className="h-2.5 w-2.5" />
-                                    Expires in {daysRemaining}d
-                                  </span>
-                                </div>
-                              </div>
-
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  setSessionToDelete(sess)
-                                }}
-                                title="Delete chat session"
-                                className="p-2 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/15 transition-all rounded-md shrink-0 cursor-pointer"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          )
-                        })
-                      )}
-                    </div>
-
-                    {/* Bottom Footer Notice */}
-                    <div className="p-3 border-t border-border/40 text-[9px] font-mono text-muted-foreground text-center bg-card shrink-0">
-                      Sessions auto-expire after 30 days.
-                    </div>
-
-                    {/* Floating Add FAB in Bottom Right (Portfolio/Ledger Standard) */}
                     <button
-                      onClick={() => createNewChat()}
-                      title="Start new chat"
-                      className="absolute bottom-5 right-5 z-40 h-11 w-11 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer transition-transform active:scale-95"
+                      onClick={() => setIsHistoryViewOpen(prev => !prev)}
+                      className="text-left truncate group flex items-center gap-1.5 hover:bg-white/[0.05] px-1.5 py-0.5 rounded-[7px] transition-colors cursor-pointer"
+                      title="Switch or view past chats (30-day retention)"
                     >
-                      <Plus className="h-5 w-5 stroke-[2.5]" />
+                      <div className="truncate">
+                        <h3 className="text-xs font-bold uppercase tracking-wider font-sans truncate flex items-center gap-1 text-foreground">
+                          <span className="truncate">{activeSession?.title || "Veril AI"}</span>
+                          <ChevronDown className={cn("h-3 w-3 text-muted-foreground transition-transform shrink-0", isHistoryViewOpen && "rotate-180")} />
+                        </h3>
+                        <p className="text-[9px] font-mono text-muted-foreground uppercase truncate">Context: {pageContext.name}</p>
+                      </div>
                     </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  </div>
 
-              {/* Normalized Delete Confirmation Dialog */}
-              <AnimatePresence>
-                {sessionToDelete && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="absolute inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-                  >
-                    <motion.div
-                      initial={{ scale: 0.95, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.95, opacity: 0 }}
-                      className="bg-[#09090b] border border-border rounded-xl p-5 w-full max-w-[320px] shadow-2xl space-y-4"
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button 
+                      onClick={() => createNewChat()}
+                      title="New chat"
+                      className="h-8 w-8 rounded-[8px] flex items-center justify-center hover:bg-white/[0.08] border border-transparent hover:border-white/[0.1] transition-all cursor-pointer text-muted-foreground hover:text-foreground"
                     >
-                      <div className="space-y-1.5">
-                        <h4 className="text-sm font-bold text-foreground">Delete Chat Session</h4>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          Are you sure you want to permanently delete <span className="font-semibold text-foreground">&quot;{sessionToDelete.title}&quot;</span>? This action cannot be undone.
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
-                        <button
-                          onClick={() => setSessionToDelete(null)}
-                          className="px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary rounded-md transition-colors cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          onClick={() => {
-                            deleteSession(sessionToDelete.id)
-                            setSessionToDelete(null)
-                            toast.success("Chat session deleted")
-                          }}
-                          className="px-3 py-1.5 text-xs font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-md transition-colors cursor-pointer"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Message Feed / PRO Gate */}
-              {!isPro ? (
-                <div className="flex-1 p-4 flex items-center justify-center">
-                  <ProLockOverlay 
-                    title="LEGER AI ASSISTANT (PRO)"
-                    description="Conversational queries, natural language habit overrides, and dynamic projection simulation adjustments are exclusive to LEGER_OS PRO nodes."
-                    className="w-full max-w-sm rounded-none shadow-xl border border-emerald-500/30"
-                    onUpgrade={() => setIsOpen(false)}
-                  />
+                      <Plus className="h-4 w-4" />
+                    </button>
+                    <button 
+                      onClick={() => setIsHistoryViewOpen(prev => !prev)}
+                      title="30-day Chat History"
+                      className={cn(
+                        "h-8 w-8 rounded-[8px] flex items-center justify-center border transition-all cursor-pointer",
+                        isHistoryViewOpen ? "bg-foreground text-background border-foreground" : "hover:bg-white/[0.08] border-transparent hover:border-white/[0.1] text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <History className="h-3.5 w-3.5" />
+                    </button>
+                    <button 
+                      onClick={() => setIsOpen(false)}
+                      title="Close"
+                      className="h-8 w-8 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center transition-all cursor-pointer text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-              ) : (
+
+                {/* Multiple Chat Sessions History Drawer Panel */}
+                <AnimatePresence>
+                  {isHistoryViewOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 15 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 15 }}
+                      transition={{ duration: 0.2 }}
+                      className="absolute inset-0 bg-[#101015] z-30 flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-sans"
+                    >
+                      {/* Drag Handle Bar */}
+                      <div 
+                        className="w-full flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none" 
+                        onPointerDown={(e) => sheetDragControls.start(e)}
+                      >
+                        <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
+                      </div>
+
+                      {/* History Header */}
+                      <div className="px-4 pb-3 pt-1 border-b border-white/[0.08] flex items-center justify-between z-10 shrink-0">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-8 w-8 bg-white/[0.06] border border-white/[0.1] rounded-[8px] flex items-center justify-center shrink-0">
+                            <History className="h-4 w-4 text-foreground" />
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Chat History</h4>
+                            <p className="text-[9px] font-mono text-muted-foreground uppercase">Retained locally for 30 days</p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setIsHistoryViewOpen(false)}
+                          title="Close history"
+                          className="h-8 w-8 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center transition-all cursor-pointer text-muted-foreground hover:text-foreground"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      {/* Scrollable Sessions List */}
+                      <div className="flex-1 space-y-2 overflow-y-auto p-4 pb-20 scrollbar-thin">
+                        {sessions.length === 0 ? (
+                          <div className="h-full min-h-[200px] flex flex-col items-center justify-center p-6 text-center space-y-3 my-auto">
+                            <div className="p-3 bg-white/[0.04] border border-white/[0.08] rounded-full text-muted-foreground">
+                              <MessagesSquare className="h-5 w-5 opacity-60" />
+                            </div>
+                            <div className="space-y-1 font-mono">
+                              <p className="text-xs font-bold uppercase tracking-wider text-foreground">No chat history</p>
+                              <p className="text-[10px] text-muted-foreground">Start a new conversation using the + button.</p>
+                            </div>
+                          </div>
+                        ) : (
+                          sessions.map((sess) => {
+                            const isActive = sess.id === activeSessionId
+                            const daysRemaining = Math.max(1, 30 - Math.floor((Date.now() - (sess.updatedAt || sess.createdAt)) / (1000 * 60 * 60 * 24)))
+                            const lastMsg = sess.messages[sess.messages.length - 1]
+                            
+                            return (
+                              <div
+                                key={sess.id}
+                                onClick={() => {
+                                  setIsLoading(false)
+                                  setActiveSessionId(sess.id)
+                                  setIsHistoryViewOpen(false)
+                                }}
+                                className={cn(
+                                  "p-3 rounded-[10px] border text-left transition-all cursor-pointer group flex items-center justify-between gap-3",
+                                  isActive
+                                    ? "bg-white/[0.07] border-foreground/40 shadow-sm"
+                                    : "bg-white/[0.02] hover:bg-white/[0.05] border-white/[0.08]"
+                                )}
+                              >
+                                <div className="flex-1 min-w-0 space-y-1">
+                                  <div className="flex items-center gap-2">
+                                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />}
+                                    <h5 className="text-xs font-bold font-sans truncate text-foreground">
+                                      {sess.title}
+                                    </h5>
+                                  </div>
+                                  {lastMsg && (
+                                    <p className="text-[10px] text-muted-foreground truncate font-sans">
+                                      {lastMsg.text.replace(/\*\*/g, "").slice(0, 65)}
+                                    </p>
+                                  )}
+                                  <div className="flex items-center gap-3 text-[9px] font-mono text-muted-foreground/70">
+                                    <span>{sess.messages.length} messages</span>
+                                    <span>•</span>
+                                    <span className="flex items-center gap-1">
+                                      <Clock className="h-2.5 w-2.5" />
+                                      Expires in {daysRemaining}d
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setSessionToDelete(sess)
+                                  }}
+                                  title="Delete chat session"
+                                  className="p-2 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/15 transition-all rounded-[8px] shrink-0 cursor-pointer"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )
+                          })
+                        )}
+                      </div>
+
+                      {/* Bottom Footer Notice */}
+                      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] text-[9px] font-mono text-muted-foreground text-center bg-[#101015] shrink-0">
+                        Sessions auto-expire after 30 days.
+                      </div>
+
+                      {/* Floating Add FAB in Bottom Right */}
+                      <button
+                        onClick={() => createNewChat()}
+                        title="Start new chat"
+                        className="absolute bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+1rem))] right-5 z-40 h-11 w-11 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer transition-transform active:scale-95"
+                      >
+                        <Plus className="h-5 w-5 stroke-[2.5]" />
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Normalized Delete Confirmation Dialog */}
+                <AnimatePresence>
+                  {sessionToDelete && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="absolute inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+                    >
+                      <motion.div
+                        initial={{ scale: 0.95, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.95, opacity: 0 }}
+                        className="bg-[#101015] border border-white/[0.12] rounded-2xl p-5 w-full max-w-[320px] shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-4"
+                      >
+                        <div className="space-y-1.5">
+                          <h4 className="text-sm font-bold text-foreground">Delete Chat Session</h4>
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            Are you sure you want to permanently delete <span className="font-semibold text-foreground">&quot;{sessionToDelete.title}&quot;</span>? This action cannot be undone.
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
+                          <button
+                            onClick={() => setSessionToDelete(null)}
+                            className="px-3.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] rounded-[8px] transition-colors cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={() => {
+                              deleteSession(sessionToDelete.id)
+                              setSessionToDelete(null)
+                              toast.success("Chat session deleted")
+                            }}
+                            className="px-3.5 py-2 text-xs font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-[8px] transition-colors cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Message Feed / PRO Gate */}
+                {!isPro ? (
+                  <div className="flex-1 p-4 flex items-center justify-center">
+                    <ProLockOverlay 
+                      title="Veril AI Assistant (PRO)"
+                      description="Conversational queries, natural language habit overrides, and dynamic projection simulation adjustments are exclusive to Veril PRO."
+                      className="w-full max-w-sm shadow-xl border border-emerald-500/30"
+                      onUpgrade={() => setIsOpen(false)}
+                    />
+                  </div>
+                ) : (
                 <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 z-10 scrollbar-thin">
                   {messages.length === 0 ? (
                     <motion.div 
@@ -1952,10 +1939,10 @@ export function LegerAIAssistant() {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    className="px-4 py-2 border-t border-border bg-secondary/5 space-y-1.5 z-10 shrink-0 overflow-hidden"
+                    className="px-4 py-2.5 border-t border-white/[0.08] bg-white/[0.02] space-y-1.5 z-10 shrink-0 overflow-hidden"
                   >
-                    <div className="flex items-center gap-1.5 text-[8px] font-mono text-muted-foreground uppercase opacity-70">
-                      <Sparkles className="h-2 w-2 text-foreground/50 animate-pulse" />
+                    <div className="flex items-center gap-1.5 text-[8.5px] font-mono text-muted-foreground uppercase opacity-75">
+                      <Sparkles className="h-2.5 w-2.5 text-foreground/60" />
                       <span>Suggested queries</span>
                     </div>
                     <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none snap-x">
@@ -1964,7 +1951,7 @@ export function LegerAIAssistant() {
                           key={idx}
                           onClick={() => handleQuery(suggestion)}
                           disabled={isLoading}
-                          className="px-2.5 py-1 bg-secondary hover:bg-secondary/80 border border-border text-[10px] sm:text-[9px] font-medium text-foreground tracking-tight rounded-full shrink-0 snap-start transition-colors cursor-pointer"
+                          className="px-3 py-1.5 bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-[10.5px] sm:text-[10px] font-medium text-foreground tracking-tight rounded-full shrink-0 snap-start transition-colors cursor-pointer"
                         >
                           {suggestion}
                         </button>
@@ -1982,9 +1969,9 @@ export function LegerAIAssistant() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
                     transition={{ duration: 0.15 }}
-                    className="mx-3 mb-2 p-2 bg-card dark:bg-zinc-950 border border-border shadow-2xl z-20 font-mono text-xs overflow-hidden"
+                    className="mx-3 mb-2 p-2 rounded-[12px] bg-[#14141a] border border-white/[0.12] shadow-2xl z-20 font-mono text-xs overflow-hidden"
                   >
-                    <div className="flex items-center justify-between px-2 pb-1.5 border-b border-border/40 text-[9px] uppercase text-muted-foreground tracking-wider font-bold">
+                    <div className="flex items-center justify-between px-2 pb-1.5 border-b border-white/[0.08] text-[9px] uppercase text-muted-foreground tracking-wider font-bold">
                       <span className="flex items-center gap-1.5 text-foreground">
                         <Command className="h-3 w-3" />
                         Quick Commands
@@ -1998,10 +1985,10 @@ export function LegerAIAssistant() {
                           <div
                             key={cmd.command}
                             onClick={() => handleSelectSlashCommand(cmd, false)}
-                            className="w-full flex items-center justify-between gap-2.5 p-2 rounded-md text-left transition-all cursor-pointer bg-secondary/20 hover:bg-secondary/60 border border-border/40 hover:border-border select-none"
+                            className="w-full flex items-center justify-between gap-2.5 p-2 rounded-[8px] text-left transition-all cursor-pointer bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] hover:border-white/[0.12] select-none"
                           >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div className="w-6 h-6 rounded flex items-center justify-center shrink-0 border bg-card border-border/80 text-foreground">
+                              <div className="w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0 border bg-white/[0.05] border-white/[0.1] text-foreground">
                                 <Icon className="h-3 w-3" />
                               </div>
                               <div className="min-w-0 flex-1">
@@ -2018,7 +2005,7 @@ export function LegerAIAssistant() {
                                 e.stopPropagation()
                                 handleSelectSlashCommand(cmd, true)
                               }}
-                              className="px-2 py-1 rounded bg-secondary hover:bg-foreground hover:text-background text-muted-foreground border border-border text-[9px] font-sans font-bold uppercase transition-all shrink-0 cursor-pointer flex items-center gap-1"
+                              className="px-2.5 py-1 rounded-[6px] bg-white/[0.06] hover:bg-foreground hover:text-background text-muted-foreground border border-white/[0.1] text-[9px] font-sans font-bold uppercase transition-all shrink-0 cursor-pointer flex items-center gap-1"
                               title="Run default"
                             >
                               <span>Run</span>
@@ -2033,14 +2020,14 @@ export function LegerAIAssistant() {
               </AnimatePresence>
 
               {/* Chat Input Area */}
-              <div className="p-3 border-t border-border bg-card flex items-center gap-3.5 z-10 shrink-0 pb-6 sm:pb-3">
+              <div className="p-3 border-t border-white/[0.08] bg-[#101015] flex items-center gap-2.5 z-10 shrink-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-3">
                 <button
                   onClick={() => setSuggestionsVisible(prev => !prev)}
                   className={cn(
-                    "w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer border border-border/85",
+                    "w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer border",
                     suggestionsVisible 
                       ? "bg-foreground text-background border-foreground shadow-[0_0_10px_rgba(255,255,255,0.15)]" 
-                      : "bg-secondary hover:bg-secondary/80 border-border text-muted-foreground"
+                      : "bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.1] text-muted-foreground"
                   )}
                   title="Toggle suggested queries"
                 >
@@ -2081,13 +2068,13 @@ export function LegerAIAssistant() {
                     }}
                     placeholder={isListening ? "Listening..." : ""}
                     disabled={isLoading}
-                    className="w-full pl-4 pr-10 py-2 border border-border bg-secondary/35 outline-none text-[13.5px] sm:text-xs rounded-full text-foreground placeholder:text-muted-foreground/60 focus:border-foreground/30 focus:bg-secondary/50 transition-all h-9 relative z-0"
+                    className="w-full pl-4 pr-10 py-2 border border-white/[0.12] bg-white/[0.04] outline-none text-base sm:text-xs rounded-full text-foreground placeholder:text-muted-foreground/60 focus:border-white/[0.3] focus:bg-white/[0.07] transition-all h-10 sm:h-9 relative z-0"
                   />
                   <button
                     onClick={inputVal.trim() ? () => handleQuery(inputVal) : toggleListening}
                     disabled={isLoading || (!inputVal.trim() && !recognitionRef.current)}
                     className={cn(
-                      "absolute right-1.5 w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer",
+                      "absolute right-1.5 w-7 h-7 sm:w-6 sm:h-6 rounded-full flex items-center justify-center transition-all cursor-pointer",
                       inputVal.trim() 
                         ? "bg-foreground text-background" 
                         : isListening 
@@ -2103,23 +2090,26 @@ export function LegerAIAssistant() {
                   </button>
                 </div>
               </div>
-            </motion.div>
+              </motion.div>
+            </>
           )}
         </AnimatePresence>
 
         {/* Dynamic page-aware layout calculations */}
         {(() => {
           const hasFloatingFab = pathname === "/expenses" || pathname === "/radar" || pathname === "/portfolio"
-          const hasCycleBar = pathname === "/" || pathname === "/expenses" || pathname === "/radar" || pathname === "/portfolio" || pathname === "/budgets" || pathname === "/categories"
-          
-          // Dynamic vertical positioning based on active page overlays
-          const bottomOffsetClass = hasFloatingFab
-            ? "bottom-[172px] sm:bottom-28" 
-            : hasCycleBar
-            ? "bottom-[108px] sm:bottom-24" 
-            : "bottom-[68px]"
+          const hasCycleBar = pathname === "/" || pathname === "/portfolio" || pathname === "/budgets" || pathname === "/categories"
 
-          if (isOpen || isSettingsOpen || pathname === "/leger-ai") {
+          // Safe-area-aware stack above Unified Mobile Console (58px dock + 36px fused cycle strip) + 48px FAB
+          const bottomOffsetClass = hasFloatingFab && hasCycleBar
+            ? "bottom-[calc(10.5rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] sm:bottom-28"
+            : hasFloatingFab
+            ? "bottom-[calc(8.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] sm:bottom-24"
+            : hasCycleBar
+            ? "bottom-[calc(6.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] sm:bottom-24"
+            : "bottom-[calc(4.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] sm:bottom-20"
+
+          if (isOpen || isSettingsOpen || isAuditPanelOpen || pathname === "/leger-ai" || pathname === "/memory") {
             return null
           }
 
@@ -2128,6 +2118,7 @@ export function LegerAIAssistant() {
           return (
             <motion.div
               key={`floaty-ai-container-${pathname}`}
+              data-no-swipe="true"
               drag={!showExpandedPill}
               dragMomentum={false}
               dragElastic={0.12}
@@ -2137,7 +2128,7 @@ export function LegerAIAssistant() {
               whileDrag={!showExpandedPill ? { scale: 1.04, cursor: "grabbing" } : undefined}
               whileHover={!showExpandedPill ? { scale: 1.02 } : undefined}
               className={cn(
-                "fixed z-[99990] right-3 sm:right-4 md:right-6 select-none pointer-events-auto flex items-center justify-end",
+                "fixed z-[99990] right-4 md:right-6 select-none pointer-events-auto flex items-center justify-end",
                 bottomOffsetClass,
                 "md:bottom-6",
                 !showExpandedPill && "cursor-grab active:cursor-grabbing"
@@ -2150,46 +2141,46 @@ export function LegerAIAssistant() {
                   opacity: 1,
                   scale: 1,
                   width: showExpandedPill 
-                    ? "min(calc(100vw - 24px), 480px)" 
+                    ? "min(calc(100vw - 32px), 460px)" 
                     : "48px"
                 }}
                 transition={{
-                  width: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
-                  layout: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
-                  opacity: { duration: 0.35, ease: "easeOut" }
+                  width: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
+                  layout: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
+                  opacity: { duration: 0.25, ease: "easeOut" }
                 }}
                 className={cn(
-                  "h-12 bg-card/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-border shadow-[0_12px_40px_rgba(0,0,0,0.5)] rounded-full text-foreground relative overflow-hidden flex items-center justify-center transition-shadow",
-                  !showExpandedPill && "hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+                  "h-12 bg-[#14141a]/95 backdrop-blur-xl border border-white/[0.14] shadow-[0_8px_24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-full text-foreground relative overflow-hidden flex items-center justify-center transition-shadow",
+                  !showExpandedPill && "hover:border-white/[0.25]"
                 )}
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {!showExpandedPill ? (
-                    /* When Collapsed: 48px Circular Trigger Orb */
+                    /* When Collapsed: 48px Machined Obsidian Glass Trigger Orb */
                     <motion.button
                       key="collapsed-pill-btn"
                       initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.85 }}
-                      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                       onClick={() => {
                         userClickedPillRef.current = true
                         setIsOpen(true)
                       }}
-                      className="w-full h-full rounded-full bg-foreground text-background flex items-center justify-center shrink-0 cursor-pointer select-none"
+                      aria-label="Open AI Assistant"
+                      className="w-full h-full rounded-full bg-transparent text-foreground flex items-center justify-center shrink-0 cursor-pointer select-none"
                     >
                       {!isPro && !isAuthLoading ? (
                         <div className="relative flex items-center justify-center">
-                          <Brain className="h-5 w-5 text-background/80" />
-                          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-md">
-                            <Lock className="h-2.5 w-2.5 text-muted-foreground" />
+                          <Brain className="h-[18px] w-[18px] text-foreground/80" />
+                          <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-sm">
+                            <Lock className="h-2 w-2 text-muted-foreground" />
                           </span>
                         </div>
                       ) : (
                         <div className="relative flex items-center justify-center">
-                          <Brain className="h-5 w-5 text-background animate-pulse" />
-                          <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground animate-ping" />
-                          <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-foreground" />
+                          <Brain className="h-[18px] w-[18px] text-foreground/90" />
+                          <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-emerald-500 rounded-full" />
                         </div>
                       )}
                     </motion.button>

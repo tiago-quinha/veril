@@ -396,13 +396,13 @@ export function OnboardingView() {
               <div className="h-3.5 w-px bg-border/60" />
               <div className="flex items-center gap-1.5">
                 <LegerLogo size={18} variant="blade" />
-                <span className="font-bold text-xs tracking-wider uppercase text-foreground">LEGER_OS</span>
+                <span className="font-black text-xs tracking-wider uppercase text-foreground">VERIL</span>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-2">
               <LegerLogo size={20} variant="blade" />
-              <span className="font-bold text-xs tracking-wider uppercase text-foreground">LEGER_OS</span>
+              <span className="font-black text-xs tracking-wider uppercase text-foreground">VERIL</span>
             </div>
           )}
           
@@ -634,6 +634,31 @@ export function OnboardingView() {
                         </div>
                       </div>
                     </div>
+
+                    {/* Live Safe Daily Allowance Preview */}
+                    {(parseFloat(targetSpend) > 0 || parseFloat(targetIncome) > 0) && (() => {
+                      const daysInCadence = paycheckFrequency === "weekly" ? 7 : paycheckFrequency === "biweekly" ? 14 : 30
+                      const spendBudget = parseFloat(targetSpend) || (parseFloat(targetIncome) * 0.65) || 0
+                      const dailySafe = spendBudget / daysInCadence
+                      const projectedSave = Math.max(0, (parseFloat(targetIncome) || 0) - spendBudget)
+                      return (
+                        <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.1] flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <span className="text-[9px] font-mono font-bold uppercase tracking-[0.16em] text-muted-foreground block">
+                              Live Safe Daily Allowance
+                            </span>
+                            <span className="text-[11px] text-muted-foreground">
+                              {projectedSave > 0
+                                ? `Projects +${currencySymbol}${projectedSave.toFixed(0)} surplus / cycle`
+                                : `Across ${daysInCadence}-day paycheck cycle`}
+                            </span>
+                          </div>
+                          <div className="text-lg font-mono font-bold text-emerald-400 tabular-nums shrink-0">
+                            {currencySymbol}{dailySafe.toFixed(0)}/d
+                          </div>
+                        </div>
+                      )
+                    })()}
                   </div>
                 </div>
 
@@ -749,7 +774,7 @@ export function OnboardingView() {
                     },
                     {
                       id: "standard",
-                      title: "Balanced Mainframe",
+                      title: "Balanced Advisor",
                       tag: "Recommended",
                       desc: "Standard balance of numbers, helpful context, and actionable recommendations.",
                     },
@@ -1224,7 +1249,7 @@ export function OnboardingView() {
                         onClick={() => handleCompleteOnboarding('/')}
                         className="w-full h-12 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 font-semibold text-[clamp(0.85rem,3.6vw,1rem)] cursor-pointer shadow-sm flex items-center justify-center gap-2"
                       >
-                        <Sparkles className="h-4 w-4" /> Enter LEGER_OS →
+                        <Sparkles className="h-4 w-4" /> Enter Veril →
                       </Button>
                     </div>
                   </motion.div>
@@ -1247,7 +1272,7 @@ export function OnboardingView() {
                           Your workspace is ready
                         </h1>
                         <p className="w-full text-[clamp(0.8rem,3.2vw,0.92rem)] text-muted-foreground leading-relaxed break-words">
-                          Real-time transaction capture and predictive cash flow modeling are powered by LEGER_OS PRO.
+                          Real-time transaction capture and predictive cash flow modeling are powered by Veril PRO.
                         </p>
                       </div>
 

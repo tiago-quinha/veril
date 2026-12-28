@@ -16,7 +16,7 @@ export default function ErrorBoundary({
 
   useEffect(() => {
     // Log error to console
-    console.error("[LEGER_OS Exception Intercepted]:", error)
+    console.error("[Veril Exception Intercepted]:", error)
 
     // Non-blocking telemetry dispatch
     try {
@@ -37,7 +37,7 @@ export default function ErrorBoundary({
   }, [error])
 
   const copyDiagnostic = () => {
-    const diagnostic = `LEGER_OS Runtime Exception Report
+    const diagnostic = `Veril Runtime Exception Report
 Timestamp: ${new Date().toISOString()}
 Message: ${error.message}
 Digest: ${error.digest || "N/A"}

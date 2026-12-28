@@ -1,40 +1,20 @@
 "use client"
 
 import React, { useState, useMemo, useEffect, useRef } from "react"
-import { motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
 import { supabase } from "@/lib/supabase"
+import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, Area as RechartsArea, AreaChart as RechartsAreaChart, CartesianGrid, ReferenceLine } from "recharts"
-import dynamic from "next/dynamic"
 import Link from "next/link"
 import { Skeleton } from "@/components/ui/skeleton"
-
-const DashboardChart = dynamic(() => import("@/components/DashboardChart").then(mod => mod.DashboardChart), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-[280px] md:h-[320px] flex flex-col gap-4 p-4 border border-border ledger-border bg-card/20 rounded-lg">
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-4 w-24" />
-      </div>
-      <div className="flex-1 flex gap-2 items-end justify-between px-2 pt-4">
-        <Skeleton className="h-[25%] w-[8%] rounded-sm" />
-        <Skeleton className="h-[45%] w-[8%] rounded-sm animate-pulse [animation-delay:150ms]" />
-        <Skeleton className="h-[35%] w-[8%] rounded-sm animate-pulse [animation-delay:300ms]" />
-        <Skeleton className="h-[80%] w-[8%] rounded-sm animate-pulse [animation-delay:450ms]" />
-        <Skeleton className="h-[55%] w-[8%] rounded-sm animate-pulse [animation-delay:600ms]" />
-        <Skeleton className="h-[65%] w-[8%] rounded-sm animate-pulse [animation-delay:750ms]" />
-        <Skeleton className="h-[40%] w-[8%] rounded-sm animate-pulse [animation-delay:900ms]" />
-        <Skeleton className="h-[70%] w-[8%] rounded-sm animate-pulse [animation-delay:1050ms]" />
-        <Skeleton className="h-[95%] w-[8%] rounded-sm animate-pulse [animation-delay:1200ms]" />
-      </div>
-    </div>
-  )
-})
+import NumberFlow from "@number-flow/react"
+import { DashboardChart } from "@/components/DashboardChart"
+import { CollapsibleSection, AnimatedHeight, BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { Button } from "@/components/ui/button"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
-import { Download, TrendingUp, TrendingDown, Wallet, ArrowUpRight, Banknote, ChevronLeft, CalendarDays, ChevronRight, Landmark, Target, AlertTriangle, CheckCircle2, Zap, Brain, Sparkles, ChevronDown, Loader2, CalendarRange, CreditCard, Tag, Sliders, Smartphone, Shield, Cpu, LayoutDashboard, PiggyBank, Upload, Plus, Home, Globe } from "lucide-react"
+import { Download, TrendingUp, TrendingDown, Wallet, ArrowUpRight, Banknote, ChevronLeft, CalendarDays, ChevronRight, Landmark, Target, AlertTriangle, CheckCircle2, Zap, Brain, Sparkles, ChevronDown, Loader2, CalendarRange, CreditCard, Tag, Sliders, SlidersHorizontal, Smartphone, Shield, Cpu, LayoutDashboard, PiggyBank, Upload, Plus, Home, Globe } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useRouter } from "next/navigation"
 import { NumberTicker } from "@/components/ui/number-ticker"
@@ -47,11 +27,15 @@ import { SwipeCycleWrapper } from "@/components/ui/swipe-cycle-wrapper"
 
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
-import { AnimatedList } from "@/components/unlumen-ui/animated-list"
 import { MagneticButton } from "@/components/unlumen-ui/magnetic-button"
 import { UnnamedTransactionResolver } from "@/components/UnnamedTransactionResolver"
 import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
-import { FloatingTooltipTrigger } from "@/components/unlumen-ui/floating-tooltip"
+import { SegmentedControl } from "@/components/ui/segmented-control"
+import { CurrencyFigure } from "@/components/ui/currency-figure"
+import { MerchantTile } from "@/components/ui/merchant-tile"
+import { ImpulseSimulatorStrip } from "@/components/dashboard/ImpulseSimulatorStrip"
+import { buildCycleBriefing } from "@/lib/briefing-engine"
+import { enrichMerchant, formatDayGroupLabel } from "@/lib/merchant-enrichment"
 
 interface CurvePoint {
   inflow: number
@@ -327,23 +311,14 @@ export function DashboardView({
     }
   }, [expenses, injectedStartBalance])
 
-  // Memoized all-time aggregate totals (only evaluated when viewMode === 'all-time')
+  // Memoized all-time aggregate totals (cached across viewMode toggles for 0ms switching)
   const allTimeTotals = useMemo(() => {
-    if (viewMode !== 'all-time') {
-      return {
-        allOut: 0,
-        allIn: 0,
-        allNet: 0,
-        allAnomalies: 0,
-        cleanAllOut: 0,
-        latestBalance: 0,
-        monthsElapsed: 1
-      }
-    }
-
     let _allOut = 0, _allIn = 0, _allAnomalies = 0, _allNet = 0
+    let minTs = Infinity
     for (const exp of dataset) {
       const amt = parseFloat(exp.amount) || 0
+      const ts = new Date(exp.date).getTime()
+      if (ts < minTs) minTs = ts
       _allNet += amt
       if (amt < 0) {
         const absAmt = Math.abs(amt)
@@ -354,19 +329,28 @@ export function DashboardView({
       }
     }
     
-    const sortedTx = [...dataset].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    const firstTxDate = sortedTx.length > 0 ? new Date(sortedTx[0].date) : new Date()
-    const monthsElapsed = Math.max(1, ((new Date().getFullYear() - firstTxDate.getFullYear()) * 12) + (new Date().getMonth() - firstTxDate.getMonth()) + 1)
+    const firstTxDate = Number.isFinite(minTs) ? new Date(minTs) : new Date()
+    const now = new Date()
+    const monthsElapsed = Math.max(1, ((now.getFullYear() - firstTxDate.getFullYear()) * 12) + (now.getMonth() - firstTxDate.getMonth()) + 1)
     // Calculate live current position (latest snapshot + all transactions since snapshot)
-    const sortedBalances = [...balances].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    let latestSnap: any = null
+    let latestSnapTs = -Infinity
+    for (const b of balances) {
+      const bTs = new Date(b.date).getTime()
+      if (bTs > latestSnapTs) {
+        latestSnapTs = bTs
+        latestSnap = b
+      }
+    }
     let liveCurrentPosition = 0
-    if (sortedBalances.length > 0) {
-      const latestSnap = sortedBalances[0]
-      const snapDate = new Date(latestSnap.date)
+    if (latestSnap) {
       const snapAmount = parseFloat(latestSnap.amount) || 0
-      const txSinceSnap = dataset
-        .filter(tx => new Date(tx.date) >= snapDate)
-        .reduce((sum, tx) => sum + (parseFloat(tx.amount) || 0), 0)
+      let txSinceSnap = 0
+      for (const tx of dataset) {
+        if (new Date(tx.date).getTime() >= latestSnapTs) {
+          txSinceSnap += parseFloat(tx.amount) || 0
+        }
+      }
       liveCurrentPosition = snapAmount + txSinceSnap
     } else {
       liveCurrentPosition = _allNet
@@ -381,7 +365,7 @@ export function DashboardView({
       latestBalance: liveCurrentPosition,
       monthsElapsed
     }
-  }, [viewMode, dataset, balances])
+  }, [dataset, balances])
 
   const daysElapsed = useMemo(() => {
     if (!currentCycle) return 1
@@ -418,8 +402,12 @@ export function DashboardView({
     const daysInMonth = new Date(start.getUTCFullYear(), start.getUTCMonth() + 1, 0).getUTCDate()
     return Math.max(daysElapsed, daysInMonth)
   }, [currentCycle, daysElapsed, cycles])
-  const startDate = currentCycle ? new Date(currentCycle.startDate) : new Date()
-  const today = new Date()
+  const startDate = useMemo(
+    () => (currentCycle?.startDate ? new Date(currentCycle.startDate) : new Date()),
+    [currentCycle?.startDate]
+  )
+  const todayDayKey = new Date().toISOString().slice(0, 10)
+  const today = useMemo(() => new Date(), [todayDayKey])
 
   const isCurrentCycle = currentIndex === 0 || !currentCycle?.endDate
 
@@ -475,6 +463,7 @@ export function DashboardView({
       router.refresh()
     }
 
+    const filter = user?.id ? `user_id=eq.${user.id}` : undefined
     const channel = supabase
       .channel("dashboard_live_sync")
       .on(
@@ -483,6 +472,7 @@ export function DashboardView({
           event: "*",
           schema: "public",
           table: "tracker_expense",
+          ...(filter ? { filter } : {}),
         },
         handleDataInvalidation
       )
@@ -492,6 +482,7 @@ export function DashboardView({
           event: "*",
           schema: "public",
           table: "account_balance",
+          ...(filter ? { filter } : {}),
         },
         handleDataInvalidation
       )
@@ -501,15 +492,7 @@ export function DashboardView({
           event: "*",
           schema: "public",
           table: "budgets",
-        },
-        handleDataInvalidation
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "profiles",
+          ...(filter ? { filter } : {}),
         },
         handleDataInvalidation
       )
@@ -979,95 +962,105 @@ export function DashboardView({
     })
   }, [currencySymbol, expertProjection, daysElapsed, totalDaysInCycle, totalOut, projectedTotalIn, totalIn, projectedTotalOut, velocity, onTrack, cycleEndBalance, hybridData])
 
-  // GENERATE ALL-TIME CONTINUOUS HYBRID DATA (only evaluated when viewMode === 'all-time')
+  // GENERATE ALL-TIME CONTINUOUS HYBRID DATA — O(D + N) prefix-sum sweep (cached across viewMode toggles for 0ms 60/120fps switching)
   const allTimeHybridData = useMemo(() => {
-    if (viewMode !== 'all-time' || dataset.length === 0) return []
-    
-    // Sort all transactions chronologically ascending
-    const sortedTx = [...dataset].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    const firstTxDate = new Date(sortedTx[0].date)
-    
-    // Oldest balance snapshot
-    const sortedBalances = [...balances].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    const firstBalanceDate = sortedBalances.length > 0 ? new Date(sortedBalances[0].date) : firstTxDate
-    
-    const globalStartDate = new Date(Math.min(firstTxDate.getTime(), firstBalanceDate.getTime()))
+    if (dataset.length === 0) return []
+    const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+    // 1. Pre-parse & sort transactions once O(N log N)
+    const txs = dataset
+      .map((tx) => ({ ts: new Date(tx.date).getTime(), amt: parseFloat(tx.amount) || 0 }))
+      .sort((a, b) => a.ts - b.ts)
+
+    // 2. Prefix sums for O(1) range queries
+    const nTx = txs.length
+    const txPrefixNet = new Float64Array(nTx + 1)
+    const txPrefixSpend = new Float64Array(nTx + 1)
+    for (let k = 0; k < nTx; k++) {
+      txPrefixNet[k + 1] = txPrefixNet[k] + txs[k].amt
+      txPrefixSpend[k + 1] = txPrefixSpend[k] + (txs[k].amt < 0 ? -txs[k].amt : 0)
+    }
+
+    // 3. Pre-parse & sort balance snapshots ascending once
+    const snaps = balances
+      .map((b) => ({ ts: new Date(b.date).getTime(), amt: parseFloat(b.amount) || 0 }))
+      .sort((a, b) => a.ts - b.ts)
+
+    // For each snapshot s, find first tx index with tx.ts >= snap.ts (exact match with >= snapDate)
+    const snapTxStartIdx = new Int32Array(snaps.length)
+    let p = 0
+    for (let s = 0; s < snaps.length; s++) {
+      while (p < nTx && txs[p].ts < snaps[s].ts) p++
+      snapTxStartIdx[s] = p
+    }
+    // For the very first snapshot, also find first tx index with tx.ts >= snaps[0].ts (same as snapTxStartIdx[0])
+    const firstSnapBeforeIdx = snaps.length > 0 ? snapTxStartIdx[0] : 0
+
+    const firstTxTs = txs[0].ts
+    const firstBalanceTs = snaps.length > 0 ? snaps[0].ts : firstTxTs
+    const globalStartDate = new Date(Math.min(firstTxTs, firstBalanceTs))
     globalStartDate.setHours(0, 0, 0, 0)
-    
+
     const globalEndDate = new Date(today)
     globalEndDate.setHours(23, 59, 59, 999)
-    
+
     const diffTime = Math.max(0, globalEndDate.getTime() - globalStartDate.getTime())
     const totalAllTimeDays = Math.max(1, Math.round(diffTime / (1000 * 60 * 60 * 24)))
-    
     const isMultiYear = globalStartDate.getFullYear() !== globalEndDate.getFullYear()
-    const points = []
-    
+
+    const points = new Array(totalAllTimeDays + 1)
+    let txEndPtr = 0
+    let snapPtr = -1
+
     for (let i = 0; i <= totalAllTimeDays; i++) {
       const d = new Date(globalStartDate)
       d.setDate(d.getDate() + i)
       const dEnd = new Date(d)
       dEnd.setHours(23, 59, 59, 999)
-      
+      const dEndTs = dEnd.getTime()
+
+      const dayStr = String(d.getDate()).padStart(2, "0")
+      const monStr = MONTHS_SHORT[d.getMonth()]
       const dateLabel = isMultiYear
-        ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).replace(/Sept/g, 'Sep')
-        : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).replace(/Sept/g, 'Sep')
-      
-      // Calculate running balance on this day
-      const snap = sortedBalances
-        .filter(b => new Date(b.date) <= dEnd)
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
-      
-      let runningBalance = 0
-      if (snap) {
-        const snapDate = new Date(snap.date)
-        const snapAmount = parseFloat(snap.amount) || 0
-        const txSum = sortedTx
-          .filter(tx => {
-            const txD = new Date(tx.date)
-            return txD >= snapDate && txD <= dEnd
-          })
-          .reduce((sum, tx) => sum + (parseFloat(tx.amount) || 0), 0)
-        runningBalance = snapAmount + txSum
-      } else if (sortedBalances.length > 0) {
-        const firstSnap = sortedBalances[0]
-        const firstSnapDate = new Date(firstSnap.date)
-        const firstSnapAmt = parseFloat(firstSnap.amount) || 0
-        const txBetween = sortedTx
-          .filter(tx => {
-            const txD = new Date(tx.date)
-            return txD > dEnd && txD < firstSnapDate
-          })
-          .reduce((sum, tx) => sum + (parseFloat(tx.amount) || 0), 0)
-        runningBalance = firstSnapAmt - txBetween
-      } else {
-        runningBalance = sortedTx
-          .filter(tx => new Date(tx.date) <= dEnd)
-          .reduce((sum, tx) => sum + (parseFloat(tx.amount) || 0), 0)
+        ? `${dayStr} ${monStr} ${String(d.getFullYear()).slice(-2)}`
+        : `${dayStr} ${monStr}`
+
+      while (txEndPtr < nTx && txs[txEndPtr].ts <= dEndTs) {
+        txEndPtr++
       }
-      
-      const totalSpendUpToDay = sortedTx
-        .filter(tx => new Date(tx.date) <= dEnd && parseFloat(tx.amount) < 0)
-        .reduce((sum, tx) => sum + Math.abs(parseFloat(tx.amount)), 0)
-      
-      points.push({
+      while (snapPtr + 1 < snaps.length && snaps[snapPtr + 1].ts <= dEndTs) {
+        snapPtr++
+      }
+
+      let runningBalance = 0
+      if (snapPtr >= 0) {
+        const txSum = txPrefixNet[txEndPtr] - txPrefixNet[snapTxStartIdx[snapPtr]]
+        runningBalance = snaps[snapPtr].amt + txSum
+      } else if (snaps.length > 0) {
+        const txBetween = txPrefixNet[firstSnapBeforeIdx] - txPrefixNet[txEndPtr]
+        runningBalance = snaps[0].amt - txBetween
+      } else {
+        runningBalance = txPrefixNet[txEndPtr]
+      }
+
+      points[i] = {
         day: i,
         dateLabel,
         date: d.toISOString(),
         actualBalance: runningBalance,
-        actualSpend: totalSpendUpToDay,
+        actualSpend: txPrefixSpend[txEndPtr],
         projectionBalance: null,
         projectionSpend: null,
         optimisticBalance: null,
         optimisticSpend: null,
         pessimisticBalance: null,
         pessimisticSpend: null,
-        theoretical: 0
-      })
+        theoretical: 0,
+      }
     }
-    
+
     return points
-  }, [viewMode, dataset, balances, today])
+  }, [dataset, balances, today])
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -1180,6 +1173,90 @@ export function DashboardView({
 
   const activeBudgets = spendingByCategory.filter(c => c.limit > 0)
 
+  // Interactive "Can I Buy This?" What-If Runway Simulator state (0ms client simulation)
+  const [isSimulating, setIsSimulating] = useState(false)
+  const [simulatedImpulse, setSimulatedImpulse] = useState(0)
+
+  const normalizedUpcomingBills = useMemo(() => {
+    return (expertProjection.upcomingBills || []).map((b: any) => ({
+      date: b.dateStr || b.date,
+      merchant: b.merchant,
+      amount: b.amount,
+    }))
+  }, [expertProjection.upcomingBills])
+
+  const upcomingBillsByDateKey = useMemo(() => {
+    const map: Record<string, { merchant: string; amount: number }[]> = {}
+    for (const b of normalizedUpcomingBills) {
+      if (!b.date) continue
+      const key = b.date.slice(0, 10)
+      if (!map[key]) map[key] = []
+      map[key].push({ merchant: enrichMerchant(b.merchant).displayName, amount: Number(b.amount) || 0 })
+    }
+    return map
+  }, [normalizedUpcomingBills])
+
+  const cycleBriefing = useMemo(() => {
+    return buildCycleBriefing({
+      expenses,
+      totalOut,
+      totalIn,
+      cleanTotalOut,
+      daysElapsed,
+      totalDaysInCycle,
+      velocity,
+      projectedSurplus: projectedTotalIn - projectedTotalOut,
+      estimatedFinalBalance,
+      effectiveTargetSpend,
+      upcomingBills: normalizedUpcomingBills,
+      topCategoryName: spendingByCategory[0]?.name,
+      currencySymbol,
+      isCurrentCycle,
+      startDate,
+      today,
+    })
+  }, [
+    expenses, totalOut, totalIn, cleanTotalOut, daysElapsed, totalDaysInCycle,
+    velocity, projectedTotalIn, projectedTotalOut, estimatedFinalBalance,
+    effectiveTargetSpend, normalizedUpcomingBills, spendingByCategory,
+    currencySymbol, isCurrentCycle, startDate, today
+  ])
+
+  const categoryById = useMemo(() => {
+    const map = new Map<string, any>()
+    for (const c of categories) {
+      map.set(String(c.id), c)
+    }
+    return map
+  }, [categories])
+
+  const groupedRecentExpenses = useMemo(() => {
+    const groups: { dayKey: string; label: string; dayOut: number; items: any[] }[] = []
+    const byKey = new Map<string, { dayKey: string; label: string; dayOut: number; items: any[] }>()
+    for (const exp of expenses.slice(0, 12)) {
+      const dayKey = typeof exp.date === "string" ? exp.date.slice(0, 10) : new Date(exp.date).toISOString().slice(0, 10)
+      let grp = byKey.get(dayKey)
+      if (!grp) {
+        grp = { dayKey, label: formatDayGroupLabel(exp.date), dayOut: 0, items: [] }
+        byKey.set(dayKey, grp)
+        groups.push(grp)
+      }
+      const amt = parseFloat(exp.amount) || 0
+      if (amt < 0) grp.dayOut += Math.abs(amt)
+      grp.items.push(exp)
+    }
+    return groups
+  }, [expenses])
+
+  const cyclePacePct = useMemo(() => {
+    return Math.min(100, Math.max(2, (daysElapsed / Math.max(1, totalDaysInCycle)) * 100))
+  }, [daysElapsed, totalDaysInCycle])
+
+  const simulatedSafeDaily = useMemo(() => {
+    if (!isSimulating || simulatedImpulse <= 0) return null
+    return Math.max(0, cycleBriefing.safeDailySpend - simulatedImpulse / Math.max(1, cycleBriefing.daysRemaining))
+  }, [isSimulating, simulatedImpulse, cycleBriefing.safeDailySpend, cycleBriefing.daysRemaining])
+
   return (
     <SwipeCycleWrapper
       cycles={cycles}
@@ -1189,22 +1266,28 @@ export function DashboardView({
       disabled={viewMode === 'all-time'}
     >
       <motion.div
-        initial={{ opacity: 0, y: 4 }}
+        initial={{ opacity: 0, y: 3 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full"
+        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+        className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-5 md:space-y-8 pb-44 md:pb-8 w-full"
       >
-        {/* 1. Header */}
+        {/* 1. Header — subtle cycle day progress integrated directly into the eyebrow */}
         <header className="flex items-center justify-between gap-4 pb-3 md:pb-4 relative border-b border-border">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-muted-foreground">
-              {viewMode === 'all-time' ? <Globe className="h-3.5 w-3.5" /> : <Home className="h-3.5 w-3.5" />}
-              <span>{viewMode === 'all-time' ? 'Global Financial History' : 'Active Paycheck Cycle'}</span>
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex items-center gap-2 text-[9px] md:text-[10px] font-mono font-bold tracking-[0.18em] uppercase text-muted-foreground flex-wrap">
+              {viewMode === 'all-time' ? <Globe className="h-3.5 w-3.5 shrink-0" /> : <Home className="h-3.5 w-3.5 shrink-0" />}
+              <span>
+                {viewMode === 'all-time'
+                  ? 'Global Financial History'
+                  : isCurrentCycle
+                    ? `Day ${Math.min(totalDaysInCycle, Math.max(1, daysElapsed))}/${totalDaysInCycle} · ${cycleBriefing.daysRemaining}d Left`
+                    : 'Closed Paycheck Cycle'}
+              </span>
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
               {viewMode === 'all-time'
                 ? 'All-Time'
-                : currentCycle?.label?.replace('Cycle: ', '') || 'Current Cycle'}
+                : (currentCycle?.label?.replace('Cycle: ', '') || 'Current Cycle').replace(' - ', ' – ')}
             </h1>
           </div>
 
@@ -1244,369 +1327,550 @@ export function DashboardView({
         {/* Core Financial Path */}
             
         {/* 2. Trajectories */}
-        <section className="space-y-4 md:space-y-6">
-            <div className="flex flex-row items-center justify-between gap-3 md:gap-4 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide w-full">
-              {/* Left: Tabs */}
-              <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0">
-                <button 
-                  onClick={() => setActiveTab('liquidity')}
-                  className={cn(
-                    "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all cursor-pointer",
-                    activeTab === 'liquidity' ? "bg-foreground text-background" : "hover:bg-muted"
-                  )}
-                >
-                  Liquidity
-                </button>
-                <button 
-                  onClick={() => setActiveTab('burn')}
-                  className={cn(
-                    "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all border-l border-border cursor-pointer",
-                    activeTab === 'burn' ? "bg-foreground text-background" : "hover:bg-muted"
-                  )}
-                >
-                  Burn
-                </button>
-              </div>
+        <section className="space-y-3.5">
+            <div className="flex flex-row items-center justify-between gap-2 md:gap-4 overflow-x-auto pb-0.5 scrollbar-hide w-full">
+              {/* Left: Recessed Spring Segmented Control (smoothly cross-fades to label in Calendar view) */}
+              <AnimatePresence mode="wait" initial={false}>
+                {viewMode === 'calendar' ? (
+                  <motion.div
+                    key="cal-label"
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -6 }}
+                    transition={{ duration: 0.34, ease: BLENDER_EASE }}
+                    className="flex items-center gap-2 px-1 min-h-[40px]"
+                  >
+                    <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground font-semibold">
+                      Cycle Calendar
+                    </span>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="metric-toggle"
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -6 }}
+                    transition={{ duration: 0.34, ease: BLENDER_EASE }}
+                  >
+                    <SegmentedControl
+                      layoutId="dashMetricTab"
+                      value={activeTab}
+                      onChange={(val) => setActiveTab(val)}
+                      options={[
+                        { value: "liquidity", label: "Liquidity" },
+                        { value: "burn", label: "Burn" },
+                      ]}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-              {/* Right: ONLY the 3 View Mode Icons hugging the right side */}
-              <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0 ml-auto">
-                <button 
-                  onClick={() => {
-                    setViewMode('graph')
-                    localStorage.removeItem('leger_pro_graph_dismissed_until')
+              {/* Right: Clean View Mode Switcher (async-decoupled 120fps pill) */}
+              <div className="flex items-center shrink-0 ml-auto">
+                <SegmentedControl
+                  layoutId="dashViewMode"
+                  value={viewMode}
+                  onChange={(val) => {
+                    setViewMode(val)
+                    if (val !== 'graph') {
+                      setIsSimulating(false)
+                      setSimulatedImpulse(0)
+                    }
+                    if (val === 'graph' || val === 'all-time') {
+                      localStorage.removeItem('leger_pro_graph_dismissed_until')
+                    }
                   }}
-                  className={cn(
-                    "px-3.5 md:px-4 py-2 transition-all cursor-pointer",
-                    viewMode === 'graph' ? "bg-foreground text-background" : "hover:bg-muted"
-                  )}
-                  aria-label="Cycle Graph view"
-                  title="Cycle Graph View"
-                >
-                  <TrendingUp className="h-3.5 w-3.5" />
-                </button>
-                <button 
-                  onClick={() => setViewMode('calendar')}
-                  className={cn(
-                    "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
-                    viewMode === 'calendar' ? "bg-foreground text-background" : "hover:bg-muted"
-                  )}
-                  aria-label="Calendar view"
-                  title="Calendar View"
-                >
-                  <CalendarDays className="h-3.5 w-3.5" />
-                </button>
-                <button 
-                  onClick={() => {
-                    setViewMode('all-time')
-                    localStorage.removeItem('leger_pro_graph_dismissed_until')
-                  }}
-                  className={cn(
-                    "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
-                    viewMode === 'all-time' ? "bg-foreground text-background" : "hover:bg-muted"
-                  )}
-                  aria-label="All-Time global view"
-                  title="All-Time Global History"
-                >
-                  <Globe className="h-3.5 w-3.5" />
-                </button>
+                  options={[
+                    { value: "graph", label: "", ariaLabel: "Cycle Graph View", icon: <TrendingUp className="h-3.5 w-3.5" /> },
+                    { value: "calendar", label: "", ariaLabel: "Calendar View", icon: <CalendarDays className="h-3.5 w-3.5" /> },
+                    { value: "all-time", label: "", ariaLabel: "All-Time Global View", icon: <Globe className="h-3.5 w-3.5" /> },
+                  ]}
+                />
               </div>
             </div>
 
-            {/* Full-width statistics bar matching graph width */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 py-2 px-4 border border-border ledger-border bg-card text-[10px] font-mono w-full">
-               <div className="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto">
-                 <span className="text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                   {viewMode === 'all-time' ? "All-Time Net Flow:" : "Net Cash Flow:"}
+            {/* Compact 3-Column Single-Row Telemetry Strip with rolling NumberFlow digits */}
+            <div className="grid grid-cols-3 divide-x divide-border/40 py-2.5 px-1 sm:px-4 rounded-[10px] surface-instrument font-mono w-full">
+               <div className="flex flex-col sm:flex-row items-center sm:justify-start justify-center gap-0.5 sm:gap-1.5 px-1.5 min-w-0">
+                 <span className="text-[8px] sm:text-[10px] text-muted-foreground uppercase tracking-wider truncate">
+                   {viewMode === 'all-time'
+                     ? "All-Time Net"
+                     : isCurrentCycle
+                       ? (simulatedSafeDaily !== null ? "What-If Safe" : "Safe Today")
+                       : "Cycle Net"}
                  </span>
-                 <span className={cn("font-bold whitespace-nowrap", (viewMode === 'all-time' ? allTimeTotals.allNet >= 0 : delta >= 0) ? "text-emerald-500" : "text-destructive")}>
+                 <span className={cn(
+                   "text-[11px] sm:text-[10px] font-bold whitespace-nowrap num-tabular transition-colors duration-200",
+                   viewMode === 'all-time'
+                     ? (allTimeTotals.allNet >= 0 ? "text-emerald-500" : "text-destructive")
+                     : isCurrentCycle
+                       ? (simulatedSafeDaily !== null ? "text-amber-300" : "text-foreground")
+                       : (delta >= 0 ? "text-emerald-500" : "text-destructive")
+                 )}>
                    <PrivacyValue>
-                     {viewMode === 'all-time' 
-                       ? `${allTimeTotals.allNet >= 0 ? "+" : ""}${currencySymbol}${allTimeTotals.allNet.toFixed(2)}`
-                       : `${delta >= 0 ? "+" : ""}${currencySymbol}${delta.toFixed(2)}`}
+                     {(() => {
+                       const col1Val = viewMode === 'all-time'
+                         ? allTimeTotals.allNet
+                         : isCurrentCycle
+                           ? (simulatedSafeDaily ?? cycleBriefing.safeDailySpend)
+                           : delta
+                       const isSigned = viewMode === 'all-time' || !isCurrentCycle
+                       const prefix = col1Val < 0 ? `-${currencySymbol}` : (isSigned && col1Val >= 0 ? `+${currencySymbol}` : currencySymbol)
+                       const suffix = viewMode !== 'all-time' && isCurrentCycle ? "/d" : ""
+                       return (
+                         <NumberFlow
+                           value={Math.abs(col1Val)}
+                           locales="en-GB"
+                           prefix={prefix}
+                           suffix={suffix}
+                           format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                           transformTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                           spinTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                         />
+                       )
+                     })()}
                    </PrivacyValue>
                  </span>
                </div>
-               <span className="hidden sm:inline text-muted-foreground/30 font-light select-none">|</span>
-               <div className="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto border-t border-border/30 pt-2 sm:pt-0 sm:border-0">
-                  <span className="text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                    {viewMode === 'all-time' ? "Average Outflow/Mo:" : "Daily Burn:"}
+               <div className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 min-w-0">
+                  <span className="text-[8px] sm:text-[10px] text-muted-foreground uppercase tracking-wider truncate">
+                    {viewMode === 'all-time' ? "Avg Out/Mo" : "Daily Burn"}
                   </span>
-                  <span className="font-bold text-foreground whitespace-nowrap">
+                  <span className="text-[11px] sm:text-[10px] font-bold text-foreground whitespace-nowrap num-tabular">
                     <PrivacyValue>
-                      {viewMode === 'all-time'
-                        ? `${currencySymbol}${(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toFixed(2)}/mo`
-                        : `${currencySymbol}${(cleanTotalOut / Math.max(1, daysElapsed)).toFixed(2)}/d`}
+                      <NumberFlow
+                        value={
+                          viewMode === 'all-time'
+                            ? Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed))
+                            : cleanTotalOut / Math.max(1, daysElapsed)
+                        }
+                        locales="en-GB"
+                        prefix={currencySymbol}
+                        suffix={viewMode === 'all-time' ? "/mo" : "/d"}
+                        format={{
+                          minimumFractionDigits: viewMode === 'all-time' ? 0 : 2,
+                          maximumFractionDigits: viewMode === 'all-time' ? 0 : 2,
+                        }}
+                        transformTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                        spinTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                      />
                     </PrivacyValue>
                   </span>
                </div>
-               <span className="hidden sm:inline text-muted-foreground/30 font-light select-none">|</span>
-               <div className="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto border-t border-border/30 pt-2 sm:pt-0 sm:border-0">
-                  <span className="text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                    {viewMode === 'all-time' ? "Current Liquidity:" : "Projected Close:"}
+               <div className="flex flex-col sm:flex-row items-center sm:justify-end justify-center gap-0.5 sm:gap-1.5 px-1.5 min-w-0">
+                  <span className="text-[8px] sm:text-[10px] text-muted-foreground uppercase tracking-wider truncate">
+                    {viewMode === 'all-time' ? "Liquidity" : "Proj. Close"}
                   </span>
-                  <span className={cn("font-bold whitespace-nowrap", (viewMode === 'all-time' ? allTimeTotals.latestBalance >= 0 : estimatedFinalBalance >= 0) ? "text-emerald-500" : "text-destructive")}>
+                  <span className={cn(
+                    "text-[11px] sm:text-[10px] font-bold whitespace-nowrap num-tabular transition-colors duration-200",
+                    viewMode === 'all-time'
+                      ? (allTimeTotals.latestBalance >= 0 ? "text-emerald-500" : "text-destructive")
+                      : (isSimulating && simulatedImpulse > 0)
+                        ? "text-amber-300"
+                        : (estimatedFinalBalance >= 0 ? "text-emerald-500" : "text-destructive")
+                  )}>
                     <PrivacyValue>
-                      {viewMode === 'all-time'
-                        ? `${allTimeTotals.latestBalance >= 0 ? "+" : ""}${currencySymbol}${allTimeTotals.latestBalance.toFixed(2)}`
-                        : `${estimatedFinalBalance >= 0 ? "+" : ""}${currencySymbol}${estimatedFinalBalance.toFixed(2)}`}
+                      {(() => {
+                        const col3Val = viewMode === 'all-time'
+                          ? allTimeTotals.latestBalance
+                          : (isSimulating && simulatedImpulse > 0 ? estimatedFinalBalance - simulatedImpulse : estimatedFinalBalance)
+                        const prefix = col3Val < 0 ? `-${currencySymbol}` : `+${currencySymbol}`
+                        return (
+                          <NumberFlow
+                            value={Math.abs(col3Val)}
+                            locales="en-GB"
+                            prefix={prefix}
+                            format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                            transformTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                            spinTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+                          />
+                        )
+                      })()}
                     </PrivacyValue>
                   </span>
                </div>
             </div>
             
-            <div className="min-h-[290px] md:min-h-[350px] h-fit w-full border border-border ledger-border p-4 sm:p-6 bg-card/30 relative overflow-hidden flex flex-col items-center justify-center">
-              {expenses.length === 0 ? (
-                <div className="max-w-[320px] sm:max-w-sm w-full mx-auto space-y-3.5 sm:space-y-4 flex flex-col items-center justify-center text-center my-auto py-2">
-                  <div className="w-9 h-9 rounded-none bg-secondary/40 border border-border flex items-center justify-center text-foreground shadow-xs shrink-0">
-                    <TrendingUp className="h-4 w-4 text-foreground/80" />
-                  </div>
-                  <div className="space-y-1.5 max-w-[290px] sm:max-w-[320px] mx-auto">
-                    <h3 className="text-xs sm:text-[13px] font-bold font-mono uppercase tracking-wider text-foreground">
-                      Projection Engine Calibrated
-                    </h3>
-                    <p className="text-[10.5px] sm:text-[11.5px] text-muted-foreground font-sans leading-relaxed">
-                      You have no transactions in your ledger yet. Ingest your first bank statement or record an entry to generate your daily burn forecast.
-                    </p>
-                  </div>
-                  <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1 w-full max-w-[290px] sm:max-w-[320px]">
-                    <Button
-                      type="button"
-                      onClick={() => router.push('/expenses?tab=ingest')}
-                      className="w-full sm:flex-1 h-9 rounded-none bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] sm:text-[10.5px] uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
-                    >
-                      <Upload className="h-3.5 w-3.5" /> Upload Statement
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setSelectedDate(new Date())
-                        setModalOpen(true)
-                      }}
-                      className="w-full sm:flex-1 h-9 rounded-none border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-[10px] sm:text-[10.5px] uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Expense
-                    </Button>
-                  </div>
-                </div>
-              ) : viewMode === 'graph' || viewMode === 'all-time' ? (
-                <div className="relative w-full h-full">
-                  <DashboardChart 
-                    hybridData={viewMode === 'all-time' ? allTimeHybridData : hybridData} 
-                    activeTab={activeTab} 
-                    onDayClick={(dateStr) => {
-                      setSelectedDate(new Date(dateStr))
-                      setModalOpen(true)
-                    }}
-                    isPro={isPro}
-                    targetMonthlyIncome={(profile?.target_monthly_income ? parseFloat(profile.target_monthly_income) : null) || targetMonthlyIncome || 2500}
-                    targetMonthlySpend={effectiveTargetSpend}
-                  />
-
-                  {!isLoading && !isPro && showGraphLock && (
-                    <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center">
-                      <div className="max-w-md w-full space-y-3">
-                        <ProLockOverlay 
-                          title="ADVANCED PROJECTION ENGINE"
-                          description="Upgrade to LEGER_OS PRO to unlock daily recency-decay cash flow forecasting, Monte Carlo simulation paths, and custom AI overrides."
-                          className="w-full rounded-none shadow-2xl border border-emerald-500/30"
-                        />
-                        <Button 
-                          type="button"
-                          onClick={() => {
-                            setViewMode('calendar')
-                            localStorage.setItem('leger_pro_graph_dismissed_until', (Date.now() + 3 * 60 * 60 * 1000).toString())
-                          }}
-                          variant="outline"
-                          className="w-full h-8 rounded-none border-border hover:bg-secondary/40 text-muted-foreground font-mono text-[9px] uppercase font-bold tracking-wider cursor-pointer"
-                        >
-                          Dismiss (Calendar View)
-                        </Button>
+            {/* Chart Card */}
+            <div className="flex flex-col">
+              <div className="w-full rounded-[10px] surface-instrument relative overflow-hidden">
+                <AnimatedHeight>
+                  <div className={cn(
+                    "w-full flex flex-col items-center justify-center transition-[padding] duration-300",
+                    viewMode === 'calendar' ? "p-2 sm:p-5" : "min-h-[250px] md:min-h-[340px] p-3 sm:p-6"
+                  )}>
+                    {expenses.length === 0 ? (
+                      <div className="max-w-[320px] sm:max-w-sm w-full mx-auto space-y-3.5 sm:space-y-4 flex flex-col items-center justify-center text-center my-auto py-2">
+                        <div className="w-9 h-9 rounded-[8px] surface-well flex items-center justify-center text-foreground shrink-0">
+                          <TrendingUp className="h-4 w-4 text-foreground/80" />
+                        </div>
+                        <div className="space-y-1.5 max-w-[290px] sm:max-w-[320px] mx-auto">
+                          <h3 className="text-xs sm:text-[13px] font-bold font-mono uppercase tracking-wider text-foreground">
+                            Projection Engine Calibrated
+                          </h3>
+                          <p className="text-[10.5px] sm:text-[11.5px] text-muted-foreground font-sans leading-relaxed">
+                            You have no transactions in your ledger yet. Ingest your first bank statement or record an entry to generate your daily burn forecast.
+                          </p>
+                        </div>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1 w-full max-w-[290px] sm:max-w-[320px]">
+                          <Button
+                            type="button"
+                            onClick={() => router.push('/expenses?tab=ingest')}
+                            className="w-full sm:flex-1 h-9 rounded-[7px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] sm:text-[10.5px] uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                          >
+                            <Upload className="h-3.5 w-3.5" /> Upload Statement
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.push('/expenses?action=add')}
+                            className="w-full sm:flex-1 h-9 rounded-[7px] border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-[10px] sm:text-[10.5px] uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-1.5"
+                          >
+                            <Plus className="h-3.5 w-3.5" /> Add Expense
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="w-full mt-6">
-                  <div className="w-full grid grid-cols-7 border-t border-l border-border ledger-border bg-card/20">
-                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-                      <div key={day} className="p-2 border-r border-b border-border text-center bg-secondary/20 font-mono font-bold text-[9px] uppercase tracking-wider text-muted-foreground">{day}</div>
-                    ))}
-                    {Array.from({ length: totalDaysInCycle + 1 }, (_, i) => {
-                      const date = new Date(startDate)
-                      date.setDate(date.getDate() + i)
-                      const dateStr = date.toDateString()
-                      const dayExpenses = expensesByDate[dateStr] || []
-                      const dayOut = dayExpenses.filter((e: any) => parseFloat(e.amount) < 0).reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
-                      const dayIn = dayExpenses.filter((e: any) => parseFloat(e.amount) > 0).reduce((sum: number, e: any) => sum + parseFloat(e.amount), 0)
-                      const netDay = dayIn - dayOut
-                      
-                      const isFirst = i === 0
-                      const dayOfWeek = date.getDay()
-                      const adjustedDayOfWeek = dayOfWeek === 0 ? 6 : dayOfWeek - 1
-                      
-                      const cells = []
-                      if (isFirst) {
-                          for (let j = 0; j < adjustedDayOfWeek; j++) {
-                              cells.push(<div key={`empty-${j}`} className="border-r border-b border-border bg-secondary/5 h-20 md:h-24" />)
-                          }
-                      }
+                    ) : (
+                      <AnimatePresence mode="wait" initial={false}>
+                        {viewMode === 'graph' || viewMode === 'all-time' ? (
+                          <motion.div
+                            key="graph-stage"
+                            initial={{ opacity: 0, scale: 0.985 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.985 }}
+                            transition={{ duration: 0.36, ease: BLENDER_EASE }}
+                            className="relative w-full"
+                          >
+                            {/* Discrete icon-only What-If trigger tucked in top-right of chart */}
+                            <AnimatePresence>
+                              {viewMode === 'graph' && isCurrentCycle && (
+                                <motion.button
+                                  key="sim-icon-trigger"
+                                  type="button"
+                                  initial={{ opacity: 0, scale: 0.9 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  exit={{ opacity: 0, scale: 0.9 }}
+                                  transition={{ duration: 0.3, ease: BLENDER_EASE }}
+                                  onClick={() => {
+                                    if (isSimulating) {
+                                      setIsSimulating(false)
+                                      setSimulatedImpulse(0)
+                                    } else {
+                                      setIsSimulating(true)
+                                    }
+                                  }}
+                                  aria-label="Simulate purchase"
+                                  title="Simulate purchase"
+                                  className={cn(
+                                    "absolute top-0 right-0 z-20 h-7 w-7 rounded-[7px] border flex items-center justify-center transition-all cursor-pointer active:scale-95",
+                                    isSimulating
+                                      ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
+                                      : "bg-white/[0.03] border-white/[0.08] text-muted-foreground/80 hover:text-foreground hover:bg-white/[0.08]"
+                                  )}
+                                >
+                                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                                </motion.button>
+                              )}
+                            </AnimatePresence>
 
-                      cells.push(
-                          <div 
-                            key={i} 
-                            onClick={() => {
-                              setSelectedDate(date)
-                              setModalOpen(true)
-                            }}
-                            className={cn(
-                              "border-r border-b border-border h-20 md:h-24 p-2 relative group hover:bg-secondary/30 transition-all duration-500 cursor-pointer select-none", 
-                              date.toDateString() === today.toDateString() ? "bg-foreground/5 shadow-inner" : "bg-card/40",
-                              netDay > 0 && "bg-emerald-500/[0.03] shadow-[inset_0_0_20px_rgba(16,185,129,0.05)]",
-                              netDay < 0 && "bg-destructive/[0.03] shadow-[inset_0_0_20px_rgba(239,68,68,0.05)]"
-                          )}>
-                              {netDay !== 0 && (
-                                  <div className={cn(
-                                      "absolute top-0 left-0 w-full h-0.5 opacity-40",
-                                      netDay > 0 ? "bg-emerald-500" : "bg-destructive"
-                                  )} />
-                              )}
-                              <span className="text-[9px] md:text-[10px] font-mono text-muted-foreground">{date.getUTCDate()}</span>
-                              {dayExpenses.length > 0 && (
-                                  <div className="mt-1 space-y-0.5 md:space-y-1">
-                                      {dayIn > 0 && (
-                                          <div className="text-[8px] font-mono text-emerald-500 truncate font-semibold">+{currencySymbol}{dayIn.toFixed(0)}</div>
-                                      )}
-                                      {dayOut > 0 && (
-                                          <div className="text-[8px] font-mono text-muted-foreground truncate">-{currencySymbol}{dayOut.toFixed(0)}</div>
-                                      )}
-                                  </div>
-                              )}
-                          </div>
-                      )
-                      return cells
-                    })}
+                            <DashboardChart 
+                              hybridData={viewMode === 'all-time' ? allTimeHybridData : hybridData} 
+                              activeTab={activeTab} 
+                              onDayClick={(dateStr) => {
+                                setSelectedDate(new Date(dateStr))
+                                setModalOpen(true)
+                              }}
+                              isPro={isPro}
+                              targetMonthlyIncome={(profile?.target_monthly_income ? parseFloat(profile.target_monthly_income) : null) || targetMonthlyIncome || 2500}
+                              targetMonthlySpend={effectiveTargetSpend}
+                              simulatedImpulse={isSimulating && viewMode === 'graph' ? simulatedImpulse : 0}
+                            />
+
+                            {/* Hydraulically Collapsible What-If Scrubber (only visible when toggled via icon) */}
+                            <CollapsibleSection open={viewMode === 'graph' && isCurrentCycle && isSimulating}>
+                              <ImpulseSimulatorStrip
+                                amount={simulatedImpulse}
+                                onChange={setSimulatedImpulse}
+                                currencySymbol={currencySymbol}
+                                onClose={() => {
+                                  setIsSimulating(false)
+                                  setSimulatedImpulse(0)
+                                }}
+                              />
+                            </CollapsibleSection>
+
+                            {!isLoading && !isPro && showGraphLock && (
+                              <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center rounded-[10px]">
+                                <div className="max-w-md w-full space-y-3">
+                                  <ProLockOverlay 
+                                    title="ADVANCED PROJECTION ENGINE"
+                                    description="Upgrade to Veril PRO to unlock daily recency-decay cash flow forecasting, Monte Carlo simulation paths, and custom AI overrides."
+                                    className="w-full shadow-2xl border border-emerald-500/30"
+                                  />
+                                  <Button 
+                                    type="button"
+                                    onClick={() => {
+                                      setViewMode('calendar')
+                                      localStorage.setItem('leger_pro_graph_dismissed_until', (Date.now() + 3 * 60 * 60 * 1000).toString())
+                                    }}
+                                    variant="outline"
+                                    className="w-full h-9 rounded-[8px] border-border hover:bg-secondary/40 text-muted-foreground font-mono text-[9px] uppercase font-bold tracking-wider cursor-pointer"
+                                  >
+                                    Dismiss (Calendar View)
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="calendar-stage"
+                            initial={{ opacity: 0, scale: 0.985 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.985 }}
+                            transition={{ duration: 0.38, ease: BLENDER_EASE }}
+                            className="w-full"
+                          >
+                            <div className="w-full grid grid-cols-7 rounded-[8px] overflow-hidden border border-border/60 bg-card/20">
+                              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+                                <div key={day} className="p-1.5 sm:p-2 border-r last:border-r-0 border-b border-border/60 text-center bg-secondary/25 font-mono font-bold text-[8.5px] sm:text-[9px] uppercase tracking-wider text-muted-foreground">{day}</div>
+                              ))}
+                              {Array.from({ length: totalDaysInCycle + 1 }, (_, i) => {
+                                const date = new Date(startDate)
+                                date.setDate(date.getDate() + i)
+                                const dateStr = date.toDateString()
+                                const isoKey = date.toISOString().slice(0, 10)
+                                const scheduledDayBills = upcomingBillsByDateKey[isoKey] || []
+                                const scheduledTotal = scheduledDayBills.reduce((s, b) => s + b.amount, 0)
+                                const dayExpenses = expensesByDate[dateStr] || []
+                                const dayOut = dayExpenses.filter((e: any) => parseFloat(e.amount) < 0).reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
+                                const dayIn = dayExpenses.filter((e: any) => parseFloat(e.amount) > 0).reduce((sum: number, e: any) => sum + parseFloat(e.amount), 0)
+                                const netDay = dayIn - dayOut
+                                
+                                const isFirst = i === 0
+                                const dayOfWeek = date.getDay()
+                                const adjustedDayOfWeek = dayOfWeek === 0 ? 6 : dayOfWeek - 1
+                                
+                                const cells = []
+                                if (isFirst) {
+                                    for (let j = 0; j < adjustedDayOfWeek; j++) {
+                                        cells.push(<div key={`empty-${j}`} className="border-r border-b border-border/50 bg-secondary/5 h-16 sm:h-20 md:h-24" />)
+                                    }
+                                }
+
+                                cells.push(
+                                    <div 
+                                      key={i} 
+                                      onClick={() => {
+                                        setSelectedDate(date)
+                                        setModalOpen(true)
+                                      }}
+                                      className={cn(
+                                        "border-r border-b border-border/50 h-16 sm:h-20 md:h-24 p-1 sm:p-2 relative group hover:bg-secondary/30 transition-colors cursor-pointer select-none overflow-hidden", 
+                                        date.toDateString() === today.toDateString() ? "bg-foreground/[0.07]" : "bg-card/40",
+                                        netDay > 0 && "bg-emerald-500/[0.03]",
+                                        netDay < 0 && "bg-destructive/[0.03]"
+                                    )}>
+                                        {netDay !== 0 && (
+                                            <div className={cn(
+                                                "absolute top-0 left-0 w-full h-0.5 opacity-50",
+                                                netDay > 0 ? "bg-emerald-500" : "bg-destructive"
+                                            )} />
+                                        )}
+                                        <span className="text-[9px] sm:text-[10px] font-mono text-muted-foreground leading-none">{date.getUTCDate()}</span>
+                                        {dayExpenses.length > 0 && (
+                                            <div className="mt-1 space-y-0.5">
+                                                {dayIn > 0 && (
+                                                    <div className="text-[7.5px] sm:text-[8.5px] font-mono text-emerald-500 tabular-nums tracking-tighter truncate font-semibold">+{currencySymbol}{dayIn.toFixed(0)}</div>
+                                                )}
+                                                {dayOut > 0 && (
+                                                    <div className="text-[7.5px] sm:text-[8.5px] font-mono text-muted-foreground tabular-nums tracking-tighter truncate">-{currencySymbol}{dayOut.toFixed(0)}</div>
+                                                )}
+                                            </div>
+                                        )}
+                                        {scheduledTotal > 0 && dayExpenses.length === 0 && (
+                                            <div
+                                              title={scheduledDayBills.map(b => `${b.merchant}: -${currencySymbol}${b.amount.toFixed(2)}`).join("\n")}
+                                              className="mt-1 text-[7.5px] sm:text-[8.5px] font-mono tabular-nums tracking-tighter text-center leading-none text-rose-400/90 border border-dashed border-rose-500/40 rounded px-0.5 py-0.5 bg-rose-500/[0.06] whitespace-nowrap"
+                                            >
+                                              -{currencySymbol}{scheduledTotal.toFixed(0)}
+                                            </div>
+                                        )}
+                                    </div>
+                                )
+                                return cells
+                              })}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    )}
                   </div>
-                </div>
-              )}
+                </AnimatedHeight>
+              </div>
             </div>
           </section>
 
-          {/* 3. Metric cards grid */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {[
-              { 
-                label: viewMode === 'all-time' ? "Current Position" : "Liquidity Position", 
-                value: viewMode === 'all-time' ? allTimeTotals.latestBalance : cycleEndBalance, 
-                sub: viewMode === 'all-time' ? "LATEST POSITION" : "EST. CYCLE END",
-                tooltip: viewMode === 'all-time' ? "Current Position" : "Est. End Balance",
-                tooltipDesc: viewMode === 'all-time' 
-                  ? "Aggregated balance across all active accounts reflecting all recorded transactions." 
-                  : "Aggregated balance of all active accounts sync'ed up to the end of the current cycle, reflecting all inputs.",
-                footerLeft: viewMode === 'all-time'
-                  ? `ALL-TIME NET: ${allTimeTotals.allNet >= 0 ? '+' : ''}${currencySymbol}${Math.abs(allTimeTotals.allNet).toFixed(2)}`
-                  : `vs PREV CYCLE: ${delta >= 0 ? '+' : ''}${currencySymbol}${Math.abs(delta).toFixed(2)}`,
-                footerRight: viewMode === 'all-time'
-                  ? `TXS: ${dataset.length}`
-                  : `BURN: ${currencySymbol}${(cleanTotalOut / Math.max(1, daysElapsed)).toFixed(2)}/d`,
-                progressWidth: viewMode === 'all-time' ? 100 : Math.min(100, Math.max(0, (cycleEndBalance / Math.max(1, previousCycleEndBalance)) * 100)),
-                progressColor: viewMode === 'all-time' 
-                  ? (allTimeTotals.allNet >= 0 ? "bg-emerald-500" : "bg-destructive") 
-                  : (delta >= 0 ? "bg-emerald-500" : "bg-destructive"),
-                isDelta: true,
-                deltaSign: viewMode === 'all-time' ? (allTimeTotals.allNet >= 0) : (delta >= 0)
-              },
-              { 
-                label: viewMode === 'all-time' ? "All-Time Inflow" : "Total Inflow", 
-                value: viewMode === 'all-time' ? allTimeTotals.allIn : totalIn, 
-                sub: viewMode === 'all-time' ? "HISTORICAL REVENUE" : "REVENUE TARGET", 
-                tooltip: "Total Inflow Volume",
-                tooltipDesc: viewMode === 'all-time' 
-                  ? "Total incoming cash flow across all recorded accounts over all time."
-                  : "All positive transactions parsed in the current paycheck cycle, including payroll and incoming transfers.",
-                footerLeft: viewMode === 'all-time'
-                  ? `ALL-TIME INFLOWS`
-                  : `TARGET: ${currencySymbol}${targetMonthlyIncome.toFixed(0)}`,
-                footerRight: viewMode === 'all-time'
-                  ? `AVG/MO: ${currencySymbol}${(allTimeTotals.allIn / Math.max(1, allTimeTotals.monthsElapsed)).toFixed(0)}`
-                  : `ACHIEVED: ${inflowPercent.toFixed(1)}%`,
-                progressWidth: viewMode === 'all-time' ? 100 : Math.min(100, inflowPercent),
-                progressColor: "bg-foreground",
-                isDelta: false
-              },
-              { 
-                label: viewMode === 'all-time' ? "All-Time Outflow" : "Total Outflow", 
-                value: viewMode === 'all-time' ? allTimeTotals.allOut : totalOut, 
-                sub: viewMode === 'all-time' ? "HISTORICAL SPEND" : "SPENDING LIMIT",
-                tooltip: "Total Burn Amount",
-                tooltipDesc: viewMode === 'all-time' 
-                  ? "Total debits, expenses, and cash outflows across all recorded accounts over all time."
-                  : "Total value of all parsed debit transactions, expenses, and system cash outflows in this cycle.",
-                footerLeft: viewMode === 'all-time'
-                  ? `ALL-TIME OUTFLOWS`
-                  : `LIMIT: ${currencySymbol}${effectiveTargetSpend.toFixed(0)}`,
-                footerRight: viewMode === 'all-time'
-                  ? `AVG/MO: ${currencySymbol}${(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toFixed(0)}`
-                  : `CONSUMED: ${outflowPercent.toFixed(1)}%`,
-                progressWidth: viewMode === 'all-time' ? 100 : Math.min(100, outflowPercent),
-                progressColor: viewMode === 'all-time' ? "bg-foreground" : (outflowPercent > 100 ? "bg-destructive" : "bg-foreground"),
-                isDelta: false
-              }
-            ].map((metric, idx) => (
-              <div
-                key={idx}
-                className={cn(
-                  "relative h-full flex flex-col justify-stretch min-w-0 w-full",
-                  idx === 0 ? "col-span-2 md:col-span-1" : "col-span-1"
-                )}
-              >
-                <Tilt 
-                  rotationFactor={8}
-                  className={cn(
-                    "p-5 md:p-6 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between grow w-full h-full min-w-0 glow-card"
-                  )}
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 z-10 w-full min-w-0">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground whitespace-nowrap">{metric.label}</span>
-                    <span className="text-[9px] font-mono text-muted-foreground/60 uppercase tracking-tighter shrink-0 hidden sm:inline-block">
-                      {metric.sub}
-                    </span>
-                  </div>
-
-                  <div className={cn("text-2xl lg:text-3xl font-sans font-bold tracking-tight z-10 w-full flex items-baseline gap-1 py-1 whitespace-nowrap", idx === 1 ? "text-emerald-500" : "")}>
-                    <PrivacyValue>
-                      <NumberTicker value={metric.value} prefix={currencySymbol} />
-                    </PrivacyValue>
-                  </div>
-
-                  <div className="z-10 w-full min-w-0 space-y-2 mt-auto">
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 text-[9px] font-mono w-full min-w-0">
-                      <span className={cn(
-                        metric.isDelta ? (metric.deltaSign ? "text-emerald-500 font-medium" : "text-destructive font-medium") : "text-muted-foreground",
-                        "whitespace-nowrap"
-                      )}>
-                        {metric.footerLeft}
-                      </span>
-                      <span className="text-foreground font-bold shrink-0">{metric.footerRight}</span>
-                    </div>
-                    <div className="w-full h-1 bg-secondary/30 rounded-none border border-border/40 overflow-hidden">
-                      <div className={cn("h-full transition-all duration-500", metric.progressColor)} style={{ width: `${metric.progressWidth}%` }} />
-                    </div>
-                  </div>
-                </Tilt>
+          {/* 3. Asymmetric Hero Bento (Hero Liquidity + Stacked Cashflow Proportion Beam) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Hero Liquidity Plaque (7 cols on desktop) */}
+            <Tilt className="lg:col-span-7 p-5 md:p-6 space-y-4 relative overflow-hidden flex flex-col justify-between glow-card">
+              <ClippedCircle />
+              <div className="flex items-start justify-between gap-2 z-10">
+                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                  {viewMode === 'all-time' ? "Current Position" : "Liquidity Position"}
+                </span>
+                <span className="text-[9px] font-mono text-muted-foreground/70 uppercase">
+                  {viewMode === 'all-time' ? `${dataset.length} Transactions` : `${expenses.length} ${expenses.length === 1 ? "Entry" : "Entries"} · ${cycleBriefing.cleanDaysCount} Clean ${cycleBriefing.cleanDaysCount === 1 ? "Day" : "Days"}`}
+                </span>
               </div>
-            ))}
+
+              <div className="py-1 z-10">
+                <PrivacyValue>
+                  <CurrencyFigure
+                    amount={viewMode === 'all-time' ? allTimeTotals.latestBalance : cycleEndBalance}
+                    symbol={currencySymbol}
+                    size="hero"
+                    animate
+                    className="text-foreground"
+                  />
+                </PrivacyValue>
+              </div>
+
+              <div className="space-y-2.5 z-10 pt-1">
+                <div className="flex items-center justify-between text-[10px] font-mono">
+                  <span className={cn(
+                    "font-semibold",
+                    (viewMode === 'all-time' ? allTimeTotals.allNet >= 0 : delta >= 0)
+                      ? "text-emerald-500"
+                      : "text-destructive"
+                  )}>
+                    <PrivacyValue>
+                      {viewMode === 'all-time'
+                        ? `All-Time Net: ${allTimeTotals.allNet >= 0 ? "+" : "-"}${currencySymbol}${Math.abs(allTimeTotals.allNet).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        : `Cycle Net: ${delta >= 0 ? "+" : "-"}${currencySymbol}${Math.abs(delta).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                    </PrivacyValue>
+                  </span>
+                  <span className="text-muted-foreground num-tabular">
+                    {viewMode === 'all-time'
+                      ? `${allTimeTotals.monthsElapsed} mo tracked`
+                      : `Pace: ${velocity.toFixed(2)}x`}
+                  </span>
+                </div>
+                {/* Cashflow Proportion Beam (Inflow retained vs Outflow consumed) */}
+                {(() => {
+                  const refIn = viewMode === 'all-time' ? allTimeTotals.allIn : totalIn
+                  const refOut = viewMode === 'all-time' ? allTimeTotals.allOut : totalOut
+                  const denom = Math.max(1, refIn, refOut)
+                  const outShare = Math.min(100, Math.round((refOut / denom) * 100))
+                  return (
+                    <div className="w-full h-1.5 rounded-full surface-well overflow-hidden flex">
+                      <div
+                        className={cn(
+                          "h-full transition-all duration-700 ease-out",
+                          refOut > refIn ? "bg-rose-500/85" : "bg-foreground/85"
+                        )}
+                        style={{ width: `${outShare}%` }}
+                      />
+                      {refIn > refOut && (
+                        <div className="h-full bg-emerald-500/45 flex-1" />
+                      )}
+                    </div>
+                  )
+                })()}
+              </div>
+            </Tilt>
+
+            {/* Stacked Inflow + Outflow Ratio Modules (5 cols on desktop, 2 cols side-by-side on mobile) */}
+            <div className="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-3.5 sm:gap-4">
+              <Tilt className="p-4 md:p-5 space-y-2 relative overflow-hidden flex flex-col justify-between glow-card">
+                <ClippedCircle />
+                <div className="flex items-center justify-between gap-2 z-10">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                    {viewMode === 'all-time' ? "All-Time Inflow" : "Total Inflow"}
+                  </span>
+                </div>
+                <div className="z-10">
+                  <PrivacyValue>
+                    <CurrencyFigure
+                      amount={viewMode === 'all-time' ? allTimeTotals.allIn : totalIn}
+                      symbol={currencySymbol}
+                      size="lg"
+                      animate
+                      className="text-emerald-500"
+                    />
+                  </PrivacyValue>
+                </div>
+                <div className="space-y-1.5 z-10">
+                  <div className="w-full h-1 rounded-full surface-well overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-500/65 transition-all duration-700 ease-out"
+                      style={{ width: `${viewMode === 'all-time' ? 100 : Math.min(100, inflowPercent)}%` }}
+                    />
+                  </div>
+                  <span className="text-[9px] font-mono text-muted-foreground block truncate">
+                    {viewMode === 'all-time'
+                      ? `Avg ${currencySymbol}${Math.round(allTimeTotals.allIn / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB")}/mo`
+                      : `${inflowPercent.toFixed(0)}% of ${currencySymbol}${targetMonthlyIncome.toLocaleString("en-GB", { maximumFractionDigits: 0 })} target`}
+                  </span>
+                </div>
+              </Tilt>
+
+              <Tilt className="p-4 md:p-5 space-y-2 relative overflow-hidden flex flex-col justify-between glow-card">
+                <ClippedCircle />
+                <div className="flex items-center justify-between gap-2 z-10">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                    {viewMode === 'all-time' ? "All-Time Outflow" : "Total Outflow"}
+                  </span>
+                </div>
+                <div className="z-10">
+                  <PrivacyValue>
+                    <CurrencyFigure
+                      amount={viewMode === 'all-time' ? allTimeTotals.allOut : totalOut}
+                      symbol={currencySymbol}
+                      size="lg"
+                      animate
+                      className="text-foreground"
+                    />
+                  </PrivacyValue>
+                </div>
+                <div className="space-y-1.5 z-10">
+                  <div className="w-full h-1 rounded-full surface-well overflow-hidden">
+                    <div
+                      className={cn(
+                        "h-full transition-all duration-700 ease-out",
+                        viewMode !== 'all-time' && outflowPercent > 100 ? "bg-rose-500" : "bg-foreground/85"
+                      )}
+                      style={{ width: `${viewMode === 'all-time' ? 100 : Math.min(100, outflowPercent)}%` }}
+                    />
+                  </div>
+                  <span className="text-[9px] font-mono text-muted-foreground block truncate">
+                    {viewMode === 'all-time'
+                      ? `Avg ${currencySymbol}${Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB")}/mo`
+                      : `${outflowPercent.toFixed(0)}% of ${currencySymbol}${effectiveTargetSpend.toLocaleString("en-GB", { maximumFractionDigits: 0 })} limit`}
+                  </span>
+                </div>
+              </Tilt>
+            </div>
           </div>
 
-          {/* 4. Budgets Performance */}
-          <section className="space-y-8 [content-visibility:auto] [contain-intrinsic-size:1px_300px]">
-            <div className="flex items-center justify-between border-b border-foreground/10 pb-4">
-              <h2 className="text-[10px] font-mono uppercase tracking-wider text-foreground font-bold">Budget Limits</h2>
-              <span className="text-[10px] font-mono text-muted-foreground">{activeBudgets.length} ACTIVE LIMITS</span>
+          {/* 4. Pace-Calibrated Budget Gauges */}
+          <section className="space-y-4 sm:space-y-6 [content-visibility:auto] [contain-intrinsic-size:1px_300px]">
+            <div className="flex items-center justify-between border-b border-foreground/10 pb-3 gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold shrink-0">Budget Limits</h2>
+                {isCurrentCycle && activeBudgets.length > 0 && (
+                  <span className="text-[9px] font-mono text-muted-foreground truncate">
+                    · | = Day {daysElapsed} pace ({Math.round(cyclePacePct)}%)
+                  </span>
+                )}
+              </div>
+              <span className="text-[10px] font-mono text-muted-foreground shrink-0">{activeBudgets.length} ACTIVE</span>
             </div>
             
             {activeBudgets.length === 0 ? (
-              <div className="p-6 border border-border ledger-border bg-card/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-6 rounded-[10px] surface-instrument flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <h3 className="text-xs font-mono font-bold uppercase text-foreground">
                     No Budget Limits Configured
@@ -1619,13 +1883,13 @@ export function DashboardView({
                   type="button"
                   variant="outline"
                   onClick={() => router.push('/budgets')}
-                  className="h-9 rounded-none border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shrink-0 self-start sm:self-auto flex items-center gap-1.5"
+                  className="h-9 rounded-[7px] border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shrink-0 self-start sm:self-auto flex items-center gap-1.5"
                 >
                   <Target className="h-3.5 w-3.5" /> Configure Budgets
                 </Button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4">
                 {activeBudgets.map((cat) => {
                   const netBalance = cat.netBalance !== undefined ? cat.netBalance : -cat.value
                   const isProfitable = netBalance > 0
@@ -1633,66 +1897,87 @@ export function DashboardView({
 
                   const percentage = cat.limit > 0 ? (Math.abs(netBalance) / cat.limit) * 100 : 0
                   const isOver = !isProfitable && netSpent > cat.limit && cat.limit > 0
+                  const isAheadOfPace = !isProfitable && !isOver && isCurrentCycle && percentage > cyclePacePct + 12
 
                   return (
                     <div 
                       key={cat.name} 
-                      className="space-y-3 group cursor-pointer hover:bg-secondary/20 p-2.5 -mx-2.5 rounded-none transition-colors border border-transparent hover:border-border/40" 
+                      className="space-y-2.5 group cursor-pointer p-3.5 sm:p-4 rounded-[10px] surface-instrument hover:border-foreground/20 transition-colors active:scale-[0.992]" 
                       onClick={() => {
                         setSelectedCategoryForGraph(cat)
                         setBudgetGraphOpen(true)
                       }}
                     >
-                      <div className="flex justify-between items-end">
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color || "#888888" }} />
-                            <span className="text-xs font-bold uppercase tracking-tight block">{cat.name}</span>
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color || "#888888" }} />
+                            <span className="text-xs font-semibold tracking-tight text-foreground truncate">{cat.name}</span>
                           </div>
-                          <span className="text-[9px] font-mono text-muted-foreground uppercase">
+                          <span className={cn(
+                            "text-[10px] font-mono block",
+                            isProfitable
+                              ? "text-emerald-500"
+                              : isOver
+                                ? "text-rose-400"
+                                : isAheadOfPace
+                                  ? "text-amber-400"
+                                  : "text-muted-foreground"
+                          )}>
                             {isProfitable 
-                              ? `+${currencySymbol}${netBalance.toFixed(0)} surplus` 
+                              ? `+${currencySymbol}${netBalance.toFixed(0)} net surplus` 
                               : isOver 
-                                ? "limit exceeded" 
-                                : `${currencySymbol}${(cat.limit - netSpent).toFixed(0)} remaining`
+                                ? `${currencySymbol}${(netSpent - cat.limit).toFixed(0)} over limit` 
+                                : `${currencySymbol}${(cat.limit - netSpent).toFixed(0)} left`
                             }
                           </span>
                         </div>
-                        <div className="text-right space-y-0.5">
-                          <div className={cn("text-xs font-mono font-bold", isProfitable ? "text-emerald-500" : "")}>
+                        <div className="text-right space-y-0.5 shrink-0">
+                          <div className={cn("text-xs font-mono font-bold num-tabular", isProfitable ? "text-emerald-500" : "text-foreground")}>
                             <PrivacyValue>
                               {isProfitable ? "+" : ""}{currencySymbol}{isProfitable ? Math.round(netBalance) : Math.round(netSpent)}
                             </PrivacyValue>
-                            <span className="text-muted-foreground/60 font-normal"> / {currencySymbol}{cat.limit.toFixed(0)}</span>
+                            <span className="text-muted-foreground font-normal"> / {currencySymbol}{cat.limit.toFixed(0)}</span>
                           </div>
                           <p className="text-[9px] font-mono text-muted-foreground uppercase">
                             {isProfitable 
-                              ? `+${percentage.toFixed(0)}% surplus` 
+                              ? `+${percentage.toFixed(0)}%` 
                               : `${percentage.toFixed(0)}% used`
                             }
                           </p>
                         </div>
                       </div>
                       
-                      <div className="relative w-full h-2 bg-secondary/30 rounded-none border border-border/40 flex items-center">
-                        {/* Zero center-line indicator */}
-                        <div className="absolute left-1/2 -top-0.5 -bottom-0.5 -translate-x-1/2 w-[1px] bg-foreground/50 z-20" />
-
-                        <div className="absolute inset-0 overflow-hidden">
-                          {isProfitable && (
-                            <div 
-                              className="absolute left-1/2 top-0 bottom-0 bg-emerald-500 transition-all duration-1000"
-                              style={{ width: `${Math.min(50, (netBalance / (cat.limit || 100)) * 50)}%` }}
+                      {/* Recessed Pace-Calibrated Gauge */}
+                      <div className="relative w-full h-2 rounded-full surface-well">
+                        <div className="absolute inset-0 rounded-full overflow-hidden">
+                          {isProfitable ? (
+                            <div
+                              className="h-full bg-emerald-500/85 rounded-full transition-all duration-500"
+                              style={{ width: `${Math.min(100, percentage)}%` }}
                             />
-                          )}
-
-                          {!isProfitable && netSpent > 0 && (
-                            <div 
-                              className={cn("absolute right-1/2 top-0 bottom-0 transition-all duration-1000", isOver ? "bg-destructive" : "bg-foreground")}
-                              style={{ width: `${Math.min(50, (netSpent / (cat.limit || 100)) * 50)}%` }}
+                          ) : (
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all duration-500",
+                                isOver
+                                  ? "bg-rose-500"
+                                  : isAheadOfPace
+                                    ? "bg-amber-400/90"
+                                    : "bg-foreground/85"
+                              )}
+                              style={{ width: `${Math.min(100, percentage)}%` }}
                             />
                           )}
                         </div>
+                        {/* Cycle Time-Pace Needle */}
+                        {isCurrentCycle && !isProfitable && (
+                          <div
+                            title={`Cycle time pace: ${Math.round(cyclePacePct)}%`}
+                            style={{ left: `${cyclePacePct}%` }}
+                            className="absolute -top-1 -bottom-1 w-[2px] -translate-x-1/2 rounded-full bg-foreground/80 shadow-[0_0_6px_rgba(255,255,255,0.45)] z-10 pointer-events-none"
+                          />
+                        )}
                       </div>
                     </div>
                   )
@@ -1703,7 +1988,7 @@ export function DashboardView({
 
           {/* 5. Logs & Archive Grid / First-Time Empty State */}
           {expenses.length === 0 ? (
-            <div className="p-6 sm:p-8 bg-card/25 border border-border ledger-border space-y-6">
+            <div className="p-6 sm:p-8 rounded-[10px] surface-instrument space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/40 pb-5">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -1716,23 +2001,23 @@ export function DashboardView({
                     Your paycheck cycle, habit categories, and projection engine are primed. Ingest your first statement or record a transaction to begin real-time forecasting:
                   </p>
                 </div>
-                <span className="text-[10px] font-mono uppercase bg-secondary px-2.5 py-1 border border-border text-foreground font-bold shrink-0 self-start sm:self-auto">
+                <span className="text-[10px] font-mono uppercase rounded-[6px] surface-well px-2.5 py-1 text-foreground font-bold shrink-0 self-start sm:self-auto">
                   0 Recorded Entries
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
                 <div 
-                  onClick={() => router.push('/expenses')} 
-                  className="p-4 bg-secondary/15 border border-border hover:border-foreground/50 transition-all cursor-pointer space-y-3 group"
+                  onClick={() => router.push('/expenses?tab=ingest')} 
+                  className="p-4 rounded-[10px] surface-well hover:border-foreground/30 transition-all cursor-pointer space-y-3 group"
                 >
-                  <div className="p-2 bg-secondary/30 border border-border w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
+                  <div className="p-2 rounded-[7px] surface-elevated w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
                     <Upload className="h-4 w-4" />
                   </div>
                   <div className="space-y-1">
                     <h4 className="text-xs font-bold font-mono uppercase text-foreground">Upload Bank Statement</h4>
                     <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                      Drop your Santander, Revolut, or universal bank PDF/TXT statement for instant parsing.
+                      Drop your bank PDF, CSV, or TXT statement for instant parsing and cycle calibration.
                     </p>
                   </div>
                   <span className="text-[10px] font-mono uppercase text-foreground font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
@@ -1742,9 +2027,9 @@ export function DashboardView({
 
                 <div 
                   onClick={() => router.push('/system')} 
-                  className="p-4 bg-secondary/15 border border-border hover:border-foreground/50 transition-all cursor-pointer space-y-3 group"
+                  className="p-4 rounded-[10px] surface-well hover:border-foreground/30 transition-all cursor-pointer space-y-3 group"
                 >
-                  <div className="p-2 bg-secondary/30 border border-border w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
+                  <div className="p-2 rounded-[7px] surface-elevated w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
                     <Smartphone className="h-4 w-4" />
                   </div>
                   <div className="space-y-1">
@@ -1759,10 +2044,10 @@ export function DashboardView({
                 </div>
 
                 <div 
-                  onClick={() => router.push('/expenses')} 
-                  className="p-4 bg-secondary/15 border border-border hover:border-foreground/50 transition-all cursor-pointer space-y-3 group"
+                  onClick={() => router.push('/expenses?action=add')} 
+                  className="p-4 rounded-[10px] surface-well hover:border-foreground/30 transition-all cursor-pointer space-y-3 group"
                 >
-                  <div className="p-2 bg-secondary/30 border border-border w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
+                  <div className="p-2 rounded-[7px] surface-elevated w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
                     <Plus className="h-4 w-4" />
                   </div>
                   <div className="space-y-1">
@@ -1779,36 +2064,80 @@ export function DashboardView({
             </div>
           ) : (
             <div className="space-y-4 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
-              <div className="flex items-center justify-between border-b border-border pb-4">
-                <h3 className="text-[10px] font-mono uppercase tracking-wider text-foreground font-bold">Recent Transactions</h3>
-                <span className="text-[10px] font-mono text-muted-foreground uppercase">{expenses.length} Entries</span>
+              <div className="flex items-center justify-between border-b border-border/70 pb-3">
+                <h3 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold">Recent Activity</h3>
+                <span className="text-[10px] font-mono text-muted-foreground uppercase">{expenses.length} in cycle</span>
               </div>
-              <div className="space-y-0">
-                <AnimatedList
-                  items={expenses.slice(0, 10)}
-                  gap={0}
-                  animation="scale"
-                  renderItem={(exp) => (
-                    <div 
-                      onClick={() => openAudit(exp.id)}
-                      className="py-4 flex items-center justify-between group hover:bg-muted/30 transition-colors px-2 cursor-pointer border-b border-border/50"
-                    >
-                      <div className="space-y-1">
-                        <p className="text-xs font-bold uppercase truncate max-w-[180px] sm:max-w-xs md:max-w-md tracking-tight group-hover:pl-1 transition-all">{exp.merchant || "UNSPECIFIED"}</p>
-                        <p className="text-[9px] font-mono text-muted-foreground uppercase">{new Date(exp.date).toLocaleDateString(language, { day: '2-digit', month: 'short' })}</p>
-                      </div>
-                      <div className={cn("text-xs font-mono font-bold", parseFloat(exp.amount) > 0 ? "text-emerald-600 dark:text-emerald-400" : "")}>
-                        <PrivacyValue><NumberTicker value={Math.abs(parseFloat(exp.amount))} prefix={parseFloat(exp.amount) > 0 ? "+" : currencySymbol} /></PrivacyValue>
-                      </div>
+
+              <div className="space-y-4">
+                {groupedRecentExpenses.map((group) => (
+                  <div key={group.dayKey} className="space-y-1.5">
+                    <div className="flex items-center justify-between px-1 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
+                      <span className="font-semibold text-foreground/75">{group.label}</span>
+                      {group.dayOut > 0 && (
+                        <span>
+                          <PrivacyValue>-{currencySymbol}{group.dayOut.toFixed(2)}</PrivacyValue>
+                        </span>
+                      )}
                     </div>
-                  )}
-                />
+                    <div className="rounded-[10px] surface-instrument divide-y divide-border/40 overflow-hidden">
+                      {group.items.map((exp) => {
+                        const amt = parseFloat(exp.amount) || 0
+                        const isIncome = amt > 0
+                        const cat = exp.category_id ? categoryById.get(String(exp.category_id)) : null
+                        const enriched = enrichMerchant(exp.merchant)
+
+                        return (
+                          <div
+                            key={exp.id}
+                            onClick={() => openAudit(exp.id)}
+                            className="px-3.5 py-3 flex items-center justify-between gap-3 group hover:bg-foreground/[0.025] transition-colors cursor-pointer active:bg-foreground/[0.04]"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <MerchantTile
+                                merchant={exp.merchant}
+                                categoryColor={cat?.color}
+                                isIncome={isIncome}
+                                size="md"
+                              />
+                              <div className="min-w-0 space-y-0.5">
+                                <p className="text-[13px] font-medium text-foreground truncate tracking-tight">
+                                  {enriched.displayName}
+                                </p>
+                                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                                  <span className="truncate">{cat?.name || "Uncategorized"}</span>
+                                  {exp.is_anomaly && (
+                                    <span className="px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-400 font-mono text-[8px] uppercase">
+                                      One-off
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <div className={cn("shrink-0", isIncome ? "text-emerald-500" : "text-foreground")}>
+                              <PrivacyValue>
+                                <CurrencyFigure
+                                  amount={amt}
+                                  symbol={currencySymbol}
+                                  signed={isIncome}
+                                  size="sm"
+                                  className={isIncome ? "text-emerald-500" : "text-foreground"}
+                                />
+                              </PrivacyValue>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
+
                 <MagneticButton 
                   variant="outline" 
-                  className="w-full text-[10px] font-mono uppercase tracking-[0.2em] py-3.5 opacity-60 hover:opacity-100 border border-border mt-3 bg-background justify-center" 
+                  className="w-full rounded-[10px] text-[10px] font-mono uppercase tracking-[0.2em] py-3.5 opacity-75 hover:opacity-100 border border-border mt-2 bg-card/50 justify-center" 
                   onClick={() => router.push('/expenses')}
                 >
-                  Access Full Archive <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
+                  Open Full Ledger <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
                 </MagneticButton>
               </div>
             </div>
@@ -1818,9 +2147,9 @@ export function DashboardView({
       <footer className="w-full border-t border-border/40 py-6 mt-6 relative z-10 font-mono text-[10px] text-muted-foreground space-y-3">
         <div className="mx-auto max-w-[1500px] px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-foreground/80">
-            <span className="font-bold uppercase tracking-wider text-foreground">LEGER_OS</span>
+            <span className="font-bold uppercase tracking-wider text-foreground">VERIL</span>
             <span className="opacity-40">•</span>
-            <span className="uppercase tracking-widest text-[9px]">Personal Finance Mainframe</span>
+            <span className="uppercase tracking-widest text-[9px]">Payday-Cycle Personal Finance</span>
           </div>
 
           <div className="flex items-center gap-4 uppercase tracking-wider text-[9px]">
@@ -1834,18 +2163,18 @@ export function DashboardView({
           </div>
         </div>
         <div className="mx-auto max-w-[1500px] px-4 md:px-8 text-center sm:text-left text-[9px] text-muted-foreground/60 leading-relaxed font-sans">
-          LEGER_OS is personal financial simulation software and not a registered investment advisor, broker, or banking institution. Projections are mathematical estimates.
+          Veril is personal financial simulation software and not a registered investment advisor, broker, or banking institution. Projections are mathematical estimates.
         </div>
       </footer>
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="bg-card border border-border rounded-none p-6 font-mono text-xs w-[95vw] md:max-w-3xl max-h-[85dvh] overflow-y-auto">
-          <DialogHeader className="border-b border-border pb-4 mb-4">
-            <DialogTitle className="text-xs uppercase tracking-widest font-mono text-foreground flex items-center gap-2">
+        <DialogContent className="bg-[#101015] border border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[94vw] md:max-w-3xl max-h-[85dvh] overflow-y-auto shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <DialogHeader className="border-b border-white/[0.08] pb-4 mb-4">
+            <DialogTitle className="text-xs uppercase tracking-widest font-mono text-foreground flex items-center gap-2 pr-8">
               <CalendarDays className="h-4 w-4 text-muted-foreground" />
               <span>Transactions: {selectedDate?.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
             </DialogTitle>
-            <DialogDescription className="text-[9px] uppercase font-mono tracking-wider opacity-60 text-muted-foreground">
+            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">
               Temporal Audit Trace for Selected Day
             </DialogDescription>
           </DialogHeader>
@@ -1856,15 +2185,15 @@ export function DashboardView({
                 NO TRANSACTIONS RECORDED FOR THIS DAY
               </div>
             ) : (
-              <div className="border border-border ledger-border overflow-hidden">
-                <table className="w-full text-[10px] md:text-xs">
-                  <thead className="bg-secondary/20 border-b border-border">
-                    <tr className="text-left font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                      <th className="p-2 md:p-3">Merchant</th>
-                      <th className="p-2 md:p-3 text-right">Amount</th>
+              <div className="surface-instrument rounded-[10px] overflow-hidden">
+                <table className="w-full text-[11px] md:text-xs">
+                  <thead className="bg-white/[0.03] border-b border-white/[0.08]">
+                    <tr className="text-left font-mono font-bold uppercase tracking-wider text-muted-foreground text-[10px]">
+                      <th className="p-3">Merchant</th>
+                      <th className="p-3 text-right">Amount</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-white/[0.06]">
                     {selectedDate && (expensesByDate[selectedDate.toDateString()] || []).map((tx: any, idx: number) => {
                       const amountVal = parseFloat(tx.amount)
                       const isInc = amountVal > 0
@@ -1875,13 +2204,13 @@ export function DashboardView({
                             setModalOpen(false)
                             openAudit(tx.id)
                           }}
-                          className="hover:bg-secondary/10 transition-colors cursor-pointer"
+                          className="hover:bg-white/[0.04] transition-colors cursor-pointer"
                         >
-                          <td className="p-2 md:p-3 font-medium text-foreground max-w-[180px] sm:max-w-xs truncate" title={tx.merchant}>
+                          <td className="p-3 font-medium text-foreground max-w-[180px] sm:max-w-xs truncate" title={tx.merchant}>
                             {tx.merchant}
                           </td>
                           <td className={cn(
-                            "p-2 md:p-3 text-right font-bold font-mono",
+                            "p-3 text-right font-bold font-mono num-tabular",
                             isInc ? "text-emerald-500" : "text-foreground"
                           )}>
                             <PrivacyValue>
@@ -1900,35 +2229,35 @@ export function DashboardView({
       </Dialog>
 
       <Dialog open={budgetGraphOpen} onOpenChange={setBudgetGraphOpen}>
-        <DialogContent className="bg-card border border-border rounded-none p-6 font-mono text-xs w-[95vw] md:max-w-5xl max-h-[85dvh] overflow-y-auto">
-          <DialogHeader className="border-b border-border pb-4 mb-4">
-            <DialogTitle className="text-xs uppercase tracking-widest font-mono text-foreground flex items-center gap-2">
+        <DialogContent className="bg-[#101015] border border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[94vw] md:max-w-5xl max-h-[85dvh] overflow-y-auto shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <DialogHeader className="border-b border-white/[0.08] pb-4 mb-4">
+            <DialogTitle className="text-xs uppercase tracking-widest font-mono text-foreground flex items-center gap-2 pr-8">
               {selectedCategoryForGraph?.color && (
                 <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: selectedCategoryForGraph.color }} />
               )}
               <span>Category Audit: {selectedCategoryForGraph?.name}</span>
             </DialogTitle>
-            <DialogDescription className="text-[9px] uppercase font-mono tracking-wider opacity-60 text-muted-foreground">
+            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">
               Cumulative Cycle Spend Curve Analysis
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 border border-border ledger-border p-4 bg-card/25">
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 surface-instrument rounded-[10px] p-4">
               <div className="space-y-1">
-                <span className="text-[8px] font-mono text-muted-foreground uppercase">Budget Limit</span>
-                <p className="text-xs font-bold font-mono text-foreground">
+                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">Budget Limit</span>
+                <p className="text-xs font-bold font-mono text-foreground num-tabular">
                   {currencySymbol}{selectedCategoryForGraph?.limit?.toFixed(2) || "0.00"}
                 </p>
               </div>
               <div className="space-y-1">
-                <span className="text-[8px] font-mono text-muted-foreground uppercase">Current Spend</span>
-                <p className="text-xs font-bold font-mono text-foreground">
+                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">Current Spend</span>
+                <p className="text-xs font-bold font-mono text-foreground num-tabular">
                   {currencySymbol}{categoryGraphData[categoryGraphData.length - 1]?.spend?.toFixed(2) || "0.00"}
                 </p>
               </div>
               <div className="space-y-1 col-span-2 sm:col-span-1">
-                <span className="text-[8px] font-mono text-muted-foreground uppercase">Status</span>
+                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">Status</span>
                 <p className={cn(
                   "text-xs font-bold font-mono uppercase",
                   (categoryGraphData[categoryGraphData.length - 1]?.spend || 0) > (selectedCategoryForGraph?.limit || 0)
@@ -1946,7 +2275,7 @@ export function DashboardView({
               ref={dashboardChartRef}
               onPointerDown={() => setIsDashboardTooltipDismissed(false)}
               onTouchStart={() => setIsDashboardTooltipDismissed(false)}
-              className="h-[220px] md:h-[380px] w-full border border-border ledger-border p-2 bg-card/10 cursor-pointer"
+              className="h-[220px] md:h-[380px] w-full surface-well rounded-[10px] border border-white/[0.08] p-2.5 cursor-pointer"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <RechartsAreaChart data={categoryGraphData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
@@ -2064,15 +2393,14 @@ export function DashboardView({
 
       </motion.div>
 
-      {/* Mobile sticky cycle nav bar (above bottom nav; hidden in all-time view) */}
-      {viewMode !== 'all-time' && (
-        <CycleMobileBar
-          cycles={cycles}
-          currentCycleId={selectedCycleId}
-          route="/"
-          onCycleChange={handleCycleSelect}
-        />
-      )}
+      {/* Mobile sticky cycle nav bar (glides smoothly away in all-time view) */}
+      <CycleMobileBar
+        cycles={cycles}
+        currentCycleId={selectedCycleId}
+        route="/"
+        onCycleChange={handleCycleSelect}
+        visible={viewMode !== 'all-time'}
+      />
     </SwipeCycleWrapper>
   )
 }

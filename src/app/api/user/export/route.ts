@@ -1,5 +1,6 @@
 import { getAdminClient } from "@/lib/supabase-admin"
 import { createClient as createServerClient } from "@/lib/supabase-server"
+import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
       supabaseAdmin.from("profiles").select("*").eq("id", user.id).single(),
       supabaseAdmin.from("categories").select("*").eq("user_id", user.id),
       supabaseAdmin.from("budgets").select("*").eq("user_id", user.id),
-      supabaseAdmin.from("tracker_expense").select("*").eq("user_id", user.id).order("date", { ascending: false }),
+      fetchAllUserExpenses(supabaseAdmin, user.id, { select: "*", ascending: false }),
       supabaseAdmin.from("income").select("*").eq("user_id", user.id).order("year", { ascending: false }).order("month", { ascending: false }),
       supabaseAdmin.from("account_balance").select("*").eq("user_id", user.id).order("date", { ascending: false }),
       supabaseAdmin.from("merchant_rules").select("*").eq("user_id", user.id),
@@ -96,7 +97,7 @@ export async function GET(request: Request) {
     // 3. FULL MAIN VAULT JSON BACKUP
     const fullVault = {
       version: "1.0",
-      mainframe: "LEGER_OS",
+      mainframe: "Veril",
       exportedAt: new Date().toISOString(),
       user: {
         id: user.id,
@@ -116,7 +117,7 @@ export async function GET(request: Request) {
     }
 
     const jsonString = JSON.stringify(fullVault, null, 2)
-    const filename = `leger_os_vault_backup_${new Date().toISOString().split("T")[0]}.json`
+    const filename = `veril_vault_backup_${new Date().toISOString().split("T")[0]}.json`
 
     return new NextResponse(jsonString, {
       headers: {

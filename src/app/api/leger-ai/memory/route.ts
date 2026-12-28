@@ -49,7 +49,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ memories: normalizedMemories });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Mainframe error" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Memory service error" }, { status: 500 });
   }
 }
 
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     const categoriesListStr = userCategories.map((c: any) => `- "${c.name}" (ID: ${c.id})`).join("\n");
 
     const prompt = `
-      You are the memory parsing node of LEGER_OS, a personal finance terminal.
+      You are the memory parsing engine of Veril, a payday-cycle personal finance app.
       I will provide a natural language statement about a user's current situation, routine changes, goals, or lifestyle updates.
       Your task is to parse this into a structured JSON memory object.
 
@@ -239,7 +239,7 @@ export async function POST(request: Request) {
       override: appliedOverride
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Mainframe error" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Memory service error" }, { status: 500 });
   }
 }
 
@@ -303,7 +303,7 @@ export async function DELETE(request: Request) {
       memories: updatedMemories 
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Mainframe error" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Memory service error" }, { status: 500 });
   }
 }
 
@@ -382,6 +382,6 @@ export async function PUT(request: Request) {
       memories: updatedMemories 
     });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Mainframe error" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Memory service error" }, { status: 500 });
   }
 }

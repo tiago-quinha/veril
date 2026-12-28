@@ -85,7 +85,7 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
       return { 
         allowed: false, 
         isPro: false, 
-        reason: "AI features are exclusive to LEGER_OS PRO nodes. Please upgrade your subscription to access neural strategy models." 
+        reason: "AI features are exclusive to Veril PRO. Please upgrade your subscription to access financial intelligence models." 
       };
     }
 

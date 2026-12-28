@@ -177,7 +177,7 @@ export function IngestSpotlightOverlay() {
               {isCircle ? (
                 <circle cx={centerX} cy={centerY} r={circleSize / 2} fill="black" />
               ) : (
-                <rect x={rectLeft} y={rectTop} width={rectWidth} height={rectHeight} rx={2} fill="black" />
+                <rect x={rectLeft} y={rectTop} width={rectWidth} height={rectHeight} rx={12} fill="black" />
               )}
             </mask>
           </defs>
@@ -220,7 +220,7 @@ export function IngestSpotlightOverlay() {
               width: `${rectWidth}px`,
               height: `${rectHeight}px`,
             }}
-            className="fixed z-[9999995] rounded-none border-2 border-white/90 shadow-[0_0_28px_rgba(255,255,255,0.75)] bg-transparent transition-all duration-300 pointer-events-none"
+            className="fixed z-[9999995] rounded-[12px] border-2 border-white/90 shadow-[0_0_28px_rgba(255,255,255,0.75)] bg-transparent transition-all duration-300 pointer-events-none"
           />
         )}
 
@@ -247,7 +247,7 @@ export function IngestSpotlightOverlay() {
                     : `${Math.max(24, rectTop)}px`,
                 }
           }
-          className="fixed z-[9999999] pointer-events-auto w-full max-w-[320px] p-4 bg-card border border-border ledger-border font-mono shadow-2xl rounded-none space-y-3"
+          className="fixed z-[9999999] pointer-events-auto w-full max-w-[320px] p-4 bg-[#101015] border border-white/[0.12] font-mono shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-[12px] space-y-3"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
@@ -255,7 +255,7 @@ export function IngestSpotlightOverlay() {
             </span>
             <button
               onClick={handleDismiss}
-              className="text-muted-foreground hover:text-foreground text-xs p-0.5 cursor-pointer"
+              className="h-7 w-7 rounded-full bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-muted-foreground hover:text-foreground text-xs cursor-pointer"
               title="Dismiss"
             >
               <X className="h-3.5 w-3.5" />

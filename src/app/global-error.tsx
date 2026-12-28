@@ -14,7 +14,7 @@ export default function GlobalError({
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    console.error("[LEGER_OS Fatal Layout Exception]:", error)
+    console.error("[Veril Fatal Layout Exception]:", error)
 
     try {
       if (typeof window !== "undefined") {
@@ -34,7 +34,7 @@ export default function GlobalError({
   }, [error])
 
   const copyDiagnostic = () => {
-    const diagnostic = `LEGER_OS Fatal Root Layout Exception Report
+    const diagnostic = `Veril Fatal Root Layout Exception Report
 Timestamp: ${new Date().toISOString()}
 Message: ${error.message}
 Digest: ${error.digest || "N/A"}

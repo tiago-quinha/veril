@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase-server"
+import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { ExpensesView } from "@/components/ExpensesView"
-import { getCycles } from "@/lib/cycles"
+import { computeCyclesFromExpenses } from "@/lib/cycles"
 import { redirect } from "next/navigation"
 
 export const dynamic = "force-dynamic"
@@ -17,12 +18,11 @@ export default async function ExpensesPage({ searchParams }: PageProps) {
     redirect("/login")
   }
 
-  const [expensesRes, categoriesRes, rulesRes, cycles] = await Promise.all([
-    supabase
-      .from("tracker_expense")
-      .select("id, amount, merchant, date, source, category_id, raw_text, is_anomaly")
-      .eq("user_id", user.id)
-      .order("date", { ascending: false }),
+  const [expensesRes, categoriesRes, rulesRes, profileRes] = await Promise.all([
+    fetchAllUserExpenses(supabase, user.id, {
+      select: "id, amount, merchant, date, source, category_id, raw_text, is_anomaly",
+      ascending: false,
+    }),
     supabase
       .from("categories")
       .select("*")
@@ -33,12 +33,19 @@ export default async function ExpensesPage({ searchParams }: PageProps) {
       .select("*")
       .eq("user_id", user.id)
       .order("keyword"),
-    getCycles(supabase, user.id)
+    supabase
+      .from("profiles")
+      .select("paycheck_keyword, paycheck_frequency")
+      .eq("id", user.id)
+      .maybeSingle()
   ])
+
+  const allExpenses = expensesRes.data || []
+  const cycles = computeCyclesFromExpenses(allExpenses, profileRes.data || undefined)
 
   return (
     <ExpensesView 
-      initialExpenses={expensesRes.data || []} 
+      initialExpenses={allExpenses} 
       categories={categoriesRes.data || []} 
       initialRules={rulesRes.data || []}
       cycles={cycles || []}

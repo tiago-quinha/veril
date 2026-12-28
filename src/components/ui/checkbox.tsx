@@ -29,7 +29,7 @@ export function Checkbox({
       disabled={disabled}
       onClick={() => onCheckedChange && onCheckedChange(!checked)}
       className={cn(
-        "h-4 w-4 shrink-0 rounded-none border border-border/80 flex items-center justify-center transition-all cursor-pointer select-none focus:outline-none focus:ring-1 focus:ring-foreground/40",
+        "h-4 w-4 shrink-0 rounded-[4px] border border-border/80 flex items-center justify-center transition-all cursor-pointer select-none focus:outline-none focus:ring-1 focus:ring-foreground/40",
         checked
           ? "bg-foreground text-background border-foreground"
           : "bg-secondary/10 hover:border-foreground/60 hover:bg-secondary/30",

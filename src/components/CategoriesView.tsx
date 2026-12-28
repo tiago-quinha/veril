@@ -622,9 +622,9 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         )}
       </header>
 
-      <div className="space-y-10 md:space-y-12">
+      <div className="space-y-6 md:space-y-10 pb-8">
         {/* 2. Interactive Category Grid */}
-        <section className="space-y-4">
+        <section className="space-y-3.5">
         <div className="flex justify-between items-center border-b border-foreground/10 pb-3">
           <h2 className="technical-label">Category Matrix</h2>
           <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">
@@ -633,20 +633,20 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         </div>
         
         {/* Horizontal scroll on mobile, responsive grid on desktop */}
-        <div className="flex md:grid md:grid-cols-4 lg:grid-cols-5 gap-3 overflow-x-auto pb-3 md:pb-0 scrollbar-thin scrollbar-thumb-border">
+        <div className="flex md:grid md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3 overflow-x-auto pb-3 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
           {/* Create Category Card AT THE VERY START */}
           {!isAddingCategory ? (
             <button
               type="button"
               onClick={() => setIsAddingCategory(true)}
-              className="flex-shrink-0 w-[160px] md:w-auto border-2 border-dashed border-border hover:border-foreground/40 hover:bg-secondary/15 transition-all p-3.5 flex flex-col items-center justify-center text-center cursor-pointer min-h-[95px] rounded-none group select-none"
+              className="flex-shrink-0 w-[150px] md:w-auto border border-dashed border-border hover:border-foreground/40 hover:bg-secondary/15 transition-all p-3.5 flex flex-col items-center justify-center text-center cursor-pointer min-h-[92px] rounded-[10px] group select-none"
             >
               <Plus className="h-4 w-4 text-muted-foreground group-hover:text-foreground group-hover:scale-110 transition-all mb-1" />
               <span className="text-[10px] font-bold uppercase tracking-widest font-mono text-muted-foreground group-hover:text-foreground">New Category</span>
               <span className="text-[8px] text-muted-foreground/60 uppercase mt-0.5">Add Entity</span>
             </button>
           ) : (
-            <div className="flex-shrink-0 w-[200px] md:w-auto border border-foreground/60 p-2.5 bg-card relative z-20 flex flex-col justify-between min-h-[95px] shadow-lg rounded-none">
+            <div className="flex-shrink-0 w-[200px] md:w-auto border border-foreground/50 p-2.5 bg-card relative z-20 flex flex-col justify-between min-h-[92px] shadow-lg rounded-[10px]">
               <form onSubmit={handleAddCategory} className="space-y-1.5 h-full flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-[9px] font-mono font-bold uppercase text-foreground">New Category</span>
@@ -662,7 +662,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   placeholder="Category Name"
-                  className="w-full h-6 px-1.5 text-[10px] font-sans bg-secondary/40 border border-border focus:border-foreground text-foreground outline-none rounded-none"
+                  className="w-full h-7 px-2 text-xs font-sans bg-secondary/40 border border-border focus:border-foreground text-foreground outline-none rounded-[6px]"
                   autoFocus
                   required
                 />
@@ -674,7 +674,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                         type="button"
                         onClick={() => setNewCatColor(c)}
                         className={cn(
-                          "w-3 h-3 rounded-full border transition-transform cursor-pointer",
+                          "w-3.5 h-3.5 rounded-full border transition-transform cursor-pointer",
                           newCatColor === c ? "scale-125 border-foreground" : "border-transparent opacity-70"
                         )}
                         style={{ backgroundColor: c }}
@@ -683,7 +683,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   </div>
                   <button
                     type="submit"
-                    className="h-5 px-2 text-[9px] font-mono font-bold uppercase bg-foreground text-background hover:bg-foreground/90 transition-colors cursor-pointer rounded-none"
+                    className="h-6 px-2.5 text-[9px] font-mono font-bold uppercase bg-foreground text-background hover:bg-foreground/90 transition-colors cursor-pointer rounded-[6px]"
                   >
                     Save
                   </button>
@@ -696,10 +696,10 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
           <div
             onClick={() => setSelectedCategoryId("ALL")}
             className={cn(
-              "flex-shrink-0 w-[160px] md:w-auto text-left border p-3.5 bg-card/40 transition-all relative overflow-hidden group select-none flex flex-col justify-between min-h-[95px] cursor-pointer hover:border-foreground/50",
+              "flex-shrink-0 w-[150px] md:w-auto text-left p-3.5 rounded-[10px] surface-instrument transition-all relative overflow-hidden group select-none flex flex-col justify-between min-h-[92px] cursor-pointer hover:border-foreground/40",
               selectedCategoryId === "ALL" 
-                ? "border-foreground shadow-sm bg-secondary/35" 
-                : "border-border"
+                ? "border-foreground/50 bg-secondary/45" 
+                : ""
             )}
           >
             <div className="flex items-center justify-between z-10">
@@ -711,10 +711,10 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
               )}
             </div>
             
-            <div className="mt-4 z-10">
-              <span className="technical-label text-[8px] opacity-45 block">NET POSITION</span>
-              <span className={cn("font-mono font-bold text-sm tracking-tight", totalQuickStats.net >= 0 ? "text-emerald-500" : "text-destructive")}>
-                {totalQuickStats.net >= 0 ? "+" : ""}{currencySymbol}{Math.round(totalQuickStats.net)}
+            <div className="mt-3.5 z-10">
+              <span className="technical-label text-[8px] opacity-55 block">NET POSITION</span>
+              <span className={cn("font-mono font-bold text-sm tracking-tight num-tabular", totalQuickStats.net >= 0 ? "text-emerald-500" : "text-destructive")}>
+                {totalQuickStats.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(totalQuickStats.net)).toLocaleString("en-GB")}
               </span>
             </div>
           </div>
@@ -727,16 +727,16 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 key={cat.id}
                 onClick={() => setSelectedCategoryId(cat.id.toString())}
                 className={cn(
-                  "flex-shrink-0 w-[160px] md:w-auto text-left border p-3.5 bg-card/40 transition-all relative overflow-hidden group select-none flex flex-col justify-between min-h-[95px] cursor-pointer hover:border-foreground/50",
+                  "flex-shrink-0 w-[150px] md:w-auto text-left p-3.5 rounded-[10px] surface-instrument transition-all relative overflow-hidden group select-none flex flex-col justify-between min-h-[92px] cursor-pointer hover:border-foreground/40",
                   isSelected 
-                    ? "border-foreground shadow-sm bg-secondary/35" 
-                    : "border-border"
+                    ? "border-foreground/50 bg-secondary/45" 
+                    : ""
                 )}
               >
                 <div className="flex items-center justify-between z-10 w-full min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                    <span className="font-bold text-[11px] uppercase tracking-tight truncate max-w-[90px] text-foreground">
+                    <span className="font-bold text-[11px] uppercase tracking-tight truncate max-w-[85px] text-foreground">
                       {cat.name}
                     </span>
                   </div>
@@ -744,7 +744,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                     <button
                       type="button"
                       onClick={(e) => handleDeleteCategory(cat.id, cat.name, e)}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 text-muted-foreground hover:text-destructive hover:bg-destructive/15 transition-all rounded-none cursor-pointer"
+                      className="opacity-65 md:opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/15 transition-all rounded-[6px] cursor-pointer"
                       title={`Delete ${cat.name}`}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -755,10 +755,10 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   </div>
                 </div>
 
-                <div className="mt-4 z-10">
-                  <span className="technical-label text-[8px] opacity-45 block">NET POSITION</span>
-                  <span className={cn("font-mono font-bold text-sm tracking-tight", cat.net >= 0 ? "text-emerald-500" : "text-destructive")}>
-                    {cat.net >= 0 ? "+" : ""}{currencySymbol}{Math.round(cat.net)}
+                <div className="mt-3.5 z-10">
+                  <span className="technical-label text-[8px] opacity-55 block">NET POSITION</span>
+                  <span className={cn("font-mono font-bold text-sm tracking-tight num-tabular", cat.net >= 0 ? "text-emerald-500" : "text-destructive")}>
+                    {cat.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(cat.net)).toLocaleString("en-GB")}
                   </span>
                 </div>
               </div>
@@ -767,44 +767,54 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         </div>
       </section>
 
-      {/* 3. Metrics Summary Bento Grid (Outflow, Inflow, Net) */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* 3. Compact 1+2 Metrics Summary Bento Grid */}
+      <section className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
         {/* Net Profit/Loss Card */}
-        <Tilt rotationFactor={6} className="p-6 md:p-8 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
+        <Tilt rotationFactor={6} className="col-span-2 md:col-span-1 p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
           <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Net Position</span>
-          <div className={cn("text-3xl md:text-5xl font-mono font-bold tracking-tighter z-10", metrics.net >= 0 ? "text-emerald-500" : "text-destructive")}>
+          <div className={cn("text-2xl sm:text-4xl font-mono font-bold tracking-tighter z-10", metrics.net >= 0 ? "text-emerald-500" : "text-destructive")}>
             <PrivacyValue>
-              <span>{metrics.net >= 0 ? "+" : ""}{currencySymbol}{metrics.net.toFixed(2)}</span>
+              <NumberTicker value={Math.abs(metrics.net)} prefix={`${metrics.net >= 0 ? "+" : "-"}${currencySymbol}`} />
             </PrivacyValue>
           </div>
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
         </Tilt>
 
         {/* Inflow Card */}
-        <Tilt rotationFactor={6} className="p-6 md:p-8 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
+        <Tilt rotationFactor={6} className="p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
           <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Total Inflow</span>
-          <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter text-foreground z-10">
+          <div className="text-2xl sm:text-4xl font-mono font-bold tracking-tighter text-foreground z-10">
             <PrivacyValue>
               <NumberTicker value={metrics.inflow} prefix={currencySymbol} />
             </PrivacyValue>
           </div>
-          <p className="text-[8px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-widest z-10">
-            {filteredExpenses.filter(e => (Number(e.amount) || 0) > 0).length} Credit Records
-          </p>
+          {(() => {
+            const creditCount = filteredExpenses.filter(e => (Number(e.amount) || 0) > 0).length
+            return (
+              <p className="text-[8px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-wider z-10">
+                {creditCount} {creditCount === 1 ? "Credit Record" : "Credit Records"}
+              </p>
+            )
+          })()}
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
         </Tilt>
 
         {/* Outflow Card */}
-        <Tilt rotationFactor={6} className="p-6 md:p-8 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
+        <Tilt rotationFactor={6} className="p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
           <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Total Spending</span>
-          <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter text-foreground z-10">
+          <div className="text-2xl sm:text-4xl font-mono font-bold tracking-tighter text-foreground z-10">
             <PrivacyValue>
               <NumberTicker value={metrics.outflow} prefix={currencySymbol} />
             </PrivacyValue>
           </div>
-          <p className="text-[8px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-widest z-10">
-            {filteredExpenses.filter(e => (Number(e.amount) || 0) < 0).length} Debit Records
-          </p>
+          {(() => {
+            const debitCount = filteredExpenses.filter(e => (Number(e.amount) || 0) < 0).length
+            return (
+              <p className="text-[8px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-wider z-10">
+                {debitCount} {debitCount === 1 ? "Debit Record" : "Debit Records"}
+              </p>
+            )
+          })()}
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
         </Tilt>
       </section>
@@ -826,7 +836,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 value={selectedCategoryId} 
                 onValueChange={(val: string | null) => setSelectedCategoryId(val || "ALL")}
               >
-                <SelectTrigger className="w-full h-10 px-3 border border-border bg-card rounded-none uppercase text-foreground font-mono text-xs">
+                <SelectTrigger className="w-full h-10 px-3 border border-border bg-card rounded-[8px] uppercase text-foreground font-mono text-xs">
                   {(() => {
                     if (selectedCategoryId === "ALL") return <span>ALL CATEGORIES</span>
                     const cat = categories.find(c => c.id.toString() === selectedCategoryId)
@@ -860,7 +870,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 <select
                   value={datePreset}
                   onChange={(e) => setDatePreset(e.target.value as DatePreset)}
-                  className="w-full h-10 px-3 pr-10 border border-border bg-card rounded-none uppercase text-foreground outline-none focus:border-foreground transition-colors appearance-none"
+                  className="w-full h-10 px-3 pr-10 border border-border bg-card rounded-[8px] uppercase text-foreground outline-none focus:border-foreground transition-colors appearance-none"
                 >
                   <option value="cycle" className="bg-[#121215] text-foreground font-mono py-1">Paycheck Cycle</option>
                   <option value="30days" className="bg-[#121215] text-foreground font-mono py-1">Last 30 Days</option>
@@ -881,7 +891,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   <select
                     value={selectedCycleId}
                     onChange={(e) => setSelectedCycleId(e.target.value)}
-                    className="w-full h-10 px-3 pr-10 border border-border bg-card rounded-none uppercase text-foreground outline-none focus:border-foreground transition-colors text-[10px] appearance-none"
+                    className="w-full h-10 px-3 pr-10 border border-border bg-card rounded-[8px] uppercase text-foreground outline-none focus:border-foreground transition-colors text-[10px] appearance-none"
                   >
                     {cycles.map((c) => (
                       <option key={c.id} value={c.id} className="bg-[#121215] text-foreground font-mono py-1">{c.label}</option>
@@ -901,7 +911,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                     type="date"
                     value={customStartDate}
                     onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="rounded-none h-10 border-border bg-card"
+                    className="rounded-[8px] h-10 border-border bg-card"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -910,7 +920,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                     type="date"
                     value={customEndDate}
                     onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="rounded-none h-10 border-border bg-card"
+                    className="rounded-[8px] h-10 border-border bg-card"
                   />
                 </div>
               </div>
@@ -919,7 +929,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             {/* Transaction Type Filter */}
             <div className="space-y-1.5">
               <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Record Type</Label>
-              <div className="grid grid-cols-3 border border-border bg-card p-0.5">
+              <div className="grid grid-cols-3 border border-border bg-card rounded-[8px] p-1 gap-1">
                 {[
                   { value: "all", label: "ALL" },
                   { value: "outflow", label: "DEBIT" },
@@ -929,7 +939,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                     key={opt.value}
                     onClick={() => setTypeFilter(opt.value as any)}
                     className={cn(
-                      "py-1.5 text-[9px] font-bold uppercase transition-all tracking-wider cursor-pointer",
+                      "py-1.5 rounded-[6px] text-[9px] font-bold uppercase transition-all tracking-wider cursor-pointer",
                       typeFilter === opt.value 
                         ? "bg-foreground text-background" 
                         : "hover:bg-secondary/40 text-muted-foreground"
@@ -947,10 +957,10 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
               <div className="relative">
                 <Input
                   type="text"
-                  placeholder="e.g. UBER, SALARY..."
+                  placeholder="e.g. SUPERMARKET, SALARY..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="rounded-none h-10 border-border pl-8 text-xs uppercase bg-card"
+                  className="rounded-[8px] h-10 border-border pl-8 text-xs uppercase bg-card"
                 />
                 <Search className="absolute left-2.5 top-3.5 h-3.5 w-3.5 text-muted-foreground/60" />
               </div>
@@ -1136,10 +1146,10 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
           </span>
         </div>
 
-        <Card className="rounded-none border-border ledger-border bg-card">
+        <Card className="rounded-[12px] surface-instrument border-border ledger-border">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
             <CardTitle className="text-base sm:text-lg font-mono tracking-tight">Audit Trail</CardTitle>
-            <span className="text-[10px] font-mono text-muted-foreground uppercase border border-border px-2 py-0.5">
+            <span className="text-[10px] font-mono text-muted-foreground uppercase border border-border rounded-[6px] px-2 py-0.5">
               Page {currentPage} of {Math.max(1, totalPages)}
             </span>
           </CardHeader>
@@ -1225,7 +1235,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 rounded-none px-3 font-bold bg-card"
+                    className="h-8 rounded-[7px] px-3 font-bold bg-card"
                     onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => Math.max(1, prev - 1)); }}
                     disabled={currentPage === 1}
                   >
@@ -1234,7 +1244,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 rounded-none px-3 font-bold bg-card"
+                    className="h-8 rounded-[7px] px-3 font-bold bg-card"
                     onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => Math.min(totalPages, prev + 1)); }}
                     disabled={currentPage === totalPages}
                   >

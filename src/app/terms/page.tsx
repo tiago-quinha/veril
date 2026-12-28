@@ -14,7 +14,7 @@ export default function TermsOfServicePage() {
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
             <LegerLogo size={28} variant="blade" className="transition-transform group-hover:scale-105 sm:w-8 sm:h-8" />
             <div>
-              <span className="text-xs sm:text-sm font-bold uppercase tracking-tighter block leading-none">LEGER_OS</span>
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-tighter block leading-none">VERIL</span>
               <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">Legal & Compliance</span>
             </div>
           </Link>
@@ -60,7 +60,7 @@ export default function TermsOfServicePage() {
             <span>Important Notice · Non-Financial Advice Disclaimer</span>
           </div>
           <p className="text-xs sm:text-sm text-foreground/90 font-sans leading-relaxed">
-            LEGER_OS is an automated software application and mathematical modeling tool designed exclusively for personal budgeting and cash flow simulation. <strong>LEGER_OS is not a licensed financial advisor, certified public accountant (CPA), registered investment broker, or banking institution.</strong> All mathematical projections, burn rates, and AI-generated suggestions are deterministic or probabilistic estimates based on past records and user inputs. You are solely responsible for your own financial, investment, and budgetary decisions.
+            Veril is an automated software application and mathematical modeling tool designed exclusively for personal budgeting and cash flow simulation. <strong>Veril is not a licensed financial advisor, certified public accountant (CPA), registered investment broker, or banking institution.</strong> All mathematical projections, burn rates, and AI-generated suggestions are deterministic or probabilistic estimates based on past records and user inputs. You are solely responsible for your own financial, investment, and budgetary decisions.
           </p>
         </div>
 
@@ -74,10 +74,10 @@ export default function TermsOfServicePage() {
                 <span className="font-mono text-xs text-muted-foreground">01.</span> Acceptance of Terms & Age Requirement
               </h2>
               <p>
-                By creating an account, accessing, or using <strong>LEGER_OS</strong> (the &quot;Service&quot;, &quot;Platform&quot;, or &quot;Mainframe&quot;), you agree to be bound by these Terms of Service and our Privacy Policy.
+                By creating an account, accessing, or using <strong>Veril</strong> (the &quot;Service&quot; or &quot;Platform&quot;), you agree to be bound by these Terms of Service and our Privacy Policy.
               </p>
               <p className="font-medium text-foreground">
-                <strong>Age Gate Requirement:</strong> You must be at least <strong>18 years of age</strong> (or the legal age of majority in your jurisdiction) to create an account or use LEGER_OS. If you are under 18 years of age, you are strictly prohibited from accessing or using the Service.
+                <strong>Age Gate Requirement:</strong> You must be at least <strong>18 years of age</strong> (or the legal age of majority in your jurisdiction) to create an account or use Veril. If you are under 18 years of age, you are strictly prohibited from accessing or using the Service.
               </p>
             </section>
 
@@ -87,10 +87,10 @@ export default function TermsOfServicePage() {
                 <span className="font-mono text-xs text-muted-foreground">02.</span> Scope of Service & Zero-Credential Architecture
               </h2>
               <p>
-                LEGER_OS provides personal ledger management, paycheck-synchronized cash flow projections (recency decay modeling), recurring subscription radar, and portfolio valuation audits.
+                Veril provides personal ledger management, paycheck-synchronized cash flow projections (recency decay modeling), recurring subscription radar, and portfolio valuation audits.
               </p>
               <p>
-                <strong>Zero-Credential Guarantee:</strong> LEGER_OS operates without requiring your banking passwords or credentials. Data ingestion occurs exclusively via client-uploaded file extracts (PDF/TXT) or user-configured device push automation webhooks.
+                <strong>Zero-Credential Guarantee:</strong> Veril operates without requiring your banking passwords or credentials. Data ingestion occurs exclusively via client-uploaded file extracts (PDF/TXT) or user-configured device push automation webhooks.
               </p>
             </section>
 
@@ -113,11 +113,11 @@ export default function TermsOfServicePage() {
                 <span className="font-mono text-xs text-muted-foreground">04.</span> Paid Subscriptions, Billing & Cancellation
               </h2>
               <p>
-                LEGER_OS provides a free <strong>Core Base Tier</strong> (unlimited manual expense tracking, CSV exports, paycheck cycle tracking) and an optional <strong>PRO Tier</strong> offering real-time AI neural ingestion, automated device webhooks, and multi-cycle predictive simulations.
+                Veril provides a free <strong>Core Base Tier</strong> (unlimited manual expense tracking, CSV exports, paycheck cycle tracking) and an optional <strong>PRO Tier</strong> offering real-time AI ingestion, automated device webhooks, and multi-cycle predictive simulations.
               </p>
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
                 <li><strong>Transparent Inclusive Pricing:</strong> All advertised subscription fees include applicable VAT and sales taxes. No surprise fees are added at checkout.</li>
-                <li><strong>Billing Processing:</strong> All subscription payments are processed securely via Stripe. LEGER_OS does not store or process raw credit card numbers.</li>
+                <li><strong>Billing Processing:</strong> All subscription payments are processed securely via Stripe. Veril does not store or process raw credit card numbers.</li>
                 <li><strong>Cancellation & Data Retention:</strong> You may cancel your subscription at any time via the in-app Stripe billing portal. Upon cancellation, you retain full PRO access through the end of the paid billing cycle, after which your account reverts to Core Free tier with a 90-day grace retention period for PRO neural memories.</li>
               </ul>
             </section>
@@ -128,7 +128,7 @@ export default function TermsOfServicePage() {
                 <span className="font-mono text-xs text-muted-foreground">05.</span> Multi-Provider AI & User API Keys
               </h2>
               <p>
-                LEGER_OS provides a multi-provider neural bridge connecting to Google Gemini, OpenAI, Groq, or self-hosted Ollama. PRO users receive monthly quota allowances. Users may also provide their own personal API keys for unmetered local access, in which case API requests are routed directly to the provider under the user&apos;s individual provider terms.
+                Veril provides a multi-provider AI bridge connecting to Google Gemini, OpenAI, Groq, or self-hosted Ollama. PRO users receive monthly quota allowances. Users may also provide their own personal API keys for unmetered local access, in which case API requests are routed directly to the provider under the user&apos;s individual provider terms.
               </p>
             </section>
 
@@ -138,10 +138,10 @@ export default function TermsOfServicePage() {
                 <span className="font-mono text-xs text-muted-foreground">06.</span> Limitation of Liability & Warranty Disclaimer
               </h2>
               <p>
-                THE SERVICE IS PROVIDED ON AN &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; BASIS WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL LEGER_OS, ITS AUTHORS, OR OPERATORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF PROFITS, DATA LOSS, FINANCIAL MISCALCULATIONS, OR BANK CHARGES ARISING OUT OF OR IN CONNECTION WITH YOUR USE OF THE SERVICE.
+                THE SERVICE IS PROVIDED ON AN &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; BASIS WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL VERIL, ITS AUTHORS, OR OPERATORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF PROFITS, DATA LOSS, FINANCIAL MISCALCULATIONS, OR BANK CHARGES ARISING OUT OF OR IN CONNECTION WITH YOUR USE OF THE SERVICE.
               </p>
               <p>
-                OUR TOTAL AGGREGATE LIABILITY UNDER THESE TERMS SHALL NOT EXCEED THE TOTAL AMOUNT PAID BY YOU TO LEGER_OS IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
+                OUR TOTAL AGGREGATE LIABILITY UNDER THESE TERMS SHALL NOT EXCEED THE TOTAL AMOUNT PAID BY YOU TO VERIL IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
               </p>
             </section>
 

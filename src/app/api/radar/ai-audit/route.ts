@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const commitmentRatio = targetIncome > 0 ? ((totalMonthlyCommitment / targetIncome) * 100).toFixed(1) : "0.0";
 
     const prompt = `
-      You are the LEGER_OS Neural Subscription Auditor, a high-precision personal finance intelligence engine.
+      You are the Veril Subscription Auditor, a high-precision personal finance intelligence engine.
       Analyze the user's recurring commitments and provide high-utility mathematical optimizations.
 
       SUBSCRIPTION DATA:

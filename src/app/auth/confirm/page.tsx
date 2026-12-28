@@ -14,7 +14,7 @@ export default function AuthConfirmPage() {
   const router = useRouter()
 
   useEffect(() => {
-    toast.success("Welcome to LEGER_OS")
+    toast.success("Welcome to Veril")
   }, [])
 
   return (
@@ -72,7 +72,7 @@ export default function AuthConfirmPage() {
               variant="default" 
               className="w-full rounded-none font-mono text-xs uppercase tracking-widest py-6 bg-foreground text-background hover:opacity-90 transition-all flex items-center justify-center gap-2 group cursor-pointer"
             >
-              Enter LEGER_OS Dashboard
+              Enter Veril Dashboard
               <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
             </MagneticButton>
           </Link>

@@ -1,5 +1,6 @@
 import { getAdminClient } from "@/lib/supabase-admin"
 import { createClient as createServerClient } from "@/lib/supabase-server"
+import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
@@ -80,10 +81,10 @@ export async function POST(request: Request) {
     // 3. Transactions Restore (with deduplication)
     if (vault.expenses && Array.isArray(vault.expenses)) {
       // Get existing expenses to deduplicate
-      const { data: existingExpenses } = await supabaseAdmin
-        .from("tracker_expense")
-        .select("date, merchant, amount")
-        .eq("user_id", user.id)
+      const { data: existingExpenses } = await fetchAllUserExpenses(supabaseAdmin, user.id, {
+        select: "date, merchant, amount",
+        ascending: false,
+      })
 
       const existingFingerprints = new Set(
         (existingExpenses || []).map((e: any) => `${e.date}_${(e.merchant || "").toLowerCase()}_${parseFloat(e.amount).toFixed(2)}`)

@@ -36,7 +36,7 @@ export default function ForbiddenPage() {
         </div>
 
         <p className="text-xs text-muted-foreground font-sans leading-relaxed text-left bg-secondary/20 p-4 border border-border">
-          The node or resource you are trying to access requires elevated **LEGER_OS PRO Tier** permissions or an active session key. If you were attempting to use automated bank push sync, neural simulations, or statement parsing, please upgrade your subscription tier below.
+          The resource you are trying to access requires elevated **Veril PRO** permissions or an active session key. If you were attempting to use automated bank push sync, simulations, or statement parsing, please upgrade your subscription tier below.
         </p>
 
         <div className="space-y-3 pt-2">

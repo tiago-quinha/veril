@@ -1,7 +1,7 @@
 {
-  "name": "LEGER_OS // Personal Finance Mainframe",
-  "short_name": "LEGER_OS",
-  "description": "High-Precision Paycheck Cycle Budget & Expense Mainframe",
+  "name": "Veril — Payday-Cycle Personal Finance",
+  "short_name": "Veril",
+  "description": "Payday-cycle personal finance, without sharing your bank password.",
   "id": "leger-os-pwa",
   "start_url": "/",
   "display": "standalone",
@@ -37,12 +37,12 @@
   ],
   "shortcuts": [
     {
-      "name": "Ledger Expenses",
+      "name": "Ledger",
       "url": "/expenses",
       "description": "View and record transactions"
     },
     {
-      "name": "Leger AI",
+      "name": "Veril AI",
       "url": "/leger-ai",
       "description": "Query your financial intelligence assistant"
     },

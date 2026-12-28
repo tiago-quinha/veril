@@ -9,17 +9,23 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
     
     if (!error) {
-      // If triggered from Native Android Capacitor App, deep-link back into the APK
+      // If triggered from Native Android/iOS Capacitor App via Chrome Custom Tab,
+      // hand off session tokens cleanly via URL hash fragment (#) — fragments are never sent to servers or HTTP logs.
       if (source === 'capacitor') {
-        const appReturnUrl = `com.legeros.app://auth/callback`
+        const accessToken = data?.session?.access_token || ''
+        const refreshToken = data?.session?.refresh_token || ''
+        const hashParams = accessToken && refreshToken
+          ? `#access_token=${encodeURIComponent(accessToken)}&refresh_token=${encodeURIComponent(refreshToken)}`
+          : ''
+        const appReturnUrl = `com.legeros.app://auth/callback${hashParams}`
         const html = `<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
-    <title>Authenticating LEGER_OS...</title>
+    <title>Authenticating Veril...</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
       body {
@@ -36,16 +42,18 @@ export async function GET(request: Request) {
       }
       .card {
         text-align: center;
-        background: rgba(24, 24, 27, 0.8);
-        border: 1px solid #27272a;
+        background: #101015;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 16px;
         padding: 32px;
         max-width: 360px;
         width: 100%;
+        box-shadow: 0 24px 64px rgba(0,0,0,0.75);
       }
       .title {
-        font-size: 14px;
+        font-size: 13px;
         font-family: monospace;
-        letter-spacing: 0.15em;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
         margin-bottom: 8px;
         font-weight: bold;
@@ -58,13 +66,14 @@ export async function GET(request: Request) {
       }
       .btn {
         display: inline-block;
-        background: #10b981;
-        color: #000;
+        background: #f4f4f5;
+        color: #09090b;
         font-weight: bold;
         text-transform: uppercase;
         font-size: 11px;
         letter-spacing: 0.1em;
-        padding: 10px 20px;
+        padding: 12px 22px;
+        border-radius: 8px;
         text-decoration: none;
         font-family: monospace;
       }
@@ -73,13 +82,11 @@ export async function GET(request: Request) {
   <body>
     <div class="card">
       <div class="title">Authentication Verified</div>
-      <div class="desc">Returning to LEGER_OS Android App...</div>
-      <a href="${appReturnUrl}" class="btn">Open LEGER_OS</a>
+      <div class="desc">Returning to Veril App...</div>
+      <a href="${appReturnUrl}" class="btn">Open Veril</a>
     </div>
     <script>
-      // Immediately trigger Android custom scheme deep-link
       window.location.href = "${appReturnUrl}";
-      // Fallback to web app after delay if app not opened
       setTimeout(function() {
         window.location.href = "${origin}${next}";
       }, 2500);

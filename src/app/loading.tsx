@@ -173,9 +173,9 @@ export default function DashboardLoading() {
       <footer className="w-full border-t border-border/40 py-6 mt-16 relative z-10 font-mono text-[10px] text-muted-foreground">
         <div className="mx-auto max-w-[1500px] px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-foreground/80">
-            <span className="font-bold uppercase tracking-wider text-foreground">LEGER_OS</span>
+            <span className="font-bold uppercase tracking-wider text-foreground">VERIL</span>
             <span className="opacity-40">•</span>
-            <span className="uppercase tracking-widest text-[9px]">Personal Finance Mainframe</span>
+            <span className="uppercase tracking-widest text-[9px]">Payday-Cycle Personal Finance</span>
           </div>
 
           <div className="flex items-center gap-4 uppercase tracking-wider text-[9px]">

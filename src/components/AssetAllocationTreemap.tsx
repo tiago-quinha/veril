@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useSystem } from "@/lib/SystemContext";
 import { PrivacyValue } from "@/components/ui/privacy-value";
@@ -361,7 +361,7 @@ interface AssetAllocationTreemapProps {
   className?: string;
 }
 
-export function AssetAllocationTreemap({
+export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap({
   assets,
   onSelectAsset,
   className,
@@ -456,7 +456,7 @@ export function AssetAllocationTreemap({
   return (
     <div
       className={cn(
-        "space-y-4 border border-border ledger-border p-4 md:p-6 bg-card/20 relative rounded-none",
+        "space-y-4 border border-border ledger-border p-4 md:p-6 bg-card/20 relative rounded-[12px]",
         className
       )}
     >
@@ -504,7 +504,7 @@ export function AssetAllocationTreemap({
 
       {/* 2. Dynamic Heatmap Treemap Visualization */}
       {treemapNodes.length > 0 ? (
-        <div className="relative w-full aspect-[4/5] sm:aspect-[4/3] min-h-[340px] max-h-[480px] bg-background/50 border border-border/60 p-0.5 rounded-none overflow-hidden">
+        <div className="relative w-full aspect-[4/5] sm:aspect-[4/3] min-h-[340px] max-h-[480px] bg-background/50 border border-border/60 p-0.5 rounded-[10px] overflow-hidden">
           {treemapNodes.map((node) => {
             const isHovered = hoveredNodeId === node.asset.id;
             const dynamicStyle = getDynamicHeatmapStyle(
@@ -549,7 +549,7 @@ export function AssetAllocationTreemap({
                     boxShadow: dynamicStyle.shadow,
                   }}
                   className={cn(
-                    "h-full w-full rounded-none border p-1 sm:p-1.5 cursor-pointer select-none transition-all duration-200 overflow-hidden relative group",
+                    "h-full w-full rounded-[6px] border p-1 sm:p-1.5 cursor-pointer select-none transition-all duration-200 overflow-hidden relative group",
                     isShortAndWide
                       ? "flex flex-row items-center justify-center gap-2"
                       : "flex flex-col items-center justify-center text-center"
@@ -627,21 +627,21 @@ export function AssetAllocationTreemap({
       <button
         type="button"
         onClick={() => setIsSeeAllOpen(true)}
-        className="w-full rounded-none bg-card/60 hover:bg-secondary text-foreground font-mono text-[9px] sm:text-[10px] uppercase tracking-widest font-bold py-2.5 transition-all duration-150 flex items-center justify-center border border-border hover:border-foreground/30 cursor-pointer select-none active:scale-[0.99]"
+        className="w-full rounded-[8px] surface-instrument hover:bg-white/[0.06] text-foreground font-mono text-[9px] sm:text-[10px] uppercase tracking-widest font-bold py-2.5 transition-all duration-150 flex items-center justify-center hover:border-foreground/30 cursor-pointer select-none active:scale-[0.99]"
       >
         SEE ALL ALLOCATIONS
       </button>
 
       {/* 4. Full Breakdown Dialog */}
       <Dialog open={isSeeAllOpen} onOpenChange={setIsSeeAllOpen}>
-        <DialogContent className="bg-card border border-border rounded-none p-5 sm:p-6 font-mono text-xs w-[92vw] max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-          <DialogHeader className="border-b border-border pb-3 mb-3 shrink-0">
-            <div className="flex items-center justify-between">
+        <DialogContent className="bg-[#101015] border border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[92vw] max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <DialogHeader className="border-b border-white/[0.08] pb-3 mb-3 shrink-0">
+            <div className="flex items-center justify-between pr-8">
               <div>
                 <DialogTitle className="text-xs uppercase tracking-widest font-mono font-bold text-foreground">
                   ASSET ALLOCATION BREAKDOWN
                 </DialogTitle>
-                <DialogDescription className="text-[9px] uppercase font-mono tracking-wider text-muted-foreground mt-0.5">
+                <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground mt-0.5">
                   Portfolio weighting and performance dynamics
                 </DialogDescription>
               </div>
@@ -665,7 +665,7 @@ export function AssetAllocationTreemap({
                     setIsSeeAllOpen(false);
                     if (onSelectAsset) onSelectAsset(item.asset.id);
                   }}
-                  className="p-2.5 rounded-none border border-border/80 bg-card/40 hover:bg-secondary/40 hover:border-foreground/40 transition-all flex items-center justify-between gap-3 cursor-pointer select-none"
+                  className="p-2.5 rounded-[10px] border border-white/[0.08] bg-white/[0.025] hover:bg-white/[0.06] hover:border-white/[0.2] transition-all flex items-center justify-between gap-3 cursor-pointer select-none"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <TreemapAssetIcon
@@ -678,7 +678,7 @@ export function AssetAllocationTreemap({
                         <span className="font-bold text-xs uppercase text-foreground font-mono truncate">
                           {item.asset.symbol || item.asset.asset_name}
                         </span>
-                        <span className="text-[8.5px] font-mono text-muted-foreground px-1.5 py-0.5 rounded-none bg-secondary/60 border border-border/60 uppercase">
+                        <span className="text-[8.5px] font-mono text-muted-foreground px-1.5 py-0.5 rounded-[5px] bg-white/[0.06] border border-white/[0.08] uppercase">
                           {item.asset.asset_type === "stock_etf" ? "STOCKS" : item.asset.asset_type.toUpperCase()}
                         </span>
                       </div>
@@ -690,7 +690,7 @@ export function AssetAllocationTreemap({
 
                   <div className="text-right shrink-0 space-y-0.5">
                     <div className="flex items-center justify-end gap-1.5">
-                      <span className="font-bold text-xs text-foreground font-mono">
+                      <span className="font-bold text-xs text-foreground font-mono num-tabular">
                         <PrivacyValue>
                           {currencySymbol}
                           {item.valuation.toLocaleString("en-US", {
@@ -704,7 +704,7 @@ export function AssetAllocationTreemap({
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 text-[9.5px] font-mono font-bold">
+                    <div className="flex items-center justify-end gap-2 text-[9.5px] font-mono font-bold num-tabular">
                       <span className={cn(is24hPos ? "text-emerald-500" : "text-rose-500")}>
                         {is24hPos ? "+" : ""}{item.change24h.toFixed(2)}% (24H)
                       </span>
@@ -719,7 +719,7 @@ export function AssetAllocationTreemap({
             })}
           </div>
 
-          <div className="border-t border-border pt-3 mt-3 flex items-center justify-between text-[11px] font-mono shrink-0">
+          <div className="border-t border-white/[0.08] pt-3 mt-3 flex items-center justify-between text-[11px] font-mono shrink-0">
             <span className="text-muted-foreground uppercase">TOTAL ALLOCATED</span>
             <span className="font-bold text-foreground">
               <PrivacyValue>
@@ -735,4 +735,4 @@ export function AssetAllocationTreemap({
       </Dialog>
     </div>
   );
-}
+});

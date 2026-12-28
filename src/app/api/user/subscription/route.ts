@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
       if (error) throw error
 
-      return NextResponse.json({ success: true, message: "Welcome to LEGER_OS PRO!" })
+      return NextResponse.json({ success: true, message: "Welcome to Veril PRO!" })
     } else if (action === "claim_discount") {
       // In production, discount claims must process through Stripe payment intent
       if (process.env.NODE_ENV === "production" && process.env.STRIPE_SECRET_KEY) {

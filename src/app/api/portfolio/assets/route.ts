@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerCookieClient } from "@/lib/supabase-server";
 import { getAdminClient } from "@/lib/supabase-admin";
+import { fetchAllUserExpenses } from "@/lib/supabase-queries";
 
 async function getAuthUser(req: Request) {
   let user: any = null;
@@ -65,11 +66,11 @@ export async function GET(req: Request) {
         ? balanceData.date.split("T")[0] 
         : new Date(balanceData.date).toISOString().split("T")[0];
 
-      const { data: txs } = await adminDb
-        .from("tracker_expense")
-        .select("amount")
-        .eq("user_id", user.id)
-        .gte("date", `${snapDateStr}T00:00:00.000Z`);
+      const { data: txs } = await fetchAllUserExpenses(adminDb, user.id, {
+        select: "amount",
+        ascending: true,
+        gteDate: `${snapDateStr}T00:00:00.000Z`,
+      });
 
       const netTx = (txs || []).reduce((sum: number, tx: any) => sum + (parseFloat(tx.amount) || 0), 0);
       liquidBalance = parseFloat((baseSnap + netTx).toFixed(2));
@@ -132,7 +133,7 @@ export async function POST(req: Request) {
 
       if (count !== null && count >= 15) {
         return NextResponse.json(
-          { error: "Core Free tier is limited to 15 portfolio assets. Upgrade to LEGER_OS PRO for unlimited asset tracking." },
+          { error: "Core Free tier is limited to 15 portfolio assets. Upgrade to Veril PRO for unlimited asset tracking." },
           { status: 403 }
         );
       }

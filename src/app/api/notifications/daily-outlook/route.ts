@@ -422,7 +422,7 @@ async function handleDispatch(request: NextRequest) {
         const now = new Date()
         const fullDateStr = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: userTz }).format(now)
         titleText = `🌅 Morning Outlook · ${fullDateStr}`
-        summaryText = `Daily cycle active · Safe burn tracking active in LEGER_OS.`
+        summaryText = `Daily cycle active · Safe burn tracking active in Veril.`
       }
     }
 

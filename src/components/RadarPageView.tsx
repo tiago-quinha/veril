@@ -21,6 +21,8 @@ import { detectRecurringCadence, DetectedSubscription } from "@/lib/cadence-dete
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
 import { PrivacyValue } from "@/components/ui/privacy-value"
+import { MerchantTile } from "@/components/ui/merchant-tile"
+import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { toast } from "sonner"
 
 interface RadarPageViewProps {
@@ -298,24 +300,24 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
   const totalAnnual = radarData.totalAnnualCommitment
 
   return (
-    <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-36 md:pb-8 w-full">
-      {/* 1. Header (Strict Normalized Subpage Header Standard) */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 md:pb-6 relative border-b border-border">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
+    <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-5 md:space-y-8 pb-44 md:pb-8 w-full">
+      {/* 1. Header — right-aligned Restore/Pin action on mobile */}
+      <header className="flex flex-row items-end justify-between gap-3 pb-3 md:pb-5 relative border-b border-border">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex items-center gap-2.5 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <Radio className="h-3.5 w-3.5" />
             <span>Subscription radar</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words font-sans">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words font-sans">
             Radar
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsPinDrawerOpen(true)}
-            className="hidden sm:flex h-9 px-3.5 bg-foreground text-background hover:bg-foreground/90 border border-foreground text-[10px] font-mono font-bold uppercase tracking-wider items-center gap-1.5 transition-colors cursor-pointer rounded-none shadow-xs"
+            className="hidden sm:flex h-9 px-3.5 bg-foreground text-background hover:bg-foreground/90 border border-foreground text-[10px] font-mono font-bold uppercase tracking-wider items-center gap-1.5 transition-colors cursor-pointer rounded-[8px] shadow-xs"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>PIN RECURRING BILL</span>
@@ -325,7 +327,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
             <button
               type="button"
               onClick={handleResetDismissed}
-              className="h-9 px-3 bg-secondary/40 hover:bg-secondary border border-border text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 cursor-pointer rounded-none"
+              className="h-9 px-3 surface-instrument hover:border-foreground/25 text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 cursor-pointer rounded-[8px]"
               title="Restore dismissed subscriptions"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -335,53 +337,57 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
         </div>
       </header>
 
-      {/* 2. Executive Metric Summary Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+      {/* 2. Compact 2-Up Executive Metric Summary Cards */}
+      <section className="grid grid-cols-2 gap-3 sm:gap-4">
         {/* Metric 1: Monthly Commitment */}
-        <Tilt rotationFactor={6} className="p-5 md:p-6 space-y-2 bg-card/20 border border-border relative group overflow-hidden glow-card">
+        <Tilt rotationFactor={6} className="p-4 md:p-6 space-y-2 relative group overflow-hidden glow-card">
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={350} />
-          <div className="space-y-0.5 z-10">
+          <div className="space-y-1 z-10">
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit block">
               MONTHLY RECURRING
             </span>
-            <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter text-foreground z-10 flex items-baseline">
-              <PrivacyValue>{currencySymbol}{totalMonthly.toFixed(2)}</PrivacyValue>
-              <span className="text-xs font-normal text-muted-foreground ml-1.5">/MO</span>
+            <div className="z-10 flex items-baseline gap-1 pt-0.5">
+              <PrivacyValue>
+                <CurrencyFigure amount={totalMonthly} symbol={currencySymbol} size="lg" className="text-foreground" />
+              </PrivacyValue>
+              <span className="text-[10px] font-mono text-muted-foreground">/MO</span>
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">
-            FIXED OVERHEAD ACROSS {radarData.subscriptions.length} ACTIVE SERVICE{radarData.subscriptions.length !== 1 ? "S" : ""}.
+          <p className="text-[9px] sm:text-[10px] text-muted-foreground font-mono uppercase z-10 truncate">
+            {radarData.subscriptions.length} ACTIVE SERVICE{radarData.subscriptions.length !== 1 ? "S" : ""}
           </p>
         </Tilt>
 
         {/* Metric 2: Annual Projected Cost */}
-        <Tilt rotationFactor={6} className="p-5 md:p-6 space-y-2 bg-card/20 border border-border relative group overflow-hidden glow-card">
+        <Tilt rotationFactor={6} className="p-4 md:p-6 space-y-2 relative group overflow-hidden glow-card">
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={350} />
-          <div className="space-y-0.5 z-10">
+          <div className="space-y-1 z-10">
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit block">
               ANNUAL PROJECTED
             </span>
-            <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter text-foreground z-10 flex items-baseline">
-              <PrivacyValue>{currencySymbol}{totalAnnual.toFixed(2)}</PrivacyValue>
-              <span className="text-xs font-normal text-muted-foreground ml-1.5">/YR</span>
+            <div className="z-10 flex items-baseline gap-1 pt-0.5">
+              <PrivacyValue>
+                <CurrencyFigure amount={totalAnnual} symbol={currencySymbol} size="lg" className="text-foreground" />
+              </PrivacyValue>
+              <span className="text-[10px] font-mono text-muted-foreground">/YR</span>
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">
-            ESTIMATED 12-MONTH RECURRING CASH OUTFLOW.
+          <p className="text-[9px] sm:text-[10px] text-muted-foreground font-mono uppercase z-10 truncate">
+            12-MONTH OUTFLOW
           </p>
         </Tilt>
       </section>
 
       {/* 3. Silent Price Hike Alert Banner (if any) */}
       {radarData.priceIncreases.length > 0 && (
-        <section className="p-4 sm:p-5 bg-amber-500/10 border border-amber-500/30 rounded-none space-y-2.5">
+        <section className="p-4 sm:p-5 bg-amber-500/10 border border-amber-500/30 rounded-[12px] space-y-2.5">
           <div className="flex items-center gap-2 text-amber-500 text-xs font-bold uppercase tracking-wider font-mono">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>SUBSCRIPTION PRICE INCREASE DETECTED</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {radarData.priceIncreases.map((hike, idx) => (
-              <div key={idx} className="p-3 bg-background/90 border border-border/80 rounded-none text-xs space-y-1 shadow-xs">
+              <div key={idx} className="p-3 bg-background/90 border border-border/80 rounded-[9px] text-xs space-y-1 shadow-xs">
                 <div className="font-bold text-foreground uppercase truncate text-xs">{hike.merchant}</div>
                 <div className="text-[11px] text-muted-foreground flex items-center justify-between font-mono">
                   <span>WAS {currencySymbol}{hike.previousAmount.toFixed(2)}</span>
@@ -398,7 +404,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
 
       {/* 4. Upcoming Pre-Charge Alerts (Due within 7 days or overdue) */}
       {upcomingAlerts.length > 0 && (
-        <section className="p-4 sm:p-5 bg-card/30 border border-border rounded-none space-y-3">
+        <section className="p-4 sm:p-5 bg-card/30 border border-border rounded-[12px] space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-foreground text-xs font-bold font-mono uppercase tracking-wider">
               <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -411,12 +417,12 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
               <div
                 key={idx}
                 onClick={() => setSelectedSubForDetails(sub)}
-                className="p-3 bg-background/90 border border-border hover:border-foreground/40 transition-colors rounded-none text-xs space-y-1.5 shadow-xs cursor-pointer group"
+                className="p-3 surface-instrument hover:border-foreground/40 transition-colors rounded-[10px] text-xs space-y-1.5 shadow-xs cursor-pointer group"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-foreground uppercase truncate text-xs">{sub.merchant}</span>
                   <span className={cn(
-                    "text-[9px] font-mono font-bold px-1.5 py-0.5 border uppercase shrink-0",
+                    "text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-[5px] border uppercase shrink-0",
                     dueInfo.isDueToday ? "bg-amber-500/20 text-amber-500 border-amber-500/40" :
                     dueInfo.isDueTomorrow ? "bg-amber-500/10 text-amber-500 border-amber-500/30" :
                     "bg-secondary text-foreground border-border"
@@ -446,7 +452,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search recurring bills..."
-            className="w-full h-8 pl-9 pr-3 text-xs bg-card border border-border/60 rounded-none focus:outline-none focus:border-foreground/30 font-sans text-foreground placeholder:text-muted-foreground/40"
+            className="w-full h-10 pl-9 pr-3 text-base sm:text-xs bg-card border border-border/60 rounded-[8px] focus:outline-none focus:border-foreground/30 font-sans text-foreground placeholder:text-muted-foreground/40"
           />
         </div>
 
@@ -463,7 +469,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                 type="button"
                 onClick={() => setFilterCadence(cad)}
                 className={cn(
-                  "px-3.5 py-1.5 text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
+                  "px-3.5 py-2 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
                   isActive
                     ? "bg-foreground border-foreground text-background font-black"
                     : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
@@ -479,41 +485,40 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
       {/* 6. Subscriptions Grid */}
       <div className="space-y-4">
         {filteredSubscriptions.length === 0 ? (
-          <div className="p-16 text-center border border-border/40 bg-card/10 space-y-3">
+          <div className="p-12 text-center rounded-[10px] surface-instrument space-y-3">
             <CreditCard className="h-10 w-10 mx-auto text-muted-foreground/40" />
             <p className="text-xs font-bold text-muted-foreground uppercase">NO RECURRING SUBSCRIPTIONS FOUND.</p>
             <p className="text-[11px] text-muted-foreground/70 uppercase">TRY SWITCHING FILTERS OR USE "+ PIN RECURRING BILL" TO ADD ONE.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-5">
             {filteredSubscriptions.map((sub) => {
               const isHiked = sub.status === "price_jump" || (sub.priceChangePercent && sub.priceChangePercent > 5)
               const dueInfo = getDueDateInfo(sub.nextExpectedDate)
+              const cat = categories.find(c => (sub.categoryId && c.id === sub.categoryId) || (sub.categoryName && c.name.toUpperCase() === sub.categoryName.toUpperCase()))
               
               return (
                 <div
                   key={sub.id}
                   onClick={() => setSelectedSubForDetails(sub)}
                   className={cn(
-                    "p-5 bg-card/30 hover:bg-card/60 border border-border transition-all space-y-4 rounded-none flex flex-col justify-between relative group cursor-pointer",
-                    isHiked && "border-amber-500/50"
+                    "p-4 sm:p-5 rounded-[10px] surface-instrument hover:border-foreground/20 transition-colors space-y-3.5 flex flex-col justify-between relative group cursor-pointer active:scale-[0.992]",
+                    isHiked && "border-amber-500/45"
                   )}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="text-base font-bold text-foreground uppercase truncate tracking-tight">{sub.merchant}</div>
-                        {(() => {
-                          const cat = categories.find(c => (sub.categoryId && c.id === sub.categoryId) || (sub.categoryName && c.name.toUpperCase() === sub.categoryName.toUpperCase()))
-                          return (
-                            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase font-mono truncate">
-                              {cat && (
-                                <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                              )}
-                              <span className="truncate">{sub.categoryName || "RECURRING COMMITMENT"}</span>
-                            </div>
-                          )
-                        })()}
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <MerchantTile merchant={sub.merchant} categoryColor={cat?.color} size="md" isRecurring />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm sm:text-base font-bold text-foreground uppercase truncate tracking-tight">{sub.merchant}</div>
+                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase font-mono truncate">
+                            {cat && (
+                              <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                            )}
+                            <span className="truncate">{sub.categoryName || "RECURRING COMMITMENT"}</span>
+                          </div>
+                        </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         {/* Interactive Cadence Toggle Pill */}
@@ -522,22 +527,24 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                           onClick={(e) => handleToggleCadence(sub.merchant, sub.cadence, e)}
                           title={`Click to switch between Monthly and Annual (currently ${sub.cadence.toUpperCase()})`}
                           className={cn(
-                            "px-2.5 py-1 text-[9px] font-mono font-bold uppercase tracking-wider border rounded-none transition-all cursor-pointer flex items-center gap-1.5 hover:border-foreground bg-secondary text-foreground border-border",
-                            isHiked && "bg-amber-500/10 text-amber-500 border-amber-500/30"
+                            "min-h-[32px] px-2.5 py-1 text-[9px] font-mono font-bold uppercase tracking-wider border rounded-[7px] transition-all cursor-pointer flex items-center gap-1.5 hover:border-foreground bg-secondary text-foreground border-border",
+                            isHiked && "bg-amber-500/10 text-amber-400 border-amber-500/35"
                           )}
                         >
                           <span>{sub.cadence.toUpperCase()}</span>
-                          <RefreshCw className="h-2.5 w-2.5 opacity-50 hover:opacity-100" />
+                          <RefreshCw className="h-2.5 w-2.5 opacity-60 hover:opacity-100" />
                         </button>
                       </div>
                     </div>
 
                     <div className="flex items-baseline justify-between pt-3 border-t border-border/30">
                       <span className="text-[10px] text-muted-foreground uppercase tracking-wider">LATEST CHARGE</span>
-                      <span className="text-lg font-bold text-foreground font-mono">
-                        <PrivacyValue>{currencySymbol}{sub.latestAmount.toFixed(2)}</PrivacyValue>
-                        <span className="text-[10px] text-muted-foreground ml-1">/{sub.cadence === "annual" ? "YR" : "MO"}</span>
-                      </span>
+                      <div className="flex items-baseline gap-1">
+                        <PrivacyValue>
+                          <CurrencyFigure amount={sub.latestAmount} symbol={currencySymbol} size="md" className="text-foreground" />
+                        </PrivacyValue>
+                        <span className="text-[10px] font-mono text-muted-foreground">/{sub.cadence === "annual" ? "YR" : "MO"}</span>
+                      </div>
                     </div>
                   </div>
 
@@ -545,9 +552,8 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                     <div className="flex items-center gap-1.5">
                       {dueInfo.isDueSoon || dueInfo.isOverdue ? (
                         <span className={cn(
-                          "text-[9px] font-mono font-bold px-1.5 py-0.5 border uppercase",
-                          dueInfo.isDueToday ? "text-amber-500 bg-amber-500/10 border-amber-500/30" :
-                          dueInfo.isDueTomorrow ? "text-amber-500 bg-amber-500/10 border-amber-500/30" :
+                          "text-[9px] font-mono font-bold px-2 py-0.5 rounded-[5px] border uppercase",
+                          dueInfo.isDueToday || dueInfo.isDueTomorrow ? "text-amber-400 bg-amber-500/10 border-amber-500/30" :
                           "text-foreground bg-secondary border-border"
                         )}>
                           {dueInfo.text}
@@ -575,7 +581,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
         <AnimatePresence>
           {selectedSubForDetails && (
             <div 
-              className="fixed inset-0 z-[100003] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-background/80 backdrop-blur-md"
+              className="fixed inset-0 z-[100005] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm"
               onClick={(e) => {
                 if (e.target === e.currentTarget) setSelectedSubForDetails(null)
               }}
@@ -584,16 +590,22 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
-                transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                className="w-full sm:max-w-md bg-[#09090b] border-t sm:border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col font-mono text-xs max-h-[90vh]"
+                transition={{ type: "spring", damping: 28, stiffness: 320 }}
+                drag="y"
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0.05, bottom: 0.6 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > 70 || info.velocity.y > 350) setSelectedSubForDetails(null)
+                }}
+                className="w-full sm:max-w-md bg-[#101015] border-t sm:border border-white/[0.12] rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] overflow-hidden flex flex-col font-mono text-xs max-h-[90vh] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-0"
               >
                 {/* Top Drag Handle Indicator */}
-                <div className="w-full flex sm:hidden justify-center py-2.5 bg-secondary/10 border-b border-border/40 shrink-0">
-                  <div className="w-12 h-1 bg-muted-foreground/30 rounded-full" />
+                <div className="w-full flex sm:hidden justify-center pt-2.5 pb-1.5 shrink-0">
+                  <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
                 </div>
 
                 {/* Drawer Header */}
-                <div className="p-5 border-b border-border/40 flex items-center justify-between">
+                <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-tight">
                     <Radio className="h-4 w-4 text-foreground" />
                     <span className="truncate">{selectedSubForDetails.merchant}</span>
@@ -601,7 +613,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                   <button 
                     type="button" 
                     onClick={() => setSelectedSubForDetails(null)}
-                    className="p-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -612,14 +624,14 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                   {/* Cadence Switcher */}
                   <div className="space-y-1.5">
                     <span className="text-[10px] text-muted-foreground uppercase tracking-wider">SUBSCRIPTION CADENCE</span>
-                    <div className="grid grid-cols-2 gap-1.5 bg-secondary/30 p-1 border border-border">
+                    <div className="grid grid-cols-2 gap-1 surface-well p-1 rounded-[10px] border border-white/[0.08]">
                       <button
                         type="button"
                         onClick={() => handleSetCadence(selectedSubForDetails.merchant, "monthly")}
                         className={cn(
-                          "h-8 text-[10px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1",
+                          "h-9 rounded-[7px] text-[10px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1",
                           selectedSubForDetails.cadence === "monthly" 
-                            ? "bg-foreground text-background" 
+                            ? "bg-foreground text-background shadow-sm" 
                             : "text-muted-foreground hover:text-foreground"
                         )}
                       >
@@ -629,9 +641,9 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                         type="button"
                         onClick={() => handleSetCadence(selectedSubForDetails.merchant, "annual")}
                         className={cn(
-                          "h-8 text-[10px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1",
+                          "h-9 rounded-[7px] text-[10px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1",
                           selectedSubForDetails.cadence === "annual" 
-                            ? "bg-foreground text-background" 
+                            ? "bg-foreground text-background shadow-sm" 
                             : "text-muted-foreground hover:text-foreground"
                         )}
                       >
@@ -640,10 +652,10 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 pt-2 border-t border-border/30">
+                  <div className="space-y-2.5 p-3.5 rounded-[10px] surface-instrument">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground uppercase">LATEST AMOUNT</span>
-                      <span className="font-bold text-foreground text-sm">
+                      <span className="font-bold text-foreground text-sm num-tabular">
                         {currencySymbol}{typeof selectedSubForDetails.latestAmount === "number" ? selectedSubForDetails.latestAmount.toFixed(2) : "0.00"}
                       </span>
                     </div>
@@ -659,11 +671,11 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-border/40 flex items-center gap-2">
+                  <div className="pt-2 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleDismiss(selectedSubForDetails.merchant)}
-                      className="w-full h-10 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                      className="w-full h-10 rounded-[8px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
                     >
                       EXCLUDE FROM RECURRING RADAR
                     </button>
@@ -681,7 +693,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
         <AnimatePresence>
           {isPinDrawerOpen && (
             <div 
-              className="fixed inset-0 z-[100003] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-background/80 backdrop-blur-md"
+              className="fixed inset-0 z-[100005] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm"
               onClick={(e) => {
                 if (e.target === e.currentTarget) setIsPinDrawerOpen(false)
               }}
@@ -690,16 +702,22 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
-                transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                className="w-full sm:max-w-lg bg-[#09090b] border-t sm:border border-border rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col font-mono text-xs max-h-[92vh]"
+                transition={{ type: "spring", damping: 28, stiffness: 320 }}
+                drag="y"
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0.05, bottom: 0.6 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > 70 || info.velocity.y > 350) setIsPinDrawerOpen(false)
+                }}
+                className="w-full sm:max-w-lg bg-[#101015] border-t sm:border border-white/[0.12] rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] overflow-hidden flex flex-col font-mono text-xs max-h-[92vh] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-0"
               >
                 {/* Drag Handle */}
-                <div className="w-full flex sm:hidden justify-center py-2.5 bg-secondary/10 border-b border-border/40 shrink-0">
-                  <div className="w-12 h-1 bg-muted-foreground/30 rounded-full" />
+                <div className="w-full flex sm:hidden justify-center pt-2.5 pb-1.5 shrink-0">
+                  <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
                 </div>
 
                 {/* Drawer Header */}
-                <div className="p-5 border-b border-border/40 flex items-center justify-between">
+                <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-tight">
                     <Plus className="h-4 w-4 text-foreground" />
                     <span>PIN RECURRING BILL / SUBSCRIPTION</span>
@@ -707,14 +725,14 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                   <button
                     type="button"
                     onClick={() => setIsPinDrawerOpen(false)}
-                    className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
 
                 {/* Drawer Content */}
-                <div className="p-5 md:p-6 space-y-6 overflow-y-auto">
+                <div className="p-5 md:p-6 space-y-5 overflow-y-auto">
                   {/* Search From Statement */}
                   <div className="space-y-2">
                     <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
@@ -727,12 +745,12 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                         placeholder="SEARCH TRANSACTION BY MERCHANT NAME..."
                         value={pinSearch}
                         onChange={(e) => setPinSearch(e.target.value)}
-                        className="w-full h-9 pl-9 pr-3 bg-secondary/20 border border-border text-xs uppercase font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
+                        className="w-full h-10 pl-9 pr-3 rounded-[8px] bg-white/[0.04] border border-white/[0.12] text-base sm:text-xs uppercase font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
                       />
                     </div>
 
                     {pinCandidates.length > 0 && (
-                      <div className="border border-border divide-y divide-border/40 max-h-40 overflow-y-auto bg-card/20">
+                      <div className="border border-white/[0.08] rounded-[10px] divide-y divide-white/[0.06] max-h-40 overflow-y-auto bg-white/[0.02]">
                         {pinCandidates.map((c, idx) => (
                           <div 
                             key={idx}
@@ -741,12 +759,12 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                               setCustomAmount(Math.abs(parseFloat(c.amount)).toFixed(2))
                               setPinSearch("")
                             }}
-                            className="p-2.5 flex items-center justify-between hover:bg-secondary/50 cursor-pointer transition-colors"
+                            className="p-2.5 flex items-center justify-between hover:bg-white/[0.05] cursor-pointer transition-colors"
                           >
                             <div className="truncate font-bold uppercase text-foreground">
                               {c.merchant || c.raw_text}
                             </div>
-                            <span className="text-foreground font-mono font-bold shrink-0 ml-2">
+                            <span className="text-foreground font-mono font-bold shrink-0 ml-2 num-tabular">
                               {currencySymbol}{Math.abs(parseFloat(c.amount)).toFixed(2)}
                             </span>
                           </div>
@@ -756,9 +774,9 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                   </div>
 
                   <div className="relative flex py-1 items-center">
-                    <div className="flex-grow border-t border-border/40"></div>
+                    <div className="flex-grow border-t border-white/[0.08]"></div>
                     <span className="flex-shrink mx-3 text-[9px] text-muted-foreground uppercase tracking-widest">OR ENTER DETAILS</span>
-                    <div className="flex-grow border-t border-border/40"></div>
+                    <div className="flex-grow border-t border-white/[0.08]"></div>
                   </div>
 
                   {/* Manual Input Form */}
@@ -770,7 +788,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                         placeholder="E.G. DOMAIN RENEWAL, CLUB FEE, CAR TAX"
                         value={customMerchant}
                         onChange={(e) => setCustomMerchant(e.target.value.toUpperCase())}
-                        className="w-full h-9 px-3 bg-secondary/20 border border-border text-xs uppercase font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
+                        className="w-full h-10 px-3 rounded-[8px] bg-white/[0.04] border border-white/[0.12] text-base sm:text-xs uppercase font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
                       />
                     </div>
 
@@ -783,18 +801,18 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                           placeholder="0.00"
                           value={customAmount}
                           onChange={(e) => setCustomAmount(e.target.value)}
-                          className="w-full h-9 px-3 bg-secondary/20 border border-border text-xs font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
+                          className="w-full h-10 px-3 rounded-[8px] bg-white/[0.04] border border-white/[0.12] text-base sm:text-xs font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="text-[10px] text-muted-foreground uppercase tracking-wider">BILLING CADENCE</label>
-                        <div className="grid grid-cols-2 gap-1 bg-secondary/30 p-1 border border-border h-9">
+                        <div className="grid grid-cols-2 gap-1 surface-well p-1 rounded-[8px] border border-white/[0.1] h-10">
                           <button
                             type="button"
                             onClick={() => setCustomCadence("monthly")}
                             className={cn(
-                              "text-[9px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center",
+                              "rounded-[6px] text-[9px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center",
                               customCadence === "monthly" 
                                 ? "bg-foreground text-background" 
                                 : "text-muted-foreground hover:text-foreground"
@@ -806,7 +824,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                             type="button"
                             onClick={() => setCustomCadence("annual")}
                             className={cn(
-                              "text-[9px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center",
+                              "rounded-[6px] text-[9px] font-bold uppercase transition-colors cursor-pointer flex items-center justify-center",
                               customCadence === "annual" 
                                 ? "bg-foreground text-background" 
                                 : "text-muted-foreground hover:text-foreground"
@@ -820,11 +838,11 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                   </div>
 
                   {/* Drawer Footer Actions */}
-                  <div className="pt-4 border-t border-border/40 flex items-center gap-2">
+                  <div className="pt-4 border-t border-white/[0.08] flex items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => handleSavePinned(customMerchant, parseFloat(customAmount), customCadence)}
-                      className="flex-1 h-10 bg-foreground text-background font-bold uppercase tracking-wider text-xs hover:bg-foreground/90 transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                      className="flex-1 h-11 rounded-[8px] bg-foreground text-background font-bold uppercase tracking-wider text-xs hover:bg-foreground/90 transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
                     >
                       <Plus className="h-4 w-4" />
                       <span>PIN TO RADAR</span>
@@ -832,7 +850,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                     <button
                       type="button"
                       onClick={() => setIsPinDrawerOpen(false)}
-                      className="px-5 h-10 bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer border border-border"
+                      className="px-5 h-11 rounded-[8px] bg-white/[0.04] hover:bg-white/[0.09] text-muted-foreground hover:text-foreground font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer border border-white/[0.1]"
                     >
                       CANCEL
                     </button>
@@ -845,10 +863,10 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
         document.body
       )}
 
-      {/* 9. Mobile Floating Action Button (FAB) */}
+      {/* 9. Mobile Floating Action Button (FAB) — sits cleanly 12px above 70px Floating Dock */}
       <button
         onClick={() => setIsPinDrawerOpen(true)}
-        className="sm:hidden fixed bottom-20 right-4 z-50 h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
+        className="sm:hidden fixed bottom-[calc(5rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] right-4 z-[99985] h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
         aria-label="Pin recurring bill"
       >
         <Plus className="h-6 w-6 stroke-[3]" />

@@ -53,7 +53,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed left-1/2 top-1/2 z-[200000] grid w-[94vw] sm:w-full max-w-[94vw] sm:max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-none bg-popover p-4 sm:p-6 text-sm text-popover-foreground ring-1 ring-border shadow-2xl transition-all duration-300 ease-out outline-none max-h-[88dvh] sm:max-h-[85dvh] overflow-y-auto data-ending-style:opacity-0 data-ending-style:scale-95 data-ending-style:translate-y-2 data-starting-style:opacity-0 data-starting-style:scale-95 data-starting-style:translate-y-2",
+          "fixed left-1/2 top-1/2 z-[200000] grid w-[94vw] sm:w-full max-w-[94vw] sm:max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-[#101015] p-4 sm:p-6 text-sm text-popover-foreground border border-white/[0.12] shadow-[0_24px_64px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.07)] transition-all duration-200 ease-out outline-none max-h-[88dvh] sm:max-h-[85dvh] overflow-y-auto data-ending-style:opacity-0 data-ending-style:scale-95 data-ending-style:translate-y-2 data-starting-style:opacity-0 data-starting-style:scale-95 data-starting-style:translate-y-2",
           className
         )}
         {...props}
@@ -65,7 +65,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2 cursor-pointer"
+                className="absolute top-3 right-3 h-8 w-8 rounded-full bg-white/[0.04] hover:bg-white/[0.08] cursor-pointer"
                 size="icon-sm"
               />
             }

@@ -115,7 +115,7 @@ export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
         <div className="space-y-2 max-w-md z-10 font-mono">
           <div className="flex items-center justify-center gap-2">
             <Brain className="h-4 w-4 text-emerald-500" />
-            <p className="font-mono text-[9px] font-bold text-emerald-500 uppercase tracking-widest">LEGER AI PRO STRATEGY LOCKED</p>
+            <p className="font-mono text-[9px] font-bold text-emerald-500 uppercase tracking-widest">Veril AI PRO Strategy Locked</p>
           </div>
           <p className="text-[10px] text-muted-foreground leading-normal uppercase">
             Upgrade to PRO to unlock real-time cycle anomaly synthesis, automated category advisory, and neural cash flow forecasting.
@@ -134,7 +134,7 @@ export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
               <Sparkles className="h-4 w-4 text-foreground" />
             </div>
             <div className="space-y-0.5">
-              <h3 className="text-xs font-bold uppercase tracking-[0.2em] font-sans">Leger AI Strategy Node</h3>
+              <h3 className="text-xs font-bold uppercase tracking-[0.2em] font-sans">Veril AI Strategy Node</h3>
               <p className="text-[9px] uppercase font-sans font-bold text-muted-foreground opacity-60">Active Analysis Engine</p>
             </div>
           </div>

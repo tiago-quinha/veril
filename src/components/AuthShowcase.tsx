@@ -65,7 +65,7 @@ const SLIDES: FeatureSlide[] = [
     tabLabel: "Paycheck Cycles",
     badge: "Real-World Timing",
     title: "BUILT AROUND YOUR PAYDAY, NOT ARBITRARY CALENDAR DATES.",
-    description: "Traditional budgeting apps fail because bills don't restart on the 1st of the month. Leger tracks your financial health from paycheck to paycheck, giving you total clarity over your actual spending power.",
+    description: "Traditional budgeting apps fail because bills don't restart on the 1st of the month. Veril tracks your financial health from paycheck to paycheck, giving you total clarity over your actual spending power.",
     visualType: "cycle"
   },
   {
@@ -124,8 +124,8 @@ export function AuthShowcase() {
         </p>
       </div>
 
-      {/* Rigid Tab Navigation (4 columns with animated progress indicator) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-0 border border-border/80 bg-background divide-y sm:divide-y-0 sm:divide-x divide-border/80 relative">
+      {/* Machined Tab Navigation (4 columns with animated progress indicator) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-0 border border-border/80 bg-background divide-y sm:divide-y-0 sm:divide-x divide-border/80 relative rounded-xl overflow-hidden">
         {SLIDES.map((slide) => {
           const isActive = slide.id === activeTab
           return (
@@ -134,7 +134,7 @@ export function AuthShowcase() {
               type="button"
               onClick={() => setActiveTab(slide.id)}
               className={cn(
-                "px-3 py-2.5 text-[11px] sm:text-xs font-bold tracking-wider uppercase transition-colors rounded-none text-center cursor-pointer relative overflow-hidden",
+                "px-3 py-2.5 text-[11px] sm:text-xs font-bold tracking-wider uppercase transition-colors text-center cursor-pointer relative overflow-hidden",
                 isActive
                   ? "bg-foreground text-background"
                   : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
@@ -155,8 +155,8 @@ export function AuthShowcase() {
         })}
       </div>
 
-      {/* Main Industrial Blueprint Showcase Container */}
-      <Tilt rotationFactor={3} className="border border-border/80 bg-card/60 hover:border-emerald-500/30 hover:bg-secondary/35 transition-all duration-300 p-5 sm:p-6 relative h-[395px] sm:h-[420px] flex flex-col justify-between rounded-none shadow-none group overflow-hidden">
+      {/* Main Showcase Container */}
+      <Tilt rotationFactor={3} className="border border-border/80 bg-card/60 hover:border-emerald-500/30 hover:bg-secondary/35 transition-all duration-300 p-5 sm:p-6 relative h-[395px] sm:h-[420px] flex flex-col justify-between rounded-2xl shadow-none group overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentSlide.id}
@@ -182,8 +182,8 @@ export function AuthShowcase() {
             {/* DYNAMIC INDUSTRIAL VISUAL MOCKUPS */}
             <div className="pt-3 border-t border-border/60 h-[240px] sm:h-[255px] flex flex-col justify-center">
               {currentSlide.visualType === "notification" && (
-                <div className="space-y-3 bg-background border border-border/80 p-4 rounded-none text-xs font-mono">
-                  <div className="bg-secondary/40 border border-border/70 p-3 space-y-1.5">
+                <div className="space-y-3 bg-background border border-border/80 p-4 rounded-xl text-xs font-mono">
+                  <div className="bg-secondary/40 border border-border/70 p-3 rounded-lg space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase">
                       <span className="flex items-center gap-2 font-bold text-foreground">
                         <Bell className="h-3.5 w-3.5 text-emerald-500" />
@@ -208,13 +208,13 @@ export function AuthShowcase() {
                 </div>
               )}
               {currentSlide.visualType === "cycle" && (
-                <div className="space-y-3.5 bg-background border border-border/80 p-4 sm:p-5 rounded-none">
+                <div className="space-y-3.5 bg-background border border-border/80 p-4 sm:p-5 rounded-xl">
                   <div className="flex justify-between items-center text-xs font-mono border-b border-border/60 pb-2.5">
                     <span className="text-muted-foreground font-bold flex items-center gap-2 uppercase">
-                      <span className="h-2 w-2 rounded-none bg-emerald-500 inline-block" />
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
                       Active Paycheck Cycle
                     </span>
-                    <span className="text-emerald-500 font-bold bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-none text-xs uppercase">
+                    <span className="text-emerald-500 font-bold bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-[6px] text-xs uppercase">
                       +€1,450.00 Net Surplus
                     </span>
                   </div>
@@ -226,7 +226,7 @@ export function AuthShowcase() {
                       <span className="text-foreground font-bold">Remaining Power: 68%</span>
                       <span className="text-muted-foreground">Outflow: €3,350</span>
                     </div>
-                    <div className="h-3.5 w-full bg-secondary rounded-none overflow-hidden border border-border/80 relative">
+                    <div className="h-3.5 w-full bg-secondary rounded-full overflow-hidden border border-border/80 relative">
                       <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-foreground/60 z-10 -translate-x-1/2" />
                       <motion.div
                         className="absolute top-0 bottom-0 left-1/2 bg-emerald-500"
@@ -240,7 +240,7 @@ export function AuthShowcase() {
               )}
 
               {currentSlide.visualType === "ai" && (
-                <div className="space-y-2.5 bg-background border border-border/80 p-4 rounded-none text-xs font-mono">
+                <div className="space-y-2.5 bg-background border border-border/80 p-4 rounded-xl text-xs font-mono">
                   <div className="space-y-1 opacity-75">
                     <span className="text-[10px] text-muted-foreground uppercase tracking-wider block">
                       Raw Bank Extract
@@ -268,11 +268,11 @@ export function AuthShowcase() {
               )}
 
               {currentSlide.visualType === "forecast" && (
-                <div className="bg-background border border-border/80 p-3.5 rounded-none space-y-2 font-mono text-xs">
+                <div className="bg-background border border-border/80 p-3.5 rounded-xl space-y-2 font-mono text-xs">
                   {/* Telemetry Header */}
                   <div className="flex justify-between items-center text-xs border-b border-border/60 pb-1.5">
                     <span className="text-muted-foreground font-bold flex items-center gap-1.5 uppercase">
-                      <span className="h-1.5 w-1.5 bg-foreground rounded-none inline-block" />
+                      <span className="h-1.5 w-1.5 bg-foreground rounded-full inline-block" />
                       Prediction Engine Simulator
                     </span>
                     <span className="text-[10px] font-mono text-muted-foreground uppercase bg-secondary/80 px-2 py-0.5 border border-border/70 font-bold">

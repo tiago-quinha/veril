@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase-server"
+import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { BudgetsView } from "@/components/BudgetsView"
-import { getCycles } from "@/lib/cycles"
+import { computeCyclesFromExpenses } from "@/lib/cycles"
 import { redirect } from "next/navigation"
 
 export const dynamic = "force-dynamic"
@@ -17,7 +18,7 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
     redirect("/login")
   }
 
-  const [categoriesRes, budgetsRes, expensesRes, cycles] = await Promise.all([
+  const [categoriesRes, budgetsRes, expensesRes, profileRes] = await Promise.all([
     supabase
       .from("categories")
       .select("*")
@@ -29,13 +30,19 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
       .eq("user_id", user.id)
       .order("year", { ascending: false })
       .order("month", { ascending: false }),
+    fetchAllUserExpenses(supabase, user.id, {
+      select: "id, amount, merchant, date, category_id, is_anomaly",
+      ascending: false,
+    }),
     supabase
-      .from("tracker_expense")
-      .select("id, amount, merchant, date, category_id, is_anomaly")
-      .eq("user_id", user.id)
-      .order("date", { ascending: false }),
-    getCycles(supabase, user.id)
+      .from("profiles")
+      .select("paycheck_keyword, paycheck_frequency")
+      .eq("id", user.id)
+      .maybeSingle()
   ])
+
+  const allExpenses = expensesRes.data || []
+  const cycles = computeCyclesFromExpenses(allExpenses, profileRes.data || undefined)
 
   const selectedCycle = params.cycleId 
     ? (cycles.find(c => c.id === params.cycleId) || cycles[0]) 
@@ -45,7 +52,7 @@ export default async function BudgetsPage({ searchParams }: PageProps) {
     <BudgetsView 
       categories={categoriesRes.data || []}
       budgets={budgetsRes.data || []}
-      expenses={expensesRes.data || []}
+      expenses={allExpenses}
       cycles={cycles || []}
       currentCycleId={selectedCycle?.id || ""}
     />

@@ -9,21 +9,21 @@ export async function GET(request: Request) {
 
   // Apple Shortcut definition JSON metadata
   const shortcutMetadata = {
-    name: "LEGER_OS Sync",
+    name: "Veril Sync",
     version: "2.0",
-    description: "Automated Apple Pay transaction ingest for LEGER_OS",
+    description: "Automated Apple Pay transaction ingest for Veril",
     targetWebhook,
     instructions: [
       "1. In Apple Shortcuts, tap 'Automation' > '+'",
       "2. Select 'Transaction' > Card: Any > Run Immediately",
-      "3. Set Action: 'Get Contents of URL' > POST to your LEGER_OS webhook",
+      "3. Set Action: 'Get Contents of URL' > POST to your Veril webhook",
     ],
   }
 
   // Return formatted JSON or trigger shortcut scheme
   return NextResponse.json(shortcutMetadata, {
     headers: {
-      "Content-Disposition": 'inline; filename="LEGER_OS_Sync.json"',
+      "Content-Disposition": 'inline; filename="Veril_Sync.json"',
     },
   })
 }

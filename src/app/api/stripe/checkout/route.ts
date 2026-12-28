@@ -67,7 +67,7 @@ export async function POST(request: Request) {
           price_data: {
             currency: userCurrency.toLowerCase(),
             product_data: {
-              name: isDiscountClaim ? "LEGER_OS PRO (50% Off Special Offer)" : "LEGER_OS PRO Membership",
+              name: isDiscountClaim ? "Veril PRO (50% Off Special Offer)" : "Veril PRO Membership",
               description: "Real-Time Push Sync, AI Neural Extraction & Predictive λ Cash Flow Forecasts",
               tax_code: "txcd_10103001",
             },
