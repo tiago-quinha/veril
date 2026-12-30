@@ -1,91 +1,70 @@
-# LEGER_OS // Personal Finance Mainframe
+# Veril — Payday-Cycle Personal Finance
 
-> **Empirical Liquidity Engine & Zero-Credential Financial Intelligence**
+> **Your bank thinks it's the 25th. Your wallet knows it's Day 1.**  
+> Payday-cycle liquidity forecasting, zero-credential expense capture, savings pockets, subscription radar, and multi-asset portfolio tracking — without ever sharing your bank password.
 
-[![Production Web App](https://img.shields.io/badge/Live%20App-https%3A%2F%2Fleger--os.vercel.app-10b981?style=for-the-badge)](https://leger-os.vercel.app)
+[![Live App](https://img.shields.io/badge/Live%20App-https%3A%2F%2Fgetveril.com-10b981?style=for-the-badge)](https://getveril.com)
+[![About & FAQ](https://img.shields.io/badge/Overview-getveril.com%2Fabout-18181b?style=for-the-badge)](https://getveril.com/about)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16.2-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 19](https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react)](https://react.dev/)
 [![Capacitor Native](https://img.shields.io/badge/Capacitor-Android%20Native-3880ff?style=for-the-badge&logo=capacitor)](https://capacitorjs.com/)
-[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-CSS%204-38bdf8?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Database-Supabase%20Postgres-3ecf8e?style=for-the-badge&logo=supabase)](https://supabase.com/)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary%20%2F%20All%20Rights%20Reserved-red?style=for-the-badge)](./LICENSE)
 
 ---
 
-## Mobile-First Architecture & Platform Access
+## Live Access
 
-> **IMPORTANT**: **LEGER_OS is architected primarily as a mobile-first operating system** (Android Native `.apk` / Mobile Progressive Web App). 
-> 
-> The core automation capabilities—such as **Zero-Credential Android Push Ingestion** and **iOS Apple Wallet Automations**—require a mobile device to capture real-time payment events. Desktop browsers are fully functional for deep ledger audits, but mobile is the primary intended form factor.
-
-* **Web Application / PWA:** [https://leger-os.vercel.app](https://leger-os.vercel.app) (Install via Safari / Chrome *"Add to Home Screen"*)
-* **Android Native APK:** [Download Direct APK](https://leger-os.vercel.app/downloads/leger-os.apk)
+* **Web Application / PWA:** [https://getveril.com](https://getveril.com) (Install via Safari / Chrome *"Add to Home Screen"*)
+* **Product Overview & FAQ (EN / PT):** [https://getveril.com/about](https://getveril.com/about)
+* **AI Search Index (`llms.txt`):** [https://getveril.com/llms.txt](https://getveril.com/llms.txt)
+* **TikTok:** [@getveril](https://www.tiktok.com/@getveril)
 
 ---
 
-## The Core Problem: Why Aggregators Fail
+## Why Veril Exists
 
-Traditional personal finance applications (YNAB, Monarch, Copilot) charge **$70–$120/year** while relying on third-party Open Banking aggregators (Plaid, Salt Edge, GoCardless). In practice:
-1. **High Sync Failure Rate (~22%):** Bank API connections routinely break, requiring constant re-authentication.
-2. **Privacy Vulnerabilities:** Users must hand over banking login credentials to foreign third-party intermediaries.
-3. **Rigid Calendar Slicing:** Incumbents force tracking into calendar months (Day 1–31), ignoring real-world bi-weekly, 4-week, or irregular salary deposit cycles.
+Most personal finance apps (YNAB, Wallet, Monarch, Copilot) charge **$70–$120/year** while relying on third-party Open Banking aggregators (Plaid, Salt Edge, GoCardless):
+1. **Fragile Bank Syncs:** Connections break every 90 days under European PSD2 re-authentication rules and miss instant local payments like **MB WAY**.
+2. **Bank Password Sharing:** Users are forced to hand banking credentials to external intermediaries.
+3. **The Calendar Month Lie:** Rigid Day 1–31 budgets ignore that real life runs from **payday to payday**.
 
-**LEGER_OS eliminates aggregators entirely** by replacing them with local device-level notification listeners and webhook automations.
+**Veril (`getveril.com`)** fixes all three with local zero-credential ingestion, true payday-cycle budgeting, and empirical cash flow math.
 
 ---
 
-## Key Engineering Features
+## Core Capabilities
 
-### 1. Universal Zero-Credential Android Ingestion
-* Uses a custom Capacitor Java plugin (`LegerBankSyncPlugin`) with a native `NotificationListenerService`.
-* **Zero Storage:** Payment push notifications are processed in device memory via deterministic regex parsing to extract merchant, amount, and currency. The raw text and any PII/OTPs are discarded immediately.
-* **Agnostic to Any Bank:** Supports any banking application, digital wallet (MB WAY, Apple Pay, Google Wallet), fintech (Revolut, Wise, N26), or broker (XTB, Trade Republic) installed on your device.
+### 1. Dynamic Payday-Cycle Budgeting
+* Anchors budgets, safe-to-spend daily limits, and end-of-cycle liquidity projections to the exact date your salary arrives (monthly, bi-weekly, weekly, or calendar mode).
 
-### 2. iOS Apple Shortcuts Integration
-* Provides a secure, private webhook endpoint (`/api/transactions/device-push`).
-* Integrates directly with native Apple Shortcuts automations triggered upon Apple Pay transactions with zero cloud credential sharing.
+### 2. Zero-Credential Real-Time Capture
+* **Android Native:** Local `NotificationListenerService` parses payment push alerts (MB WAY, Revolut, Wise, Santander, CGD, ActivoBank, Millennium, Google Wallet) in device memory and immediately discards raw text and OTPs.
+* **iOS & Web:** Private Apple Pay Shortcuts webhook (`/shortcuts/apple-pay`), multilingual voice dictation, and drag-and-drop PDF/TXT/CSV bank statement import with smart deduplication.
 
-### 3. Mathematical Projection Engine & Recency Decay
-Future liquidity is projected daily using statistical analysis rather than static historical averages:
-* **Recency Decay Weighting ($\lambda = 0.12$):** Spending velocity applies exponential time-decay weighting (~6-day half-life), prioritizing recent spending momentum over older expenses.
-* **Heavy Current Cycle Alpha ($\alpha \ge 0.65$):** Forecasts favor the active paycheck cycle over distant historical baselines:
-  $$\alpha = \min(1.0, 0.65 + 0.35 \cdot (\text{days elapsed} / \text{total days}))$$
-* **Zero Synthetic Interpolation:** Plotted charts only map executed transactions or verified market ticks—never synthetic linear price interpolations.
+### 3. Recency-Decay Liquidity Engine ($\lambda = 0.12$)
+* Variable spending velocity uses exponential time-decay weighting (~6-day half-life) blended with heavy current-cycle alpha ($\alpha \ge 0.65$) to forecast your real end-of-cycle balance before you hit zero.
 
-### 4. Multi-Provider Conversational AI Bridge
-Integrated neural interface supporting custom API keys and local offline inference:
-* **Google Gemini** (`gemini-3.1-pro-preview` / `gemini-3.5-flash-lite`)
-* **OpenAI** (`gpt-4o-mini`)
-* **Groq** (`llama-3.3-70b-versatile`)
-* **Local Ollama** (100% free local offline inference without external API tokens)
+### 4. Savings Pockets, Rollover Budgets, Subscription Radar & Portfolio
+* **Pockets:** Separate emergency reserves and goals on Day 1 of your salary cycle.
+* **Budgets:** Category limits with rollover enabled by default.
+* **Subscription Radar:** Automatically detects monthly & annual recurring charges and flags silent price hikes.
+* **Multi-Asset Portfolio:** Tracks Stocks, ETFs, and Crypto across brokers (XTB, DEGIRO, Trade Republic) with live market prices.
+* **Conversational AI Assistant:** Multi-provider support (Gemini, OpenAI, Groq, local Ollama) with natural-language forecast overrides and batch categorization.
 
 ---
 
 ## Tech Stack
 
 * **Frontend:** Next.js 16.2 (Turbopack, App Router), React 19, Tailwind CSS 4, Lucide Icons, Recharts, Framer Motion.
-* **Backend & Database:** Supabase (PostgreSQL with Row Level Security, Storage, Realtime).
+* **Backend & Database:** Supabase (PostgreSQL with Row Level Security, Auth, Storage).
 * **Mobile Runtime:** Capacitor 6 with native Android Java bridge.
-* **AI Bridge:** Multi-provider client wrapper with fallback heuristics.
-* **Hosting:** Vercel Edge Runtime & Serverless Functions.
-
----
-
-## Security & Privacy Safe-Deposit Standard
-
-* **Zero Bank Logins:** LEGER_OS never asks for, stores, or transmits your banking credentials.
-* **Encrypted Transmission:** All telemetry and database queries are transmitted over 256-bit SSL encryption.
-* **Isolated Multi-Tenant Storage:** Secured by PostgreSQL Row Level Security (RLS) policies isolating user records strictly to authenticated IDs.
+* **Hosting & Edge:** Vercel + Cloudflare DNS (`https://getveril.com`).
 
 ---
 
 ## License & Intellectual Property
 
-Copyright © 2026 LEGER_OS. All Rights Reserved.
+Copyright © 2026 Veril (`getveril.com`). All Rights Reserved.
 
-LEGER_OS is source-available software provided under a **Strict Proprietary License**.
-
-* **Allowed:** Personal, non-commercial educational review, local evaluation, and security auditing.
-* **Prohibited:** Commercial use, public hosted SaaS/cloud deployments, re-licensing, distribution, mobile app store republishing, or creating unauthorized commercial forks/derivatives.
-
-For full terms and conditions, see the [LICENSE](./LICENSE) file.
+Veril is source-available software provided under a **Strict Proprietary License**. See [LICENSE](./LICENSE) for full terms.

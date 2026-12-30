@@ -274,7 +274,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
             if (BankSyncPlugin && session.user.id) {
               const currentOrigin = typeof window !== "undefined" && window.location.origin.startsWith("http")
                 ? window.location.origin
-                : "https://getveril.vercel.app"
+                : "https://getveril.com"
               BankSyncPlugin.setSyncContext({
                 userId: session.user.id,
                 baseUrl: currentOrigin
@@ -350,7 +350,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           if (BankSyncPlugin && session.user.id) {
             BankSyncPlugin.setSyncContext({
               userId: session.user.id,
-              baseUrl: "https://getveril.vercel.app"
+              baseUrl: "https://getveril.com"
             }).catch(() => {})
           }
 

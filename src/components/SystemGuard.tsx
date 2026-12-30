@@ -10,6 +10,7 @@ export function SystemGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
 
   const isPublicPage = 
+    pathname === '/about' ||
     pathname === '/login' || 
     pathname === '/signup' || 
     pathname?.startsWith('/auth') ||

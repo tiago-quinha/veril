@@ -165,7 +165,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
 
           BankSync.setSyncContext({
             userId: user.id,
-            baseUrl: typeof window !== "undefined" ? window.location.origin : "https://getveril.vercel.app"
+            baseUrl: typeof window !== "undefined" ? window.location.origin : "https://getveril.com"
           }).catch(() => {})
 
           // Auto-scan active notification shade on mount
@@ -186,7 +186,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
       BankSync?.setSelectedBankPackages({ 
         packages: newBanks,
         userId: user?.id,
-        baseUrl: typeof window !== "undefined" ? window.location.origin : "https://getveril.vercel.app"
+        baseUrl: typeof window !== "undefined" ? window.location.origin : "https://getveril.com"
       }).catch(() => {})
     }
   }
@@ -248,7 +248,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
 
   const baseUrl = typeof window !== 'undefined' 
     ? window.location.origin 
-    : 'https://getveril.vercel.app'
+    : 'https://getveril.com'
 
   const tokenQuery = deviceSyncToken ? `&secret=${encodeURIComponent(deviceSyncToken)}` : ""
   const productionEndpoint = `${baseUrl}/api/transactions/device-push?userId=${user?.id || ""}${tokenQuery}`

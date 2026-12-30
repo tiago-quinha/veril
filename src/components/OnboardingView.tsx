@@ -289,7 +289,7 @@ export function OnboardingView() {
     const targetId = await getUserId()
     try {
       await BankSync?.setSelectedBankPackages({ packages: selectedBankApps, userId: targetId })
-      await BankSync?.setSyncContext({ userId: targetId, baseUrl: "https://getveril.vercel.app" })
+      await BankSync?.setSyncContext({ userId: targetId, baseUrl: "https://getveril.com" })
       const perm = await BankSync?.isNotificationAccessGranted()
       if (!perm?.granted) {
         toast.info("Enable notification access for Veril, then return here.")
@@ -310,7 +310,7 @@ export function OnboardingView() {
       if (Capacitor.isNativePlatform() && selectedBankApps.length > 0) {
         const BankSync = registerPlugin<any>("LegerBankSync")
         BankSync?.setSelectedBankPackages({ packages: selectedBankApps, userId: targetId }).catch(() => {})
-        BankSync?.setSyncContext({ userId: targetId, baseUrl: "https://getveril.vercel.app" }).catch(() => {})
+        BankSync?.setSyncContext({ userId: targetId, baseUrl: "https://getveril.com" }).catch(() => {})
       }
       await supabase
         .from("profiles")
@@ -323,7 +323,7 @@ export function OnboardingView() {
   }
 
   const baseUrl =
-    typeof window !== "undefined" ? window.location.origin : "https://getveril.vercel.app"
+    typeof window !== "undefined" ? window.location.origin : "https://getveril.com"
   const webhookUrl = `${baseUrl}/api/transactions/device-push?userId=${user?.id || ""}`
 
   const handleCopyWebhook = async () => {

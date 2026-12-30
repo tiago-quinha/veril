@@ -6,7 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'public',
   server: {
     // For live production updates and dynamic SSR routes
-    url: process.env.CAPACITOR_SERVER_URL || 'https://getveril.vercel.app',
+    url: process.env.CAPACITOR_SERVER_URL || 'https://getveril.com',
     cleartext: false,
     androidScheme: 'https'
   },

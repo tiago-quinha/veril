@@ -44,14 +44,17 @@ function checkRateLimit(key: string, limit: number, windowMs: number): { allowed
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
-  // 1. Skip static assets, images, downloads, and internal Next.js requests
+  // 1. Skip static assets, SEO crawlers (sitemap/robots/llms), images, downloads, and internal Next.js requests
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/static") ||
     pathname.startsWith("/downloads") ||
     pathname === "/favicon.ico" ||
     pathname === "/icon.svg" ||
-    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|apk|txt|json)$/i.test(pathname)
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/llms.txt" ||
+    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|apk|txt|json|xml)$/i.test(pathname)
   ) {
     return NextResponse.next()
   }
@@ -203,6 +206,7 @@ export async function proxy(request: NextRequest) {
 
   // 6. Route Authentication Guard
   const isPublicRoute = 
+    pathname === "/about" ||
     pathname === "/login" ||
     pathname === "/signup" ||
     pathname.startsWith("/auth") ||

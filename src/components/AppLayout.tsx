@@ -23,6 +23,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   useWebPush()
 
   const isStandalonePage = 
+    pathname === '/about' ||
     pathname === '/login' || 
     pathname === '/signup' || 
     pathname?.startsWith('/shortcuts') || 
