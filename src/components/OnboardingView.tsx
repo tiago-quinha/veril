@@ -27,6 +27,7 @@ import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { Capacitor, registerPlugin } from "@capacitor/core"
+import { trackJourneyEvent } from "@/components/VercelAnalyticsTracker"
 import { PRESET_BANK_APPS } from "@/lib/banking-apps-registry"
 
 const DEFAULT_HABIT_RULES = [
@@ -318,6 +319,9 @@ export function OnboardingView() {
           onboarding_completed: true,
         })
         .eq("id", targetId)
+      trackJourneyEvent("onboarding_completed", {
+        banks_selected: selectedBankApps.length,
+      })
     }
     window.location.href = "/"
   }

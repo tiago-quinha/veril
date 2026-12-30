@@ -5,6 +5,7 @@ import { SystemProvider } from "@/lib/SystemContext";
 import { SystemGuard } from "@/components/SystemGuard";
 import { AppLayout } from "@/components/AppLayout";
 import { ThemeProvider } from "@/components/theme-provider";
+import { VercelAnalyticsTracker } from "@/components/VercelAnalyticsTracker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -200,6 +201,7 @@ export default function RootLayout({
               <AppLayout>{children}</AppLayout>
             </SystemGuard>
           </SystemProvider>
+          <VercelAnalyticsTracker />
         </ThemeProvider>
       </body>
     </html>
