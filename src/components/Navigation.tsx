@@ -23,6 +23,7 @@ import {
   PanelLeftOpen,
   LayoutGrid,
   X,
+  PiggyBank,
 } from "lucide-react"
 import { useTheme } from "next-themes"
 import { cn } from "@/lib/utils"
@@ -44,6 +45,7 @@ const navigation = [
   { name: "Portfolio", href: "/portfolio", icon: Briefcase, desc: "Investments & Net Worth" },
   { name: "Categories", href: "/categories", icon: Tag, desc: "Category analysis" },
   { name: "Budgets", href: "/budgets", icon: PieChart, desc: "Budget planning" },
+  { name: "Pockets", href: "/pockets", icon: PiggyBank, desc: "Savings goals" },
   { name: "Memory", href: "/memory", icon: Brain, desc: "AI Context Memory" },
 ]
 
@@ -58,6 +60,7 @@ const mobilePrimaryNav = [
 const mobileSecondaryNav = [
   { name: "Categories", href: "/categories", icon: Tag, desc: "Spending structure" },
   { name: "Budgets", href: "/budgets", icon: PieChart, desc: "Cycle limits" },
+  { name: "Pockets", href: "/pockets", icon: PiggyBank, desc: "Savings goals" },
   { name: "Memory", href: "/memory", icon: Brain, desc: "AI overrides" },
 ]
 
@@ -86,7 +89,7 @@ export function Navigation() {
 
   const activeHref = pendingHref?.split("?")[0] ?? pathname
   const isSecondaryActive =
-    activeHref === "/categories" || activeHref === "/budgets" || activeHref === "/memory"
+    activeHref === "/categories" || activeHref === "/budgets" || activeHref === "/pockets" || activeHref === "/memory"
 
   useEffect(() => {
     setMounted(true)
@@ -479,14 +482,7 @@ export function Navigation() {
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-foreground truncate">Workspace & Controls</p>
-                      {isPro && (
-                        <span className="px-1.5 py-0.5 rounded-[5px] text-[8px] font-mono font-bold uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 shrink-0">
-                          PRO
-                        </span>
-                      )}
-                    </div>
+                    <p className="text-sm font-semibold text-foreground truncate">Workspace & Controls</p>
                     {profile?.username && (
                       <p className="text-[10px] font-mono text-muted-foreground truncate">{profile.username}</p>
                     )}
@@ -503,7 +499,7 @@ export function Navigation() {
               </div>
 
               {/* Secondary Views Grid */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {mobileSecondaryNav.map((item) => {
                   const targetHref = getTargetHref(item.href)
                   const isActive = activeHref === item.href

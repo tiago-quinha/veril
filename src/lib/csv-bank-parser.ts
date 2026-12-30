@@ -557,20 +557,26 @@ export function parseMultiLineStatement(
 export function disambiguateSignBySemantics(text: string, rawAmount: number): number {
   const lower = text.toLowerCase()
 
+  // Explicit positive sign attached to a currency/number (e.g., "+20€", "+€20", "+ 20.00")
+  if (/(?:^|[\s(])\+\s*[€$£]?\s*\d/.test(text)) {
+    return Math.abs(rawAmount)
+  }
+
   // High-confidence outflow action prefixes
   const isOutflowAction = [
     'compra', 'pagamento', 'levantamento', 'retirada', 'retirado', 'saída', 'saida', 'débito', 'debito', 
-    'purchase', 'payment', 'withdrawal', 'charge', 'spent', 'cargo', 'salida', 'gasto', 'pago', 
+    'purchase', 'payment', 'withdrawal', 'charge', 'spent', 'gastei', 'paguei', 'cargo', 'salida', 'gasto', 'pago', 
     'sortie', 'achat', 'ausgabe', 'kauf', 'zahlung', 'spesa', 'addebito', 'af', 'debet',
     'trf.imed. p/', 'transferência p/', 'transferencia p/', 'comissão', 'tarifa', 'imposto', 'fee', 'atm'
   ].some(kw => lower.includes(kw))
 
   // High-confidence inflow action prefixes
   const isInflowAction = [
-    'ordenado', 'salário', 'salario', 'vencimento', 'recebido', 'reembolso', 'devolução', 'devolucao', 
-    'salary', 'payroll', 'paycheck', 'deposit', 'received', 'refund', 'reimbursement', 'ingreso', 'nómina', 
-    'nomina', 'sueldo', 'recibido', 'revenu', 'salaire', 'gehalt', 'lohn', 'erstattung', 'stipendio', 'rimborso', 'bij',
-    'trf.imed. de', 'transferência de', 'transferencia de', 'cashback', 'rewards', 'abono'
+    'ordenado', 'salário', 'salario', 'vencimento', 'recebido', 'recebi', 'devolveu', 'pagou-me', 'pagou me',
+    'transferiu-me', 'transferiu me', 'mandou-me', 'mandou me', 'enviou-me', 'enviou me', 'reembolso', 'devolução', 'devolucao',
+    'salary', 'payroll', 'paycheck', 'deposit', 'received', 'got paid', 'paid me', 'sent me', 'refund', 'reimbursement',
+    'ingreso', 'nómina', 'nomina', 'sueldo', 'recibido', 'revenu', 'salaire', 'gehalt', 'lohn', 'erstattung', 'stipendio', 'rimborso', 'bij',
+    'trf.imed. de', 'transferência de', 'transferencia de', 'cashback', 'rewards', 'abono', 'bónus', 'bonus', 'prémio', 'premio'
   ].some(kw => lower.includes(kw))
 
   if (isOutflowAction && !isInflowAction) {

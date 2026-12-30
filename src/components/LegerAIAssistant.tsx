@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react"
 import { motion, AnimatePresence, useAnimation, useMotionValue, useDragControls } from "framer-motion"
-import { Brain, Cpu, MessageSquare, Mic, MicOff, Send, X, RefreshCcw, Lock, ChevronUp, ChevronDown, Globe, ArrowUpRight, History, Plus, Trash2, Clock, MessageSquarePlus, MessagesSquare, ChevronRight, Check, PieChart, TrendingUp, Activity, Radio, Command, Search, Copy } from "lucide-react"
+import { Brain, Cpu, MessageSquare, Mic, MicOff, Send, X, RefreshCcw, Lock, ChevronUp, ChevronDown, Globe, ArrowUpRight, History, Plus, Trash2, Clock, MessageSquarePlus, MessagesSquare, ChevronRight, Check, PieChart, TrendingUp, Activity, Radio, Command, Search, Copy, Loader2, Square } from "lucide-react"
+import { useVoiceRecorder } from "@/hooks/useVoiceRecorder"
 import { cn } from "@/lib/utils"
 import { useSystem } from "@/lib/SystemContext"
 import { getAIHeaders } from "@/lib/ai-client"
@@ -407,61 +408,71 @@ const THINKING_MESSAGES = [
 ]
 
 function ThinkingIndicator({ query = "" }: { query?: string }) {
-  const [index, setIndex] = useState(0)
+  const [stepIdx, setStepIdx] = useState(0)
 
   const isWebHeavy = useMemo(() => {
     const q = query.toLowerCase()
     return ["ecb", "euribor", "rate", "interest", "stock", "crypto", "bitcoin", "price", "inflation", "news", "hike", "increase", "spotify", "netflix", "why", "search"].some(kw => q.includes(kw))
   }, [query])
 
-  const messages = useMemo(() => {
+  const steps = useMemo(() => {
     if (isWebHeavy) {
       return [
-        "Searching the financial web...",
-        "Grounding live market telemetry...",
-        "Cross-referencing verified sources...",
-        "Analyzing spending velocity...",
-        "Synthesizing live financial strategy..."
+        "Grounding date windows & ledger",
+        "Searching verified market sources",
+        "Drafting reply & actions",
       ]
     }
-    return THINKING_MESSAGES
+    return [
+      "Grounding 9 date windows",
+      "Checking cycle pace & budgets",
+      "Drafting reply & actions",
+    ]
   }, [isWebHeavy])
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setIndex((prev) => (prev + 1) % messages.length)
-    }, 1800)
+      setStepIdx((prev) => (prev < steps.length - 1 ? prev + 1 : prev))
+    }, 1500)
     return () => clearInterval(timer)
-  }, [messages.length])
+  }, [steps.length])
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 10 }}
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      className="flex gap-3 max-w-[85%] mr-auto items-start shrink-0"
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      className="flex gap-2.5 max-w-[88%] mr-auto items-start shrink-0"
     >
       <VerilAIAvatar size="md" thinking className="mt-0.5" />
-      <div className="w-[260px] sm:w-[280px] h-9 px-3 bg-secondary/40 text-muted-foreground border border-border/60 rounded-lg rounded-tl-none text-xs italic animate-pulse flex items-center justify-between gap-2 overflow-hidden shrink-0">
-        <div className="flex-1 min-w-0 overflow-hidden relative">
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={index}
-              initial={{ opacity: 0, y: 6, filter: "blur(2px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -6, filter: "blur(2px)" }}
-              transition={{ duration: 0.28, ease: "easeInOut" }}
-              className="truncate block w-full whitespace-nowrap"
+      <div className="min-w-[235px] sm:min-w-[260px] px-3.5 py-2.5 bg-secondary/35 border border-border/60 rounded-xl rounded-tl-sm space-y-1.5">
+        {steps.map((label, idx) => {
+          const isDone = idx < stepIdx
+          const isActive = idx === stepIdx
+          return (
+            <div
+              key={label}
+              className={cn(
+                "flex items-center gap-2 text-[11px] font-sans transition-opacity duration-200",
+                isDone
+                  ? "text-muted-foreground/75"
+                  : isActive
+                    ? "text-foreground font-medium"
+                    : "text-muted-foreground/35"
+              )}
             >
-              {messages[index]}
-            </motion.span>
-          </AnimatePresence>
-        </div>
-        <span className="flex gap-1 shrink-0 ml-1.5">
-          <span className="w-1 h-1 bg-muted-foreground rounded-full animate-bounce [animation-delay:-0.3s]" />
-          <span className="w-1 h-1 bg-muted-foreground rounded-full animate-bounce [animation-delay:-0.15s]" />
-          <span className="w-1 h-1 bg-muted-foreground rounded-full animate-bounce" />
-        </span>
+              {isDone ? (
+                <Check className="h-3 w-3 text-emerald-500 shrink-0 stroke-[2.5]" />
+              ) : isActive ? (
+                <span className="h-2 w-2 rounded-full bg-foreground animate-pulse shrink-0 ml-0.5 mr-0.5" />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30 shrink-0 ml-[3px] mr-[3px]" />
+              )}
+              <span className="truncate">{label}</span>
+            </div>
+          )
+        })}
       </div>
     </motion.div>
   )
@@ -901,7 +912,13 @@ export function LegerAIAssistant() {
   }, [])
   const [inputVal, setInputVal] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const [isListening, setIsListening] = useState(false)
+  const chatVoice = useVoiceRecorder({
+    mode: "chat",
+    onTranscript: (transcript) => {
+      setInputVal((prev) => (prev ? `${prev} ${transcript}` : transcript))
+    },
+  })
+  const isListening = chatVoice.isRecording || chatVoice.isTranscribing
 
   // Rotating placeholder messages
   const PLACEHOLDER_ROTATION = useMemo(() => [
@@ -942,7 +959,6 @@ export function LegerAIAssistant() {
   const chatEndRef = useRef<HTMLDivElement>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<HTMLDivElement>(null)
-  const recognitionRef = useRef<any>(null)
   const handleQueryRef = useRef<((queryText: string, targetSessionId?: string) => Promise<void>) | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
 
@@ -1197,41 +1213,6 @@ export function LegerAIAssistant() {
     }
   }, [])
 
-  // Web Speech API Voice query setup
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-      if (SpeechRecognition) {
-        const recognition = new SpeechRecognition()
-        recognition.continuous = false
-        recognition.interimResults = false
-        const speechLang = language || "en-US"
-        recognition.lang = speechLang
-
-        recognition.onstart = () => setIsListening(true)
-        recognition.onend = () => setIsListening(false)
-        recognition.onresult = (event: any) => {
-          const transcript = event.results[0][0].transcript
-          setInputVal(prev => (prev ? `${prev} ${transcript}` : transcript))
-        }
-        recognition.onerror = (event: any) => {
-          setIsListening(false)
-          if (event?.error === "language-not-supported" && speechLang.startsWith("pt")) {
-            try {
-              recognition.lang = "pt-BR"
-              recognition.start()
-              return
-            } catch (e) {
-              // Ignore fallback error
-            }
-          }
-          toast.error("Voice input error. Try speaking closer to the microphone.")
-        }
-        recognitionRef.current = recognition
-      }
-    }
-  }, [language])
-
   // Custom bridge window event listener to open chatbot from anywhere
   useEffect(() => {
     const handleOpen = () => setIsOpen(true)
@@ -1462,17 +1443,9 @@ export function LegerAIAssistant() {
     }
   }, [isOpen, pathname])
 
-  // Voice toggle listener
+  // Voice toggle listener (multilingual neural transcription)
   const toggleListening = () => {
-    if (!recognitionRef.current) {
-      toast.error("Web Speech input not supported in this browser.")
-      return
-    }
-    if (isListening) {
-      recognitionRef.current.stop()
-    } else {
-      recognitionRef.current.start()
-    }
+    chatVoice.toggleRecording()
   }
 
   // Select / fill or execute slash command (mobile-friendly)
@@ -2373,7 +2346,13 @@ export function LegerAIAssistant() {
                           handleQuery(inputVal)
                         }
                       }}
-                      placeholder={isListening ? "Listening..." : ""}
+                      placeholder={
+                        chatVoice.isTranscribing
+                          ? "Transcribing..."
+                          : chatVoice.isRecording
+                            ? `Listening (${chatVoice.formattedDuration})...`
+                            : ""
+                      }
                       disabled={isLoading}
                       className="w-full h-full bg-transparent outline-none text-[13.5px] sm:text-xs text-foreground placeholder:text-muted-foreground/60 font-sans relative z-0"
                     />
@@ -2382,20 +2361,31 @@ export function LegerAIAssistant() {
                   <button
                     type="button"
                     onClick={inputVal.trim() ? () => handleQuery(inputVal) : toggleListening}
-                    disabled={isLoading || (!inputVal.trim() && !recognitionRef.current)}
+                    disabled={isLoading || chatVoice.isTranscribing}
+                    title={
+                      inputVal.trim()
+                        ? "Send message"
+                        : chatVoice.isRecording
+                          ? "Stop recording"
+                          : "Voice input (all languages)"
+                    }
                     className={cn(
                       "w-8 h-8 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer",
                       inputVal.trim()
                         ? "bg-foreground text-background hover:opacity-90"
-                        : isListening
+                        : chatVoice.isRecording
                           ? "bg-red-500 text-white animate-pulse"
                           : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06]"
                     )}
                   >
                     {inputVal.trim() ? (
                       <Send className="h-3.5 w-3.5" />
+                    ) : chatVoice.isTranscribing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : chatVoice.isRecording ? (
+                      <Square className="h-3 w-3 fill-current" />
                     ) : (
-                      isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-4 w-4" />
+                      <Mic className="h-4 w-4" />
                     )}
                   </button>
                 </div>
@@ -2407,7 +2397,12 @@ export function LegerAIAssistant() {
 
         {/* Dynamic page-aware layout calculations */}
         {(() => {
-          const hasFloatingFab = pathname === "/expenses" || pathname === "/radar" || pathname === "/portfolio"
+          const hasFloatingFab =
+            pathname === "/expenses" ||
+            pathname === "/radar" ||
+            pathname === "/portfolio" ||
+            pathname === "/pockets" ||
+            pathname === "/budgets"
           const hasCycleBar = pathname === "/" || pathname === "/portfolio" || pathname === "/budgets" || pathname === "/categories"
 
           // Safe-area-aware stack above Unified Mobile Console (58px dock + 36px fused cycle strip) + 48px FAB

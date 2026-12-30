@@ -300,7 +300,7 @@ export default function LoginPage() {
                 <span>VERIL</span>
               </h1>
               <p className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.22em] font-medium">
-                Payday-Cycle Personal Finance
+                Zero Bank Passwords · Payday-Cycle Finance
               </p>
             </div>
           </div>
@@ -318,7 +318,7 @@ export default function LoginPage() {
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground"
                   >
-                    {isSignUp ? "Create Your Account" : "Sign In to Workspace"}
+                    {isSignUp ? "Create Free Account" : "Welcome Back"}
                   </motion.span>
                 </AnimatePresence>
               </div>
@@ -419,7 +419,7 @@ export default function LoginPage() {
                   >
                     {isLoading ? (isSignUp ? "Creating Account..." : "Signing In...") : (
                       <>
-                        {isSignUp ? "Register Workspace" : "Sign In to Account"} <ArrowRight className="h-3.5 w-3.5" />
+                        {isSignUp ? "Create Free Account" : "Sign In"} <ArrowRight className="h-3.5 w-3.5" />
                       </>
                     )}
                   </Button>

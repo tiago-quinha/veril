@@ -28,11 +28,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck, Camera } from "lucide-react"
-import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
+import { Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck, Camera, Square, Wand2, ScanText, Mic } from "lucide-react"
+import { useVoiceRecorder } from "@/hooks/useVoiceRecorder"
 import { cn } from "@/lib/utils"
 import { AuditTracePanel } from "@/components/AuditTracePanel"
 import { MerchantTile } from "@/components/ui/merchant-tile"
+import { TactileAmountKeypad } from "@/components/ui/tactile-keypad"
+import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 import { SwipeableLedgerCard } from "@/components/ui/swipeable-ledger-card"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { SegmentedControl } from "@/components/ui/segmented-control"
@@ -141,6 +143,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     setExpenses((prev) => prev.map((e) => (e.id === updatedTx.id ? { ...e, ...updatedTx } : e)))
   }, [])
 
+  const ingestVoice = useVoiceRecorder({
+    mode: "ingest",
+    onTranscript: (transcript) => {
+      setExtractText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${transcript}` : transcript))
+      toast.success("Voice note transcribed")
+    },
+  })
+
   useEffect(() => {
     const tabParam = searchParams?.get("tab")
     if (tabParam && (tabParam === "history" || tabParam === "rules" || tabParam === "ingest")) {
@@ -154,6 +164,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
   }, [searchParams])
   const [isCategorizing, setIsCategorizing] = useState(false)
+  const categorizeAbortRef = useRef<{ aborted: boolean; controller: AbortController | null }>({
+    aborted: false,
+    controller: null,
+  })
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [editingMerchantId, setEditingMerchantId] = useState<string | null>(null)
   const [editingMerchantValue, setEditingMerchantValue] = useState("")
@@ -1258,8 +1272,108 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       return
     }
 
+    const totalCount = uncategorized.length
+    const toastId = `veril-categorize-${Date.now()}`
+    categorizeAbortRef.current = { aborted: false, controller: null }
     setIsCategorizing(true)
-    let successCount = 0
+
+    let rulesCount = 0
+    let aiCount = 0
+    let processedCount = 0
+
+    const renderProgressToast = (opts: {
+      status: "running" | "done" | "stopped" | "rate_limited" | "error"
+      subtitle: string
+    }) => {
+      const pct = Math.min(100, Math.round((processedCount / Math.max(1, totalCount)) * 100))
+      const isActive = opts.status === "running"
+      toast.custom(
+        () => (
+          <div className="w-[calc(100vw-32px)] sm:w-[380px] rounded-[var(--radius)] bg-popover text-popover-foreground border border-border shadow-lg px-4 py-3 font-sans space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {isActive ? (
+                  <Loader2 className="size-4 animate-spin text-foreground shrink-0" />
+                ) : opts.status === "done" ? (
+                  <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+                ) : (
+                  <AlertTriangle className="size-4 text-amber-500 shrink-0" />
+                )}
+                <span className="text-[13px] font-medium leading-tight truncate">
+                  {isActive
+                    ? "Categorizing transactions..."
+                    : opts.status === "done"
+                      ? `Done · ${rulesCount + aiCount} categorized`
+                      : opts.status === "stopped"
+                        ? `Stopped · ${rulesCount + aiCount} saved`
+                        : opts.status === "rate_limited"
+                          ? `Paused · API limit reached`
+                          : "Categorization interrupted"}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-xs font-mono font-semibold num-tabular text-muted-foreground">
+                  {processedCount}/{totalCount}
+                </span>
+                {isActive ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      categorizeAbortRef.current.aborted = true
+                      categorizeAbortRef.current.controller?.abort()
+                    }}
+                    title="Stop categorization"
+                    aria-label="Stop categorization"
+                    className="h-6 w-6 rounded-md bg-destructive/15 hover:bg-destructive/25 border border-destructive/30 text-destructive flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Square className="h-2.5 w-2.5 fill-current" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => toast.dismiss(toastId)}
+                    aria-label="Dismiss"
+                    className="h-6 w-6 rounded-md hover:bg-foreground/[0.06] text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Real-time progress bar */}
+            <div className="h-1.5 w-full rounded-full bg-foreground/[0.08] dark:bg-white/[0.08] overflow-hidden">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-300 ease-out",
+                  opts.status === "done"
+                    ? "bg-emerald-500"
+                    : opts.status === "stopped" || opts.status === "rate_limited"
+                      ? "bg-amber-500"
+                      : "bg-foreground"
+                )}
+                style={{ width: `${Math.max(isActive ? 6 : pct, pct)}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span className="truncate">{opts.subtitle}</span>
+              <span className="font-mono text-[11px] shrink-0 ml-2">{pct}%</span>
+            </div>
+          </div>
+        ),
+        {
+          id: toastId,
+          duration: isActive ? Infinity : 6000,
+          unstyled: true,
+        }
+      )
+    }
+
+    renderProgressToast({ status: "running", subtitle: "Checking local merchant rules..." })
+
+    // 1. Instant local rules pass
     const localUpdates: any[] = []
     const remainingForAI: any[] = []
 
@@ -1272,69 +1386,124 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       }
     })
 
-    if (localUpdates.length > 0) {
+    if (localUpdates.length > 0 && !categorizeAbortRef.current.aborted) {
       const { error: localError } = await supabase.from("tracker_expense").upsert(localUpdates)
       if (!localError) {
         setExpenses(prev => prev.map(exp => {
           const update = localUpdates.find(u => u.id === exp.id)
           return update ? { ...exp, category_id: update.category_id } : exp
         }))
-        successCount += localUpdates.length
-        toast.success(`Locally categorized ${localUpdates.length} expenses!`)
+        rulesCount = localUpdates.length
+        processedCount += localUpdates.length
+        renderProgressToast({
+          status: "running",
+          subtitle: `${rulesCount} matched via rules · queuing ${remainingForAI.length} for AI...`,
+        })
       }
     }
 
-    if (remainingForAI.length > 0) {
-      toast.info(`Consulting Veril AI for ${remainingForAI.length} unknown merchants...`)
-      
+    // 2. Free-tier-friendly AI batching (25 per batch keeps RPM low & avoids 18s timeouts)
+    const BATCH_SIZE = 25
+    const totalBatches = Math.ceil(remainingForAI.length / BATCH_SIZE)
+    let finalStatus: "done" | "stopped" | "rate_limited" | "error" = "done"
+
+    for (let b = 0; b < totalBatches; b++) {
+      if (categorizeAbortRef.current.aborted) {
+        finalStatus = "stopped"
+        break
+      }
+
+      const batch = remainingForAI.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE)
+      renderProgressToast({
+        status: "running",
+        subtitle: `Batch ${b + 1}/${totalBatches} · ${rulesCount} rules · ${aiCount} AI`,
+      })
+
+      const controller = new AbortController()
+      categorizeAbortRef.current.controller = controller
+
       try {
         const response = await fetch("/api/categorize", {
           method: "POST",
           headers: getAIHeaders(aiProvider, customApiKey),
-          body: JSON.stringify({ expenses: remainingForAI, categories })
+          body: JSON.stringify({ expenses: batch, categories }),
+          signal: controller.signal,
         })
 
         if (response.status === 429) {
-          toast.error("Veril AI Quota Exceeded. Please try again later.")
-        } else if (response.ok) {
-          const data = await response.json()
-          
-          const updates: { id: string, category_id?: number, merchant?: string }[] = []
-          for (let i = 0; i < remainingForAI.length; i++) {
-            const predictedCategoryName = data.predictions[i]
-            const cleanedMerchant = data.cleanedMerchants ? data.cleanedMerchants[i] : null
-            const category = categories.find(c => c.name === predictedCategoryName)
-            if (category || (cleanedMerchant && typeof cleanedMerchant === 'string')) {
-              const u: { id: string, category_id?: number, merchant?: string } = { id: remainingForAI[i].id }
-              if (category) u.category_id = category.id
-              if (cleanedMerchant && typeof cleanedMerchant === 'string') u.merchant = cleanedMerchant
-              updates.push(u)
-            }
-          }
-
-          if (updates.length > 0) {
-            await Promise.all(
-              updates.map(u => supabase.from("tracker_expense").update(u).eq("id", u.id))
-            )
-            setExpenses(prev => prev.map(exp => {
-              const update = updates.find(u => u.id === exp.id)
-              return update ? { ...exp, ...update } : exp
-            }))
-            successCount += updates.length
-            toast.success(`Veril AI cleansed & categorized ${updates.length} additional expenses!`)
-          }
-        } else {
-          toast.error("AI categorization failed")
+          finalStatus = "rate_limited"
+          break
         }
-      } catch (err) {
-        console.error("AI Error:", err)
-        toast.error("Failed to connect to AI service")
+
+        if (!response.ok) {
+          finalStatus = "error"
+          break
+        }
+
+        const data = await response.json()
+        const updates: { id: string; category_id?: number; merchant?: string }[] = []
+
+        for (let i = 0; i < batch.length; i++) {
+          const predictedCategoryName = data.predictions?.[i]
+          const cleanedMerchant = data.cleanedMerchants ? data.cleanedMerchants[i] : null
+          const category = categories.find(
+            c => c.name.toLowerCase() === String(predictedCategoryName || "").toLowerCase()
+          )
+          if (category || (cleanedMerchant && typeof cleanedMerchant === "string")) {
+            const u: { id: string; category_id?: number; merchant?: string } = { id: batch[i].id }
+            if (category) u.category_id = category.id
+            if (cleanedMerchant && typeof cleanedMerchant === "string") u.merchant = cleanedMerchant
+            updates.push(u)
+          }
+        }
+
+        if (updates.length > 0) {
+          await Promise.all(
+            updates.map(u => supabase.from("tracker_expense").update(u).eq("id", u.id))
+          )
+          setExpenses(prev => prev.map(exp => {
+            const update = updates.find(u => u.id === exp.id)
+            return update ? { ...exp, ...update } : exp
+          }))
+          aiCount += updates.length
+        }
+
+        processedCount += batch.length
+        renderProgressToast({
+          status: "running",
+          subtitle: `${rulesCount} via rules · ${aiCount} via AI`,
+        })
+
+        // Gentle pacing between batches for Google Free Tier RPM limits
+        if (b < totalBatches - 1 && !categorizeAbortRef.current.aborted) {
+          await new Promise(resolve => setTimeout(resolve, 800))
+        }
+      } catch (err: any) {
+        if (err?.name === "AbortError" || categorizeAbortRef.current.aborted) {
+          finalStatus = "stopped"
+        } else {
+          console.error("AI Categorize Batch Error:", err)
+          finalStatus = "error"
+        }
+        break
       }
     }
 
+    categorizeAbortRef.current.controller = null
     setIsCategorizing(false)
-    if (successCount > 0) {
-      toast.success(`Total processed: ${successCount}`)
+
+    const summarySubtitle =
+      finalStatus === "rate_limited"
+        ? `${rulesCount} rules · ${aiCount} AI · Free API limit hit, retry shortly`
+        : finalStatus === "stopped"
+          ? `Kept ${rulesCount} rules + ${aiCount} AI categorized so far`
+          : finalStatus === "error"
+            ? `${rulesCount} rules · ${aiCount} AI saved before error`
+            : `${rulesCount} via local rules · ${aiCount} via Veril AI`
+
+    renderProgressToast({ status: finalStatus, subtitle: summarySubtitle })
+
+    if (rulesCount + aiCount > 0) {
       refreshData()
     }
   }
@@ -1689,7 +1858,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                  "Categorizing..."
                ) : (
                  <>
-                   <VerilAIAvatar size="xs" className="mr-2" />
+                   <Wand2 className="h-3.5 w-3.5 mr-2 shrink-0" />
                    Auto-Categorize
                  </>
                )}
@@ -1822,7 +1991,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       disabled={isCategorizing}
                       title="AI Cleanse & Categorize selected"
                     >
-                      <VerilAIAvatar size="xs" className="sm:mr-1" />
+                      <Wand2 className="h-3.5 w-3.5 sm:mr-1.5 shrink-0" />
                       <span className="hidden sm:inline">Auto-Categorize</span>
                     </Button>
 
@@ -1896,7 +2065,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                     aria-label="AI Cleanse and categorize"
                     className="md:hidden h-9 text-[9px] uppercase font-mono tracking-wider border border-border hover:bg-secondary/30 text-foreground rounded-[8px] px-2.5 cursor-pointer flex items-center gap-1.5 transition-all select-none shrink-0"
                   >
-                    <VerilAIAvatar size="xs" />
+                    <Wand2 className="h-3.5 w-3.5 shrink-0" />
                     <span>{isCategorizing ? "Categorizing..." : "Categorize"}</span>
                   </Button>
                   <Button
@@ -2700,22 +2869,34 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           )}
 
           {(activeTab === "ingest" || visitedTabs.ingest) && (
-          <div className={activeTab === "ingest" ? "space-y-6" : "hidden"}>
+          <div className={activeTab === "ingest" ? "space-y-6 pb-28 md:pb-8" : "hidden"}>
             {!parsedData ? (
               <div className="max-w-2xl mx-auto w-full">
                 {/* Text / File Input Column */}
-                <Card className="rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
-                  <CardHeader className="border-b border-border dark:border-white/[0.07] pb-4">
-                    <div className="space-y-1">
-                      <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight">
-                        Import Bank Statement
-                      </CardTitle>
-                      <CardDescription className="font-mono text-[9px] uppercase text-muted-foreground">
-                        PDF, TXT, CSV, or raw extract text
-                      </CardDescription>
+                <Card className="rounded-[12px] surface-instrument border-border dark:border-white/[0.08] overflow-hidden py-0 gap-0">
+                  <CardHeader className="border-b border-border dark:border-white/[0.07] p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <CardTitle className="text-sm sm:text-base font-bold tracking-tight">
+                          Import Transactions
+                        </CardTitle>
+                        <CardDescription className="text-xs text-muted-foreground font-sans">
+                          Drop a bank statement or paste raw notes — Veril structures every entry.
+                        </CardDescription>
+                      </div>
+                      <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                        {["PDF", "CSV", "TXT"].map((fmt) => (
+                          <span
+                            key={fmt}
+                            className="font-mono text-[9px] font-bold uppercase px-2 py-0.5 rounded-[5px] bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.08] text-muted-foreground"
+                          >
+                            {fmt}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-4 pt-4 relative">
+                  <CardContent className="p-4 sm:p-5 space-y-3.5 relative">
                     {isAiParsing ? (
                       /* Clean Minimalist Ingestion Processing State */
                       <div className="p-4 sm:p-5 space-y-4 rounded-[12px] bg-foreground/[0.02] dark:bg-white/[0.02] border border-border dark:border-white/[0.08]">
@@ -2798,7 +2979,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         {/* Main File Dropzone */}
                         <div 
                           data-tour="ingest-dropzone" 
-                          className="group rounded-[12px] border border-dashed border-border dark:border-white/[0.16] hover:border-foreground/60 bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.045] dark:hover:bg-white/[0.045] p-6 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
+                          className="group rounded-[10px] border border-dashed border-border dark:border-white/[0.14] hover:border-foreground/50 bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04] px-4 py-5 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.99] transition-all relative select-none"
                         >
                           <input 
                             type="file" 
@@ -2806,55 +2987,98 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             onChange={handleFileUpload} 
                             className="absolute inset-0 opacity-0 cursor-pointer z-10"
                           />
-                          <div className="w-10 h-10 rounded-full bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.12] flex items-center justify-center mb-2.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
-                            <Upload className="h-5 w-5 stroke-[2]" />
+                          <div className="w-9 h-9 rounded-full bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.12] flex items-center justify-center mb-2.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0">
+                            <Upload className="h-4 w-4 stroke-[2]" />
                           </div>
-                          <p className="text-xs font-mono font-bold uppercase tracking-tight text-foreground group-hover:text-foreground">
-                            Upload Statement File
+                          <p className="text-xs font-semibold tracking-tight text-foreground">
+                            Drop statement file or tap to browse
                           </p>
-                          <p className="text-[9px] font-mono text-muted-foreground uppercase mt-0.5">
-                            PDF · TXT · CSV · Drag & Drop
+                          <p className="text-[11px] font-sans text-muted-foreground mt-0.5">
+                            PDF, CSV, TXT, or JSON extracts
                           </p>
-                          <span className="mt-3 text-[10px] font-mono font-bold uppercase tracking-wider h-7 px-3.5 rounded-[7px] bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">
-                            Browse File
+                        </div>
+
+                        {/* Subtle Divider */}
+                        <div className="flex items-center gap-3">
+                          <div className="h-px flex-1 bg-border dark:bg-white/[0.08]" />
+                          <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground/70">
+                            Or paste text / quick notes
                           </span>
+                          <div className="h-px flex-1 bg-border dark:bg-white/[0.08]" />
                         </div>
 
                         {/* Raw Text Box */}
-                        <div className="space-y-2">
-                          <Label htmlFor="extractText" className="technical-label opacity-70">Or Paste Statement Text</Label>
-                          <textarea
-                            id="extractText"
-                            rows={6}
-                            className="w-full p-3.5 rounded-[10px] border border-border dark:border-white/[0.1] font-mono text-xs sm:text-[11px] bg-foreground/[0.025] dark:bg-white/[0.025] focus:bg-white/[0.04] focus:border-foreground/40 focus:outline-none transition-all resize-none placeholder:text-muted-foreground/40"
-                            placeholder={"Paste statement text or bank notifications...\n\n01-06-2026 PREVIOUS BALANCE 616.18\n02-06-2026 SALARY PAYCHECK +2450.00\n03-06-2026 SUPERMARKET SPEND -45.80"}
-                            value={extractText}
-                            onChange={(e) => setExtractText(e.target.value)}
-                          />
-                        </div>
+                        <textarea
+                          id="extractText"
+                          rows={4}
+                          aria-label="Paste statement text or quick notes"
+                          className="w-full p-3 rounded-[10px] border border-border dark:border-white/[0.1] font-mono text-xs sm:text-[11px] leading-relaxed bg-foreground/[0.025] dark:bg-white/[0.025] focus:bg-white/[0.04] focus:border-foreground/40 focus:outline-none transition-all resize-none placeholder:text-muted-foreground/45 block"
+                          placeholder={
+                            ingestVoice.isRecording
+                              ? "Listening in any language... speak your expenses naturally."
+                              : ingestVoice.isTranscribing
+                                ? "Transcribing voice note..."
+                                : "Paste bank lines or jot quick expenses:\n02-06-2026 SALARY +2450.00\nyesterday 14.80 lidl · uber 9.50 today"
+                          }
+                          value={extractText}
+                          onChange={(e) => setExtractText(e.target.value)}
+                        />
 
-                        <div className="grid grid-cols-2 gap-2.5">
+                        {/* Inline Action Row: Standard Parse + Smart Extract + Voice Mic (trailing right per Jakob's Law) */}
+                        <div className="flex items-center gap-2">
                           <Button 
                             onClick={() => handleParseExtract()} 
                             variant="outline"
-                            className="w-full rounded-[8px] h-10 uppercase font-mono text-[10px] font-bold tracking-widest border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] cursor-pointer hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08]"
+                            className="flex-1 min-w-0 rounded-[9px] h-10 px-2.5 font-mono text-[10px] uppercase font-bold tracking-wider border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] text-muted-foreground hover:text-foreground cursor-pointer hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] flex items-center justify-center gap-1.5 whitespace-nowrap"
                           >
-                            Parse Text
+                            <FileText className="h-3.5 w-3.5 shrink-0" />
+                            <span>Standard</span>
                           </Button>
+
                           <Button 
                             onClick={handleAiSmartParse} 
                             disabled={isAiParsing}
-                            className="w-full rounded-[8px] h-10 uppercase font-mono text-[10px] font-bold tracking-widest cursor-pointer flex items-center justify-center transition-all leading-none bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/20 shadow-sm"
+                            className="flex-[1.3] min-w-0 rounded-[9px] h-10 px-2.5 font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-1.5 transition-all leading-none bg-foreground text-background hover:bg-foreground/90 shadow-sm whitespace-nowrap"
                           >
-                            {isAiParsing ? (
-                              "AI Parsing..."
-                            ) : (
-                              <div className="flex items-center justify-center gap-1.5 leading-none">
-                                <VerilAIAvatar size="xs" className="shrink-0" />
-                                <span>AI Smart Parse</span>
-                              </div>
-                            )}
+                            <ScanText className="h-3.5 w-3.5 shrink-0" />
+                            <span>{isAiParsing ? "Extracting..." : "Smart Extract"}</span>
                           </Button>
+
+                          <button
+                            type="button"
+                            onClick={ingestVoice.toggleRecording}
+                            disabled={ingestVoice.isTranscribing || isAiParsing}
+                            title={
+                              ingestVoice.isRecording
+                                ? "Stop recording and transcribe"
+                                : "Dictate transactions by voice (any language)"
+                            }
+                            aria-label={
+                              ingestVoice.isRecording
+                                ? "Stop voice recording"
+                                : "Dictate transactions by voice"
+                            }
+                            className={cn(
+                              "h-10 rounded-[9px] border font-mono text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer select-none shrink-0",
+                              ingestVoice.isRecording
+                                ? "px-3 bg-red-500/15 border-red-500/40 text-red-400 hover:bg-red-500/25"
+                                : ingestVoice.isTranscribing
+                                  ? "px-3 bg-foreground/[0.06] dark:bg-white/[0.06] border-border dark:border-white/[0.12] text-muted-foreground"
+                                  : "w-10 bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.12] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07]"
+                            )}
+                          >
+                            {ingestVoice.isTranscribing ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                            ) : ingestVoice.isRecording ? (
+                              <>
+                                <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse shrink-0" />
+                                <span className="tabular-nums">{ingestVoice.formattedDuration}</span>
+                                <Square className="h-2.5 w-2.5 fill-current shrink-0" />
+                              </>
+                            ) : (
+                              <Mic className="h-4 w-4 shrink-0" />
+                            )}
+                          </button>
                         </div>
                       </>
                     )}
@@ -2864,8 +3088,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             ) : (
               <div className="w-full">
                 {/* Parsed Preview Card (replaces Import card) */}
-                <Card className="rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
-                  <CardHeader className="border-b border-border dark:border-white/[0.08] pb-4">
+                <Card className="rounded-[12px] surface-instrument border-border dark:border-white/[0.08] py-0 gap-0">
+                  <CardHeader className="border-b border-border dark:border-white/[0.08] p-4 sm:p-5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
                         <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight">
@@ -2897,7 +3121,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       </div>
                     </div>
                   </CardHeader>
-                  <CardContent className="pt-6 space-y-6">
+                  <CardContent className="p-4 sm:p-5 space-y-5">
                     {/* Statement Summary Cards */}
                     {(() => {
                       const checkedTxs = parsedData.transactions.filter(t => t.checked)
@@ -2932,7 +3156,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">Net Cash Flow</span>
                               <p className={cn("text-xl sm:text-2xl font-mono font-bold tracking-tight", netFlow >= 0 ? "text-emerald-500" : "text-destructive")}>
-                                {netFlow >= 0 ? "+" : ""}{currencySymbol}{netFlow.toFixed(2)}
+                                {netFlow >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(netFlow).toFixed(2)}
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">
                                 {checkedTxs.length}/{parsedData.transactions.length} selected
@@ -3027,7 +3251,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                       </Select>
                                     </td>
                                     <td className={cn("text-right font-mono text-[9px] sm:text-[10px] font-bold p-1.5 whitespace-nowrap", tx.amount > 0 ? "text-emerald-500" : "text-foreground")}>
-                                      {tx.amount > 0 ? "+" : ""}{currencySymbol}{tx.amount.toFixed(2)}
+                                      {tx.amount > 0 ? "+" : "-"}{currencySymbol}{Math.abs(tx.amount).toFixed(2)}
                                     </td>
                                   </tr>
                                 ))}
@@ -3473,95 +3697,98 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4 font-mono text-xs overscroll-contain">
-              {/* Segmented Transaction Type Selector */}
-              <div className="grid grid-cols-2 gap-1 surface-well border border-border dark:border-white/[0.08] rounded-[10px] p-1 font-mono text-[10px] uppercase tracking-wider">
-                <button
-                  type="button"
-                  onClick={() => setIsIncome(false)}
-                  className={cn(
-                    "py-2 px-3 rounded-[7px] text-center transition-all cursor-pointer font-bold select-none border",
-                    !isIncome
-                      ? "bg-foreground text-background border-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground border-transparent hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
-                  )}
-                >
-                  Outflow (Debit)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsIncome(true)}
-                  className={cn(
-                    "py-2 px-3 rounded-[7px] text-center transition-all cursor-pointer font-bold select-none border",
-                    isIncome
-                      ? "bg-emerald-500 text-black border-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.25)]"
-                      : "text-muted-foreground hover:text-foreground border-transparent hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
-                  )}
-                >
-                  Inflow (Income)
-                </button>
+            <form onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-3.5 font-mono text-xs overscroll-contain">
+              {/* Animated Sliding Spring Pill Transaction Type Selector */}
+              <div className="relative grid grid-cols-2 gap-1 surface-well border border-border dark:border-white/[0.08] rounded-[10px] p-1 font-sans text-xs">
+                {[
+                  { id: false, label: "Expense" },
+                  { id: true, label: "Income" },
+                ].map((opt) => {
+                  const active = isIncome === opt.id
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setIsIncome(opt.id)}
+                      className={cn(
+                        "relative py-2 px-3 rounded-[7px] text-center cursor-pointer font-semibold select-none transition-colors duration-250 z-10",
+                        active
+                          ? opt.id
+                            ? "text-black"
+                            : "text-background"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="addTxTypePill"
+                          transition={{ type: "spring", stiffness: 460, damping: 32, mass: 0.65 }}
+                          className={cn(
+                            "absolute inset-0 rounded-[7px] -z-10 transition-colors duration-300",
+                            opt.id
+                              ? "bg-emerald-500 shadow-[0_0_16px_rgba(16,185,129,0.3)]"
+                              : "bg-foreground shadow-sm"
+                          )}
+                        />
+                      )}
+                      {opt.label}
+                    </button>
+                  )
+                })}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="manualMerchant" className="technical-label">Merchant / Payee</Label>
-                <Input
-                  id="manualMerchant"
-                  type="text"
-                  autoFocus
-                  inputMode="text"
-                  required
-                  placeholder="e.g. Supermarket, Coffee Shop"
-                  value={manualMerchant}
-                  onChange={(e) => setManualMerchant(e.target.value)}
-                  className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
-                />
-              </div>
+              {/* Rolling Odometer Amount + Custom Tactile Numeric Keypad */}
+              <TactileAmountKeypad
+                value={manualAmount}
+                onChange={setManualAmount}
+                currencySymbol={currencySymbol}
+                isIncome={isIncome}
+              />
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="manualAmount" className="technical-label">Amount ({currencySymbol})</Label>
+              {/* Merchant + Date compact row */}
+              <div className="grid grid-cols-5 gap-2">
+                <div className="col-span-3 space-y-1">
+                  <Label htmlFor="manualMerchant" className="text-[10px] font-sans font-medium text-muted-foreground">Merchant</Label>
                   <Input
-                    id="manualAmount"
-                    type="number"
-                    step="0.01"
-                    inputMode="decimal"
-                    pattern="[0-9]*"
+                    id="manualMerchant"
+                    type="text"
+                    inputMode="text"
                     required
-                    placeholder="15.50"
-                    value={manualAmount}
-                    onChange={(e) => setManualAmount(e.target.value)}
-                    className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
+                    placeholder="e.g. Supermarket, Coffee"
+                    value={manualMerchant}
+                    onChange={(e) => setManualMerchant(e.target.value)}
+                    className="rounded-xl h-10 text-base sm:text-xs font-sans bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="manualDate" className="technical-label">Value Date</Label>
+                <div className="col-span-2 space-y-1">
+                  <Label htmlFor="manualDate" className="text-[10px] font-sans font-medium text-muted-foreground">Date</Label>
                   <Input
                     id="manualDate"
                     type="date"
                     required
                     value={manualDate}
                     onChange={(e) => setManualDate(e.target.value)}
-                    className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
+                    className="rounded-xl h-10 text-base sm:text-xs font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                   />
                 </div>
               </div>
 
-              {/* Robust 1-Tap Category Grid */}
-              <div className="space-y-1.5">
-                <Label className="technical-label">Target Category</Label>
-                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto p-2 border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] rounded-[10px]">
+              {/* Single-row Horizontal Category Pill Bar */}
+              <div className="space-y-1">
+                <Label className="text-[10px] font-sans font-medium text-muted-foreground">Category</Label>
+                <HorizontalPillBar className="border-b-0 pb-1">
                   <button
                     type="button"
                     onClick={() => setManualCategoryId("")}
                     className={cn(
-                      "p-2.5 text-left text-[11px] font-mono border flex items-center gap-2 transition-all cursor-pointer truncate rounded-[8px]",
+                      "px-3 py-1.5 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider border flex items-center gap-1.5 transition-all cursor-pointer shrink-0 whitespace-nowrap",
                       !manualCategoryId || manualCategoryId === ""
-                        ? "bg-foreground text-background border-foreground font-bold shadow-xs"
-                        : "bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
+                        ? "bg-foreground text-background border-foreground"
+                        : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <div className="h-2 w-2 rounded-full shrink-0 bg-muted-foreground" />
-                    <span className="truncate uppercase">Unclassified</span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground shrink-0" />
+                    <span>Uncategorized</span>
                   </button>
                   {categories.map((cat) => {
                     const isSelected = manualCategoryId === cat.id.toString()
@@ -3571,29 +3798,45 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                         type="button"
                         onClick={() => setManualCategoryId(cat.id.toString())}
                         className={cn(
-                          "p-2.5 text-left text-[11px] font-mono border flex items-center gap-2 transition-all cursor-pointer truncate rounded-[8px]",
+                          "px-3 py-1.5 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider border flex items-center gap-1.5 transition-all cursor-pointer shrink-0 whitespace-nowrap",
                           isSelected
-                            ? "bg-foreground text-background border-foreground font-bold shadow-xs"
-                            : "bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
+                            ? "bg-foreground text-background border-foreground"
+                            : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                         )}
                       >
-                        <div
-                          className="h-2 w-2 rounded-full shrink-0"
+                        <span
+                          className="h-1.5 w-1.5 rounded-full shrink-0"
                           style={{ backgroundColor: cat.color || "#10b981" }}
                         />
-                        <span className="truncate uppercase">{cat.name}</span>
+                        <span>{cat.name}</span>
                       </button>
                     )
                   })}
-                </div>
+                </HorizontalPillBar>
               </div>
 
               <Button
                 type="submit"
-                disabled={isSaving}
-                className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest font-bold bg-foreground text-background hover:bg-foreground/90 mt-2 cursor-pointer"
+                disabled={isSaving || !manualAmount || !manualMerchant.trim()}
+                className={cn(
+                  "w-full rounded-xl h-11 font-sans text-xs font-semibold active:scale-[0.99] transition-colors duration-300 cursor-pointer overflow-hidden",
+                  isIncome
+                    ? "bg-emerald-500 text-black hover:bg-emerald-400"
+                    : "bg-foreground text-background hover:bg-foreground/90"
+                )}
               >
-                {isSaving ? "Saving..." : "Add Entry"}
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={isSaving ? "saving" : isIncome ? "save-in" : "save-out"}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.16 }}
+                    className="inline-block"
+                  >
+                    {isSaving ? "Saving..." : isIncome ? "Save Income" : "Save Expense"}
+                  </motion.span>
+                </AnimatePresence>
               </Button>
             </form>
           </motion.div>

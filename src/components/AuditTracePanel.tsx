@@ -392,10 +392,10 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
               </div>
 
               {/* Scrollable Content */}
-              <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5 md:p-6 space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 md:p-5 flex flex-col">
                 {/* Inline Category Picker (Opens when tapping the Category pill above) */}
                 <CollapsibleSection open={isRecategorizeOpen}>
-                  <div className="p-4 rounded-xl border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] space-y-3">
+                  <div className="mb-3 p-4 rounded-xl border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-foreground">Choose Category</span>
                       <button
@@ -487,7 +487,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
                 {/* Inline Collapsible: Split Transaction Across Categories */}
                 <CollapsibleSection open={isSplitOpen && isOutflow}>
-                  <div className="p-4 rounded-xl surface-instrument border border-border dark:border-white/[0.12] space-y-3 text-xs">
+                  <div className="mt-3 p-4 rounded-xl surface-instrument border border-border dark:border-white/[0.12] space-y-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-foreground flex items-center gap-1.5">
                         <Scissors className="h-3.5 w-3.5" /> Split {currencySymbol}
@@ -596,7 +596,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
                 {/* Inline Collapsible: Reimbursement Offset */}
                 <CollapsibleSection open={isOffsetOpen && isOutflow}>
-                  <div className="p-4 rounded-xl surface-instrument border border-emerald-500/30 space-y-3 text-xs">
+                  <div className="mt-3 p-4 rounded-xl surface-instrument border border-emerald-500/30 space-y-3 text-xs">
                     <div>
                       <span className="font-semibold text-emerald-400 flex items-center gap-1.5">
                         <Receipt className="h-3.5 w-3.5" /> Offset Payback
@@ -693,7 +693,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
                 {/* Merchant History Card */}
                 {merchantStats && merchantStats.count > 0 && (
-                  <div className="rounded-xl surface-instrument p-4 space-y-3">
+                  <div className={cn("rounded-xl surface-instrument p-4 space-y-3", isOutflow && "mt-3")}>
                     <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
                       <span className="inline-flex items-center gap-1.5">
                         <History className="h-3.5 w-3.5" /> Merchant History
@@ -735,7 +735,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                     type="button"
                     onClick={handleToggleAnomaly}
                     className={cn(
-                      "w-full p-3.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer",
+                      "mt-3 w-full p-3.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer",
                       isAnomaly
                         ? "bg-amber-500/10 border-amber-500/40"
                         : "surface-instrument hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"

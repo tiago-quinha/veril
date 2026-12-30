@@ -246,9 +246,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
   useEffect(() => {
     if (!open) return
+    const VALID_TABS = new Set(["preferences", "ai", "habits", "phone", "pro", "account", "devtools"])
     if (isSubscriptionOnly) {
       setActiveTab("pro")
-    } else if (settingsActiveTab) {
+    } else if (settingsActiveTab && VALID_TABS.has(settingsActiveTab)) {
       setActiveTab(settingsActiveTab)
     } else {
       setActiveTab("preferences")
@@ -624,9 +625,16 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
               {/* Always-Accessible Account & Quick Sign-Out Bar */}
               <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border dark:border-white/[0.08]">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-foreground truncate">
-                    {profile?.full_name || user?.email?.split("@")[0] || "Account"}
-                  </p>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">
+                      {profile?.full_name || user?.email?.split("@")[0] || "Account"}
+                    </p>
+                    {isPro && (
+                      <span className="px-1.5 py-0.5 rounded-[5px] text-[9px] font-mono font-bold uppercase tracking-wider text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 shrink-0 leading-none">
+                        PRO
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[11px] text-muted-foreground truncate">
                     {user?.email || ""}
                   </p>
@@ -646,26 +654,26 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-5 overflow-hidden">
           <Tabs value={activeTab} onValueChange={(val) => startTabTransition(() => setActiveTab(val))} className="w-full flex-1 flex flex-col min-h-0 space-y-4 overflow-hidden">
             <TabsList className="surface-well border border-border dark:border-white/[0.08] rounded-xl p-1 !h-auto w-full flex items-center justify-between gap-0.5 shrink-0">
-              <TabsTrigger value="preferences" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+              <TabsTrigger value="preferences" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
                 General
               </TabsTrigger>
-              <TabsTrigger value="ai" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center gap-1 data-[state=active]:bg-foreground data-[state=active]:text-background">
+              <TabsTrigger value="ai" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center gap-1 data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
                 <span>AI</span>
               </TabsTrigger>
-              <TabsTrigger value="habits" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+              <TabsTrigger value="habits" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
                 Rules
               </TabsTrigger>
-              <TabsTrigger value="phone" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+              <TabsTrigger value="phone" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
                 Sync
               </TabsTrigger>
-              <TabsTrigger value="pro" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+              <TabsTrigger value="pro" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
                 Plan
               </TabsTrigger>
-              <TabsTrigger value="account" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+              <TabsTrigger value="account" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
                 Account
               </TabsTrigger>
               {isSuperUser && (
-                <TabsTrigger value="devtools" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+                <TabsTrigger value="devtools" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
                   Dev
                 </TabsTrigger>
               )}

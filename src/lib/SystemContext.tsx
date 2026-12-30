@@ -184,7 +184,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
   // Global settings modal state
   const [isSettingsOpen, setSettingsOpen] = useState(false)
-  const [settingsActiveTab, setSettingsActiveTab] = useState("paycheck")
+  const [settingsActiveTab, setSettingsActiveTab] = useState("preferences")
   const [isSubscriptionOnly, setSubscriptionOnly] = useState(false)
 
   // Feedback & Bug Reporting Drawer state
