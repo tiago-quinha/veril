@@ -1,27 +1,37 @@
-import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase-server'
+import { NextRequest, NextResponse } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/'
+  const rawNext = searchParams.get('next') ?? '/'
+  const next = /^\/(?!\/|\\)[a-zA-Z0-9/_?=&.-]*$/.test(rawNext) ? rawNext : '/'
   const source = searchParams.get('source')
+  const oauthError = searchParams.get('error_description') || searchParams.get('error')
+
+  // Resolve real public origin behind Vercel / reverse proxies
+  const forwardedHost = request.headers.get('x-forwarded-host')
+  const rawProto = request.headers.get('x-forwarded-proto')
+  const forwardedProto = rawProto === 'http' ? 'http' : 'https'
+  const isLocal = origin.includes('localhost') || origin.includes('127.0.0.1')
+  const redirectOrigin = !isLocal && forwardedHost ? `${forwardedProto}://${forwardedHost}` : origin
+
+  if (oauthError) {
+    console.error('[Auth Callback] Provider returned error:', oauthError)
+    return NextResponse.redirect(
+      `${redirectOrigin}/login?error=${encodeURIComponent(oauthError)}`
+    )
+  }
 
   if (code) {
-    const supabase = await createClient()
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
-    
-    if (!error) {
-      // If triggered from Native Android/iOS Capacitor App via Chrome Custom Tab,
-      // hand off session tokens cleanly via URL hash fragment (#) — fragments are never sent to servers or HTTP logs.
-      if (source === 'capacitor') {
-        const accessToken = data?.session?.access_token || ''
-        const refreshToken = data?.session?.refresh_token || ''
-        const hashParams = accessToken && refreshToken
-          ? `#access_token=${encodeURIComponent(accessToken)}&refresh_token=${encodeURIComponent(refreshToken)}`
-          : ''
-        const appReturnUrl = `com.legeros.app://auth/callback${hashParams}`
-        const html = `<!DOCTYPE html>
+    // Native Android/iOS Capacitor App via Chrome Custom Tab:
+    // The PKCE code_verifier cookie lives inside the Capacitor WebView, NOT Chrome Custom Tab.
+    // Hand the authorization ?code= directly back to the native app via deep link so the WebView
+    // exchanges it with its own PKCE verifier cookie in SystemContext.tsx.
+    if (source === 'capacitor') {
+      const appReturnUrl = `com.legeros.app://auth/callback?code=${encodeURIComponent(code)}`
+      const safeFallbackUrl = `${redirectOrigin}${next}`
+      const html = `<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -86,22 +96,51 @@ export async function GET(request: Request) {
       <a href="${appReturnUrl}" class="btn">Open Veril</a>
     </div>
     <script>
-      window.location.href = "${appReturnUrl}";
+      window.location.href = ${JSON.stringify(appReturnUrl).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')};
       setTimeout(function() {
-        window.location.href = "${origin}${next}";
-      }, 2500);
+        window.location.href = ${JSON.stringify(safeFallbackUrl).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')};
+      }, 3000);
     </script>
   </body>
 </html>`
-        return new Response(html, {
-          headers: { 'Content-Type': 'text/html; charset=utf-8' },
-        })
-      }
-
-      return NextResponse.redirect(`${origin}${next}`)
+      return new Response(html, {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      })
     }
+
+    // Standard Web OAuth flow:
+    // Bind Set-Cookie directly to the redirect response so session cookies are never dropped.
+    const redirectResponse = NextResponse.redirect(`${redirectOrigin}${next}`)
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              redirectResponse.cookies.set(name, value, options)
+            })
+          },
+        },
+      }
+    )
+
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+
+    if (!error) {
+      return redirectResponse
+    }
+
+    console.error('[Auth Callback] exchangeCodeForSession failed:', error.message)
+    return NextResponse.redirect(
+      `${redirectOrigin}/login?error=${encodeURIComponent(error.message || 'Verification failed or link expired')}`
+    )
   }
 
-  // Return the user to login with an error message if verification fails
-  return NextResponse.redirect(`${origin}/login?error=Verification failed or link expired`)
+  return NextResponse.redirect(
+    `${redirectOrigin}/login?error=${encodeURIComponent('Missing authorization code. Please try signing in again.')}`
+  )
 }

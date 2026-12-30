@@ -30,7 +30,7 @@ export default function PrivacyPolicyPage() {
               href="/login"
               className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-foreground text-background hover:bg-foreground/90 uppercase text-[10px] sm:text-[11px] font-bold tracking-wider transition-colors shrink-0"
             >
-              <span className="hidden xs:inline sm:inline">Launch Mainframe →</span>
+              <span className="hidden xs:inline sm:inline">Open Veril →</span>
               <span className="xs:hidden sm:hidden">Launch →</span>
             </Link>
           </div>
@@ -168,8 +168,8 @@ export default function PrivacyPolicyPage() {
                 Under EU Regulation 2016/679 and applicable global privacy legislation, you have absolute control over your personal records:
               </p>
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
-                <li><strong>Right of Access &amp; Portability (Arts. 15 &amp; 20):</strong> Export your complete financial mainframe in JSON or CSV at any time via <em>System Settings &gt; Sovereign Vault Export</em>.</li>
-                <li><strong>Right to Erasure (Art. 17):</strong> Permanently cascade-delete your account and all associated transactions, portfolios, and balance snapshots via <em>System Settings &gt; Purge All Data</em>.</li>
+                <li><strong>Right of Access &amp; Portability (Arts. 15 &amp; 20):</strong> Export your complete financial data in JSON or CSV at any time via <em>Settings &gt; Account &gt; Backup &amp; Export</em>.</li>
+                <li><strong>Right to Erasure (Art. 17):</strong> Permanently delete your account and all associated transactions, portfolios, and balance snapshots via <em>Settings &gt; Account &gt; Delete Account</em>.</li>
                 <li><strong>Right to Rectification (Art. 16):</strong> Edit or correct any logged expense, budget limit, or category assignment directly in the Ledger.</li>
               </ul>
             </section>

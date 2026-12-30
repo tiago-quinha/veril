@@ -5,7 +5,7 @@ import { verifyAndConsumeQuota } from "@/lib/server-auth";
 
 export async function POST(request: Request) {
   try {
-    const { allowed, reason } = await verifyAndConsumeQuota(request);
+    const { allowed, reason, aiProvider, customApiKey } = await verifyAndConsumeQuota(request);
 
     if (!allowed) {
       return NextResponse.json({ error: reason }, { status: 403 });
@@ -51,8 +51,8 @@ export async function POST(request: Request) {
     `;
 
     const text = await generateAIContent(prompt, {
-      provider: request.headers.get("x-ai-provider") || undefined,
-      customKey: request.headers.get("x-custom-api-key") || undefined,
+      provider: aiProvider || request.headers.get("x-ai-provider") || undefined,
+      customKey: customApiKey || request.headers.get("x-custom-api-key") || undefined,
       jsonMode: true,
       modelType: "flash"
     });

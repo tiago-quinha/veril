@@ -84,92 +84,84 @@ export function CycleMobileBar({
   }
 
   return createPortal(
-    <AnimatePresence initial={false}>
-      {visible && (
-        <motion.div
-          key="cycle-mobile-bar-docked"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: 36, opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          data-cycle-bar="true"
-          data-no-swipe="true"
-          onTouchStart={(e) => e.stopPropagation()}
-          className={cn(
-            "cycle-mobile-bar w-full overflow-hidden border-b border-foreground/[0.07] bg-foreground/[0.02] select-none",
-            className
-          )}
-        >
-          <div className="h-9 px-2 flex items-center justify-between gap-0">
-            {/* Left arrow */}
-            <button
-              type="button"
-              onClick={() => navigateToCycleIndex(currentIndex + 1)}
-              disabled={!canPrev}
-              className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-90 transition-all disabled:opacity-20 disabled:active:scale-100 shrink-0 cursor-pointer"
-              aria-label="Previous (older) paycheck cycle"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </button>
+    <div
+      data-cycle-bar="true"
+      data-cycle-visible={visible ? "true" : "false"}
+      data-no-swipe="true"
+      onTouchStart={(e) => e.stopPropagation()}
+      aria-hidden={!visible}
+      className={cn(
+        "cycle-mobile-bar h-9 w-full select-none",
+        !visible && "pointer-events-none",
+        className
+      )}
+    >
+      <div className="h-9 px-2 flex items-center justify-between gap-0">
+          {/* Left arrow */}
+          <button
+            type="button"
+            onClick={() => navigateToCycleIndex(currentIndex + 1)}
+            disabled={!canPrev || !visible}
+            className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-90 transition-all disabled:opacity-20 disabled:active:scale-100 shrink-0 cursor-pointer"
+            aria-label="Previous (older) paycheck cycle"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
 
-            {/* Center: dots + label */}
-            <div className="flex items-center gap-3 min-w-0 flex-1 justify-center overflow-hidden">
-              {/* Dots */}
-              <div className="flex items-center gap-1 shrink-0">
-                {chronologicalCycles.map((c, chronoIdx) => {
-                  const originalIndex = (cycles.length - 1) - chronoIdx
-                  const isActive = chronoIdx === activeChronologicalIndex
-                  return (
-                    <motion.button
-                      key={c.id}
-                      type="button"
-                      onClick={() => navigateToCycleIndex(originalIndex)}
-                      layout
-                      initial={false}
-                      className={cn(
-                        "cursor-pointer rounded-full border-none focus:outline-none transition-colors",
-                        isActive ? "bg-foreground" : "bg-muted-foreground/25 hover:bg-muted-foreground/50"
-                      )}
-                      animate={{ width: isActive ? 14 : 4, height: 4 }}
-                      transition={dotTransition}
-                      aria-label={`Switch to ${c.label}`}
-                    />
-                  )
-                })}
-              </div>
-
-              {/* Animated label */}
-              <div className="relative flex items-center justify-center h-4 overflow-hidden min-w-0 flex-1 max-w-[180px]">
-                <AnimatePresence custom={direction} mode="wait">
-                  <motion.span
-                    key={currentCycle?.id || "cycle-label"}
-                    custom={direction}
-                    variants={textVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="absolute text-[10px] font-mono font-bold uppercase tracking-tight text-foreground/85 truncate max-w-full text-center whitespace-nowrap"
-                  >
-                    {currentCycle?.label?.replace("Cycle: ", "") ?? "—"}
-                  </motion.span>
-                </AnimatePresence>
-              </div>
+          {/* Center: dots + label */}
+          <div className="flex items-center gap-3 min-w-0 flex-1 justify-center overflow-hidden">
+            {/* Dots */}
+            <div className="flex items-center gap-1 shrink-0">
+              {chronologicalCycles.map((c, chronoIdx) => {
+                const originalIndex = (cycles.length - 1) - chronoIdx
+                const isActive = chronoIdx === activeChronologicalIndex
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => navigateToCycleIndex(originalIndex)}
+                    className={cn(
+                      "h-1 cursor-pointer rounded-full border-none focus:outline-none transition-all duration-200 ease-out",
+                      isActive
+                        ? "w-3.5 bg-foreground"
+                        : "w-1 bg-muted-foreground/25 hover:bg-muted-foreground/50"
+                    )}
+                    aria-label={`Switch to ${c.label}`}
+                  />
+                )
+              })}
             </div>
 
-            {/* Right arrow */}
-            <button
-              type="button"
-              onClick={() => navigateToCycleIndex(currentIndex - 1)}
-              disabled={!canNext}
-              className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-90 transition-all disabled:opacity-20 disabled:active:scale-100 shrink-0 cursor-pointer"
-              aria-label="Next (newer) paycheck cycle"
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
+            {/* Animated label */}
+            <div className="relative flex items-center justify-center h-4 overflow-hidden min-w-0 flex-1 max-w-[180px]">
+              <AnimatePresence custom={direction} mode="wait">
+                <motion.span
+                  key={currentCycle?.id || "cycle-label"}
+                  custom={direction}
+                  variants={textVariants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  className="absolute text-[10px] font-mono font-bold uppercase tracking-tight text-foreground/85 truncate max-w-full text-center whitespace-nowrap"
+                >
+                  {currentCycle?.label?.replace("Cycle: ", "") ?? "—"}
+                </motion.span>
+              </AnimatePresence>
+            </div>
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
+
+          {/* Right arrow */}
+          <button
+            type="button"
+            onClick={() => navigateToCycleIndex(currentIndex - 1)}
+            disabled={!canNext || !visible}
+            className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-90 transition-all disabled:opacity-20 disabled:active:scale-100 shrink-0 cursor-pointer"
+            aria-label="Next (newer) paycheck cycle"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+      </div>
+    </div>,
     portalSlot
   )
 }

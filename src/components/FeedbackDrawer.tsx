@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import { motion, AnimatePresence, useDragControls } from "framer-motion"
+import { motion, AnimatePresence, useDragControls, useMotionValue, useTransform } from "framer-motion"
 import { MessageSquare, X, Send, Check, Sparkles, Terminal, FileText, Bug, Lightbulb, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -30,6 +30,8 @@ export function FeedbackDrawer({
   initialContext = "",
 }: FeedbackDrawerProps) {
   const dragControls = useDragControls()
+  const dragY = useMotionValue(0)
+  const backdropOpacity = useTransform(dragY, [0, 320], [1, 0])
   const { user, profile, systemLatency, nodeStatus } = useSystem()
 
   const [category, setCategory] = useState(initialCategory)
@@ -96,18 +98,20 @@ export function FeedbackDrawer({
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[100005] overflow-hidden pointer-events-none">
-          {/* Backdrop */}
+          {/* Progressive Drag-Linked Gradient Blur Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.22 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm pointer-events-auto"
+            style={{ opacity: backdropOpacity }}
+            className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/55 to-black/25 backdrop-blur-md pointer-events-auto"
           />
 
           {/* Native Draggable Bottom Drawer (Invariant #14) */}
           <motion.div
+            style={{ y: dragY }}
             drag="y"
             dragListener={false}
             dragControls={dragControls}
@@ -122,18 +126,18 @@ export function FeedbackDrawer({
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 320 }}
-            className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-6 sm:left-auto sm:right-6 w-full sm:w-[540px] md:w-[600px] max-h-[90vh] bg-[#101015] border-t sm:border border-white/[0.12] shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-mono text-xs z-[100006] pb-[env(safe-area-inset-bottom)]"
+            className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-6 sm:left-auto sm:right-6 w-full sm:w-[540px] md:w-[600px] max-h-[90vh] bg-popover dark:bg-[#101015] border-t sm:border border-border dark:border-white/[0.12] shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-mono text-xs z-[100006] pb-[env(safe-area-inset-bottom)]"
           >
             {/* Drag Handle Bar (Invariant #14) */}
             <div
               className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
               onPointerDown={(e) => dragControls.start(e)}
             >
-              <div className="w-12 h-1 rounded-full bg-white/[0.22]" />
+              <div className="w-12 h-1 rounded-full bg-foreground/20 dark:bg-white/[0.22]" />
             </div>
 
             {/* Header */}
-            <div className="px-4 sm:px-5 pb-3.5 pt-1 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+            <div className="px-4 sm:px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2 text-[9px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
                   <MessageSquare className="h-3.5 w-3.5 text-foreground" />
@@ -146,7 +150,7 @@ export function FeedbackDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 title="Close"
               >
                 <X className="h-4 w-4" />
@@ -172,8 +176,8 @@ export function FeedbackDrawer({
                         className={cn(
                           "p-3 border rounded-[10px] text-left flex items-center gap-2.5 transition-all select-none cursor-pointer",
                           isSelected
-                            ? "bg-white/[0.08] border-foreground/80 text-foreground shadow-xs ring-1 ring-foreground/50"
-                            : "bg-white/[0.02] border-white/[0.08] text-muted-foreground hover:bg-white/[0.05] hover:text-foreground"
+                            ? "bg-foreground/[0.08] dark:bg-white/[0.08] border-foreground/80 text-foreground shadow-xs ring-1 ring-foreground/50"
+                            : "bg-foreground/[0.02] dark:bg-white/[0.02] border-border dark:border-white/[0.08] text-muted-foreground hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05] hover:text-foreground"
                         )}
                       >
                         <Icon className={cn("h-3.5 w-3.5 shrink-0", isSelected ? "text-foreground" : "text-muted-foreground")} />
@@ -203,7 +207,7 @@ export function FeedbackDrawer({
                       ? "Describe the broker integration, chart feature, or calculation standard you'd like to see..."
                       : "Describe the issue, what happened, and what you expected to see..."
                   }
-                  className="w-full bg-white/[0.04] border border-white/[0.12] rounded-[8px] p-3 text-base sm:text-xs font-sans text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-foreground resize-none leading-relaxed"
+                  className="w-full bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] rounded-[8px] p-3 text-base sm:text-xs font-sans text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-foreground resize-none leading-relaxed"
                 />
               </div>
 
@@ -215,7 +219,7 @@ export function FeedbackDrawer({
                 <div
                   className={cn(
                     "w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 mt-0.5",
-                    includeTelemetry ? "bg-foreground text-background border-foreground" : "border-white/[0.2] bg-background"
+                    includeTelemetry ? "bg-foreground text-background border-foreground" : "border-border dark:border-white/[0.2] bg-background"
                   )}
                 >
                   {includeTelemetry && <Check className="h-3 w-3 stroke-[3]" />}
@@ -236,7 +240,7 @@ export function FeedbackDrawer({
                   type="button"
                   onClick={onClose}
                   variant="outline"
-                  className="rounded-[8px] uppercase font-mono text-[10px] tracking-wider h-11 px-5 border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer"
+                  className="rounded-[8px] uppercase font-mono text-[10px] tracking-wider h-11 px-5 border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] cursor-pointer"
                 >
                   Cancel
                 </Button>

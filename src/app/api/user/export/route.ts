@@ -44,18 +44,24 @@ export async function GET(request: Request) {
     const categories = categoriesRes.data || []
     const catMap = new Map<string, string>(categories.map((c: any) => [c.id?.toString(), String(c.name || "")]))
 
+    const csvCell = (val: any) => {
+      const str = String(val ?? "")
+      const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+      return `"${safe.replace(/"/g, '""')}"`
+    }
+
     // 1. CSV EXPORT FOR TRANSACTIONS
     if (format === "csv" && type === "transactions") {
       const expenses = expensesRes.data || []
       const headers = ["ID", "Date", "Merchant", "Amount", "Category", "Category_ID", "Raw_Text"]
       const rows = expenses.map((e: any) => [
-        `"${e.id || ""}"`,
-        `"${e.date || ""}"`,
-        `"${String(e.merchant || "").replace(/"/g, '""')}"`,
+        csvCell(e.id || ""),
+        csvCell(e.date || ""),
+        csvCell(e.merchant || ""),
         parseFloat(e.amount || 0).toFixed(2),
-        `"${String(catMap.get(e.category_id?.toString()) || "Uncategorized").replace(/"/g, '""')}"`,
-        `"${e.category_id || ""}"`,
-        `"${String(e.raw_text || "").replace(/"/g, '""')}"`
+        csvCell(catMap.get(e.category_id?.toString()) || "Uncategorized"),
+        csvCell(e.category_id || ""),
+        csvCell(e.raw_text || "")
       ])
 
       const csvContent = [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\r\n")
@@ -74,13 +80,13 @@ export async function GET(request: Request) {
       const assets = portfolioRes.data || []
       const headers = ["ID", "Symbol", "Name", "Asset_Class", "Quantity", "Average_Buy_Price", "Currency"]
       const rows = assets.map((a: any) => [
-        `"${a.id || ""}"`,
-        `"${String(a.symbol || "").replace(/"/g, '""')}"`,
-        `"${String(a.asset_name || a.name || "").replace(/"/g, '""')}"`,
-        `"${String(a.asset_type || a.asset_class || "").replace(/"/g, '""')}"`,
+        csvCell(a.id || ""),
+        csvCell(a.symbol || ""),
+        csvCell(a.asset_name || a.name || ""),
+        csvCell(a.asset_type || a.asset_class || ""),
         parseFloat(a.quantity || 0).toString(),
         parseFloat(a.buy_price || 0).toFixed(2),
-        `"${String(a.currency || "EUR").replace(/"/g, '""')}"`
+        csvCell(a.currency || "EUR")
       ])
 
       const csvContent = [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\r\n")

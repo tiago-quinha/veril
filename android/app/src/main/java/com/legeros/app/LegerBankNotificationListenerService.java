@@ -182,14 +182,8 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             isPermittedApp = userSelectedPackages.contains(packageName);
         } else {
             // Dynamic package matching across global banking heuristics
-            boolean matchesHeuristic = false;
-            for (String pattern : BANK_PACKAGE_HEURISTICS) {
-                if (lowerPkg.contains(pattern)) {
-                    matchesHeuristic = true;
-                    break;
-                }
-            }
-            isPermittedApp = matchesHeuristic;
+            // Strict opt-in (Google Play compliance): never intercept notifications unless the user explicitly selected banking apps
+            isPermittedApp = false;
         }
 
         if (!isPermittedApp) {
@@ -403,7 +397,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             String savedUserId = prefs.getString(KEY_USER_ID, "");
-            String savedBaseUrl = prefs.getString(KEY_BASE_URL, "https://leger-os.vercel.app");
+            String savedBaseUrl = prefs.getString(KEY_BASE_URL, "https://getveril.vercel.app");
 
             String endpoint = savedBaseUrl + "/api/transactions/device-push";
             if (savedUserId != null && !savedUserId.isEmpty()) {
@@ -526,7 +520,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             String targetId = (txId != null && !txId.isEmpty()) ? txId : idempotencyKey;
             if (targetId != null && !targetId.isEmpty()) {
                 intent.putExtra("resolveTxId", targetId);
-                intent.setData(Uri.parse("https://leger-os.vercel.app/resolve/" + targetId));
+                intent.setData(Uri.parse("https://getveril.vercel.app/resolve/" + targetId));
             }
             intent.setAction(Intent.ACTION_VIEW);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);

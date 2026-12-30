@@ -527,10 +527,10 @@ export function BudgetsView({
           initial={{ opacity: 0, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-5 w-full pb-44 md:pb-8"
+          className="mx-auto max-w-[1500px] p-3.5 md:p-6 space-y-4 md:space-y-6 w-full pb-36 md:pb-8"
         >
         {/* 1. Header */}
-      <header className="flex items-center justify-between gap-4 border-b border-foreground/10 pb-5 md:pb-6 relative flex-wrap sm:flex-nowrap">
+      <header className="flex items-center justify-between gap-3 border-b border-foreground/10 pb-3.5 md:pb-5 relative flex-wrap sm:flex-nowrap">
         <div className="space-y-2.5">
           <div className="flex items-center gap-2.5 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             {activeTab === "limits" ? <PieChart className="h-3.5 w-3.5" /> : <PiggyBank className="h-3.5 w-3.5" />}
@@ -580,7 +580,7 @@ export function BudgetsView({
       </header>
 
       {activeTab === "limits" ? (
-      <div className="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 pb-10 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
+      <div className="grid gap-3.5 md:gap-5 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 pb-6 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
         {/* Create Target Vector Card — compact horizontal bar on mobile, tall card on desktop */}
         {!isAdding ? (
           <button 
@@ -595,13 +595,13 @@ export function BudgetsView({
           </button>
         ) : (
           <Card className="border-border ledger-border bg-card relative overflow-hidden flex flex-col group min-h-[220px]">
-            <CardHeader className="p-6 sm:p-8 pb-3">
+            <CardHeader className="p-4 sm:p-5 pb-2.5">
               <CardTitle className="text-sm font-bold uppercase tracking-widest flex items-center justify-between">
-                <span>New Target Node</span>
+                <span>New Budget</span>
                 <button onClick={() => setIsAdding(false)} className="text-muted-foreground hover:text-foreground text-xs uppercase font-mono">Cancel</button>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-6 sm:p-8 pt-0 flex-1 space-y-4">
+            <CardContent className="p-4 sm:p-5 pt-0 flex-1 space-y-3">
               <form onSubmit={handleAddBudget} className="space-y-4">
                 <div className="space-y-1">
                   <Label htmlFor="newCatName" className="text-[9px] font-mono uppercase text-muted-foreground">Category Name</Label>
@@ -636,7 +636,7 @@ export function BudgetsView({
 
                 {/* Accent selection */}
                 <div className="space-y-1.5">
-                  <Label className="text-[9px] font-mono uppercase text-muted-foreground">Accent Vector</Label>
+                  <Label className="text-[9px] font-mono uppercase text-muted-foreground">Color</Label>
                   <div className="flex gap-2.5">
                     {["#3357FF", "#8B5CF6", "#10B981", "#F59E0B", "#F43F5E", "#64748B"].map((color) => (
                       <button
@@ -861,7 +861,7 @@ export function BudgetsView({
                         "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] border text-[9px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer",
                         isRolloverEnabled
                           ? "bg-foreground/10 border-foreground/30 text-foreground"
-                          : "bg-transparent border-white/[0.08] text-muted-foreground hover:text-foreground hover:border-white/[0.16]"
+                          : "bg-transparent border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground hover:border-foreground/25 dark:hover:border-white/[0.16]"
                       )}
                       title="Carry unused balance from previous cycle into this budget"
                     >
@@ -885,7 +885,7 @@ export function BudgetsView({
       <div className="space-y-5 pb-10">
         {/* Pockets Summary Telemetry Strip */}
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-white/[0.08] flex flex-col justify-between gap-2">
+          <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
             <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
               Saved
             </span>
@@ -895,7 +895,7 @@ export function BudgetsView({
               </PrivacyValue>
             </div>
           </div>
-          <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-white/[0.08] flex flex-col justify-between gap-2">
+          <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
             <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
               Targets
             </span>
@@ -905,7 +905,7 @@ export function BudgetsView({
               </PrivacyValue>
             </div>
           </div>
-          <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-white/[0.08] flex flex-col justify-between gap-2">
+          <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
             <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
               Per Cycle
             </span>
@@ -957,7 +957,7 @@ export function BudgetsView({
                       <button
                         type="button"
                         onClick={() => openEditPocketDrawer(pocket)}
-                        className="p-1.5 rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-white/[0.06] transition-colors cursor-pointer"
+                        className="p-1.5 rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                         title="Edit pocket"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
@@ -1036,7 +1036,7 @@ export function BudgetsView({
                         setCustomAdjustPocketId(null)
                         setCustomAdjustAmt("")
                       }}
-                      className="flex items-center gap-1.5 pt-1 border-t border-white/[0.06]"
+                      className="flex items-center gap-1.5 pt-1 border-t border-border dark:border-white/[0.06]"
                     >
                       <input
                         type="number"
@@ -1045,7 +1045,7 @@ export function BudgetsView({
                         value={customAdjustAmt}
                         onChange={(e) => setCustomAdjustAmt(e.target.value)}
                         autoFocus
-                        className="flex-1 h-8 px-2.5 rounded-[7px] bg-white/[0.04] border border-white/[0.12] text-xs font-mono text-foreground focus:outline-none focus:border-foreground/50"
+                        className="flex-1 h-8 px-2.5 rounded-[7px] bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] text-xs font-mono text-foreground focus:outline-none focus:border-foreground/50"
                       />
                       <button
                         type="submit"
@@ -1059,24 +1059,24 @@ export function BudgetsView({
                           setCustomAdjustPocketId(null)
                           setCustomAdjustAmt("")
                         }}
-                        className="h-8 w-8 rounded-[7px] border border-white/[0.1] flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                        className="h-8 w-8 rounded-[7px] border border-border dark:border-white/[0.1] flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
                     </form>
                   ) : (
-                    <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-white/[0.06]">
+                    <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-border dark:border-white/[0.06]">
                       <button
                         type="button"
                         onClick={() => handleAdjustPocketBalance(pocket.id, 50)}
-                        className="h-7 rounded-[7px] bg-white/[0.03] hover:bg-emerald-500/15 border border-white/[0.08] hover:border-emerald-500/30 text-[10px] font-mono font-bold text-foreground/85 hover:text-emerald-400 transition-colors cursor-pointer"
+                        className="h-7 rounded-[7px] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-emerald-500/15 border border-border dark:border-white/[0.08] hover:border-emerald-500/30 text-[10px] font-mono font-bold text-foreground/85 hover:text-emerald-400 transition-colors cursor-pointer"
                       >
                         +{currencySymbol}50
                       </button>
                       <button
                         type="button"
                         onClick={() => handleAdjustPocketBalance(pocket.id, 100)}
-                        className="h-7 rounded-[7px] bg-white/[0.03] hover:bg-emerald-500/15 border border-white/[0.08] hover:border-emerald-500/30 text-[10px] font-mono font-bold text-foreground/85 hover:text-emerald-400 transition-colors cursor-pointer"
+                        className="h-7 rounded-[7px] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-emerald-500/15 border border-border dark:border-white/[0.08] hover:border-emerald-500/30 text-[10px] font-mono font-bold text-foreground/85 hover:text-emerald-400 transition-colors cursor-pointer"
                       >
                         +{currencySymbol}100
                       </button>
@@ -1086,7 +1086,7 @@ export function BudgetsView({
                           setCustomAdjustPocketId(pocket.id)
                           setCustomAdjustAmt("")
                         }}
-                        className="h-7 rounded-[7px] bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-[10px] font-mono font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        className="h-7 rounded-[7px] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] border border-border dark:border-white/[0.08] text-[10px] font-mono font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                       >
                         ± Custom
                       </button>
@@ -1133,16 +1133,16 @@ export function BudgetsView({
                   }
                 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md bg-[#101015] border-t sm:border border-white/[0.12] rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[88dvh]"
+                className="w-full max-w-md bg-popover dark:bg-[#101015] border-t sm:border border-border dark:border-white/[0.12] rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[88dvh]"
               >
                 <div
                   onPointerDown={(e) => pocketDragControls.start(e)}
                   className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
                 >
-                  <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
+                  <div className="w-12 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full" />
                 </div>
 
-                <div className="px-5 pb-3.5 pt-1 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+                <div className="px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0">
                   <div>
                     <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
                       {editingPocketId ? "Edit Cash Pocket" : "New Cash Pocket"}
@@ -1154,7 +1154,7 @@ export function BudgetsView({
                   <button
                     type="button"
                     onClick={() => setIsPocketDrawerOpen(false)}
-                    className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center cursor-pointer"
+                    className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center cursor-pointer"
                   >
                     <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                   </button>
@@ -1171,7 +1171,7 @@ export function BudgetsView({
                       value={pocketName}
                       onChange={(e) => setPocketName(e.target.value)}
                       required
-                      className="h-10 rounded-[8px] bg-white/[0.03] border-white/[0.1] text-base sm:text-xs"
+                      className="h-10 rounded-[8px] bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs"
                     />
                   </div>
 
@@ -1189,7 +1189,7 @@ export function BudgetsView({
                         value={pocketTarget}
                         onChange={(e) => setPocketTarget(e.target.value)}
                         required
-                        className="h-10 rounded-[8px] bg-white/[0.03] border-white/[0.1] text-base sm:text-xs font-mono"
+                        className="h-10 rounded-[8px] bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs font-mono"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -1204,7 +1204,7 @@ export function BudgetsView({
                         placeholder="0"
                         value={pocketSaved}
                         onChange={(e) => setPocketSaved(e.target.value)}
-                        className="h-10 rounded-[8px] bg-white/[0.03] border-white/[0.1] text-base sm:text-xs font-mono"
+                        className="h-10 rounded-[8px] bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs font-mono"
                       />
                     </div>
                   </div>
@@ -1222,7 +1222,7 @@ export function BudgetsView({
                         placeholder="150"
                         value={pocketMonthly}
                         onChange={(e) => setPocketMonthly(e.target.value)}
-                        className="h-10 rounded-[8px] bg-white/[0.03] border-white/[0.1] text-base sm:text-xs font-mono"
+                        className="h-10 rounded-[8px] bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs font-mono"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -1234,7 +1234,7 @@ export function BudgetsView({
                         type="date"
                         value={pocketDate}
                         onChange={(e) => setPocketDate(e.target.value)}
-                        className="h-10 rounded-[8px] bg-white/[0.03] border-white/[0.1] text-base sm:text-xs font-mono"
+                        className="h-10 rounded-[8px] bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs font-mono"
                       />
                     </div>
                   </div>

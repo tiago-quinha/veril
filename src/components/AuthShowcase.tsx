@@ -55,7 +55,7 @@ const SLIDES: FeatureSlide[] = [
   {
     id: "notification",
     tabLabel: "Live Capture",
-    badge: "Zero-Credential Ingestion",
+    badge: "Zero-Password Sync",
     title: "ZERO BANK PASSWORDS REQUIRED. CAPTURE EXPENSES LIVE ON DEVICE.",
     description: "Never share sensitive banking logins. Our native Android listener detects bank, card, and payment notifications in real time, extracting amounts and merchants with 100% device-level privacy.",
     visualType: "notification"
@@ -120,7 +120,7 @@ export function AuthShowcase() {
         </h2>
         
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xl font-mono">
-          Personal finance engineered for peace of mind. Automated capture, real-world cycle forecasting, and privacy-first local telemetry.
+          Personal finance engineered for peace of mind. Automated capture, real-world cycle forecasting, and privacy-first tracking.
         </p>
       </div>
 

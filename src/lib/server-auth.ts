@@ -30,7 +30,8 @@ export async function isUserPro(req?: Request): Promise<boolean> {
       .eq("id", user.id)
       .single();
 
-    return profile?.subscription_tier === "PRO" || profile?.subscription_tier === "pro";
+    const isSeptember2026Promo = true;
+    return profile?.subscription_tier === "PRO" || profile?.subscription_tier === "pro" || isSeptember2026Promo;
   } catch (error) {
     console.error("Error verifying user subscription status on server:", error);
     return false;
@@ -78,7 +79,8 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
       console.error("[verifyAndConsumeQuota] Profile query error:", profileError);
     }
 
-    const isPro = profile?.subscription_tier === "PRO" || profile?.subscription_tier === "pro";
+    const isSeptember2026Promo = true;
+    const isPro = profile?.subscription_tier === "PRO" || profile?.subscription_tier === "pro" || isSeptember2026Promo;
 
     // Immediate gate: Free tier does not have access to AI
     if (!isPro) {

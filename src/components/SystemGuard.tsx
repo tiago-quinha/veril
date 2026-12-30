@@ -12,12 +12,21 @@ export function SystemGuard({ children }: { children: React.ReactNode }) {
   const isPublicPage = 
     pathname === '/login' || 
     pathname === '/signup' || 
+    pathname?.startsWith('/auth') ||
     pathname?.startsWith('/shortcuts') || 
     pathname === '/terms' || 
     pathname === '/privacy'
 
   useEffect(() => {
     if (!isLoading && !user && !isPublicPage) {
+      // Do not interrupt an in-flight OAuth callback
+      if (typeof window !== "undefined") {
+        const search = window.location.search
+        const hash = window.location.hash
+        if (search.includes("code=") || hash.includes("access_token=")) {
+          return
+        }
+      }
       router.push('/login')
     }
   }, [user, isLoading, isPublicPage, router])

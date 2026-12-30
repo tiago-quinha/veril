@@ -14,11 +14,13 @@ import { useTheme } from "next-themes"
 import { useRouter } from "next/navigation"
 import { getAIHeaders } from "@/lib/ai-client"
 import { 
-  Sparkles, Check, X, Sliders, Brain, Smartphone, Shield, ShieldOff, Sun, Moon, 
+  Check, X, Sliders, Brain, Smartphone, Shield, ShieldOff, Sun, Moon, 
   LogOut, ShieldAlert, Copy, ChevronDown, Plus, Trash2, Search, Terminal, Zap, 
   Database, FileJson, Rocket, Landmark, Lock, CreditCard, Download, Upload, FileSpreadsheet,
-  MessageSquare, Clock, CheckCircle2, AlertCircle, RefreshCw, Send, MessageCircle, Activity
+  MessageSquare, Clock, CheckCircle2, AlertCircle, RefreshCw, Send, MessageCircle, Activity, Tag
 } from "lucide-react"
+import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
+import { AdvancedSection } from "@/components/ui/advanced-section"
 import { cn } from "@/lib/utils"
 import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
@@ -96,6 +98,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     openStripeManageDrawer,
     isSubscriptionOnly, 
     setSubscriptionOnly,
+    settingsActiveTab,
+    setSettingsActiveTab,
     profile,
     user,
     isPrivacyMode,
@@ -241,12 +245,15 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   }, [open, activeTab, adminTicketFilter, isSuperUser])
 
   useEffect(() => {
+    if (!open) return
     if (isSubscriptionOnly) {
       setActiveTab("pro")
+    } else if (settingsActiveTab) {
+      setActiveTab(settingsActiveTab)
     } else {
       setActiveTab("preferences")
     }
-  }, [isSubscriptionOnly, open])
+  }, [isSubscriptionOnly, settingsActiveTab, open])
 
   useEffect(() => {
     if (profile) {
@@ -580,21 +587,20 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}
             transition={{ type: "spring", damping: 28, stiffness: 320 }}
-            className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-6 sm:left-auto sm:right-6 w-full sm:w-[620px] md:w-[720px] lg:w-[840px] h-[88vh] sm:h-[680px] max-h-[92vh] border-t border-x sm:border border-white/[0.12] bg-[#101015]/98 backdrop-blur-xl shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-mono text-xs z-[100006] pb-[env(safe-area-inset-bottom)]"
+            className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-6 sm:left-auto sm:right-6 w-full sm:w-[620px] md:w-[720px] lg:w-[840px] h-[88vh] sm:h-[680px] max-h-[92vh] border-t border-x sm:border border-border dark:border-white/[0.12] bg-popover/98 dark:bg-[#101015]/98 backdrop-blur-xl shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-sans text-xs z-[100006] pb-[env(safe-area-inset-bottom)]"
           >
             {/* Drag Handle Bar */}
             <div 
               className="w-full flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
               onPointerDown={(e) => sheetDragControls.start(e)}
             >
-              <div className="w-12 h-1 rounded-full bg-white/[0.22]" />
+              <div className="w-12 h-1 rounded-full bg-foreground/20 dark:bg-white/[0.22]" />
             </div>
 
             {/* Sheet Header */}
             <div 
-              className="px-4 sm:px-5 pb-3.5 pt-1 border-b border-white/[0.08] shrink-0 space-y-1 relative cursor-grab active:cursor-grabbing select-none touch-none"
+              className="px-4 sm:px-6 pb-3 pt-1 border-b border-border dark:border-white/[0.08] shrink-0 space-y-3 relative cursor-grab active:cursor-grabbing select-none touch-none"
               onPointerDown={(e) => {
-                // Only initiate drag if clicking outside buttons/inputs
                 if (!(e.target as HTMLElement).closest('button, input, select, a')) {
                   sheetDragControls.start(e)
                 }
@@ -603,149 +609,120 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
               <button 
                 type="button"
                 onClick={() => handleOpenChange(false)}
-                className="absolute top-0.5 right-4 h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute top-0.5 right-4 h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
                 title="Close settings"
               >
                 <X className="h-4 w-4" />
               </button>
               <div className="flex items-center justify-between gap-3 pr-12">
-                <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider flex items-center gap-2 truncate text-foreground">
+                <h3 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2 truncate text-foreground">
                   <Sliders className="h-4 w-4 text-foreground shrink-0" />
-                  <span>System Settings</span>
+                  <span>Settings</span>
                 </h3>
               </div>
-              <p className="text-[11px] text-muted-foreground font-sans pr-10">
-                Configure financial cycles, AI parameters, and system preferences.
-              </p>
+
+              {/* Always-Accessible Account & Quick Sign-Out Bar */}
+              <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border dark:border-white/[0.08]">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-foreground truncate">
+                    {profile?.full_name || user?.email?.split("@")[0] || "Account"}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {user?.email || ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => signOut()}
+                  className="h-8 px-3 rounded-lg bg-destructive/10 hover:bg-destructive text-destructive hover:text-white border border-destructive/25 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             </div>
 
             {/* Modal Tabs & Body */}
-            <div className="flex-1 flex flex-col min-h-0 p-4 sm:p-5 overflow-hidden">
+            <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-5 overflow-hidden">
           <Tabs value={activeTab} onValueChange={(val) => startTabTransition(() => setActiveTab(val))} className="w-full flex-1 flex flex-col min-h-0 space-y-4 overflow-hidden">
-            <TabsList className={cn(
-              "surface-well border border-white/[0.08] rounded-[10px] p-1 !h-auto w-full grid gap-1 shrink-0",
-              isSuperUser ? "grid-cols-3 sm:grid-cols-7" : "grid-cols-3 sm:grid-cols-6"
-            )}>
-              <TabsTrigger value="preferences" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
-                <Sliders className="h-3.5 w-3.5" /> <span>General</span>
+            <TabsList className="surface-well border border-border dark:border-white/[0.08] rounded-xl p-1 !h-auto w-full flex items-center justify-between gap-0.5 shrink-0">
+              <TabsTrigger value="preferences" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+                General
               </TabsTrigger>
-              <TabsTrigger value="ai" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
-                <Brain className="h-3.5 w-3.5" /> <span>AI Engine</span>
+              <TabsTrigger value="ai" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center gap-1 data-[state=active]:bg-foreground data-[state=active]:text-background">
+                <span>AI</span>
               </TabsTrigger>
-              <TabsTrigger value="habits" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
-                <Sparkles className="h-3.5 w-3.5" /> <span>Rules</span>
+              <TabsTrigger value="habits" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+                Rules
               </TabsTrigger>
-              <TabsTrigger value="phone" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
-                <Smartphone className="h-3.5 w-3.5" /> <span>Sync</span>
+              <TabsTrigger value="phone" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+                Sync
               </TabsTrigger>
-              <TabsTrigger value="pro" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                <Sparkles className="h-3.5 w-3.5" /> <span>PRO</span>
+              <TabsTrigger value="pro" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+                Plan
               </TabsTrigger>
-              <TabsTrigger value="account" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1">
-                <Shield className="h-3.5 w-3.5" /> <span>Account</span>
+              <TabsTrigger value="account" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+                Account
               </TabsTrigger>
               {isSuperUser && (
-                <TabsTrigger value="devtools" className="rounded-[7px] h-9 px-2 text-[10px] uppercase tracking-wider font-mono font-bold flex items-center justify-center gap-1 col-span-3 sm:col-span-1">
-                  <Terminal className="h-3.5 w-3.5" /> <span>Dev</span>
+                <TabsTrigger value="devtools" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-[state=active]:bg-foreground data-[state=active]:text-background">
+                  Dev
                 </TabsTrigger>
               )}
             </TabsList>
 
             {/* TAB 1: GENERAL PREFERENCES */}
-            <TabsContent value="preferences" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
+            <TabsContent value="preferences" className="space-y-4 flex-1 overflow-y-auto min-h-0">
               <div className="grid grid-cols-2 gap-2.5">
-                <div 
+                <button
+                  type="button"
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
                   className={cn(
-                    "p-3 border rounded-[10px] cursor-pointer transition-all flex items-center justify-between gap-2 select-none",
-                    isPrivacyMode ? "bg-white/[0.06] border-foreground/70 ring-1 ring-foreground/50" : "surface-instrument hover:bg-white/[0.04]"
+                    "px-3 py-2.5 border rounded-xl cursor-pointer transition-all flex items-center justify-between gap-2 select-none text-left",
+                    isPrivacyMode ? "bg-foreground/[0.06] dark:bg-white/[0.06] border-foreground/70 ring-1 ring-foreground/50" : "surface-instrument hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {isPrivacyMode ? <Shield className="h-4 w-4 text-foreground shrink-0" /> : <ShieldOff className="h-4 w-4 text-muted-foreground shrink-0" />}
-                    <div className="truncate">
-                      <span className="font-bold uppercase text-[10px] font-mono block leading-none truncate">Privacy Mode</span>
-                      <span className="text-[9px] text-muted-foreground font-mono">Hide balances</span>
+                    <div className="flex flex-col justify-center min-w-0">
+                      <span className="font-sans font-semibold text-xs text-foreground leading-tight truncate">Privacy</span>
+                      <span className="font-sans text-[10px] text-muted-foreground leading-tight truncate">Hide amounts</span>
                     </div>
                   </div>
-                  <span className={cn("text-[9px] font-mono uppercase px-2 py-0.5 rounded-[6px] font-bold border shrink-0", isPrivacyMode ? "bg-foreground text-background border-foreground" : "bg-white/[0.05] text-muted-foreground border-white/[0.1]")}>
+                  <span className={cn("inline-flex items-center justify-center h-6 px-2 rounded-md text-[10px] font-mono font-bold border shrink-0 leading-none", isPrivacyMode ? "bg-foreground text-background border-foreground" : "bg-foreground/[0.05] dark:bg-white/[0.05] text-muted-foreground border-border dark:border-white/[0.1]")}>
                     {isPrivacyMode ? "ON" : "OFF"}
                   </span>
-                </div>
+                </button>
 
-                <div 
+                <button
+                  type="button"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  className="p-3 surface-instrument rounded-[10px] hover:bg-white/[0.04] cursor-pointer transition-all flex items-center justify-between gap-2 select-none"
+                  className="px-3 py-2.5 surface-instrument rounded-xl hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04] cursor-pointer transition-all flex items-center justify-between gap-2 select-none text-left"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {theme === "dark" ? <Moon className="h-4 w-4 text-foreground shrink-0" /> : <Sun className="h-4 w-4 text-amber-500 shrink-0" />}
-                    <div className="truncate">
-                      <span className="font-bold uppercase text-[10px] font-mono block leading-none truncate">Theme Mode</span>
-                      <span className="text-[9px] text-muted-foreground font-mono capitalize">{theme === "dark" ? "Dark" : "Light"}</span>
+                    <div className="flex flex-col justify-center min-w-0">
+                      <span className="font-sans font-semibold text-xs text-foreground leading-tight truncate">Theme</span>
+                      <span className="font-sans text-[10px] text-muted-foreground leading-tight capitalize truncate">{theme === "dark" ? "Dark" : "Light"}</span>
                     </div>
                   </div>
-                  <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-[6px] font-bold bg-white/[0.06] text-foreground border border-white/[0.1] shrink-0">
-                    TOGGLE
+                  <span className="inline-flex items-center justify-center h-6 px-2 rounded-md text-[10px] font-mono font-bold bg-foreground/[0.06] dark:bg-white/[0.06] text-foreground border border-border dark:border-white/[0.1] shrink-0 leading-none">
+                    {theme === "dark" ? "DARK" : "LIGHT"}
                   </span>
-                </div>
+                </button>
               </div>
 
-              {/* Graph Curve Geometry Setting */}
-              <div className="space-y-2.5 surface-instrument p-3.5 rounded-[10px]">
-                <div className="flex items-center justify-between">
-                  <Label className="text-[10px] uppercase font-mono font-bold text-muted-foreground flex items-center gap-1.5">
-                    <Activity className="h-3.5 w-3.5 text-foreground" /> Graph Curve Geometry
-                  </Label>
-                  <span className="text-[9px] font-mono text-muted-foreground uppercase">
-                    Active: <span className="font-bold text-foreground">{chartCurve}</span>
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {[
-                    { id: "stepAfter", title: "Stepped", subtitle: "Staircase intervals" },
-                    { id: "natural", title: "Natural Curve", subtitle: "Fluid organic spline" },
-                    { id: "monotone", title: "Monotone", subtitle: "Balanced smooth curve" },
-                    { id: "linear", title: "Linear", subtitle: "Sharp geometric angles" },
-                  ].map((mode) => {
-                    const isSelected = chartCurve === mode.id
-                    return (
-                      <div
-                        key={mode.id}
-                        onClick={() => {
-                          setChartCurve(mode.id as any)
-                          toast.success(`Graph rendering set to ${mode.title}`)
-                        }}
-                        className={cn(
-                          "p-2.5 border cursor-pointer transition-all space-y-1 rounded-[8px] flex flex-col justify-between select-none",
-                          isSelected
-                            ? "bg-white/[0.07] border-foreground/80 shadow-xs ring-1 ring-foreground/60"
-                            : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] opacity-80 hover:opacity-100"
-                        )}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold uppercase tracking-wider text-[9.5px] font-mono">{mode.title}</span>
-                          {isSelected && <Check className="h-3 w-3 text-emerald-500 stroke-[3] shrink-0" />}
-                        </div>
-                        <p className="text-[9px] text-muted-foreground font-sans leading-tight">
-                          {mode.subtitle}
-                        </p>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveSettings} className="space-y-4">
+              <form onSubmit={handleSaveSettings} className="space-y-4 border-t border-border/60 dark:border-white/[0.08] pt-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase font-mono font-bold text-muted-foreground">
-                    Income Cadence & Paycheck Frequency
+                  <Label className="text-xs font-sans font-semibold text-foreground">
+                    Paycheck Schedule
                   </Label>
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       { id: "monthly", title: "Monthly", subtitle: "Once a month (e.g. 25th)", isCalendar: false },
-                      { id: "biweekly", title: "Bi-Weekly", subtitle: "Every 2 weeks (14d)", isCalendar: false },
-                      { id: "weekly", title: "Weekly", subtitle: "Every 7 days (e.g. Fridays)", isCalendar: false },
-                      { id: "calendar", title: "Calendar Month", subtitle: "1st to 30th / 31st", isCalendar: true }
+                      { id: "biweekly", title: "Bi-Weekly", subtitle: "Every 2 weeks", isCalendar: false },
+                      { id: "weekly", title: "Weekly", subtitle: "Every 7 days", isCalendar: false },
+                      { id: "calendar", title: "Calendar Month", subtitle: "1st to end of month", isCalendar: true }
                     ].map((cadence) => {
                       const isLocked = !isPro && !cadence.isCalendar
                       const isSelected = cadence.id === "calendar"
@@ -753,7 +730,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         : cycleMode === "keyword" && paycheckFrequencyInput === cadence.id
 
                       return (
-                        <div 
+                        <button
+                          type="button"
                           key={cadence.id}
                           onClick={() => {
                             if (isLocked) {
@@ -770,93 +748,113 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             }
                           }}
                           className={cn(
-                            "p-3 border cursor-pointer transition-all space-y-1 rounded-[10px] flex flex-col justify-between select-none relative",
+                            "p-3 border cursor-pointer transition-all space-y-0.5 rounded-xl flex flex-col justify-center text-left select-none relative",
                             isLocked
-                              ? "bg-white/[0.015] border-white/[0.06] opacity-60 hover:opacity-100"
+                              ? "bg-foreground/[0.015] dark:bg-white/[0.015] border-border dark:border-white/[0.06] opacity-60 hover:opacity-100"
                               : isSelected
-                                ? "bg-white/[0.07] border-foreground/80 shadow-sm ring-1 ring-foreground/60"
-                                : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] opacity-80"
+                                ? "bg-foreground/[0.07] dark:bg-white/[0.07] border-foreground/80 ring-1 ring-foreground/60"
+                                : "bg-foreground/[0.02] dark:bg-white/[0.02] border-border dark:border-white/[0.08] hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05]"
                           )}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold uppercase tracking-wider text-[10px] font-mono">{cadence.title}</span>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-sans font-semibold text-xs text-foreground">{cadence.title}</span>
                             {isLocked ? (
                               <Lock className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
                             ) : isSelected ? (
                               <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[3] shrink-0" />
                             ) : null}
                           </div>
-                          <p className="text-[9.5px] text-muted-foreground font-sans leading-relaxed">
+                          <p className="text-[11px] text-muted-foreground font-sans leading-snug">
                             {cadence.subtitle}
                           </p>
-                        </div>
+                        </button>
                       )
                     })}
                   </div>
                 </div>
 
                 {paycheckFrequencyInput !== "calendar" && cycleMode !== "monthly" && (
-                  <div className="space-y-1.5 surface-instrument p-3.5 rounded-[10px]">
-                    <Label htmlFor="modalPaycheckKw" className="text-[9px] uppercase font-mono font-bold text-foreground">
+                  <div className="space-y-1.5 surface-instrument p-3.5 rounded-xl">
+                    <Label htmlFor="modalPaycheckKw" className="text-xs font-sans font-semibold text-foreground">
                       Employer / Paycheck Keyword
                     </Label>
                     <Input
                       id="modalPaycheckKw"
-                      placeholder="e.g. SALARY, PAYCHECK, DIRECT DEPOSIT..."
+                      placeholder="e.g. SALARY, PAYCHECK, DIRECT DEPOSIT"
                       value={keywordInput}
                       onChange={(e) => setKeywordInput(e.target.value)}
-                      className="rounded-[8px] text-base sm:text-xs uppercase bg-background/80 border-white/[0.1] h-10 font-bold"
+                      className="rounded-lg font-sans text-xs uppercase bg-background/80 border-border dark:border-white/[0.1] h-10 font-medium"
                     />
-                    <span className="text-[9px] text-muted-foreground block font-sans">
+                    <span className="text-[11px] text-muted-foreground block font-sans">
                       Deposits with this keyword will trigger your {paycheckFrequencyInput} payroll cycle.
                     </span>
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="modalCurrency" className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
-                      Base Currency
+                  <div className="space-y-1.5">
+                    <Label htmlFor="modalCurrency" className="text-xs font-sans font-medium text-muted-foreground">
+                      Currency
                     </Label>
-                    <div className="relative">
-                      <select
+                    <Select
+                      value={currencyInput}
+                      onValueChange={(val) => {
+                        if (val) setCurrencyInput(String(val))
+                      }}
+                    >
+                      <SelectTrigger
                         id="modalCurrency"
-                        value={currencyInput}
-                        onChange={(e) => setCurrencyInput(e.target.value)}
-                        className="w-full rounded-[8px] font-mono text-base sm:text-xs h-10 bg-background/80 border border-white/[0.1] px-3 pr-8 font-bold text-foreground focus:outline-none focus:border-foreground appearance-none"
+                        className="w-full h-10 px-3 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] font-sans text-xs font-medium text-foreground"
                       >
+                        <SelectValue>
+                          {SUPPORTED_CURRENCIES[currencyInput]?.name || currencyInput}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
                         {Object.entries(SUPPORTED_CURRENCIES).map(([code, info]: [string, { symbol: string; name: string }]) => (
-                          <option key={code} value={code}>{info.name}</option>
+                          <SelectItem key={code} value={code} className="text-xs font-sans">
+                            {info.name}
+                          </SelectItem>
                         ))}
-                      </select>
-                      <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-                    </div>
+                      </SelectContent>
+                    </Select>
                   </div>
 
-                  <div className="space-y-1">
-                    <Label htmlFor="modalLanguage" className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
-                      System Locale / Language
+                  <div className="space-y-1.5">
+                    <Label htmlFor="modalLanguage" className="text-xs font-sans font-medium text-muted-foreground">
+                      Language
                     </Label>
-                    <div className="relative">
-                      <select
+                    <Select
+                      value={languageInput}
+                      onValueChange={(val) => {
+                        if (val) setLanguageInput(String(val))
+                      }}
+                    >
+                      <SelectTrigger
                         id="modalLanguage"
-                        value={languageInput}
-                        onChange={(e) => setLanguageInput(e.target.value)}
-                        className="w-full rounded-[8px] font-mono text-base sm:text-xs h-10 bg-background/80 border border-white/[0.1] px-3 pr-8 font-bold text-foreground focus:outline-none focus:border-foreground appearance-none"
+                        className="w-full h-10 px-3 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] font-sans text-xs font-medium text-foreground"
                       >
+                        <SelectValue>
+                          {SUPPORTED_LANGUAGES[languageInput]?.name ||
+                            Object.entries(SUPPORTED_LANGUAGES).find(([k]) => k.startsWith(languageInput))?.[1]?.name ||
+                            languageInput}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
                         {Object.entries(SUPPORTED_LANGUAGES).map(([code, info]: [string, { name: string }]) => (
-                          <option key={code} value={code}>{info.name}</option>
+                          <SelectItem key={code} value={code} className="text-xs font-sans">
+                            {info.name}
+                          </SelectItem>
                         ))}
-                      </select>
-                      <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-                    </div>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="modalIncome" className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
-                      Expected Monthly Income ({currencySymbol})
+                  <div className="space-y-1.5">
+                    <Label htmlFor="modalIncome" className="text-xs font-sans font-medium text-muted-foreground">
+                      Monthly Income ({currencySymbol})
                     </Label>
                     <Input
                       id="modalIncome"
@@ -864,12 +862,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       value={targetIncomeInput}
                       onChange={(e) => setTargetIncomeInput(e.target.value)}
                       placeholder="2500"
-                      className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-white/[0.1] text-emerald-500 font-bold"
+                      className="rounded-lg font-mono num-tabular text-xs h-10 bg-background/80 border-border dark:border-white/[0.1] text-emerald-500 font-semibold"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="modalSpend" className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
-                      Target Spending Ceiling ({currencySymbol})
+                  <div className="space-y-1.5">
+                    <Label htmlFor="modalSpend" className="text-xs font-sans font-medium text-muted-foreground">
+                      Spending Limit ({currencySymbol})
                     </Label>
                     <Input
                       id="modalSpend"
@@ -877,204 +875,300 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       value={targetSpendInput}
                       onChange={(e) => setTargetSpendInput(e.target.value)}
                       placeholder="1500"
-                      className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-white/[0.1] font-bold"
+                      className="rounded-lg font-mono num-tabular text-xs h-10 bg-background/80 border-border dark:border-white/[0.1] font-semibold"
                     />
                   </div>
                 </div>
 
+                <AdvancedSection hint="Chart style">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-sans font-semibold text-foreground">
+                      Chart Style
+                    </Label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[
+                        { id: "stepAfter", title: "Stepped", subtitle: "Sharp steps", path: "M2 15 H11 V9 H21 V12 H30 V4 H38" },
+                        { id: "natural", title: "Smooth", subtitle: "Fluid curve", path: "M2 15 C8 15, 10 5, 18 9 C24 12, 28 3, 38 4" },
+                        { id: "monotone", title: "Balanced", subtitle: "Gentle curve", path: "M2 15 C10 14, 13 9, 20 10 C27 11, 31 6, 38 4" },
+                        { id: "linear", title: "Straight", subtitle: "Direct lines", path: "M2 15 L12 8 L23 12 L38 4" },
+                      ].map((mode) => {
+                        const isSelected = chartCurve === mode.id
+                        return (
+                          <button
+                            type="button"
+                            key={mode.id}
+                            onClick={() => {
+                              setChartCurve(mode.id as any)
+                              toast.success(`Chart style set to ${mode.title}`)
+                            }}
+                            className={cn(
+                              "p-3 border cursor-pointer transition-all space-y-2 rounded-xl flex flex-col justify-between text-left select-none",
+                              isSelected
+                                ? "bg-foreground/[0.07] dark:bg-white/[0.07] border-foreground/80 ring-1 ring-foreground/60"
+                                : "bg-foreground/[0.02] dark:bg-white/[0.02] border-border dark:border-white/[0.08] hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05]"
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-2 w-full">
+                              <svg viewBox="0 0 40 18" className="w-10 h-4 shrink-0 overflow-visible" fill="none">
+                                <path
+                                  d={mode.path}
+                                  stroke="currentColor"
+                                  strokeWidth="1.8"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  className={isSelected ? "text-emerald-500" : "text-muted-foreground"}
+                                />
+                              </svg>
+                              {isSelected && <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[3] shrink-0" />}
+                            </div>
+                            <div className="space-y-0.5">
+                              <span className="font-sans font-semibold text-xs text-foreground block leading-tight">{mode.title}</span>
+                              <p className="text-[11px] text-muted-foreground font-sans leading-tight">
+                                {mode.subtitle}
+                              </p>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </AdvancedSection>
+
                 <Button
                   type="submit"
                   disabled={isSaving}
-                  className="w-full h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[10px] font-bold tracking-widest cursor-pointer"
+                  className="w-full h-11 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-semibold text-xs cursor-pointer"
                 >
-                  {isSaving ? "SAVING..." : "SAVE GENERAL CONFIGURATION"}
+                  {isSaving ? "Saving..." : "Save Changes"}
                 </Button>
               </form>
             </TabsContent>
 
             {/* TAB 2: AI ENGINE CONFIG */}
-            <TabsContent value="ai" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
+            <TabsContent value="ai" className="space-y-4 flex-1 overflow-y-auto min-h-0">
               <form onSubmit={handleSaveSettings} className="space-y-4">
-                {/* 1. Provider & Credentials Card */}
-                <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
-                    <div>
-                      <span className="text-xs uppercase tracking-wider font-mono text-foreground font-bold flex items-center gap-1.5">
-                        <Brain className="h-4 w-4 text-emerald-500" /> AI Provider & Credentials
+                {/* 1. Primary: How Veril AI Talks & Forecasts */}
+                <div className="p-4 surface-instrument rounded-xl space-y-4">
+                  <div className="border-b border-border dark:border-white/[0.08] pb-2.5">
+                    <span className="text-sm font-semibold text-foreground block">
+                      Reply Style & Forecast Sensitivity
+                    </span>
+                    <span className="text-xs text-muted-foreground block mt-0.5 leading-snug">
+                      Choose how detailed Veril AI replies are and how fast your forecast adapts to recent spending.
+                    </span>
+                    <p className="text-[11px] text-muted-foreground/80 mt-2 flex items-center gap-1.5">
+                      <Shield className="h-3 w-3 text-emerald-500 shrink-0" />
+                      <span>
+                        AI only runs when you ask or parse a file — your data is never used to train models.{" "}
+                        <a href="/privacy" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
+                          Privacy Policy
+                        </a>
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-sans block mt-0.5">
-                        Choose your primary inference engine or connect a custom API key.
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="modalAiProvider" className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
-                        AI Provider Engine
-                      </Label>
-                      <div className="relative">
-                        <select
-                          id="modalAiProvider"
-                          value={aiProviderInput}
-                          onChange={(e) => setAiProviderInput(e.target.value)}
-                          className="w-full bg-background/80 border border-white/[0.1] rounded-[8px] h-10 px-3 pr-8 text-base sm:text-xs font-mono text-foreground outline-none focus:border-foreground appearance-none font-bold"
-                        >
-                          <option value="gemini">Google Gemini (Default)</option>
-                          <option value="openai">OpenAI (GPT-4o-mini)</option>
-                          <option value="groq">Groq (Llama 3.3 Fast)</option>
-                          <option value="ollama">Ollama (Local / Self-hosted)</option>
-                        </select>
-                        <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="modalCustomKey" className="text-[9px] uppercase font-mono font-bold text-muted-foreground flex justify-between">
-                        <span>Custom API Key / Endpoint</span>
-                        {customKeyInput && <span className="text-emerald-500 font-bold lowercase">[active]</span>}
-                      </Label>
-                      <Input
-                        id="modalCustomKey"
-                        type="password"
-                        value={customKeyInput}
-                        onChange={(e) => setCustomKeyInput(e.target.value)}
-                        placeholder={aiProviderInput === "ollama" ? "http://localhost:11434" : "e.g. AIzaSy..."}
-                        className="rounded-[8px] font-mono text-base sm:text-xs h-10 bg-background/80 border-white/[0.1] font-bold"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 2. Response Calibration & Decay Parameters */}
-                <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
-                    <div>
-                      <span className="text-xs uppercase tracking-wider font-mono text-foreground font-bold flex items-center gap-1.5">
-                        <Sliders className="h-3.5 w-3.5 text-foreground" /> Intelligence Calibration
-                      </span>
-                      <span className="text-[10px] text-muted-foreground font-sans block mt-0.5">
-                        Tune response verbosity and recency-decay mathematical weighting (λ).
-                      </span>
-                    </div>
+                    </p>
                   </div>
 
                   {isLoading ? (
-                    <div className="p-4 surface-well rounded-[10px] space-y-3">
-                      <Skeleton className="h-4 w-44 rounded-[6px]" />
-                      <Skeleton className="h-8 w-full rounded-[8px]" />
+                    <div className="p-4 surface-well rounded-xl space-y-3">
+                      <Skeleton className="h-4 w-44 rounded-md" />
+                      <Skeleton className="h-8 w-full rounded-lg" />
                     </div>
                   ) : !isPro ? (
                     <ProLockOverlay 
                       compact
-                      title="ADVANCED AI CALIBRATION (PRO)"
-                      description="Custom AI response depth and mathematical recency-decay half-life parameters are exclusive to Veril PRO."
+                      title="AI Customization (PRO)"
+                      description="Customize Veril AI reply length and forecast sensitivity with Veril PRO."
                     />
                   ) : (
-                    <div className="space-y-4 pt-1">
-                      {/* AI Response Depth */}
+                    <div className="space-y-4">
+                      {/* Reply Length */}
                       <div className="space-y-1.5">
-                        <Label htmlFor="modalYapLevel" className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
-                          AI Response Depth
+                        <Label htmlFor="modalYapLevel" className="text-xs font-medium text-muted-foreground">
+                          Reply Length
                         </Label>
-                        <div className="relative">
-                          <select
+                        <Select
+                          value={aiYapLevelInput}
+                          onValueChange={(val) => {
+                            if (val) setAiYapLevelInput(val as any)
+                          }}
+                        >
+                          <SelectTrigger
                             id="modalYapLevel"
-                            value={aiYapLevelInput}
-                            onChange={(e) => setAiYapLevelInput(e.target.value as any)}
-                            className="w-full bg-background/80 border border-white/[0.1] rounded-[8px] h-10 px-3 pr-8 text-base sm:text-xs font-mono outline-none appearance-none text-foreground focus:border-foreground font-bold"
+                            className="w-full h-10 px-3 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] text-xs font-sans font-medium text-foreground"
                           >
-                            <option value="concise">Concise & Direct (Brief)</option>
-                            <option value="standard">Standard (Balanced context)</option>
-                            <option value="verbose">Detailed & Explanatory (Deep)</option>
-                          </select>
-                          <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-                        </div>
+                            <SelectValue>
+                              {aiYapLevelInput === "concise"
+                                ? "Short & Direct"
+                                : aiYapLevelInput === "verbose"
+                                  ? "Detailed & Analytical"
+                                  : "Balanced"}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="concise" className="text-xs font-sans">Short & Direct</SelectItem>
+                            <SelectItem value="standard" className="text-xs font-sans">Balanced</SelectItem>
+                            <SelectItem value="verbose" className="text-xs font-sans">Detailed & Analytical</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
 
-                      {/* Recency Half-Life Calibration (Mobile-Optimized Fast-Tap Presets + Stepper, No Sliders) */}
-                      <div className="space-y-2 pt-2 border-t border-white/[0.08]">
+                      {/* Forecast Sensitivity */}
+                      <div className="space-y-2.5 pt-3 border-t border-border dark:border-white/[0.08]">
                         <div className="flex items-center justify-between">
-                          <Label className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
-                            Projection Half-Life Window
+                          <Label className="text-xs font-medium text-muted-foreground">
+                            Forecast Sensitivity
                           </Label>
-                          <span className="text-[10px] font-mono font-bold text-emerald-500">
-                            {halfLifeDaysInput} Days {halfLifeDaysInput === 15 ? "(Default)" : ""}
+                          <span className="text-xs font-mono font-semibold text-emerald-500">
+                            {halfLifeDaysInput} days
                           </span>
                         </div>
 
-                        {/* Fast-Tap Preset Buttons */}
-                        <div className="grid grid-cols-3 gap-1.5">
+                        <div className="grid grid-cols-3 gap-2">
                           {[
-                            { days: 7, label: "7d · Agile" },
-                            { days: 15, label: "15d · Standard" },
-                            { days: 30, label: "30d · Macro" }
+                            { days: 7, label: "Fast (7d)" },
+                            { days: 15, label: "Balanced (15d)" },
+                            { days: 30, label: "Steady (30d)" }
                           ].map((preset) => (
                             <button
                               key={preset.days}
                               type="button"
                               onClick={() => setHalfLifeDaysInput(preset.days)}
-                              className={`py-2 px-2 rounded-[7px] text-[10px] font-mono border text-center transition-all cursor-pointer ${
+                              className={cn(
+                                "h-9 px-2 rounded-lg text-xs font-medium border text-center transition-all cursor-pointer",
                                 halfLifeDaysInput === preset.days
-                                  ? "bg-foreground text-background border-foreground font-bold"
-                                  : "bg-white/[0.03] text-muted-foreground border-white/[0.08] hover:text-foreground"
-                              }`}
+                                  ? "bg-foreground text-background border-foreground font-semibold"
+                                  : "bg-foreground/[0.03] dark:bg-white/[0.03] text-muted-foreground border-border dark:border-white/[0.08] hover:text-foreground"
+                              )}
                             >
                               {preset.label}
                             </button>
                           ))}
                         </div>
 
-                        {/* Direct Stepper Input for Mobile */}
-                        <div className="flex items-center gap-2 pt-0.5">
-                          <button
-                            type="button"
-                            onClick={() => setHalfLifeDaysInput(prev => Math.max(1, prev - 1))}
-                            className="h-10 w-11 rounded-[8px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] flex items-center justify-center text-foreground font-bold font-mono text-sm active:scale-95 transition-transform cursor-pointer"
-                            aria-label="Decrease days"
-                          >
-                            -
-                          </button>
-                          <div className="relative flex-1">
-                            <input
-                              type="number"
-                              min="1"
-                              max="90"
-                              value={halfLifeDaysInput}
-                              onChange={(e) => {
-                                const val = parseInt(e.target.value)
-                                if (!isNaN(val)) setHalfLifeDaysInput(Math.min(90, Math.max(1, val)))
-                              }}
-                              className="w-full h-10 rounded-[8px] bg-background/80 border border-white/[0.1] text-center font-mono font-bold text-base sm:text-xs text-foreground px-2 focus:border-foreground outline-none"
-                            />
-                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-muted-foreground pointer-events-none">
-                              days
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setHalfLifeDaysInput(prev => Math.min(90, prev + 1))}
-                            className="h-10 w-11 rounded-[8px] bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.1] flex items-center justify-center text-foreground font-bold font-mono text-sm active:scale-95 transition-transform cursor-pointer"
-                            aria-label="Increase days"
-                          >
-                            +
-                          </button>
-                        </div>
-
-                        <p className="text-[10px] text-muted-foreground font-sans leading-tight">
-                          Expenses within the last {halfLifeDaysInput} days carry &ge;50% statistical weight in cash flow predictions.
+                        <p className="text-[11px] text-muted-foreground leading-snug">
+                          Your forecast mainly follows your last {halfLifeDaysInput} days of spending. Lower = reacts faster; higher = smoother average.
                         </p>
                       </div>
                     </div>
                   )}
                 </div>
 
+                {/* 2. Collapsible Advanced: Custom Days, AI Provider & Custom API Key */}
+                <AdvancedSection hint="Custom days, provider & API key">
+                  {isPro && (
+                    <div className="p-3.5 surface-instrument rounded-xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-medium text-muted-foreground">
+                          Custom Forecast Window (1–90 days)
+                        </Label>
+                        <span className="text-xs font-mono font-semibold text-emerald-500">
+                          {halfLifeDaysInput}d
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setHalfLifeDaysInput(prev => Math.max(1, prev - 1))}
+                          className="h-9 w-10 rounded-lg bg-foreground/[0.06] dark:bg-white/[0.06] hover:bg-white/[0.1] border border-border dark:border-white/[0.1] flex items-center justify-center text-foreground font-bold text-sm active:scale-95 transition-transform cursor-pointer"
+                          aria-label="Decrease days"
+                        >
+                          -
+                        </button>
+                        <div className="relative flex-1">
+                          <input
+                            type="number"
+                            min="1"
+                            max="90"
+                            value={halfLifeDaysInput}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value)
+                              if (!isNaN(val)) setHalfLifeDaysInput(Math.min(90, Math.max(1, val)))
+                            }}
+                            className="w-full h-9 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] text-center font-mono font-semibold text-xs text-foreground px-2 focus:border-foreground outline-none"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground pointer-events-none">
+                            days
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setHalfLifeDaysInput(prev => Math.min(90, prev + 1))}
+                          className="h-9 w-10 rounded-lg bg-foreground/[0.06] dark:bg-white/[0.06] hover:bg-white/[0.1] border border-border dark:border-white/[0.1] flex items-center justify-center text-foreground font-bold text-sm active:scale-95 transition-transform cursor-pointer"
+                          aria-label="Increase days"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="p-3.5 surface-instrument rounded-xl space-y-3">
+                    <div>
+                      <span className="text-xs font-semibold text-foreground block">
+                        AI Provider & Custom Key (BYOK)
+                      </span>
+                      <span className="text-[11px] text-muted-foreground block mt-0.5 leading-snug">
+                        Optional. Leave on default unless you want to connect your own API key or local Ollama server.
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="modalAiProvider" className="text-xs font-medium text-muted-foreground">
+                          AI Provider
+                        </Label>
+                        <Select
+                          value={aiProviderInput}
+                          onValueChange={(val) => {
+                            if (val) setAiProviderInput(String(val))
+                          }}
+                        >
+                          <SelectTrigger
+                            id="modalAiProvider"
+                            className="w-full h-10 px-3 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] text-xs font-sans font-medium text-foreground"
+                          >
+                            <SelectValue>
+                              {aiProviderInput === "gemini"
+                                ? "Google Gemini (Default)"
+                                : aiProviderInput === "openai"
+                                  ? "OpenAI (GPT-4o-mini)"
+                                  : aiProviderInput === "groq"
+                                    ? "Groq (Llama 3.3 Fast)"
+                                    : "Ollama (Local / Self-hosted)"}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="gemini" className="text-xs font-sans">Google Gemini (Default)</SelectItem>
+                            <SelectItem value="openai" className="text-xs font-sans">OpenAI (GPT-4o-mini)</SelectItem>
+                            <SelectItem value="groq" className="text-xs font-sans">Groq (Llama 3.3 Fast)</SelectItem>
+                            <SelectItem value="ollama" className="text-xs font-sans">Ollama (Local / Self-hosted)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="modalCustomKey" className="text-xs font-medium text-muted-foreground flex justify-between">
+                          <span>Custom API Key</span>
+                          {customKeyInput && <span className="text-emerald-500 font-medium">Active</span>}
+                        </Label>
+                        <Input
+                          id="modalCustomKey"
+                          type="password"
+                          value={customKeyInput}
+                          onChange={(e) => setCustomKeyInput(e.target.value)}
+                          placeholder={aiProviderInput === "ollama" ? "http://localhost:11434" : "Optional API key"}
+                          className="rounded-lg font-mono text-xs h-10 bg-background/80 border-border dark:border-white/[0.1]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </AdvancedSection>
+
                 <Button
                   type="submit"
                   disabled={isSaving}
-                  className="w-full h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[10px] font-bold tracking-widest cursor-pointer"
+                  className="w-full h-11 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-semibold text-xs cursor-pointer"
                 >
-                  {isSaving ? "SAVING..." : "SAVE AI ENGINE CONFIGURATION"}
+                  {isSaving ? "Saving..." : "Save AI Settings"}
                 </Button>
               </form>
             </TabsContent>
@@ -1095,12 +1189,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           onClick={() => toggleHabit(preset.id)}
                           className={cn(
                             "p-3 border cursor-pointer transition-all flex flex-col justify-between space-y-1.5 rounded-[8px]",
-                            isSelected ? "bg-white/[0.07] border-foreground/80 ring-1 ring-foreground/60" : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] opacity-80"
+                            isSelected ? "bg-foreground/[0.07] dark:bg-white/[0.07] border-foreground/80 ring-1 ring-foreground/60" : "bg-foreground/[0.02] dark:bg-white/[0.02] border-border dark:border-white/[0.08] hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05] opacity-80"
                           )}
                         >
                           <div className="flex items-start justify-between gap-1">
                             <span className="font-bold uppercase tracking-wider text-[10px] font-mono text-foreground">{preset.name}</span>
-                            <div className={cn("w-4 h-4 rounded-[4px] flex items-center justify-center border shrink-0", isSelected ? "bg-foreground text-background border-foreground" : "border-white/[0.15] bg-background/80")}>
+                            <div className={cn("w-4 h-4 rounded-[4px] flex items-center justify-center border shrink-0", isSelected ? "bg-foreground text-background border-foreground" : "border-border dark:border-white/[0.15] bg-background/80")}>
                               {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                             </div>
                           </div>
@@ -1112,7 +1206,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     })}
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-3 surface-well rounded-[10px] border border-white/[0.08]">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-3 surface-well rounded-[10px] border border-border dark:border-white/[0.08]">
                     <span className="text-[10px] font-mono uppercase text-muted-foreground">
                       Selected: <strong className="text-foreground">{selectedHabits.length}</strong> Habit Clusters
                     </span>
@@ -1121,13 +1215,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       disabled={isSeeding || selectedHabits.length === 0}
                       className="w-full sm:w-auto h-9 px-4 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[9px] font-bold tracking-widest cursor-pointer"
                     >
-                      <Sparkles className="h-3 w-3 mr-1" />
-                      {isSeeding ? "SEEDING..." : `SEED ${selectedHabits.length} CLUSTERS`}
+                      <Plus className="h-3 w-3 mr-1" />
+                      {isSeeding ? "Adding..." : `Add ${selectedHabits.length} Clusters`}
                     </Button>
                   </div>
                 </div>
 
-                <div className="border-t border-white/[0.08] pt-4 space-y-3">
+                <div className="border-t border-border dark:border-white/[0.08] pt-4 space-y-3">
                   <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">
                     2. Register Custom Merchant Rule
                   </span>
@@ -1136,11 +1230,11 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       placeholder="Merchant Keyword (e.g. UBER, APPLE)"
                       value={newRuleKw}
                       onChange={(e) => setNewRuleKw(e.target.value)}
-                      className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-white/[0.1] uppercase font-mono w-full sm:flex-1"
+                      className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-border dark:border-white/[0.1] uppercase font-mono w-full sm:flex-1"
                     />
                     <div className="w-full sm:w-48">
                       <Select value={newRuleCat || "none"} onValueChange={(val) => setNewRuleCat(val === "none" ? "" : (val || ""))}>
-                        <SelectTrigger className="bg-background/80 border border-white/[0.1] rounded-[8px] px-3 text-xs font-mono h-10 w-full uppercase">
+                        <SelectTrigger className="bg-background/80 border border-border dark:border-white/[0.1] rounded-[8px] px-3 text-xs font-mono h-10 w-full uppercase">
                           {newRuleCat ? (
                             (() => {
                               const cat = categories.find(c => c.id.toString() === newRuleCat)
@@ -1156,7 +1250,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             <span className="text-muted-foreground">SELECT CATEGORY...</span>
                           )}
                         </SelectTrigger>
-                        <SelectContent className="bg-[#121215] border border-white/[0.12] rounded-[10px] font-mono text-xs uppercase">
+                        <SelectContent className="bg-popover dark:bg-[#121215] border border-border dark:border-white/[0.12] rounded-[10px] font-mono text-xs uppercase">
                           <SelectItem value="none">SELECT CATEGORY...</SelectItem>
                           {categories.map((c) => (
                             <SelectItem key={c.id} value={c.id.toString()}>
@@ -1186,19 +1280,19 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             placeholder="Filter..."
                             value={ruleSearchQuery}
                             onChange={(e) => setRuleSearchQuery(e.target.value)}
-                            className="pl-7 h-8 text-[10px] rounded-[8px] bg-background/80 border-white/[0.1]"
+                            className="pl-7 h-8 text-[10px] rounded-[8px] bg-background/80 border-border dark:border-white/[0.1]"
                           />
                         </div>
                       </div>
 
-                      <div className="max-h-[220px] overflow-y-auto border border-white/[0.08] rounded-[10px] divide-y divide-white/[0.06] bg-white/[0.015]">
+                      <div className="max-h-[220px] overflow-y-auto border border-border dark:border-white/[0.08] rounded-[10px] divide-y divide-border dark:divide-white/[0.06] bg-foreground/[0.015] dark:bg-white/[0.015]">
                         {filteredRules.map((rule) => {
                           const cat = categories.find(c => c.id === rule.category_id)
                           return (
-                            <div key={rule.id} className="px-3 py-2 flex items-center justify-between text-xs hover:bg-white/[0.04] transition-colors">
+                            <div key={rule.id} className="px-3 py-2 flex items-center justify-between text-xs hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04] transition-colors">
                               <div className="flex items-center gap-2">
                                 <span className="font-bold text-foreground uppercase">{rule.keyword}</span>
-                                <span className="text-[8.5px] text-muted-foreground px-2 py-0.5 rounded-[5px] bg-white/[0.05] border border-white/[0.08] inline-flex items-center gap-1.5 font-mono uppercase">
+                                <span className="text-[8.5px] text-muted-foreground px-2 py-0.5 rounded-[5px] bg-foreground/[0.05] dark:bg-white/[0.05] border border-border dark:border-white/[0.08] inline-flex items-center gap-1.5 font-mono uppercase">
                                   {cat && (
                                     <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
                                   )}
@@ -1235,77 +1329,93 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             </TabsContent>
 
             {/* TAB 5: PRO PLAN */}
-            <TabsContent value="pro" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
-              {/* HIGH CONVERSION PRO HERO CARD */}
-              <div className="p-5 bg-white/[0.03] border border-emerald-500/40 rounded-[12px] space-y-4 relative overflow-hidden shadow-[0_0_25px_rgba(16,185,129,0.1)]">
-                <div className="absolute top-0 right-0 bg-emerald-500 text-black font-mono font-bold text-[8px] px-3 py-1 rounded-bl-[8px] uppercase tracking-widest">
-                  RECOMMENDED
+            <TabsContent value="pro" className="space-y-4 flex-1 overflow-y-auto min-h-0">
+              {/* PRO HERO CARD */}
+              <div className="p-4 sm:p-5 bg-foreground/[0.03] dark:bg-white/[0.03] border border-emerald-500/40 rounded-xl space-y-4 relative overflow-hidden">
+                <div className="flex items-start justify-between gap-3 border-b border-border dark:border-white/[0.08] pb-3.5">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <VerilAIAvatar size="xs" />
+                      <h4 className="text-base font-bold tracking-tight text-foreground">Veril PRO</h4>
+                      {isPro && (
+                        <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      One daily Safe Today number across all your accounts — no bank logins required.
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="text-xl font-bold font-mono num-tabular text-foreground">
+                      {getProPrice(currencyInput).formatted}
+                      <span className="text-xs text-muted-foreground font-sans font-normal">/mo</span>
+                    </span>
+                    <p className="text-[10px] text-muted-foreground">Cancel anytime</p>
+                  </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
-                  <div className="space-y-0.5">
-                    <h4 className="text-sm font-bold uppercase tracking-wider flex items-center gap-1.5 text-foreground font-mono">
-                      <Sparkles className="h-4 w-4 text-emerald-500" /> Veril PRO
-                    </h4>
-                    <p className="text-[10px] text-emerald-500 font-mono font-medium">Autonomous Financial Mainframe</p>
-                  </div>
-                  <div className="text-left sm:text-right">
-                    <span className="text-2xl font-bold font-mono text-foreground">{getProPrice(currencyInput).formatted}<span className="text-xs text-muted-foreground font-normal">/mo</span></span>
-                    <p className="text-[8.5px] font-mono text-muted-foreground uppercase">Instant Activation • Cancel Anytime</p>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                  Unlock autonomous bank push synchronization, AI neural transaction categorization, and precision recency-decay predictive cash flow simulations.
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[10px] font-mono">
-                  <div className="flex items-center gap-2 p-2.5 rounded-[8px] bg-white/[0.03] border border-white/[0.07]">
-                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span className="text-foreground font-bold">Android Push Notification Sync</span>
-                  </div>
-                  <div className="flex items-center gap-2 p-2.5 rounded-[8px] bg-white/[0.03] border border-white/[0.07]">
-                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span className="text-foreground font-bold">AI Neural Ingestion & Categorization</span>
-                  </div>
-                  <div className="flex items-center gap-2 p-2.5 rounded-[8px] bg-white/[0.03] border border-white/[0.07]">
-                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span className="text-foreground font-bold">Recency-Decay (λ) Forecasting</span>
-                  </div>
-                  <div className="flex items-center gap-2 p-2.5 rounded-[8px] bg-white/[0.03] border border-white/[0.07]">
-                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span className="text-foreground font-bold">Conversational AI Overrides</span>
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    {
+                      title: "Auto-Capture Purchases",
+                      desc: "Log card & Apple Pay spending in real time — no bank logins.",
+                    },
+                    {
+                      title: "Payday Balance Forecast",
+                      desc: "Know your exact projected closing balance before payday.",
+                    },
+                    {
+                      title: "Veril AI Operator",
+                      desc: "Ask anything, auto-categorize, and edit budgets in 1 tap.",
+                    },
+                    {
+                      title: "Custom Paycheck Cycles",
+                      desc: "Track by monthly, bi-weekly, or weekly payday schedules.",
+                    },
+                  ].map((perk) => (
+                    <div
+                      key={perk.title}
+                      className="flex items-start gap-2.5 p-3 rounded-xl bg-foreground/[0.02] dark:bg-white/[0.02] border border-border dark:border-white/[0.07]"
+                    >
+                      <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="text-xs font-semibold text-foreground leading-tight">{perk.title}</p>
+                        <p className="text-[11px] text-muted-foreground leading-snug">{perk.desc}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 {isPro ? (
                   <Button 
                     type="button"
                     onClick={openStripeManageDrawer}
-                    className="w-full rounded-[8px] font-mono text-xs uppercase font-bold h-10 bg-white/[0.05] border border-white/[0.12] text-foreground hover:bg-white/[0.1] transition-all cursor-pointer shadow-sm flex items-center justify-center gap-2"
+                    className="w-full rounded-xl text-xs font-semibold h-10 bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.12] text-foreground hover:bg-white/[0.1] transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <CreditCard className="h-3.5 w-3.5 text-emerald-500" />
-                    Manage Payment Methods & Invoices
+                    <CreditCard className="h-4 w-4 text-emerald-500" />
+                    Manage Billing & Invoices
                   </Button>
                 ) : (
                   <Button 
                     type="button"
                     onClick={upgradeToPro}
-                    className="w-full rounded-[8px] font-mono text-xs uppercase font-bold h-10 bg-emerald-500 text-black hover:bg-emerald-400 transition-all cursor-pointer shadow-lg"
+                    className="w-full rounded-xl text-xs font-semibold h-11 bg-emerald-600 text-white hover:bg-emerald-500 transition-all cursor-pointer shadow-lg"
                   >
-                    Upgrade to PRO ({getProPrice(currencyInput).formatted}/mo)
+                    Start Veril PRO · {getProPrice(currencyInput).formatted}/mo
                   </Button>
                 )}
               </div>
 
               {/* CORE FREE BASE PLAN */}
-              <div className="p-3.5 rounded-[10px] bg-white/[0.02] border border-white/[0.07] opacity-80 space-y-2 select-none">
+              <div className="p-4 rounded-xl bg-foreground/[0.02] dark:bg-white/[0.02] border border-border dark:border-white/[0.07] space-y-3 select-none">
                 <div className="flex justify-between items-center">
                   <div>
-                    <h5 className="font-bold text-[10px] uppercase text-muted-foreground tracking-wider font-mono">Veril Core</h5>
-                    <p className="text-[8.5px] text-muted-foreground/80 font-mono">Manual tracking • Standard base</p>
+                    <h5 className="font-semibold text-xs text-foreground">Veril Free</h5>
+                    <p className="text-[11px] text-muted-foreground">Manual expense logging & calendar month tracking</p>
                   </div>
-                  <span className="text-[10px] font-mono text-muted-foreground">{currencySymbol}0/mo</span>
+                  <span className="text-xs font-mono font-semibold text-muted-foreground">{currencySymbol}0/mo</span>
                 </div>
                 <Button 
                   type="button"
@@ -1326,28 +1436,26 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             </TabsContent>
 
             {/* TAB 6: ACCOUNT & SECURITY */}
-            <TabsContent value="account" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
-              {/* DATA PORTABILITY & VAULT BACKUP */}
-              <div className="p-4 surface-instrument rounded-[10px] space-y-3 font-mono">
-                <div className="border-b border-white/[0.08] pb-2.5">
-                  <div className="space-y-0.5">
-                    <span className="text-xs font-bold uppercase text-foreground flex items-center gap-1.5 font-mono">
-                      <Database className="h-3.5 w-3.5 text-foreground" /> Data Portability & Vault Backup
-                    </span>
-                    <p className="text-[10px] text-muted-foreground font-sans">
-                      Export full offline JSON snapshots or spreadsheet-ready CSV ledgers.
-                    </p>
-                  </div>
+            <TabsContent value="account" className="space-y-4 flex-1 overflow-y-auto min-h-0">
+              {/* BACKUP & EXPORT */}
+              <div className="p-4 surface-instrument rounded-xl space-y-3">
+                <div className="border-b border-border dark:border-white/[0.08] pb-2.5">
+                  <span className="text-sm font-semibold text-foreground block">
+                    Backup & Export
+                  </span>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Download your data as JSON or CSV, or restore from a previous backup.
+                  </p>
                 </div>
 
-                <div className="space-y-2 pt-1">
+                <div className="space-y-2 pt-0.5">
                   <Button
                     type="button"
                     onClick={() => handleExport("json", "vault")}
                     disabled={isExporting}
-                    className="w-full rounded-[8px] h-10 text-[10px] uppercase font-mono font-bold bg-foreground text-background hover:bg-foreground/90 transition-all cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full rounded-lg h-10 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <Download className="h-3.5 w-3.5" /> Download Full Vault Snapshot (.JSON)
+                    <Download className="h-3.5 w-3.5" /> Download Full Backup (.JSON)
                   </Button>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -1356,87 +1464,32 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       onClick={() => handleExport("csv", "transactions")}
                       disabled={isExporting}
                       variant="outline"
-                      className="rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.1] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
+                      className="rounded-lg h-9 text-xs font-medium bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.1] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
                     >
-                      <FileSpreadsheet className="h-3 w-3 text-muted-foreground" /> Ledger (.CSV)
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" /> Ledger CSV
                     </Button>
                     <Button
                       type="button"
                       onClick={() => handleExport("csv", "portfolio")}
                       disabled={isExporting}
                       variant="outline"
-                      className="rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.1] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
+                      className="rounded-lg h-9 text-xs font-medium bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.1] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
                     >
-                      <FileSpreadsheet className="h-3 w-3 text-muted-foreground" /> Portfolio (.CSV)
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" /> Portfolio CSV
                     </Button>
                   </div>
                 </div>
-
-                <div className="pt-2.5 border-t border-white/[0.08] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Restore from Backup Snapshot</span>
-                    <span className="text-[9px] font-mono text-muted-foreground">JSON Snapshot</span>
-                  </div>
-                  <div
-                    onClick={() => !isRestoring && fileInputRef.current?.click()}
-                    className="group border-2 border-dashed border-white/[0.14] hover:border-foreground/70 rounded-[10px] bg-white/[0.02] hover:bg-white/[0.05] p-4 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
-                  >
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleRestoreFile}
-                      accept=".json,application/json"
-                      className="hidden"
-                    />
-                    <div className="w-8 h-8 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center mb-1.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
-                      <Upload className="h-4 w-4 stroke-[2]" />
-                    </div>
-                    <p className="text-[11px] font-mono font-bold uppercase tracking-tight text-foreground">
-                      {isRestoring ? "Restoring Vault Data..." : "Upload .JSON Backup"}
-                    </p>
-                    <p className="text-[8.5px] font-mono text-muted-foreground uppercase mt-0.5">
-                      Automatic deduplication on import
-                    </p>
-                    <span className="mt-2 text-[9px] font-sans font-medium h-[22px] px-3 rounded-md bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">
-                      Browse File
-                    </span>
-                  </div>
-                </div>
               </div>
 
-              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-                <div className="flex items-center justify-between">
+              {/* SUPPORT & FEEDBACK */}
+              <div className="p-4 surface-instrument rounded-xl space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <span className="font-mono text-xs font-bold uppercase text-foreground flex items-center gap-1.5">
-                      <MessageSquare className="h-3.5 w-3.5 text-foreground" /> Direct Support & Feedback
+                    <span className="text-sm font-semibold text-foreground block">
+                      Support & Feedback
                     </span>
-                    <span className="font-mono text-[10px] text-muted-foreground block mt-0.5">
-                      Report bank parsing anomalies, layout bugs, or request integrations.
-                    </span>
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    handleOpenChange(false)
-                    openFeedbackDrawer("general")
-                  }}
-                  variant="outline"
-                  className="w-full rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-white/[0.03] hover:bg-foreground hover:text-background border-white/[0.1] cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <MessageSquare className="h-3 w-3" /> Transmit Anomaly or Feedback Report
-                </Button>
-              </div>
-
-              {/* USER TICKETS & STATUS INBOX */}
-              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="font-mono text-xs font-bold uppercase text-foreground flex items-center gap-1.5">
-                      <MessageCircle className="h-3.5 w-3.5 text-foreground" /> Your Support Tickets & Feedback
-                    </span>
-                    <span className="font-mono text-[10px] text-muted-foreground block mt-0.5">
-                      Track the resolution status and direct responses from the engineering team.
+                    <span className="text-xs text-muted-foreground block mt-0.5">
+                      Report a bug or track your open requests.
                     </span>
                   </div>
                   <Button
@@ -1445,67 +1498,60 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     size="sm"
                     onClick={loadUserTickets}
                     disabled={isLoadingUserTickets}
-                    className="h-8 px-2.5 rounded-[7px] text-[10px] font-mono text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="h-8 px-2 rounded-lg text-xs text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
                   >
-                    <RefreshCw className={cn("h-3 w-3 mr-1", isLoadingUserTickets && "animate-spin")} />
-                    Refresh
+                    <RefreshCw className={cn("h-3.5 w-3.5", isLoadingUserTickets && "animate-spin")} />
                   </Button>
                 </div>
 
+                <Button
+                  type="button"
+                  onClick={() => {
+                    handleOpenChange(false)
+                    openFeedbackDrawer("general")
+                  }}
+                  variant="outline"
+                  className="w-full rounded-lg h-10 text-xs font-medium bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground hover:text-background border-border dark:border-white/[0.1] cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" /> Send Feedback or Report Bug
+                </Button>
+
                 {isLoadingUserTickets ? (
-                  <div className="py-6 text-center text-xs font-mono text-muted-foreground flex items-center justify-center gap-2">
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading ticket status...
+                  <div className="py-3 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading tickets...
                   </div>
                 ) : userTickets.length === 0 ? (
-                  <div className="py-4 px-3 rounded-[8px] border border-white/[0.08] bg-white/[0.02] text-center space-y-1">
-                    <span className="font-mono text-[11px] font-bold uppercase text-foreground block">No Active Tickets</span>
-                    <p className="font-mono text-[10px] text-muted-foreground">You haven't submitted any bug reports or feedback tickets yet.</p>
-                  </div>
+                  <p className="text-xs text-muted-foreground text-center py-1">
+                    No open tickets yet.
+                  </p>
                 ) : (
-                  <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-56 overflow-y-auto">
                     {userTickets.map((ticket) => {
                       const isResolved = ticket.status === "resolved"
                       const isInProgress = ticket.status === "in_progress"
                       return (
-                        <div key={ticket.id} className="p-3 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2 text-xs font-mono">
+                        <div key={ticket.id} className="p-3 rounded-lg border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-1.5 text-xs">
                           <div className="flex items-center justify-between">
-                            <span className="px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border bg-white/[0.04] border-white/[0.08] text-foreground">
-                              {ticket.category || "GENERAL"}
+                            <span className="text-[11px] font-medium text-muted-foreground capitalize">
+                              {ticket.category || "General"}
                             </span>
                             <span className={cn(
-                              "px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border flex items-center gap-1",
+                              "px-2 py-0.5 rounded-full text-[10px] font-medium border flex items-center gap-1",
                               isResolved && "bg-emerald-500/10 text-emerald-500 border-emerald-500/30",
                               isInProgress && "bg-blue-500/10 text-blue-500 border-blue-500/30",
                               !isResolved && !isInProgress && "bg-amber-500/10 text-amber-500 border-amber-500/30"
                             )}>
                               {isResolved ? <CheckCircle2 className="h-2.5 w-2.5" /> : isInProgress ? <Clock className="h-2.5 w-2.5" /> : <AlertCircle className="h-2.5 w-2.5" />}
-                              {ticket.status?.toUpperCase().replace("_", " ") || "OPEN"}
+                              {ticket.status?.replace("_", " ") || "Open"}
                             </span>
                           </div>
-
-                          <p className="text-[11px] text-foreground/90 font-sans leading-relaxed">
-                            {ticket.message}
-                          </p>
-
-                          {ticket.admin_reply ? (
-                            <div className="p-2.5 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 space-y-1 mt-2">
-                              <div className="flex items-center justify-between text-[9px] font-mono font-bold text-emerald-500 uppercase">
-                                <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Response from Engineering</span>
-                                <span>{ticket.replied_at ? new Date(ticket.replied_at).toLocaleDateString() : "Just now"}</span>
-                              </div>
-                              <p className="text-[11px] text-foreground font-mono leading-relaxed whitespace-pre-wrap">
-                                {ticket.admin_reply}
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="text-[9px] text-muted-foreground flex items-center gap-1 pt-1">
-                              <Clock className="h-2.5 w-2.5" /> Awaiting review by engineering team
+                          <p className="text-xs text-foreground/90 leading-relaxed">{ticket.message}</p>
+                          {ticket.admin_reply && (
+                            <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 space-y-1 mt-1.5">
+                              <span className="text-[10px] font-semibold text-emerald-500 block">Reply from Team</span>
+                              <p className="text-xs text-foreground leading-relaxed whitespace-pre-wrap">{ticket.admin_reply}</p>
                             </div>
                           )}
-
-                          <div className="text-[8px] text-muted-foreground/60 text-right">
-                            {new Date(ticket.created_at).toLocaleString()}
-                          </div>
                         </div>
                       )
                     })}
@@ -1513,66 +1559,80 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 )}
               </div>
 
-              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-                <div>
-                  <span className="font-mono text-xs font-bold uppercase text-foreground block">Session Node</span>
-                  <span className="font-mono text-[10px] text-muted-foreground truncate block">{user?.email || "USER"}</span>
+              {/* ADVANCED: RESTORE & DANGER ZONE */}
+              <AdvancedSection hint="Restore backup & delete account">
+                <div className="p-3.5 surface-instrument rounded-xl space-y-2.5">
+                  <div>
+                    <span className="text-xs font-semibold text-foreground block">Restore Backup</span>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Import a previously exported Veril `.JSON` backup file.
+                    </p>
+                  </div>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleRestoreFile}
+                    accept=".json,application/json"
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isRestoring}
+                    onClick={() => !isRestoring && fileInputRef.current?.click()}
+                    className="w-full rounded-lg h-10 text-xs font-medium bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] border-dashed border-border dark:border-white/[0.14] text-foreground cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-muted-foreground" />
+                    {isRestoring ? "Restoring backup..." : "Restore from .JSON Backup"}
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  onClick={() => signOut()}
-                  variant="outline"
-                  className="w-full rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-destructive/10 text-destructive hover:bg-destructive hover:text-background border-destructive/30 cursor-pointer"
-                >
-                  <LogOut className="h-3 w-3 mr-1.5" /> Disconnect Session & Sign Out
-                </Button>
-              </div>
 
-              <div className="p-4 rounded-[10px] bg-destructive/5 border border-destructive/25 space-y-2">
-                <div className="flex items-center gap-1.5 text-destructive font-mono font-bold text-xs uppercase">
-                  <Trash2 className="h-3.5 w-3.5" /> Delete Account & Purge Data
-                </div>
-                <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                  Permanently delete your account, transactions, budgets, and all saved preferences.
-                </p>
-                <Button
-                  type="button"
-                  onClick={async () => {
-                    const confirmText = window.prompt("Type 'DELETE MY DATA' to permanently purge your account:")
-                    if (confirmText !== "DELETE MY DATA") {
-                      toast.error("Purge cancelled.")
-                      return
-                    }
-                    const toastId = toast.loading("Purging profile...")
-                    try {
-                      const res = await fetch("/api/user/erase", { method: "POST" })
-                      const data = await res.json()
-                      if (data.success) {
-                        toast.dismiss(toastId)
-                        toast.success("Account purged.")
-                        await signOut()
-                      } else {
-                        toast.dismiss(toastId)
-                        toast.error(data.error || "Purge failed.")
+                <div className="p-3.5 rounded-xl bg-destructive/5 border border-destructive/25 space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-destructive font-semibold text-xs">
+                    <Trash2 className="h-3.5 w-3.5" /> Delete Account
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Permanently remove your account, transactions, budgets, and all saved preferences.
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={async () => {
+                      const confirmText = window.prompt("Type 'DELETE MY DATA' to permanently purge your account:")
+                      if (confirmText !== "DELETE MY DATA") {
+                        toast.error("Deletion cancelled.")
+                        return
                       }
-                    } catch (e) {
-                      toast.dismiss(toastId)
-                      toast.error("Connection error.")
-                    }
-                  }}
-                  variant="outline"
-                  className="w-full rounded-[8px] h-9 text-[9.5px] uppercase font-mono font-bold bg-destructive/10 text-destructive hover:bg-destructive hover:text-background border-destructive/30 cursor-pointer"
-                >
-                  Purge All Data & Delete Account
-                </Button>
-              </div>
+                      const toastId = toast.loading("Deleting account...")
+                      try {
+                        const res = await fetch("/api/user/erase", { method: "POST" })
+                        const data = await res.json()
+                        if (data.success) {
+                          toast.dismiss(toastId)
+                          toast.success("Account deleted.")
+                          await signOut()
+                        } else {
+                          toast.dismiss(toastId)
+                          toast.error(data.error || "Failed to delete account.")
+                        }
+                      } catch {
+                        toast.dismiss(toastId)
+                        toast.error("Connection error.")
+                      }
+                    }}
+                    variant="outline"
+                    className="w-full rounded-lg h-10 text-xs font-semibold bg-destructive/10 text-destructive hover:bg-destructive hover:text-white border-destructive/30 cursor-pointer"
+                  >
+                    Delete Account & All Data
+                  </Button>
+                </div>
+              </AdvancedSection>
             </TabsContent>
 
             {/* TAB 7: DEV TOOLS (SUPER USERS ONLY) */}
             {isSuperUser && (
               <TabsContent value="devtools" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
                 <div className="p-4 surface-instrument rounded-[10px] space-y-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] uppercase border border-white/[0.08] rounded-[8px] p-3 bg-white/[0.02]">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] uppercase border border-border dark:border-white/[0.08] rounded-[8px] p-3 bg-foreground/[0.02] dark:bg-white/[0.02]">
                     <div>
                       <span className="text-muted-foreground block text-[8px]">Auth Role:</span>
                       <span className="font-bold text-foreground">{profile?.role ? profile.role.toUpperCase().replace("_", " ") : "Super User"}</span>
@@ -1592,7 +1652,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
+                    <div className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
                           <Rocket className="h-3.5 w-3.5 text-primary" /> Setup Wizard
@@ -1604,13 +1664,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <Button 
                         onClick={() => { handleOpenChange(false); router.push("/?onboarding=true"); }}
                         variant="outline" 
-                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-white/[0.04] border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
+                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
                         Start Setup Wizard
                       </Button>
                     </div>
 
-                    <div className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
+                    <div className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
                           <Zap className="h-3.5 w-3.5 text-purple-500" /> Probe AI Bridge
@@ -1623,13 +1683,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         onClick={handlePingGemini}
                         disabled={isPingingAI}
                         variant="outline" 
-                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-white/[0.04] border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
+                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
                         {isPingingAI ? "PROBING..." : "TEST AI LATENCY"}
                       </Button>
                     </div>
 
-                    <div className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
+                    <div className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
                           <Database className="h-3.5 w-3.5 text-amber-500" /> Seed Default Rules
@@ -1642,13 +1702,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         onClick={handleSeedHabits}
                         disabled={isSeeding}
                         variant="outline" 
-                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-white/[0.04] border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
+                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
                         {isSeeding ? "INJECTING..." : "SEED DEFAULT RULES"}
                       </Button>
                     </div>
 
-                    <div className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
+                    <div className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
                           <FileJson className="h-3.5 w-3.5 text-blue-500" /> Export JSON Log
@@ -1660,7 +1720,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <Button 
                         onClick={handleExportDiagnostics}
                         variant="outline" 
-                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-white/[0.04] border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
+                        className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
                         DOWNLOAD JSON LOG
                       </Button>
@@ -1693,7 +1753,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
 
                   {/* Filter tabs */}
-                  <div className="flex items-center gap-1 border-b border-white/[0.08] pb-2 text-[10px] font-mono">
+                  <div className="flex items-center gap-1 border-b border-border dark:border-white/[0.08] pb-2 text-[10px] font-mono">
                     {(["all", "open", "in_progress", "resolved"] as const).map((filterVal) => (
                       <button
                         key={filterVal}
@@ -1703,7 +1763,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           "px-2.5 py-1 rounded-[6px] uppercase font-bold transition-colors cursor-pointer",
                           adminTicketFilter === filterVal
                             ? "bg-foreground text-background"
-                            : "bg-white/[0.03] text-muted-foreground hover:text-foreground"
+                            : "bg-foreground/[0.03] dark:bg-white/[0.03] text-muted-foreground hover:text-foreground"
                         )}
                       >
                         {filterVal.replace("_", " ")}
@@ -1716,7 +1776,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading all user tickets...
                     </div>
                   ) : adminTickets.length === 0 ? (
-                    <div className="py-6 px-3 rounded-[8px] border border-white/[0.08] bg-white/[0.02] text-center space-y-1">
+                    <div className="py-6 px-3 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] text-center space-y-1">
                       <span className="font-mono text-[11px] font-bold uppercase text-foreground block">No Tickets in this Filter</span>
                       <p className="font-mono text-[10px] text-muted-foreground">All tickets are resolved or no matching reports found.</p>
                     </div>
@@ -1728,10 +1788,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         const isReplying = selectedTicketForReply === ticket.id
 
                         return (
-                          <div key={ticket.id} className="p-3.5 rounded-[8px] border border-white/[0.08] bg-white/[0.02] space-y-3 text-xs font-mono">
+                          <div key={ticket.id} className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-3 text-xs font-mono">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border bg-white/[0.04] border-white/[0.08] text-foreground">
+                                <span className="px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.08] text-foreground">
                                   {ticket.category || "GENERAL"}
                                 </span>
                                 <span className="text-[10px] text-muted-foreground font-mono truncate max-w-[180px]">
@@ -1748,7 +1808,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               </span>
                             </div>
 
-                            <p className="text-[11px] text-foreground/90 font-sans leading-relaxed bg-white/[0.03] p-2.5 rounded-[7px] border border-white/[0.06]">
+                            <p className="text-[11px] text-foreground/90 font-sans leading-relaxed bg-foreground/[0.03] dark:bg-white/[0.03] p-2.5 rounded-[7px] border border-border dark:border-white/[0.06]">
                               {ticket.message}
                             </p>
 
@@ -1765,14 +1825,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             )}
 
                             {isReplying ? (
-                              <div className="space-y-2.5 pt-2 border-t border-white/[0.08]">
+                              <div className="space-y-2.5 pt-2 border-t border-border dark:border-white/[0.08]">
                                 <div className="space-y-1">
                                   <label className="text-[9px] uppercase font-bold text-muted-foreground">Admin Response:</label>
                                   <textarea
                                     value={adminReplyText}
                                     onChange={(e) => setAdminReplyText(e.target.value)}
                                     placeholder="Type response to user (e.g. 'Issue fixed in latest release, thank you!')..."
-                                    className="w-full h-20 p-2.5 text-base sm:text-xs bg-background/80 border border-white/[0.1] rounded-[8px] font-sans text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-foreground resize-none"
+                                    className="w-full h-20 p-2.5 text-base sm:text-xs bg-background/80 border border-border dark:border-white/[0.1] rounded-[8px] font-sans text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-foreground resize-none"
                                   />
                                 </div>
 
@@ -1782,7 +1842,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                     <select
                                       value={adminReplyStatus}
                                       onChange={(e) => setAdminReplyStatus(e.target.value as any)}
-                                      className="h-8 px-2 text-[10px] bg-background/80 border border-white/[0.1] rounded-[7px] text-foreground font-mono uppercase cursor-pointer"
+                                      className="h-8 px-2 text-[10px] bg-background/80 border border-border dark:border-white/[0.1] rounded-[7px] text-foreground font-mono uppercase cursor-pointer"
                                     >
                                       <option value="resolved">Resolved</option>
                                       <option value="in_progress">In Progress</option>
@@ -1826,7 +1886,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                     setAdminReplyText(ticket.admin_reply || "")
                                     setAdminReplyStatus(ticket.status === "open" ? "resolved" : ticket.status)
                                   }}
-                                  className="h-7 px-2.5 rounded-[7px] text-[9px] font-mono uppercase font-bold bg-white/[0.04] hover:bg-foreground hover:text-background border-white/[0.1] cursor-pointer"
+                                  className="h-7 px-2.5 rounded-[7px] text-[9px] font-mono uppercase font-bold bg-foreground/[0.04] dark:bg-white/[0.04] hover:bg-foreground hover:text-background border-border dark:border-white/[0.1] cursor-pointer"
                                 >
                                   {ticket.admin_reply ? "Edit Reply / Status" : "Reply to User"}
                                 </Button>

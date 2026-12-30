@@ -15,7 +15,7 @@ import {
   Flame,
   Radio,
   SkipForward,
-  Sparkles,
+  Tag,
 } from "lucide-react"
 import { toast } from "sonner"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
@@ -493,7 +493,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
               triggerHapticImpact(ImpactStyle.Light)
               loadTxIntoDeck(reviewQueue[0])
             }}
-            className="w-full flex items-center justify-between p-3 sm:p-3.5 surface-instrument hover:bg-white/[0.05] border border-amber-500/35 hover:border-amber-500/65 transition-all cursor-pointer group text-left shadow-xs rounded-[10px] gap-3"
+            className="w-full flex items-center justify-between p-3 sm:p-3.5 surface-instrument hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05] border border-amber-500/35 hover:border-amber-500/65 transition-all cursor-pointer group text-left shadow-xs rounded-[10px] gap-3"
           >
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="h-8 w-8 rounded-[8px] bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
@@ -551,20 +551,20 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={{ type: "spring", damping: 28, stiffness: 300 }}
-                  className="relative w-full max-w-lg bg-[#101015] border-t sm:border border-white/[0.12] p-5 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] z-10 space-y-4 max-h-[92dvh] sm:max-h-[88vh] overflow-y-auto flex flex-col font-mono text-xs"
+                  className="relative w-full max-w-lg bg-popover dark:bg-[#101015] border-t sm:border border-border dark:border-white/[0.12] p-5 md:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] z-10 space-y-4 max-h-[92dvh] sm:max-h-[88vh] overflow-y-auto flex flex-col font-mono text-xs"
                 >
                   {/* Top Drag Handle */}
-                  <div className="w-12 h-1 bg-white/[0.22] rounded-full mx-auto my-0.5 shrink-0" />
+                  <div className="w-12 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full mx-auto my-0.5 shrink-0" />
 
                   {/* Deck Header + Progress Counter */}
-                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                  <div className="flex items-center justify-between border-b border-border dark:border-white/[0.08] pb-3">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
                         <Store className="h-4 w-4 text-foreground" />
                         <h3 className="text-sm font-bold font-mono tracking-wider uppercase text-foreground">
                           Review Transactions
                         </h3>
-                        <span className="px-1.5 py-0.5 rounded-[5px] bg-white/[0.06] border border-white/[0.1] text-[9px] text-muted-foreground font-bold">
+                        <span className="px-1.5 py-0.5 rounded-[5px] bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.1] text-[9px] text-muted-foreground font-bold">
                           {Math.min(activeQueueIndex + 1, totalInDeck)} / {totalInDeck}
                         </span>
                       </div>
@@ -576,7 +576,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                       variant="ghost"
                       size="icon"
                       onClick={closeResolver}
-                      className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                      className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -646,7 +646,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
 
                       {/* Raw Snippet */}
                       {activeTx.raw_text && (
-                        <div className="text-[10px] font-mono text-muted-foreground/80 surface-well p-2.5 rounded-[8px] border border-white/[0.06] truncate">
+                        <div className="text-[10px] font-mono text-muted-foreground/80 surface-well p-2.5 rounded-[8px] border border-border dark:border-white/[0.06] truncate">
                           <span className="text-muted-foreground uppercase text-[8.5px] block mb-0.5 font-bold">
                             Bank Statement Text
                           </span>
@@ -672,7 +672,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                                     "px-2.5 py-1.5 rounded-[7px] text-[10.5px] font-mono font-bold uppercase border transition-all cursor-pointer",
                                     isSelected
                                       ? "bg-foreground text-background border-foreground shadow-sm"
-                                      : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.1] text-foreground"
+                                      : "bg-foreground/[0.04] dark:bg-white/[0.04] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] border-border dark:border-white/[0.1] text-foreground"
                                   )}
                                 >
                                   {m.name}
@@ -694,7 +694,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                           value={merchantInput}
                           onChange={(e) => handleSelectMerchantName(e.target.value)}
                           placeholder="e.g. Grocery Store, Coffee Shop, Fuel..."
-                          className="h-10 rounded-[8px] font-mono text-base sm:text-xs bg-white/[0.04] border-white/[0.12] focus-visible:ring-1 focus-visible:ring-foreground uppercase"
+                          className="h-10 rounded-[8px] font-mono text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12] focus-visible:ring-1 focus-visible:ring-foreground uppercase"
                         />
                       </div>
 
@@ -703,7 +703,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                         <label className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground block font-bold">
                           Category
                         </label>
-                        <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-2 border border-white/[0.08] bg-white/[0.02] rounded-[10px]">
+                        <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-2 border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] rounded-[10px]">
                           {categories.map((c) => {
                             const isSelected = selectedCategoryId === c.id
                             return (
@@ -718,7 +718,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                                   "p-2.5 text-left text-[11px] font-mono border flex items-center gap-2 transition-all cursor-pointer truncate rounded-[8px]",
                                   isSelected
                                     ? "bg-foreground text-background border-foreground font-bold shadow-sm"
-                                    : "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-muted-foreground hover:text-foreground"
+                                    : "bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                                 )}
                               >
                                 <div
@@ -741,7 +741,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                             "h-9 px-3 rounded-[8px] border text-[10px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer",
                             markAnomaly
                               ? "bg-amber-500/15 border-amber-500/45 text-amber-400"
-                              : "bg-white/[0.03] border-white/[0.08] text-muted-foreground hover:text-foreground"
+                              : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                           )}
                         >
                           <Flame className="h-3.5 w-3.5" />
@@ -754,7 +754,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                             "h-9 px-3 rounded-[8px] border text-[10px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer",
                             pinToRadar
                               ? "bg-foreground text-background border-foreground"
-                              : "bg-white/[0.03] border-white/[0.08] text-muted-foreground hover:text-foreground"
+                              : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                           )}
                         >
                           <Radio className="h-3.5 w-3.5" />
@@ -763,13 +763,13 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                       </div>
 
                       {/* Smart Rules 2.0 Toggle (Future + Retroactive Past Batch) */}
-                      <div className="p-3 rounded-[10px] surface-well border border-white/[0.07] space-y-2">
+                      <div className="p-3 rounded-[10px] surface-well border border-border dark:border-white/[0.07] space-y-2">
                         <label className="flex items-center gap-2.5 cursor-pointer select-none">
                           <input
                             type="checkbox"
                             checked={createRule}
                             onChange={(e) => setCreateRule(e.target.checked)}
-                            className="rounded-[4px] border-white/[0.2] bg-white/[0.04] text-foreground cursor-pointer h-4 w-4"
+                            className="rounded-[4px] border-border dark:border-white/[0.2] bg-foreground/[0.04] dark:bg-white/[0.04] text-foreground cursor-pointer h-4 w-4"
                           />
                           <span className="text-[11px] font-mono text-foreground/90">
                             Always auto-categorize this merchant
@@ -781,10 +781,10 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                               type="checkbox"
                               checked={applyRetroactively}
                               onChange={(e) => setApplyRetroactively(e.target.checked)}
-                              className="rounded-[4px] border-white/[0.2] bg-white/[0.04] text-foreground cursor-pointer h-3.5 w-3.5"
+                              className="rounded-[4px] border-border dark:border-white/[0.2] bg-foreground/[0.04] dark:bg-white/[0.04] text-foreground cursor-pointer h-3.5 w-3.5"
                             />
                             <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                              <Sparkles className="h-3 w-3 shrink-0" />
+                              <Check className="h-3 w-3 shrink-0" />
                               Also apply to {retroactiveMatches.length} past matching{" "}
                               {retroactiveMatches.length === 1 ? "entry" : "entries"}
                             </span>
@@ -795,12 +795,12 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                   </AnimatePresence>
 
                   {/* Deck Footer Actions */}
-                  <div className="flex items-center gap-2 pt-2 border-t border-white/[0.08]">
+                  <div className="flex items-center gap-2 pt-2 border-t border-border dark:border-white/[0.08]">
                     <Button
                       type="button"
                       variant="outline"
                       onClick={handleSkipCurrent}
-                      className="w-1/3 h-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] font-mono text-[10px] uppercase cursor-pointer font-bold flex items-center justify-center gap-1.5"
+                      className="w-1/3 h-10 rounded-[8px] border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] font-mono text-[10px] uppercase cursor-pointer font-bold flex items-center justify-center gap-1.5"
                     >
                       <SkipForward className="h-3.5 w-3.5" />
                       <span>Skip</span>

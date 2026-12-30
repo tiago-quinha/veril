@@ -9,7 +9,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, Area as RechartsArea, AreaChart as RechartsAreaChart, CartesianGrid, ReferenceLine } from "recharts"
 import Link from "next/link"
 import { Skeleton } from "@/components/ui/skeleton"
-import NumberFlow from "@number-flow/react"
 import { DashboardChart } from "@/components/DashboardChart"
 import { CollapsibleSection, AnimatedHeight, BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { Button } from "@/components/ui/button"
@@ -29,6 +28,7 @@ import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
 import { MagneticButton } from "@/components/unlumen-ui/magnetic-button"
 import { UnnamedTransactionResolver } from "@/components/UnnamedTransactionResolver"
+import { QuickAnomalyCheckIn } from "@/components/QuickAnomalyCheckIn"
 import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
@@ -937,34 +937,38 @@ export function DashboardView({
     }
   }), [totalDaysInCycle, startDate, today, expenses, injectedStartBalance, totalIn, isCurrentCycle, expertProjection])
 
-  // Real-time Android Native Home Screen Widget Sync (Metrics + Canvas Chart Sparkline)
+  // Real-time Android Native Home Screen Widget Sync (deferred 650ms so native bridge never competes with 120fps view transitions)
   useEffect(() => {
-    const safeBurn = expertProjection.currentDailyVariableBurn || (daysElapsed > 0 ? (totalOut / daysElapsed) : 0)
-    const surplus = (projectedTotalIn || totalIn) - projectedTotalOut
-    
-    // Extract trajectory points for native Canvas graph widgets
-    const graphPoints = (hybridData || []).map((pt: any) => {
-      if (pt.actualBalance !== null && pt.actualBalance !== undefined) return pt.actualBalance
-      if (pt.projectionBalance !== null && pt.projectionBalance !== undefined) return pt.projectionBalance
-      return 0
-    })
+    const timer = setTimeout(() => {
+      const safeBurn = expertProjection.currentDailyVariableBurn || (daysElapsed > 0 ? (totalOut / daysElapsed) : 0)
+      const surplus = (projectedTotalIn || totalIn) - projectedTotalOut
+      
+      // Extract trajectory points for native Canvas graph widgets
+      const graphPoints = (hybridData || []).map((pt: any) => {
+        if (pt.actualBalance !== null && pt.actualBalance !== undefined) return pt.actualBalance
+        if (pt.projectionBalance !== null && pt.projectionBalance !== undefined) return pt.projectionBalance
+        return 0
+      })
 
-    syncWidgetData({
-      currencySymbol,
-      safeDailyBurn: safeBurn,
-      velocity: `${velocity.toFixed(2)}x ${onTrack ? "ON PACE" : "PACING FAST"}`,
-      cyclePace: `Day ${daysElapsed}/${totalDaysInCycle} · ${surplus >= 0 ? "+" : ""}${currencySymbol}${surplus.toFixed(0)} Projected`,
-      surplusText: `${surplus >= 0 ? "+" : ""}${currencySymbol}${surplus.toFixed(0)} Surplus`,
-      statusText: `ONLINE · ${velocity.toFixed(2)}x`,
-      cycleBalance: cycleEndBalance,
-      cycleDaysInfo: `DAY ${daysElapsed}/${totalDaysInCycle}`,
-      mainGraphPoints: JSON.stringify(graphPoints)
-    })
+      syncWidgetData({
+        currencySymbol,
+        safeDailyBurn: safeBurn,
+        velocity: `${velocity.toFixed(2)}x ${onTrack ? "ON PACE" : "PACING FAST"}`,
+        cyclePace: `Day ${daysElapsed}/${totalDaysInCycle} · ${surplus >= 0 ? "+" : ""}${currencySymbol}${surplus.toFixed(0)} Projected`,
+        surplusText: `${surplus >= 0 ? "+" : ""}${currencySymbol}${surplus.toFixed(0)} Surplus`,
+        statusText: `ONLINE · ${velocity.toFixed(2)}x`,
+        cycleBalance: cycleEndBalance,
+        cycleDaysInfo: `DAY ${daysElapsed}/${totalDaysInCycle}`,
+        mainGraphPoints: JSON.stringify(graphPoints)
+      })
+    }, 650)
+
+    return () => clearTimeout(timer)
   }, [currencySymbol, expertProjection, daysElapsed, totalDaysInCycle, totalOut, projectedTotalIn, totalIn, projectedTotalOut, velocity, onTrack, cycleEndBalance, hybridData])
 
-  // GENERATE ALL-TIME CONTINUOUS HYBRID DATA — O(D + N) prefix-sum sweep (cached across viewMode toggles for 0ms 60/120fps switching)
+  // GENERATE ALL-TIME CONTINUOUS HYBRID DATA — lazily computed only when All-Time tab is active
   const allTimeHybridData = useMemo(() => {
-    if (dataset.length === 0) return []
+    if (viewMode !== 'all-time' || dataset.length === 0) return []
     const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     // 1. Pre-parse & sort transactions once O(N log N)
@@ -1060,7 +1064,7 @@ export function DashboardView({
     }
 
     return points
-  }, [dataset, balances, today])
+  }, [viewMode, dataset, balances, today])
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -1171,7 +1175,7 @@ export function DashboardView({
     return logs
   }, [currentCycle, velocity, spendingByCategory, expenses, estimatedFinalBalance, injectedStartBalance, currencySymbol])
 
-  const activeBudgets = spendingByCategory.filter(c => c.limit > 0)
+  const activeBudgets = useMemo(() => spendingByCategory.filter(c => c.limit > 0), [spendingByCategory])
 
   // Interactive "Can I Buy This?" What-If Runway Simulator state (0ms client simulation)
   const [isSimulating, setIsSimulating] = useState(false)
@@ -1257,6 +1261,278 @@ export function DashboardView({
     return Math.max(0, cycleBriefing.safeDailySpend - simulatedImpulse / Math.max(1, cycleBriefing.daysRemaining))
   }, [isSimulating, simulatedImpulse, cycleBriefing.safeDailySpend, cycleBriefing.daysRemaining])
 
+  // Dynamic What-If risk tier (Emerald -> Amber -> Rose) + subtle haptic buzz on crossing into danger
+  const whatIfRisk = useMemo<"safe" | "tight" | "danger">(() => {
+    if (!isSimulating || simulatedImpulse <= 0) return "safe"
+    const projEnd = estimatedFinalBalance - simulatedImpulse
+    const safeDaily = simulatedSafeDaily ?? 0
+    if (projEnd < 0 || safeDaily < 5) return "danger"
+    if (safeDaily < 20) return "tight"
+    return "safe"
+  }, [isSimulating, simulatedImpulse, estimatedFinalBalance, simulatedSafeDaily])
+
+  const prevWhatIfRiskRef = useRef<"safe" | "tight" | "danger">("safe")
+  useEffect(() => {
+    if (isSimulating && simulatedImpulse > 0 && whatIfRisk === "danger" && prevWhatIfRiskRef.current !== "danger") {
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate(14)
+        }
+      } catch {}
+    }
+    prevWhatIfRiskRef.current = whatIfRisk
+  }, [isSimulating, simulatedImpulse, whatIfRisk])
+
+  // Memoize below-the-fold Budget Limits & Recent Activity so Cycle <-> All-Time,
+  // Liquidity <-> Burn, and What-If scrubbing skip 100% of their DOM reconciliation.
+  const budgetLimitsSection = useMemo(() => (
+    <section className="space-y-4 sm:space-y-6 [content-visibility:auto] [contain-intrinsic-size:1px_300px]">
+      <div className="flex items-center justify-between border-b border-foreground/10 pb-3 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold shrink-0">Budget Limits</h2>
+          {isCurrentCycle && activeBudgets.length > 0 && (
+            <span className="text-[9px] font-mono text-muted-foreground truncate">
+              · | = Day {daysElapsed} pace ({Math.round(cyclePacePct)}%)
+            </span>
+          )}
+        </div>
+        <span className="text-[10px] font-mono text-muted-foreground shrink-0">{activeBudgets.length} ACTIVE</span>
+      </div>
+      
+      {activeBudgets.length === 0 ? (
+        <div className="p-4 sm:p-5 rounded-[10px] surface-instrument flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h3 className="text-xs font-mono font-bold uppercase text-foreground">
+              No Budget Limits Configured
+            </h3>
+            <p className="text-xs text-muted-foreground font-sans max-w-xl">
+              Establish category spending caps for dining, transport, subscriptions, or leisure to track real-time capacity and surplus.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push('/budgets')}
+            className="h-9 rounded-[7px] border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shrink-0 self-start sm:self-auto flex items-center gap-1.5"
+          >
+            <Target className="h-3.5 w-3.5" /> Configure Budgets
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4">
+          {activeBudgets.map((cat) => {
+            const netBalance = cat.netBalance !== undefined ? cat.netBalance : -cat.value
+            const isProfitable = netBalance > 0
+            const netSpent = netBalance < 0 ? Math.abs(netBalance) : 0
+
+            const percentage = cat.limit > 0 ? (Math.abs(netBalance) / cat.limit) * 100 : 0
+            const isOver = !isProfitable && netSpent > cat.limit && cat.limit > 0
+            const isAheadOfPace = !isProfitable && !isOver && isCurrentCycle && percentage > cyclePacePct + 12
+
+            return (
+              <div 
+                key={cat.name} 
+                className="space-y-2.5 group cursor-pointer p-3.5 sm:p-4 rounded-[10px] surface-instrument hover:border-foreground/20 transition-colors active:scale-[0.992]" 
+                onClick={() => {
+                  setSelectedCategoryForGraph(cat)
+                  setBudgetGraphOpen(true)
+                }}
+              >
+                <div className="flex justify-between items-start gap-2">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color || "#888888" }} />
+                      <span className="text-xs font-semibold tracking-tight text-foreground truncate">{cat.name}</span>
+                    </div>
+                    <span className={cn(
+                      "text-[10px] font-mono block",
+                      isProfitable
+                        ? "text-emerald-500"
+                        : isOver
+                          ? "text-rose-400"
+                          : isAheadOfPace
+                            ? "text-amber-400"
+                            : "text-muted-foreground"
+                    )}>
+                      {isProfitable 
+                        ? `+${currencySymbol}${netBalance.toFixed(0)} net surplus` 
+                        : isOver 
+                          ? `${currencySymbol}${(netSpent - cat.limit).toFixed(0)} over limit` 
+                          : `${currencySymbol}${(cat.limit - netSpent).toFixed(0)} left`
+                      }
+                    </span>
+                  </div>
+                  <div className="text-right space-y-0.5 shrink-0">
+                    <div className={cn("text-xs font-mono font-bold num-tabular", isProfitable ? "text-emerald-500" : "text-foreground")}>
+                      <PrivacyValue>
+                        {isProfitable ? "+" : ""}{currencySymbol}{isProfitable ? Math.round(netBalance) : Math.round(netSpent)}
+                      </PrivacyValue>
+                      <span className="text-muted-foreground font-normal"> / {currencySymbol}{cat.limit.toFixed(0)}</span>
+                    </div>
+                    <p className="text-[9px] font-mono text-muted-foreground uppercase">
+                      {isProfitable 
+                        ? `+${percentage.toFixed(0)}%` 
+                        : `${percentage.toFixed(0)}% used`
+                      }
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Recessed Pace-Calibrated Gauge */}
+                <div className="relative w-full h-2 rounded-full surface-well">
+                  <div className="absolute inset-0 rounded-full overflow-hidden">
+                    {isProfitable ? (
+                      <div
+                        className="h-full bg-emerald-500/85 rounded-full transition-all duration-500"
+                        style={{ width: `${Math.min(100, percentage)}%` }}
+                      />
+                    ) : (
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all duration-500",
+                          isOver
+                            ? "bg-rose-500"
+                            : isAheadOfPace
+                              ? "bg-amber-400/90"
+                              : "bg-foreground/85"
+                        )}
+                        style={{ width: `${Math.min(100, percentage)}%` }}
+                      />
+                    )}
+                  </div>
+                  {/* Cycle Time-Pace Needle */}
+                  {isCurrentCycle && !isProfitable && (
+                    <div
+                      title={`Cycle time pace: ${Math.round(cyclePacePct)}%`}
+                      style={{ left: `${cyclePacePct}%` }}
+                      className="absolute -top-1 -bottom-1 w-[2px] -translate-x-1/2 rounded-full bg-foreground/80 shadow-[0_0_6px_rgba(255,255,255,0.45)] z-10 pointer-events-none"
+                    />
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  ), [activeBudgets, isCurrentCycle, daysElapsed, cyclePacePct, currencySymbol, router])
+
+  const recentActivitySection = useMemo(() => (
+    expenses.length === 0 ? (
+      balances.length > 0 ? (
+        <div className="p-4 sm:p-5 rounded-[10px] surface-instrument flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 bg-emerald-500 rounded-full inline-block shrink-0" />
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
+                Tracking Fresh From Today
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
+              Your starting balance is calibrated. Every purchase going forward automatically refines your daily burn curve.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              onClick={() => router.push('/expenses?action=add')}
+              className="h-8 px-3 rounded-[7px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer flex items-center gap-1.5"
+            >
+              <Plus className="h-3 w-3" /> Add Expense
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push('/expenses?tab=ingest')}
+              className="h-8 px-3 rounded-[7px] border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer flex items-center gap-1.5"
+            >
+              <Upload className="h-3 w-3" /> History (Opt.)
+            </Button>
+          </div>
+        </div>
+      ) : null
+    ) : (
+      <div className="space-y-4 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
+        <div className="flex items-center justify-between border-b border-border/70 pb-3">
+          <h3 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold">Recent Activity</h3>
+          <span className="text-[10px] font-mono text-muted-foreground uppercase">{expenses.length} in cycle</span>
+        </div>
+
+        <div className="space-y-4">
+          {groupedRecentExpenses.map((group) => (
+            <div key={group.dayKey} className="space-y-1.5">
+              <div className="flex items-center justify-between px-1 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
+                <span className="font-semibold text-foreground/75">{group.label}</span>
+                {group.dayOut > 0 && (
+                  <span>
+                    <PrivacyValue>-{currencySymbol}{group.dayOut.toFixed(2)}</PrivacyValue>
+                  </span>
+                )}
+              </div>
+              <div className="rounded-[10px] surface-instrument divide-y divide-border/40 overflow-hidden">
+                {group.items.map((exp) => {
+                  const amt = parseFloat(exp.amount) || 0
+                  const isIncome = amt > 0
+                  const cat = exp.category_id ? categoryById.get(String(exp.category_id)) : null
+                  const enriched = enrichMerchant(exp.merchant)
+
+                  return (
+                    <div
+                      key={exp.id}
+                      onClick={() => openAudit(exp.id)}
+                      className="px-3.5 py-3 flex items-center justify-between gap-3 group hover:bg-foreground/[0.025] transition-colors cursor-pointer active:bg-foreground/[0.04]"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <MerchantTile
+                          merchant={exp.merchant}
+                          categoryColor={cat?.color}
+                          isIncome={isIncome}
+                          size="md"
+                        />
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-[13px] font-medium text-foreground truncate tracking-tight">
+                            {enriched.displayName}
+                          </p>
+                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                            <span className="truncate">{cat?.name || "Uncategorized"}</span>
+                            {exp.is_anomaly && (
+                              <span className="px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-400 font-mono text-[8px] uppercase">
+                                One-off
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className={cn("shrink-0", isIncome ? "text-emerald-500" : "text-foreground")}>
+                        <PrivacyValue>
+                          <CurrencyFigure
+                            amount={amt}
+                            symbol={currencySymbol}
+                            signed={isIncome}
+                            size="sm"
+                            className={isIncome ? "text-emerald-500" : "text-foreground"}
+                          />
+                        </PrivacyValue>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+
+          <MagneticButton 
+            variant="outline" 
+            className="w-full rounded-[10px] text-[10px] font-mono uppercase tracking-[0.2em] py-3.5 opacity-75 hover:opacity-100 border border-border mt-2 bg-card/50 justify-center" 
+            onClick={() => router.push('/expenses')}
+          >
+            Open Full Ledger <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
+          </MagneticButton>
+        </div>
+      </div>
+    )
+  ), [expenses.length, balances.length, groupedRecentExpenses, categoryById, currencySymbol, openAudit, router])
+
   return (
     <SwipeCycleWrapper
       cycles={cycles}
@@ -1269,7 +1545,7 @@ export function DashboardView({
         initial={{ opacity: 0, y: 3 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-5 md:space-y-8 pb-44 md:pb-8 w-full"
+        className="mx-auto max-w-[1500px] p-3.5 md:p-6 space-y-4 md:space-y-6 pb-36 md:pb-8 w-full"
       >
         {/* 1. Header — subtle cycle day progress integrated directly into the eyebrow */}
         <header className="flex items-center justify-between gap-4 pb-3 md:pb-4 relative border-b border-border">
@@ -1318,6 +1594,19 @@ export function DashboardView({
           <UnnamedTransactionResolver 
             expenses={expenses} 
             categories={categories} 
+            onTransactionUpdated={(updatedTx) => {
+              setLiveAllExpenses(prev => prev.map(item => String(item.id) === String(updatedTx.id) ? { ...item, ...updatedTx } : item))
+            }}
+          />
+        </div>
+
+        {/* 1-Tap Proactive Anomaly Check-in */}
+        <div className="empty:hidden">
+          <QuickAnomalyCheckIn
+            expenses={expenses}
+            categories={categories}
+            currencySymbol={currencySymbol}
+            isCurrentCycle={isCurrentCycle}
             onTransactionUpdated={(updatedTx) => {
               setLiveAllExpenses(prev => prev.map(item => String(item.id) === String(updatedTx.id) ? { ...item, ...updatedTx } : item))
             }}
@@ -1392,7 +1681,7 @@ export function DashboardView({
               </div>
             </div>
 
-            {/* Compact 3-Column Single-Row Telemetry Strip with rolling NumberFlow digits */}
+            {/* Compact 3-Column Single-Row Telemetry Strip (zero Shadow-DOM reflow during 120fps view transitions) */}
             <div className="grid grid-cols-3 divide-x divide-border/40 py-2.5 px-1 sm:px-4 rounded-[10px] surface-instrument font-mono w-full">
                <div className="flex flex-col sm:flex-row items-center sm:justify-start justify-center gap-0.5 sm:gap-1.5 px-1.5 min-w-0">
                  <span className="text-[8px] sm:text-[10px] text-muted-foreground uppercase tracking-wider truncate">
@@ -1407,11 +1696,14 @@ export function DashboardView({
                    viewMode === 'all-time'
                      ? (allTimeTotals.allNet >= 0 ? "text-emerald-500" : "text-destructive")
                      : isCurrentCycle
-                       ? (simulatedSafeDaily !== null ? "text-amber-300" : "text-foreground")
+                       ? (simulatedSafeDaily !== null
+                           ? (whatIfRisk === "safe" ? "text-emerald-500" : whatIfRisk === "danger" ? "text-rose-500" : "text-amber-500 dark:text-amber-300")
+                           : "text-foreground")
                        : (delta >= 0 ? "text-emerald-500" : "text-destructive")
                  )}>
                    <PrivacyValue>
                      {(() => {
+                       if (expenses.length === 0 && balances.length === 0) return "—"
                        const col1Val = viewMode === 'all-time'
                          ? allTimeTotals.allNet
                          : isCurrentCycle
@@ -1420,17 +1712,7 @@ export function DashboardView({
                        const isSigned = viewMode === 'all-time' || !isCurrentCycle
                        const prefix = col1Val < 0 ? `-${currencySymbol}` : (isSigned && col1Val >= 0 ? `+${currencySymbol}` : currencySymbol)
                        const suffix = viewMode !== 'all-time' && isCurrentCycle ? "/d" : ""
-                       return (
-                         <NumberFlow
-                           value={Math.abs(col1Val)}
-                           locales="en-GB"
-                           prefix={prefix}
-                           suffix={suffix}
-                           format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                           transformTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
-                           spinTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
-                         />
-                       )
+                       return `${prefix}${Math.abs(col1Val).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${suffix}`
                      })()}
                    </PrivacyValue>
                  </span>
@@ -1441,22 +1723,11 @@ export function DashboardView({
                   </span>
                   <span className="text-[11px] sm:text-[10px] font-bold text-foreground whitespace-nowrap num-tabular">
                     <PrivacyValue>
-                      <NumberFlow
-                        value={
-                          viewMode === 'all-time'
-                            ? Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed))
-                            : cleanTotalOut / Math.max(1, daysElapsed)
-                        }
-                        locales="en-GB"
-                        prefix={currencySymbol}
-                        suffix={viewMode === 'all-time' ? "/mo" : "/d"}
-                        format={{
-                          minimumFractionDigits: viewMode === 'all-time' ? 0 : 2,
-                          maximumFractionDigits: viewMode === 'all-time' ? 0 : 2,
-                        }}
-                        transformTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
-                        spinTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
-                      />
+                      {expenses.length === 0 && balances.length === 0
+                        ? "—"
+                        : viewMode === 'all-time'
+                          ? `${currencySymbol}${Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB")}/mo`
+                          : `${currencySymbol}${(cleanTotalOut / Math.max(1, daysElapsed)).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/d`}
                     </PrivacyValue>
                   </span>
                </div>
@@ -1466,28 +1737,22 @@ export function DashboardView({
                   </span>
                   <span className={cn(
                     "text-[11px] sm:text-[10px] font-bold whitespace-nowrap num-tabular transition-colors duration-200",
-                    viewMode === 'all-time'
-                      ? (allTimeTotals.latestBalance >= 0 ? "text-emerald-500" : "text-destructive")
-                      : (isSimulating && simulatedImpulse > 0)
-                        ? "text-amber-300"
-                        : (estimatedFinalBalance >= 0 ? "text-emerald-500" : "text-destructive")
+                    expenses.length === 0 && balances.length === 0
+                      ? "text-muted-foreground"
+                      : viewMode === 'all-time'
+                        ? (allTimeTotals.latestBalance >= 0 ? "text-emerald-500" : "text-destructive")
+                        : (isSimulating && simulatedImpulse > 0)
+                          ? (whatIfRisk === "safe" ? "text-emerald-500" : whatIfRisk === "danger" ? "text-rose-500" : "text-amber-500 dark:text-amber-300")
+                          : (estimatedFinalBalance >= 0 ? "text-emerald-500" : "text-destructive")
                   )}>
                     <PrivacyValue>
                       {(() => {
+                        if (expenses.length === 0 && balances.length === 0) return "—"
                         const col3Val = viewMode === 'all-time'
                           ? allTimeTotals.latestBalance
                           : (isSimulating && simulatedImpulse > 0 ? estimatedFinalBalance - simulatedImpulse : estimatedFinalBalance)
                         const prefix = col3Val < 0 ? `-${currencySymbol}` : `+${currencySymbol}`
-                        return (
-                          <NumberFlow
-                            value={Math.abs(col3Val)}
-                            locales="en-GB"
-                            prefix={prefix}
-                            format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                            transformTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
-                            spinTiming={{ duration: 800, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
-                          />
-                        )
+                        return `${prefix}${Math.abs(col3Val).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                       })()}
                     </PrivacyValue>
                   </span>
@@ -1500,37 +1765,85 @@ export function DashboardView({
                 <AnimatedHeight>
                   <div className={cn(
                     "w-full flex flex-col items-center justify-center transition-[padding] duration-300",
-                    viewMode === 'calendar' ? "p-2 sm:p-5" : "min-h-[250px] md:min-h-[340px] p-3 sm:p-6"
+                    expenses.length === 0 && balances.length === 0
+                      ? "p-4 sm:p-6"
+                      : viewMode === 'calendar'
+                        ? "p-2 sm:p-5"
+                        : "min-h-[250px] md:min-h-[340px] p-3 sm:p-6"
                   )}>
-                    {expenses.length === 0 ? (
-                      <div className="max-w-[320px] sm:max-w-sm w-full mx-auto space-y-3.5 sm:space-y-4 flex flex-col items-center justify-center text-center my-auto py-2">
-                        <div className="w-9 h-9 rounded-[8px] surface-well flex items-center justify-center text-foreground shrink-0">
-                          <TrendingUp className="h-4 w-4 text-foreground/80" />
-                        </div>
-                        <div className="space-y-1.5 max-w-[290px] sm:max-w-[320px] mx-auto">
-                          <h3 className="text-xs sm:text-[13px] font-bold font-mono uppercase tracking-wider text-foreground">
-                            Projection Engine Calibrated
+                    {expenses.length === 0 && balances.length === 0 ? (
+                      <div className="w-full max-w-lg mx-auto space-y-4 text-left">
+                        <div className="space-y-1.5 border-b border-border/50 pb-3.5">
+                          <h3 className="text-base sm:text-lg font-sans font-bold tracking-tight text-foreground">
+                            See what you can safely spend today
                           </h3>
-                          <p className="text-[10.5px] sm:text-[11.5px] text-muted-foreground font-sans leading-relaxed">
-                            You have no transactions in your ledger yet. Ingest your first bank statement or record an entry to generate your daily burn forecast.
+                          <p className="text-xs text-muted-foreground font-sans leading-relaxed">
+                            Drop a recent bank statement to detect your payday cycle, calculate your daily spending limit, and spot recurring subscriptions in seconds.
                           </p>
                         </div>
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1 w-full max-w-[290px] sm:max-w-[320px]">
-                          <Button
+
+                        {/* Primary 60-second Aha Moment CTA */}
+                        <button
+                          type="button"
+                          onClick={() => router.push('/expenses?tab=ingest')}
+                          className="w-full p-3.5 sm:p-4 rounded-xl bg-foreground text-background hover:bg-foreground/90 transition-all cursor-pointer flex items-center justify-between gap-3 text-left group"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="h-9 w-9 rounded-lg bg-background/15 flex items-center justify-center shrink-0">
+                              <Upload className="h-4 w-4 text-background" />
+                            </div>
+                            <div className="min-w-0 space-y-0.5">
+                              <span className="text-xs sm:text-sm font-sans font-bold block leading-tight">
+                                Drop Bank Statement (PDF, CSV or TXT)
+                              </span>
+                              <span className="text-[11px] font-sans opacity-75 block leading-snug">
+                                ~10 seconds · Auto-detects subscriptions & payday cycle
+                              </span>
+                            </div>
+                          </div>
+                          <ArrowUpRight className="h-4 w-4 shrink-0 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                        </button>
+
+                        {/* Secondary quick-start paths */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <button
                             type="button"
-                            onClick={() => router.push('/expenses?tab=ingest')}
-                            className="w-full sm:flex-1 h-9 rounded-[7px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] sm:text-[10.5px] uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
-                          >
-                            <Upload className="h-3.5 w-3.5" /> Upload Statement
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
                             onClick={() => router.push('/expenses?action=add')}
-                            className="w-full sm:flex-1 h-9 rounded-[7px] border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-[10px] sm:text-[10.5px] uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-1.5"
+                            className="p-3 rounded-xl surface-well hover:border-foreground/30 transition-all cursor-pointer flex items-center gap-3 text-left group"
                           >
-                            <Plus className="h-3.5 w-3.5" /> Add Expense
-                          </Button>
+                            <div className="h-8 w-8 rounded-lg surface-elevated flex items-center justify-center shrink-0 group-hover:bg-foreground group-hover:text-background transition-colors">
+                              <Plus className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-xs font-sans font-semibold text-foreground block leading-tight">
+                                Add First Entry
+                              </span>
+                              <span className="text-[11px] text-muted-foreground font-sans block leading-snug mt-0.5">
+                                Log balance or a quick expense
+                              </span>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSettingsActiveTab("phone")
+                              setSettingsOpen(true)
+                            }}
+                            className="p-3 rounded-xl surface-well hover:border-foreground/30 transition-all cursor-pointer flex items-center gap-3 text-left group"
+                          >
+                            <div className="h-8 w-8 rounded-lg surface-elevated flex items-center justify-center shrink-0 group-hover:bg-foreground group-hover:text-background transition-colors">
+                              <Smartphone className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-xs font-sans font-semibold text-foreground block leading-tight">
+                                Auto-Capture on Phone
+                              </span>
+                              <span className="text-[11px] text-muted-foreground font-sans block leading-snug mt-0.5">
+                                Track card alerts with zero bank logins
+                              </span>
+                            </div>
+                          </button>
                         </div>
                       </div>
                     ) : (
@@ -1568,7 +1881,7 @@ export function DashboardView({
                                     "absolute top-0 right-0 z-20 h-7 w-7 rounded-[7px] border flex items-center justify-center transition-all cursor-pointer active:scale-95",
                                     isSimulating
                                       ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
-                                      : "bg-white/[0.03] border-white/[0.08] text-muted-foreground/80 hover:text-foreground hover:bg-white/[0.08]"
+                                      : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground/80 hover:text-foreground hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08]"
                                   )}
                                 >
                                   <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -1587,6 +1900,7 @@ export function DashboardView({
                               targetMonthlyIncome={(profile?.target_monthly_income ? parseFloat(profile.target_monthly_income) : null) || targetMonthlyIncome || 2500}
                               targetMonthlySpend={effectiveTargetSpend}
                               simulatedImpulse={isSimulating && viewMode === 'graph' ? simulatedImpulse : 0}
+                              simulatedRisk={whatIfRisk}
                             />
 
                             {/* Hydraulically Collapsible What-If Scrubber (only visible when toggled via icon) */}
@@ -1595,6 +1909,7 @@ export function DashboardView({
                                 amount={simulatedImpulse}
                                 onChange={setSimulatedImpulse}
                                 currencySymbol={currencySymbol}
+                                risk={whatIfRisk}
                                 onClose={() => {
                                   setIsSimulating(false)
                                   setSimulatedImpulse(0)
@@ -1717,7 +2032,7 @@ export function DashboardView({
           {/* 3. Asymmetric Hero Bento (Hero Liquidity + Stacked Cashflow Proportion Beam) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Hero Liquidity Plaque (7 cols on desktop) */}
-            <Tilt className="lg:col-span-7 p-5 md:p-6 space-y-4 relative overflow-hidden flex flex-col justify-between glow-card">
+            <Tilt className="lg:col-span-7 p-4 md:p-5 space-y-3 relative overflow-hidden flex flex-col justify-between glow-card">
               <ClippedCircle />
               <div className="flex items-start justify-between gap-2 z-10">
                 <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
@@ -1857,296 +2172,14 @@ export function DashboardView({
             </div>
           </div>
 
-          {/* 4. Pace-Calibrated Budget Gauges */}
-          <section className="space-y-4 sm:space-y-6 [content-visibility:auto] [contain-intrinsic-size:1px_300px]">
-            <div className="flex items-center justify-between border-b border-foreground/10 pb-3 gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <h2 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold shrink-0">Budget Limits</h2>
-                {isCurrentCycle && activeBudgets.length > 0 && (
-                  <span className="text-[9px] font-mono text-muted-foreground truncate">
-                    · | = Day {daysElapsed} pace ({Math.round(cyclePacePct)}%)
-                  </span>
-                )}
-              </div>
-              <span className="text-[10px] font-mono text-muted-foreground shrink-0">{activeBudgets.length} ACTIVE</span>
-            </div>
-            
-            {activeBudgets.length === 0 ? (
-              <div className="p-6 rounded-[10px] surface-instrument flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <h3 className="text-xs font-mono font-bold uppercase text-foreground">
-                    No Budget Limits Configured
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-sans max-w-xl">
-                    Establish category spending caps for dining, transport, subscriptions, or leisure to track real-time capacity and surplus.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.push('/budgets')}
-                  className="h-9 rounded-[7px] border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shrink-0 self-start sm:self-auto flex items-center gap-1.5"
-                >
-                  <Target className="h-3.5 w-3.5" /> Configure Budgets
-                </Button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4">
-                {activeBudgets.map((cat) => {
-                  const netBalance = cat.netBalance !== undefined ? cat.netBalance : -cat.value
-                  const isProfitable = netBalance > 0
-                  const netSpent = netBalance < 0 ? Math.abs(netBalance) : 0
+          {/* 4. Pace-Calibrated Budget Gauges (memoized) */}
+          {budgetLimitsSection}
 
-                  const percentage = cat.limit > 0 ? (Math.abs(netBalance) / cat.limit) * 100 : 0
-                  const isOver = !isProfitable && netSpent > cat.limit && cat.limit > 0
-                  const isAheadOfPace = !isProfitable && !isOver && isCurrentCycle && percentage > cyclePacePct + 12
-
-                  return (
-                    <div 
-                      key={cat.name} 
-                      className="space-y-2.5 group cursor-pointer p-3.5 sm:p-4 rounded-[10px] surface-instrument hover:border-foreground/20 transition-colors active:scale-[0.992]" 
-                      onClick={() => {
-                        setSelectedCategoryForGraph(cat)
-                        setBudgetGraphOpen(true)
-                      }}
-                    >
-                      <div className="flex justify-between items-start gap-2">
-                        <div className="space-y-0.5 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color || "#888888" }} />
-                            <span className="text-xs font-semibold tracking-tight text-foreground truncate">{cat.name}</span>
-                          </div>
-                          <span className={cn(
-                            "text-[10px] font-mono block",
-                            isProfitable
-                              ? "text-emerald-500"
-                              : isOver
-                                ? "text-rose-400"
-                                : isAheadOfPace
-                                  ? "text-amber-400"
-                                  : "text-muted-foreground"
-                          )}>
-                            {isProfitable 
-                              ? `+${currencySymbol}${netBalance.toFixed(0)} net surplus` 
-                              : isOver 
-                                ? `${currencySymbol}${(netSpent - cat.limit).toFixed(0)} over limit` 
-                                : `${currencySymbol}${(cat.limit - netSpent).toFixed(0)} left`
-                            }
-                          </span>
-                        </div>
-                        <div className="text-right space-y-0.5 shrink-0">
-                          <div className={cn("text-xs font-mono font-bold num-tabular", isProfitable ? "text-emerald-500" : "text-foreground")}>
-                            <PrivacyValue>
-                              {isProfitable ? "+" : ""}{currencySymbol}{isProfitable ? Math.round(netBalance) : Math.round(netSpent)}
-                            </PrivacyValue>
-                            <span className="text-muted-foreground font-normal"> / {currencySymbol}{cat.limit.toFixed(0)}</span>
-                          </div>
-                          <p className="text-[9px] font-mono text-muted-foreground uppercase">
-                            {isProfitable 
-                              ? `+${percentage.toFixed(0)}%` 
-                              : `${percentage.toFixed(0)}% used`
-                            }
-                          </p>
-                        </div>
-                      </div>
-                      
-                      {/* Recessed Pace-Calibrated Gauge */}
-                      <div className="relative w-full h-2 rounded-full surface-well">
-                        <div className="absolute inset-0 rounded-full overflow-hidden">
-                          {isProfitable ? (
-                            <div
-                              className="h-full bg-emerald-500/85 rounded-full transition-all duration-500"
-                              style={{ width: `${Math.min(100, percentage)}%` }}
-                            />
-                          ) : (
-                            <div
-                              className={cn(
-                                "h-full rounded-full transition-all duration-500",
-                                isOver
-                                  ? "bg-rose-500"
-                                  : isAheadOfPace
-                                    ? "bg-amber-400/90"
-                                    : "bg-foreground/85"
-                              )}
-                              style={{ width: `${Math.min(100, percentage)}%` }}
-                            />
-                          )}
-                        </div>
-                        {/* Cycle Time-Pace Needle */}
-                        {isCurrentCycle && !isProfitable && (
-                          <div
-                            title={`Cycle time pace: ${Math.round(cyclePacePct)}%`}
-                            style={{ left: `${cyclePacePct}%` }}
-                            className="absolute -top-1 -bottom-1 w-[2px] -translate-x-1/2 rounded-full bg-foreground/80 shadow-[0_0_6px_rgba(255,255,255,0.45)] z-10 pointer-events-none"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-
-          {/* 5. Logs & Archive Grid / First-Time Empty State */}
-          {expenses.length === 0 ? (
-            <div className="p-6 sm:p-8 rounded-[10px] surface-instrument space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/40 pb-5">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse inline-block" />
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-                      Workspace Ready · Awaiting First Data Stream
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Your paycheck cycle, habit categories, and projection engine are primed. Ingest your first statement or record a transaction to begin real-time forecasting:
-                  </p>
-                </div>
-                <span className="text-[10px] font-mono uppercase rounded-[6px] surface-well px-2.5 py-1 text-foreground font-bold shrink-0 self-start sm:self-auto">
-                  0 Recorded Entries
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                <div 
-                  onClick={() => router.push('/expenses?tab=ingest')} 
-                  className="p-4 rounded-[10px] surface-well hover:border-foreground/30 transition-all cursor-pointer space-y-3 group"
-                >
-                  <div className="p-2 rounded-[7px] surface-elevated w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
-                    <Upload className="h-4 w-4" />
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="text-xs font-bold font-mono uppercase text-foreground">Upload Bank Statement</h4>
-                    <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                      Drop your bank PDF, CSV, or TXT statement for instant parsing and cycle calibration.
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-mono uppercase text-foreground font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    Ingest File →
-                  </span>
-                </div>
-
-                <div 
-                  onClick={() => router.push('/system')} 
-                  className="p-4 rounded-[10px] surface-well hover:border-foreground/30 transition-all cursor-pointer space-y-3 group"
-                >
-                  <div className="p-2 rounded-[7px] surface-elevated w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
-                    <Smartphone className="h-4 w-4" />
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="text-xs font-bold font-mono uppercase text-foreground">Connect Mobile Device</h4>
-                    <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                      Configure Apple Pay Shortcuts or the Android background listener for automated ingestion.
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-mono uppercase text-foreground font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    Sync Device →
-                  </span>
-                </div>
-
-                <div 
-                  onClick={() => router.push('/expenses?action=add')} 
-                  className="p-4 rounded-[10px] surface-well hover:border-foreground/30 transition-all cursor-pointer space-y-3 group"
-                >
-                  <div className="p-2 rounded-[7px] surface-elevated w-fit group-hover:bg-foreground group-hover:text-background transition-colors">
-                    <Plus className="h-4 w-4" />
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="text-xs font-bold font-mono uppercase text-foreground">Add Manual Entry</h4>
-                    <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                      Record a one-off expense or income deposit manually to calibrate your daily burn rate.
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-mono uppercase text-foreground font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    Record Entry →
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
-              <div className="flex items-center justify-between border-b border-border/70 pb-3">
-                <h3 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold">Recent Activity</h3>
-                <span className="text-[10px] font-mono text-muted-foreground uppercase">{expenses.length} in cycle</span>
-              </div>
-
-              <div className="space-y-4">
-                {groupedRecentExpenses.map((group) => (
-                  <div key={group.dayKey} className="space-y-1.5">
-                    <div className="flex items-center justify-between px-1 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
-                      <span className="font-semibold text-foreground/75">{group.label}</span>
-                      {group.dayOut > 0 && (
-                        <span>
-                          <PrivacyValue>-{currencySymbol}{group.dayOut.toFixed(2)}</PrivacyValue>
-                        </span>
-                      )}
-                    </div>
-                    <div className="rounded-[10px] surface-instrument divide-y divide-border/40 overflow-hidden">
-                      {group.items.map((exp) => {
-                        const amt = parseFloat(exp.amount) || 0
-                        const isIncome = amt > 0
-                        const cat = exp.category_id ? categoryById.get(String(exp.category_id)) : null
-                        const enriched = enrichMerchant(exp.merchant)
-
-                        return (
-                          <div
-                            key={exp.id}
-                            onClick={() => openAudit(exp.id)}
-                            className="px-3.5 py-3 flex items-center justify-between gap-3 group hover:bg-foreground/[0.025] transition-colors cursor-pointer active:bg-foreground/[0.04]"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <MerchantTile
-                                merchant={exp.merchant}
-                                categoryColor={cat?.color}
-                                isIncome={isIncome}
-                                size="md"
-                              />
-                              <div className="min-w-0 space-y-0.5">
-                                <p className="text-[13px] font-medium text-foreground truncate tracking-tight">
-                                  {enriched.displayName}
-                                </p>
-                                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                                  <span className="truncate">{cat?.name || "Uncategorized"}</span>
-                                  {exp.is_anomaly && (
-                                    <span className="px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-400 font-mono text-[8px] uppercase">
-                                      One-off
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            <div className={cn("shrink-0", isIncome ? "text-emerald-500" : "text-foreground")}>
-                              <PrivacyValue>
-                                <CurrencyFigure
-                                  amount={amt}
-                                  symbol={currencySymbol}
-                                  signed={isIncome}
-                                  size="sm"
-                                  className={isIncome ? "text-emerald-500" : "text-foreground"}
-                                />
-                              </PrivacyValue>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                ))}
-
-                <MagneticButton 
-                  variant="outline" 
-                  className="w-full rounded-[10px] text-[10px] font-mono uppercase tracking-[0.2em] py-3.5 opacity-75 hover:opacity-100 border border-border mt-2 bg-card/50 justify-center" 
-                  onClick={() => router.push('/expenses')}
-                >
-                  Open Full Ledger <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
-                </MagneticButton>
-              </div>
-            </div>
-          )}
+          {/* 5. Logs & Archive Grid / First-Time Empty State (memoized) */}
+          {recentActivitySection}
 
       {/* Clean Minimal App Footer */}
-      <footer className="w-full border-t border-border/40 py-6 mt-6 relative z-10 font-mono text-[10px] text-muted-foreground space-y-3">
+      <footer className="w-full border-t border-border/40 py-4 mt-4 relative z-10 font-mono text-[10px] text-muted-foreground space-y-2.5">
         <div className="mx-auto max-w-[1500px] px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-foreground/80">
             <span className="font-bold uppercase tracking-wider text-foreground">VERIL</span>
@@ -2170,8 +2203,8 @@ export function DashboardView({
       </footer>
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="bg-[#101015] border border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[94vw] md:max-w-3xl max-h-[85dvh] overflow-y-auto shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
-          <DialogHeader className="border-b border-white/[0.08] pb-4 mb-4">
+        <DialogContent className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[94vw] md:max-w-3xl max-h-[85dvh] overflow-y-auto shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-4 mb-4">
             <DialogTitle className="text-xs uppercase tracking-widest font-mono text-foreground flex items-center gap-2 pr-8">
               <CalendarDays className="h-4 w-4 text-muted-foreground" />
               <span>Transactions: {selectedDate?.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
@@ -2189,13 +2222,13 @@ export function DashboardView({
             ) : (
               <div className="surface-instrument rounded-[10px] overflow-hidden">
                 <table className="w-full text-[11px] md:text-xs">
-                  <thead className="bg-white/[0.03] border-b border-white/[0.08]">
+                  <thead className="bg-foreground/[0.03] dark:bg-white/[0.03] border-b border-border dark:border-white/[0.08]">
                     <tr className="text-left font-mono font-bold uppercase tracking-wider text-muted-foreground text-[10px]">
                       <th className="p-3">Merchant</th>
                       <th className="p-3 text-right">Amount</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-border dark:divide-white/[0.06]">
                     {selectedDate && (expensesByDate[selectedDate.toDateString()] || []).map((tx: any, idx: number) => {
                       const amountVal = parseFloat(tx.amount)
                       const isInc = amountVal > 0
@@ -2206,7 +2239,7 @@ export function DashboardView({
                             setModalOpen(false)
                             openAudit(tx.id)
                           }}
-                          className="hover:bg-white/[0.04] transition-colors cursor-pointer"
+                          className="hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
                         >
                           <td className="p-3 font-medium text-foreground max-w-[180px] sm:max-w-xs truncate" title={tx.merchant}>
                             {tx.merchant}
@@ -2231,8 +2264,8 @@ export function DashboardView({
       </Dialog>
 
       <Dialog open={budgetGraphOpen} onOpenChange={setBudgetGraphOpen}>
-        <DialogContent className="bg-[#101015] border border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[94vw] md:max-w-5xl max-h-[85dvh] overflow-y-auto shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
-          <DialogHeader className="border-b border-white/[0.08] pb-4 mb-4">
+        <DialogContent className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[94vw] md:max-w-5xl max-h-[85dvh] overflow-y-auto shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-4 mb-4">
             <DialogTitle className="text-xs uppercase tracking-widest font-mono text-foreground flex items-center gap-2 pr-8">
               {selectedCategoryForGraph?.color && (
                 <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: selectedCategoryForGraph.color }} />
@@ -2277,7 +2310,7 @@ export function DashboardView({
               ref={dashboardChartRef}
               onPointerDown={() => setIsDashboardTooltipDismissed(false)}
               onTouchStart={() => setIsDashboardTooltipDismissed(false)}
-              className="h-[220px] md:h-[380px] w-full surface-well rounded-[10px] border border-white/[0.08] p-2.5 cursor-pointer"
+              className="h-[220px] md:h-[380px] w-full surface-well rounded-[10px] border border-border dark:border-white/[0.08] p-2.5 cursor-pointer"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <RechartsAreaChart data={categoryGraphData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>

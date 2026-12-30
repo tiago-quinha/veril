@@ -1,13 +1,21 @@
 import { NextResponse } from "next/server"
 import { generateAIContent } from "@/lib/ai-bridge"
-import { getAdminClient } from "@/lib/supabase-admin"
+import { verifyAndConsumeQuota } from "@/lib/server-auth"
 
-const supabaseAdmin = getAdminClient()
+const MAX_IMAGE_BASE64_BYTES = 7 * 1024 * 1024 // ~5MB raw image
 
 export async function POST(request: Request) {
   try {
+    const auth = await verifyAndConsumeQuota(request)
+    if (!auth.allowed) {
+      return NextResponse.json(
+        { error: auth.reason || "Unauthorized" },
+        { status: auth.userId ? 403 : 401 }
+      )
+    }
+
     const body = await request.json().catch(() => ({}))
-    const { imageBase64, imageUrl, mimeType = "image/jpeg", userId } = body
+    const { imageBase64, imageUrl, mimeType = "image/jpeg" } = body
 
     if (!imageBase64 && !imageUrl) {
       return NextResponse.json(
@@ -16,22 +24,15 @@ export async function POST(request: Request) {
       )
     }
 
-    // Get user profile for AI settings
-    let aiProvider = "gemini"
-    let customApiKey = ""
-
-    if (userId) {
-      const { data: profile } = await supabaseAdmin
-        .from("profiles")
-        .select("ai_provider, custom_api_key")
-        .eq("id", userId)
-        .single()
-
-      if (profile) {
-        aiProvider = profile.ai_provider || "gemini"
-        customApiKey = profile.custom_api_key || ""
-      }
+    if (typeof imageBase64 === "string" && imageBase64.length > MAX_IMAGE_BASE64_BYTES) {
+      return NextResponse.json(
+        { error: "Receipt image exceeds 5MB limit" },
+        { status: 413 }
+      )
     }
+
+    const aiProvider = auth.aiProvider || "gemini"
+    const customApiKey = auth.customApiKey || ""
 
     const cleanBase64 = imageBase64 ? imageBase64.replace(/^data:image\/[a-z]+;base64,/, "") : ""
 

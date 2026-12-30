@@ -15,7 +15,7 @@ import { toast } from "sonner"
 import { useTheme } from "next-themes"
 import { useRouter } from "next/navigation"
 import { 
-  Landmark, Sparkles, Shield, ShieldOff, Sun, Moon, Check, Plus, Trash2, Sliders, 
+  Landmark, Shield, ShieldOff, Sun, Moon, Check, Plus, Trash2, Sliders, Tag, 
   Database, Cpu, Calendar, CreditCard, RefreshCw, Terminal, Zap, Download, Rocket, 
   Activity, FileJson, Brain, LogOut, ArrowRight, ChevronDown, ShieldAlert, Smartphone, 
   Copy, ExternalLink, Globe, Layers, Search, Lock, Upload, FileSpreadsheet
@@ -559,13 +559,13 @@ export function SystemConfigView() {
             <Brain className="h-4 w-4 shrink-0" /> <span>AI Engine</span>
           </TabsTrigger>
           <TabsTrigger value="habits" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0" /> <span>Habits & Rules</span>
+            <Tag className="h-4 w-4 shrink-0" /> <span>Habits & Rules</span>
           </TabsTrigger>
           <TabsTrigger value="phone" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2">
             <Smartphone className="h-4 w-4 shrink-0" /> <span>Device Sync</span>
           </TabsTrigger>
           <TabsTrigger value="pro" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2 bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
-            <Sparkles className="h-4 w-4 shrink-0" /> <span>PRO Plan</span>
+            <Shield className="h-4 w-4 shrink-0" /> <span>PRO Plan</span>
           </TabsTrigger>
           {isSuperUser && (
             <TabsTrigger value="devtools" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2 col-span-2 sm:col-span-1">
@@ -1066,7 +1066,7 @@ export function SystemConfigView() {
           <Card className="rounded-[12px] border-border bg-card shadow-lg pt-0">
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
               <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
-                <Sparkles className="h-4 w-4" /> Habit Clusters & Categorization Rules
+                <Tag className="h-4 w-4" /> Habit Clusters & Categorization Rules
               </CardTitle>
               <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
                 Seed pre-built spending habits or register custom keyword categorization rules.
@@ -1121,7 +1121,7 @@ export function SystemConfigView() {
                     disabled={isSeeding || selectedHabits.length === 0}
                     className="w-full sm:w-auto h-9 px-6 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase text-[10px] font-bold tracking-widest cursor-pointer"
                   >
-                    <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                    <Plus className="h-3.5 w-3.5 mr-1.5" />
                     {isSeeding ? "REGISTERING RULES..." : `SEED RULES FOR ${selectedHabits.length} CLUSTERS`}
                   </Button>
                 </div>
@@ -1157,7 +1157,7 @@ export function SystemConfigView() {
                           <span className="text-muted-foreground">SELECT CATEGORY...</span>
                         )}
                       </SelectTrigger>
-                      <SelectContent className="bg-[#121215] border border-border rounded-[10px] font-mono text-xs uppercase">
+                      <SelectContent className="bg-popover dark:bg-[#121215] border border-border rounded-[10px] font-mono text-xs uppercase">
                         <SelectItem value="none">SELECT CATEGORY...</SelectItem>
                         {categories.map((c) => (
                           <SelectItem key={c.id} value={c.id.toString()}>
@@ -1274,7 +1274,7 @@ export function SystemConfigView() {
             <div className="bg-gradient-to-r from-emerald-500/20 via-emerald-500/5 to-transparent px-6 py-5 border-b border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 text-xs text-emerald-500 font-bold uppercase tracking-widest mb-1">
-                  <Sparkles className="h-4 w-4" /> Veril PRO Subscription
+                  Veril PRO Subscription
                 </div>
                 <h3 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-foreground">
                   {isPro ? "Unlimited Predictive Engine Active" : "Upgrade to Autonomous Mainframe"}
@@ -1323,7 +1323,7 @@ export function SystemConfigView() {
                       onClick={upgradeToPro}
                       className="w-full sm:w-auto px-8 h-11 rounded-[8px] bg-emerald-500 hover:bg-emerald-600 text-black font-mono text-xs uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
                     >
-                      <Sparkles className="h-4 w-4 mr-1.5" /> Activate PRO · €4.99/mo
+                      Activate PRO · €4.99/mo
                     </Button>
                   </div>
                 </div>

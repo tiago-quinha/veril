@@ -2,7 +2,7 @@
 
 import React from "react"
 import { motion } from "framer-motion"
-import { Lock, Sparkles } from "lucide-react"
+import { Lock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
 import { getProPrice } from "@/lib/format"
@@ -51,14 +51,14 @@ export function ProLockOverlay({
           onClick={handleUpgrade}
           className="w-full rounded-[8px] h-9 bg-emerald-500 text-black hover:bg-emerald-400 font-mono text-[9px] uppercase font-bold tracking-widest cursor-pointer shadow-sm"
         >
-          <Sparkles className="h-3 w-3 mr-1" /> Upgrade to PRO ({proPrice}/mo)
+          Upgrade to PRO ({proPrice}/mo)
         </Button>
       </div>
     )
   }
 
   return (
-    <div className={`inset-0 rounded-2xl bg-[#101015]/95 backdrop-blur-md border border-emerald-500/30 p-6 font-mono text-xs flex flex-col items-center justify-center text-center space-y-4 shadow-2xl relative overflow-hidden ${className || ""}`}>
+    <div className={`inset-0 rounded-2xl bg-popover/95 dark:bg-[#101015]/95 backdrop-blur-md border border-emerald-500/30 p-6 font-mono text-xs flex flex-col items-center justify-center text-center space-y-4 shadow-2xl relative overflow-hidden ${className || ""}`}>
       <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
         <Lock className="h-6 w-6" />
       </div>
@@ -79,7 +79,7 @@ export function ProLockOverlay({
         onClick={handleUpgrade}
         className="h-10 px-6 rounded-[8px] bg-emerald-500 text-black hover:bg-emerald-400 font-mono text-[10px] uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
       >
-        <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Upgrade to PRO ({proPrice}/mo)
+        Upgrade to PRO ({proPrice}/mo)
       </Button>
     </div>
   )

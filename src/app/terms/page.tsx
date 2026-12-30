@@ -30,7 +30,7 @@ export default function TermsOfServicePage() {
               href="/login"
               className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-foreground text-background hover:bg-foreground/90 uppercase text-[10px] sm:text-[11px] font-bold tracking-wider transition-colors shrink-0"
             >
-              <span className="hidden xs:inline sm:inline">Launch Mainframe →</span>
+              <span className="hidden xs:inline sm:inline">Open Veril →</span>
               <span className="xs:hidden sm:hidden">Launch →</span>
             </Link>
           </div>
@@ -118,7 +118,7 @@ export default function TermsOfServicePage() {
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
                 <li><strong>Transparent Inclusive Pricing:</strong> All advertised subscription fees include applicable VAT and sales taxes. No surprise fees are added at checkout.</li>
                 <li><strong>Billing Processing:</strong> All subscription payments are processed securely via Stripe. Veril does not store or process raw credit card numbers.</li>
-                <li><strong>Cancellation & Data Retention:</strong> You may cancel your subscription at any time via the in-app Stripe billing portal. Upon cancellation, you retain full PRO access through the end of the paid billing cycle, after which your account reverts to Core Free tier with a 90-day grace retention period for PRO neural memories.</li>
+                <li><strong>Cancellation & Data Retention:</strong> You may cancel your subscription at any time via the in-app billing drawer. Upon cancellation, you retain full PRO access through the end of the paid billing cycle, after which your account reverts to Free with a 90-day grace retention period for saved AI memories.</li>
               </ul>
             </section>
 

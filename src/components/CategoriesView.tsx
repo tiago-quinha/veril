@@ -586,15 +586,17 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-10 md:space-y-12 pb-36 md:pb-8 w-full"
+          className="mx-auto max-w-[1500px] p-3.5 md:p-6 space-y-4 md:space-y-6 pb-36 md:pb-8 w-full"
         >
         {/* 1. Header */}
-      <header className="flex items-center justify-between gap-6 border-b border-foreground/10 pb-6 md:pb-8 relative flex-wrap sm:flex-nowrap">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
-            <Tag className="h-3.5 w-3.5" />
-            <span>Category Explorer {currentCycle ? `[${currentCycle.label.replace('Cycle: ', '')}]` : ''}</span>
-          </div>
+      <header className="flex items-center justify-between gap-4 border-b border-foreground/10 pb-3.5 md:pb-5 relative flex-wrap sm:flex-nowrap">
+        <div className="space-y-2">
+          {currentCycle && (
+            <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.16em] uppercase text-muted-foreground">
+              <Tag className="h-3.5 w-3.5" />
+              <span>{currentCycle.label.replace('Cycle: ', '')}</span>
+            </div>
+          )}
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
             Categories
           </h1>
@@ -622,31 +624,31 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         )}
       </header>
 
-      <div className="space-y-6 md:space-y-10 pb-8">
+      <div className="space-y-4 md:space-y-6 pb-4">
         {/* 2. Interactive Category Grid */}
         <section className="space-y-3.5">
         <div className="flex justify-between items-center border-b border-foreground/10 pb-3">
-          <h2 className="technical-label">Category Matrix</h2>
+          <h2 className="technical-label">All Categories</h2>
           <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">
-            {categories.length + 1} ACTIVE ENTITIES
+            {categories.length + 1} CATEGORIES
           </span>
         </div>
         
-        {/* Horizontal scroll on mobile, responsive grid on desktop */}
-        <div className="flex md:grid md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3 overflow-x-auto pb-3 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 scrollbar-hide">
+        {/* Responsive grid on mobile and desktop (no horizontal clipping) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
           {/* Create Category Card AT THE VERY START */}
           {!isAddingCategory ? (
             <button
               type="button"
               onClick={() => setIsAddingCategory(true)}
-              className="flex-shrink-0 w-[150px] md:w-auto border border-dashed border-border hover:border-foreground/40 hover:bg-secondary/15 transition-all p-3.5 flex flex-col items-center justify-center text-center cursor-pointer min-h-[92px] rounded-[10px] group select-none"
+              className="w-full min-w-0 border border-dashed border-border hover:border-foreground/40 hover:bg-secondary/15 transition-all p-3.5 flex flex-col items-center justify-center text-center cursor-pointer min-h-[92px] rounded-[10px] group select-none"
             >
               <Plus className="h-4 w-4 text-muted-foreground group-hover:text-foreground group-hover:scale-110 transition-all mb-1" />
               <span className="text-[10px] font-bold uppercase tracking-widest font-mono text-muted-foreground group-hover:text-foreground">New Category</span>
-              <span className="text-[8px] text-muted-foreground/60 uppercase mt-0.5">Add Entity</span>
+              <span className="text-[8px] text-muted-foreground/60 uppercase mt-0.5">Add Category</span>
             </button>
           ) : (
-            <div className="flex-shrink-0 w-[200px] md:w-auto border border-foreground/50 p-2.5 bg-card relative z-20 flex flex-col justify-between min-h-[92px] shadow-lg rounded-[10px]">
+            <div className="col-span-2 sm:col-span-1 w-full min-w-0 border border-foreground/50 p-2.5 bg-card relative z-20 flex flex-col justify-between min-h-[92px] shadow-lg rounded-[10px]">
               <form onSubmit={handleAddCategory} className="space-y-1.5 h-full flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-[9px] font-mono font-bold uppercase text-foreground">New Category</span>
@@ -696,25 +698,25 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
           <div
             onClick={() => setSelectedCategoryId("ALL")}
             className={cn(
-              "flex-shrink-0 w-[150px] md:w-auto text-left p-3.5 rounded-[10px] surface-instrument transition-all relative overflow-hidden group select-none flex flex-col justify-between min-h-[92px] cursor-pointer hover:border-foreground/40",
+              "w-full min-w-0 text-left p-3.5 rounded-[10px] surface-instrument transition-all relative overflow-hidden group select-none flex flex-col justify-between min-h-[92px] cursor-pointer hover:border-foreground/40",
               selectedCategoryId === "ALL" 
                 ? "border-foreground/50 bg-secondary/45" 
                 : ""
             )}
           >
-            <div className="flex items-center justify-between z-10">
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-[11px] uppercase tracking-tight truncate max-w-[100px]">ALL CATEGORIES</span>
-              </div>
+            <div className="flex items-center justify-between gap-1.5 z-10 min-w-0">
+              <span className="font-bold text-[11px] uppercase tracking-tight truncate">ALL CATEGORIES</span>
               {selectedCategoryId === "ALL" && (
-                <div className="h-1.5 w-1.5 bg-foreground rounded-full" />
+                <div className="h-1.5 w-1.5 bg-foreground rounded-full shrink-0" />
               )}
             </div>
             
             <div className="mt-3.5 z-10">
               <span className="technical-label text-[8px] opacity-55 block">NET POSITION</span>
               <span className={cn("font-mono font-bold text-sm tracking-tight num-tabular", totalQuickStats.net >= 0 ? "text-emerald-500" : "text-destructive")}>
-                {totalQuickStats.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(totalQuickStats.net)).toLocaleString("en-GB")}
+                <PrivacyValue>
+                  {totalQuickStats.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(totalQuickStats.net)).toLocaleString("en-GB")}
+                </PrivacyValue>
               </span>
             </div>
           </div>
@@ -727,20 +729,20 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 key={cat.id}
                 onClick={() => setSelectedCategoryId(cat.id.toString())}
                 className={cn(
-                  "flex-shrink-0 w-[150px] md:w-auto text-left p-3.5 rounded-[10px] surface-instrument transition-all relative overflow-hidden group select-none flex flex-col justify-between min-h-[92px] cursor-pointer hover:border-foreground/40",
+                  "w-full min-w-0 text-left p-3.5 rounded-[10px] surface-instrument transition-all relative overflow-hidden group select-none flex flex-col justify-between min-h-[92px] cursor-pointer hover:border-foreground/40",
                   isSelected 
                     ? "border-foreground/50 bg-secondary/45" 
                     : ""
                 )}
               >
-                <div className="flex items-center justify-between z-10 w-full min-w-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-1 z-10 w-full min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                    <span className="font-bold text-[11px] uppercase tracking-tight truncate max-w-[85px] text-foreground">
+                    <span className="font-bold text-[11px] uppercase tracking-tight truncate text-foreground">
                       {cat.name}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={(e) => handleDeleteCategory(cat.id, cat.name, e)}
@@ -758,7 +760,9 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 <div className="mt-3.5 z-10">
                   <span className="technical-label text-[8px] opacity-55 block">NET POSITION</span>
                   <span className={cn("font-mono font-bold text-sm tracking-tight num-tabular", cat.net >= 0 ? "text-emerald-500" : "text-destructive")}>
-                    {cat.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(cat.net)).toLocaleString("en-GB")}
+                    <PrivacyValue>
+                      {cat.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(cat.net)).toLocaleString("en-GB")}
+                    </PrivacyValue>
                   </span>
                 </div>
               </div>
@@ -849,7 +853,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                     )
                   })()}
                 </SelectTrigger>
-                <SelectContent className="bg-[#121215] border border-border font-mono text-xs uppercase">
+                <SelectContent className="bg-popover dark:bg-[#121215] border border-border font-mono text-xs uppercase">
                   <SelectItem value="ALL">ALL CATEGORIES</SelectItem>
                   {categories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id.toString()}>
@@ -865,40 +869,50 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
             {/* Date Preset */}
             <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Temporal Window</Label>
-              <div className="relative">
-                <select
-                  value={datePreset}
-                  onChange={(e) => setDatePreset(e.target.value as DatePreset)}
-                  className="w-full h-10 px-3 pr-10 border border-border bg-card rounded-[8px] uppercase text-foreground outline-none focus:border-foreground transition-colors appearance-none"
-                >
-                  <option value="cycle" className="bg-[#121215] text-foreground font-mono py-1">Paycheck Cycle</option>
-                  <option value="30days" className="bg-[#121215] text-foreground font-mono py-1">Last 30 Days</option>
-                  <option value="90days" className="bg-[#121215] text-foreground font-mono py-1">Last 90 Days</option>
-                  <option value="ytd" className="bg-[#121215] text-foreground font-mono py-1">Year to Date (YTD)</option>
-                  <option value="all" className="bg-[#121215] text-foreground font-mono py-1">All Time</option>
-                  <option value="custom" className="bg-[#121215] text-foreground font-mono py-1">Custom Range</option>
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-              </div>
+              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Time Period</Label>
+              <Select
+                value={datePreset}
+                onValueChange={(val: string | null) => setDatePreset((val || "cycle") as DatePreset)}
+              >
+                <SelectTrigger className="w-full h-10 px-3 border border-border bg-card rounded-[8px] uppercase text-foreground font-mono text-xs">
+                  <span className="truncate">
+                    {datePreset === "cycle" ? "Paycheck Cycle" :
+                     datePreset === "30days" ? "Last 30 Days" :
+                     datePreset === "90days" ? "Last 90 Days" :
+                     datePreset === "ytd" ? "Year to Date (YTD)" :
+                     datePreset === "all" ? "All Time" : "Custom Range"}
+                  </span>
+                </SelectTrigger>
+                <SelectContent className="bg-popover dark:bg-[#121215] border border-border font-mono text-xs uppercase">
+                  <SelectItem value="cycle">Paycheck Cycle</SelectItem>
+                  <SelectItem value="30days">Last 30 Days</SelectItem>
+                  <SelectItem value="90days">Last 90 Days</SelectItem>
+                  <SelectItem value="ytd">Year to Date (YTD)</SelectItem>
+                  <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="custom">Custom Range</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Cycle Selector (only if Preset is 'cycle') */}
             {datePreset === "cycle" && cycles.length > 0 && (
               <div className="space-y-1.5">
-                <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Select Active Cycle</Label>
-                <div className="relative">
-                  <select
-                    value={selectedCycleId}
-                    onChange={(e) => setSelectedCycleId(e.target.value)}
-                    className="w-full h-10 px-3 pr-10 border border-border bg-card rounded-[8px] uppercase text-foreground outline-none focus:border-foreground transition-colors text-[10px] appearance-none"
-                  >
+                <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Paycheck Cycle</Label>
+                <Select
+                  value={selectedCycleId}
+                  onValueChange={(val: string | null) => val && handleCycleSelect(val)}
+                >
+                  <SelectTrigger className="w-full h-10 px-3 border border-border bg-card rounded-[8px] uppercase text-foreground font-mono text-[11px]">
+                    <span className="truncate">
+                      {cycles.find(c => c.id === selectedCycleId)?.label || "Select Cycle"}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover dark:bg-[#121215] border border-border font-mono text-xs uppercase">
                     {cycles.map((c) => (
-                      <option key={c.id} value={c.id} className="bg-[#121215] text-foreground font-mono py-1">{c.label}</option>
+                      <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
                     ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                </div>
+                  </SelectContent>
+                </Select>
               </div>
             )}
 
@@ -1157,71 +1171,122 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
           <CardContent className="p-0 sm:p-6">
             {filteredExpenses.length === 0 ? (
               <div className="p-8 text-center text-muted-foreground font-mono uppercase text-xs">
-                No matching transactional packets discovered in matrix.
+                No matching transactions found.
               </div>
             ) : (
-              <div className="overflow-x-auto w-full">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[100px] pl-4 sm:pl-6">Date</TableHead>
-                      <TableHead>Merchant</TableHead>
-                      <TableHead className="min-w-[120px]">Category</TableHead>
-                      <TableHead className="min-w-[100px] hidden md:table-cell">Source</TableHead>
-                      <TableHead className="text-right pr-4 sm:pr-6">Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedExpenses.map((expense) => {
-                      const amountVal = Number(expense.amount) || 0
-                      const isExpenseInflow = amountVal > 0
-                      const cat = categories.find(c => c.id === expense.category_id)
-
-                      return (
-                        <TableRow 
-                          key={expense.id} 
-                          onClick={() => openAudit(expense.id)}
-                          className="cursor-pointer group hover:bg-secondary/40"
-                        >
-                          <TableCell className="text-[10px] md:text-xs text-muted-foreground group-hover:text-foreground pl-4 sm:pl-6 whitespace-nowrap">
-                            {new Date(expense.date).toLocaleDateString("en-GB", {
-                              day: "2-digit",
-                              month: "short",
-                              year: "numeric"
-                            })}
-                          </TableCell>
-                          
-                          <TableCell className="font-medium text-xs md:text-sm max-w-[150px] sm:max-w-none truncate uppercase">
+              <>
+                {/* Mobile stacked list (zero horizontal overflow) */}
+                <div className="sm:hidden divide-y divide-border/50">
+                  {paginatedExpenses.map((expense) => {
+                    const amountVal = Number(expense.amount) || 0
+                    const isExpenseInflow = amountVal > 0
+                    const cat = categories.find(c => c.id === expense.category_id)
+                    return (
+                      <div
+                        key={expense.id}
+                        onClick={() => openAudit(expense.id)}
+                        className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer active:bg-secondary/40 transition-colors"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="font-semibold text-xs text-foreground truncate uppercase">
                             {expense.merchant}
-                          </TableCell>
-                          
-                          <TableCell>
+                          </p>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[10px] font-mono text-muted-foreground whitespace-nowrap shrink-0">
+                              {new Date(expense.date).toLocaleDateString("en-GB", {
+                                day: "2-digit",
+                                month: "short",
+                              })}
+                            </span>
                             {cat ? (
-                              <div className="inline-flex items-center gap-1.5 border border-border px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-tight select-none">
-                                <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                {cat.name}
-                              </div>
+                              <span className="inline-flex items-center gap-1 border border-border/70 px-1.5 py-0.5 rounded-[5px] text-[9px] font-mono font-bold uppercase tracking-tight truncate max-w-[140px]">
+                                <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                                <span className="truncate">{cat.name}</span>
+                              </span>
                             ) : (
-                              <span className="text-[9px] font-mono text-muted-foreground/60 tracking-wider">UNCLASSIFIED</span>
+                              <span className="text-[9px] font-mono text-muted-foreground/60">Uncategorized</span>
                             )}
-                          </TableCell>
-
-                          <TableCell className="text-[9px] font-mono text-muted-foreground/80 uppercase hidden md:table-cell truncate max-w-[100px]">
-                            {expense.source}
-                          </TableCell>
-
-                          <TableCell className={cn(
-                            "text-right font-mono font-bold text-xs md:text-sm pr-4 sm:pr-6 whitespace-nowrap",
-                            isExpenseInflow ? "text-emerald-500" : "text-foreground"
-                          )}>
+                          </div>
+                        </div>
+                        <span className={cn(
+                          "font-mono font-bold text-xs whitespace-nowrap shrink-0 num-tabular",
+                          isExpenseInflow ? "text-emerald-500" : "text-foreground"
+                        )}>
+                          <PrivacyValue>
                             {isExpenseInflow ? "+" : "-"}{currencySymbol}{Math.abs(amountVal).toFixed(2)}
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+                          </PrivacyValue>
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Tablet & Desktop full table */}
+                <div className="hidden sm:block overflow-x-auto w-full">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[100px] pl-4 sm:pl-6">Date</TableHead>
+                        <TableHead>Merchant</TableHead>
+                        <TableHead className="min-w-[120px]">Category</TableHead>
+                        <TableHead className="min-w-[100px] hidden md:table-cell">Source</TableHead>
+                        <TableHead className="text-right pr-4 sm:pr-6">Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedExpenses.map((expense) => {
+                        const amountVal = Number(expense.amount) || 0
+                        const isExpenseInflow = amountVal > 0
+                        const cat = categories.find(c => c.id === expense.category_id)
+
+                        return (
+                          <TableRow 
+                            key={expense.id} 
+                            onClick={() => openAudit(expense.id)}
+                            className="cursor-pointer group hover:bg-secondary/40"
+                          >
+                            <TableCell className="text-[10px] md:text-xs text-muted-foreground group-hover:text-foreground pl-4 sm:pl-6 whitespace-nowrap">
+                              {new Date(expense.date).toLocaleDateString("en-GB", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric"
+                              })}
+                            </TableCell>
+                            
+                            <TableCell className="font-medium text-xs md:text-sm max-w-[150px] sm:max-w-none truncate uppercase">
+                              {expense.merchant}
+                            </TableCell>
+                            
+                            <TableCell>
+                              {cat ? (
+                                <div className="inline-flex items-center gap-1.5 border border-border px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-tight select-none">
+                                  <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                                  {cat.name}
+                                </div>
+                              ) : (
+                                <span className="text-[9px] font-mono text-muted-foreground/60 tracking-wider">Uncategorized</span>
+                              )}
+                            </TableCell>
+
+                            <TableCell className="text-[9px] font-mono text-muted-foreground/80 uppercase hidden md:table-cell truncate max-w-[100px]">
+                              {expense.source}
+                            </TableCell>
+
+                            <TableCell className={cn(
+                              "text-right font-mono font-bold text-xs md:text-sm pr-4 sm:pr-6 whitespace-nowrap",
+                              isExpenseInflow ? "text-emerald-500" : "text-foreground"
+                            )}>
+                              <PrivacyValue>
+                                {isExpenseInflow ? "+" : "-"}{currencySymbol}{Math.abs(amountVal).toFixed(2)}
+                              </PrivacyValue>
+                            </TableCell>
+                          </TableRow>
+                        )
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             )}
 
             {/* Pagination Controls */}

@@ -9,6 +9,7 @@ import {
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
+import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
 import { toast } from "sonner"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
 import { invalidateProjectionCache } from "@/lib/projection-engine"
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 
 interface Memory {
   id: string
@@ -106,10 +108,10 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
     }
   }, [user])
 
-  // Handle adding a new memory
-  const handleAddMemory = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newMemoryText.trim() || isSubmitting) return
+  // Submit a memory string (from input or 1-tap quick check-in preset)
+  const submitMemoryText = async (rawText: string) => {
+    const textToSave = rawText.trim()
+    if (!textToSave || isSubmitting) return
 
     if (!isPro) {
       toast.error("Veril AI Context Memory is a Veril PRO feature.", {
@@ -127,7 +129,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
-          text: newMemoryText
+          text: textToSave
         })
       })
 
@@ -136,7 +138,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         setMemories(data.memories || [])
         setNewMemoryText("")
         toast.success("Context applied", {
-          description: `AI successfully analyzed and registered: "${data.memory.content}"`
+          description: `Registered: "${data.memory.content}"`
         })
         
         // Refresh system context profile and invalidate projection cache
@@ -147,14 +149,20 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         }
       } else {
         const err = await response.json()
-        toast.error("Memory parsing failed", { description: err.error || "Neural model error." })
+        toast.error("Could not save memory", { description: err.error || "Please try again." })
       }
     } catch (err) {
       console.error(err)
-      toast.error("Connection lost", { description: "AI query service disconnected." })
+      toast.error("Connection lost", { description: "Could not reach Veril AI." })
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  // Handle adding a new memory
+  const handleAddMemory = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await submitMemoryText(newMemoryText)
   }
 
   // Handle updating an existing memory
@@ -554,16 +562,12 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
       initial={{ opacity: 0, y: 3 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-6 md:space-y-8 pb-44 md:pb-8 w-full"
+      className="mx-auto max-w-[1500px] p-3.5 md:p-6 space-y-4 md:space-y-6 pb-36 md:pb-8 w-full"
     >
 
       {/* 1. Header */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 border-b border-foreground/10 pb-4 md:pb-6 relative">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 border-b border-foreground/10 pb-3.5 md:pb-5 relative">
         <div className="space-y-2">
-          <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Neural Context Memory</span>
-          </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
             My Memory
           </h1>
@@ -646,6 +650,34 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
               )}
             </button>
           </form>
+
+          {/* Quick Routine Presets (tap to fill & center; tap Send to confirm — prevents accidental submits while scrolling) */}
+          <HorizontalPillBar className="border-b-0 pb-0.5 pt-0.5">
+            {[
+              { label: "Remote week (-40% Transport)", prompt: "Working remotely this week, 40% less transport spend for 7 days" },
+              { label: "Cooking at home (-30% Dining)", prompt: "Cooking at home this week, 30% less dining spend for 7 days" },
+              { label: "No dining out (7d)", prompt: "Not eating out for the next 7 days, freeze dining spend" },
+              { label: "Traveling this week", prompt: "Traveling this week, expect higher transport and dining spend for 7 days" },
+            ].map((preset) => {
+              const isSelected = newMemoryText === preset.prompt
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setNewMemoryText(preset.prompt)}
+                  className={cn(
+                    "px-2.5 py-1.5 rounded-lg text-[10px] font-sans font-medium border transition-all shrink-0 whitespace-nowrap cursor-pointer disabled:opacity-50",
+                    isSelected
+                      ? "bg-foreground text-background border-foreground font-semibold"
+                      : "bg-secondary/45 hover:bg-secondary border-border/60 hover:border-foreground/30 text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  + {preset.label}
+                </button>
+              )
+            })}
+          </HorizontalPillBar>
         </div>
       )}
 
@@ -666,7 +698,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         )}
 
         {/* Category tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-hide border-b border-border/30 -mx-4 px-4 sm:mx-0 sm:px-0">
+        <HorizontalPillBar className="pb-2">
           {availableCategoryTabs.map(tab => {
             const isActive = activeTab.toLowerCase() === tab.toLowerCase()
             return (
@@ -674,7 +706,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  "px-3.5 py-2 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
+                  "px-3 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0 whitespace-nowrap",
                   isActive 
                     ? "bg-foreground border-foreground text-background font-black" 
                     : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
@@ -684,7 +716,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
               </button>
             )
           })}
-        </div>
+        </HorizontalPillBar>
       </div>
 
       {/* Timeline Feed */}
@@ -874,7 +906,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
 
       {/* Edit Memory Modal */}
       <Dialog open={selectedMemory !== null} onOpenChange={(open) => !open && setSelectedMemory(null)}>
-        <DialogContent className="max-w-[440px] bg-[#101015] border border-white/[0.12] p-6 rounded-2xl font-sans shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <DialogContent className="max-w-[440px] bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] p-6 rounded-2xl font-sans shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
           <DialogHeader className="space-y-1.5">
             <DialogTitle className="text-sm font-bold font-mono uppercase tracking-wider text-foreground">
               Configure Memory
@@ -893,7 +925,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
                   type="text"
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
-                  className="w-full h-10 px-3 text-base sm:text-xs bg-white/[0.04] border border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-medium"
+                  className="w-full h-10 px-3 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-medium"
                 />
               </div>
 
@@ -901,7 +933,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
               <div className="space-y-1.5">
                 <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">Category Class</label>
                 <Select value={editCategory} onValueChange={(val) => setEditCategory(val || "financial")}>
-                  <SelectTrigger className="w-full h-10 px-3 text-xs bg-white/[0.04] border border-white/[0.12] rounded-[8px] text-foreground font-mono uppercase">
+                  <SelectTrigger className="w-full h-10 px-3 text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] rounded-[8px] text-foreground font-mono uppercase">
                     {(() => {
                       const matchedFinancial = categories?.find((c: any) => c.name.toLowerCase() === editCategory.toLowerCase())
                       if (matchedFinancial) {
@@ -915,7 +947,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
                       return <span className="truncate">{editCategory}</span>
                     })()}
                   </SelectTrigger>
-                  <SelectContent className="bg-[#121215] border border-white/[0.12] rounded-[10px] font-mono text-xs uppercase">
+                  <SelectContent className="bg-popover dark:bg-[#121215] border border-border dark:border-white/[0.12] rounded-[10px] font-mono text-xs uppercase">
                     {categories && categories.length > 0 && (
                       <SelectGroup>
                         <SelectLabel className="text-[9px] text-muted-foreground uppercase tracking-widest px-2 py-1">Financial Categories</SelectLabel>
@@ -946,7 +978,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
                 <select
                   value={editExpiryOption}
                   onChange={(e) => setEditExpiryOption(e.target.value)}
-                  className="w-full h-10 px-3 text-base sm:text-xs bg-white/[0.04] border border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-mono uppercase cursor-pointer"
+                  className="w-full h-10 px-3 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-mono uppercase cursor-pointer"
                 >
                   <option value="keep">Keep Current ({selectedMemory.expiresAt ? getDurationString(selectedMemory.expiresAt) : "Permanent"})</option>
                   <option value="15mins">Set Active for 15 Minutes</option>
@@ -974,14 +1006,14 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
                     value={customDays}
                     onChange={(e) => setCustomDays(e.target.value)}
                     placeholder="Enter days (e.g. 14)"
-                    className="w-full h-10 px-3 text-base sm:text-xs bg-white/[0.04] border border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-mono"
+                    className="w-full h-10 px-3 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-mono"
                   />
                 </div>
               )}
             </div>
           )}
 
-          <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4 pt-3 border-t border-white/[0.08]">
+          <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4 pt-3 border-t border-border dark:border-white/[0.08]">
             <Button
               variant="outline"
               onClick={(e) => selectedMemory && handleDeleteMemory(selectedMemory.id)}
@@ -993,7 +1025,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
             <Button
               variant="ghost"
               onClick={() => setSelectedMemory(null)}
-              className="h-9 rounded-[8px] border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.08] font-mono text-[10px] uppercase font-bold tracking-wider px-4 cursor-pointer"
+              className="h-9 rounded-[8px] border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] font-mono text-[10px] uppercase font-bold tracking-wider px-4 cursor-pointer"
             >
               Cancel
             </Button>

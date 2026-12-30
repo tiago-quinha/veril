@@ -1,9 +1,9 @@
 "use client"
 
-import { useState, useMemo, useEffect, useTransition, useCallback, memo, useDeferredValue } from "react"
+import { useState, useMemo, useEffect, useTransition, useCallback, memo, useDeferredValue, useRef } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams } from "next/navigation"
-import { motion, AnimatePresence, useDragControls } from "framer-motion"
+import { motion, AnimatePresence, useDragControls, useMotionValue, useTransform } from "framer-motion"
 import { supabase } from "@/lib/supabase"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -28,10 +28,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Sparkles, Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck, Camera } from "lucide-react"
+import { Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck, Camera } from "lucide-react"
+import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
 import { cn } from "@/lib/utils"
 import { AuditTracePanel } from "@/components/AuditTracePanel"
 import { MerchantTile } from "@/components/ui/merchant-tile"
+import { SwipeableLedgerCard } from "@/components/ui/swipeable-ledger-card"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
@@ -493,6 +495,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
   const [isCameraReceiptOpen, setIsCameraReceiptOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const sheetDragControls = useDragControls()
+  const sheetDragY = useMotionValue(0)
+  const sheetBackdropOpacity = useTransform(sheetDragY, [0, 320], [1, 0])
 
   const handleFabIngestClick = useCallback(() => {
     handleSelectTab("ingest")
@@ -523,6 +527,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   // Deletion confirmation custom dialog states (Jakob's Law UX alignment)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [pendingUndoDelete, setPendingUndoDelete] = useState<{
+    expense: Expense
+    index: number
+    key: number
+  } | null>(null)
+  const undoTimerRef = useRef<number | null>(null)
+  const pendingUndoRef = useRef<{ expense: Expense; index: number } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; type: "transaction" | "rule" } | null>(null)
 
   // Ingestion Node State
@@ -648,7 +659,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       toast.success(`Veril AI processed ${reconciled.transactions.length} transactions with verified parity!`)
     } catch (err: any) {
       console.error(err)
-      toast.error(`AI Ingestion Error: ${err.message}`)
+      toast.error(`Import error: ${err.message}`)
     } finally {
       setIsAiParsing(false)
       setAiThinkingStage(0)
@@ -860,14 +871,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       toast.success(`Parsed ${reconciled.transactions.length} transactions successfully across universal statement formats.`)
     } catch (err: any) {
       console.error(err)
-      toast.error(`Ingestion parsing failure: ${err.message}`)
+      toast.error(`Statement import failed: ${err.message}`)
     }
   }
 
   const handleAiSmartParse = async () => {
     if (!isPro) {
-      toast.error("AI Smart Ingestion is a Veril PRO feature.", {
-        description: "Upgrade to PRO to unlock neural extraction of statements.",
+      toast.error("AI Statement Import is a Veril PRO feature.", {
+        description: "Upgrade to PRO to import bank statements automatically.",
       })
       setSettingsActiveTab("pro")
       setSubscriptionOnly(true)
@@ -890,7 +901,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     try {
       const selectedTxs = parsedData.transactions.filter(t => t.checked)
       if (selectedTxs.length === 0) {
-        toast.error("No transactions selected for ingestion.")
+        toast.error("No transactions selected to import.")
         setIsIngesting(false)
         return
       }
@@ -952,7 +963,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       refreshData()
     } catch (err: any) {
       console.error(err)
-      toast.error(`Mainframe ingestion commit failure: ${err.message}`)
+      toast.error(`Failed to save imported transactions: ${err.message}`)
     } finally {
       setIsIngesting(false)
     }
@@ -960,7 +971,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   const openAudit = (id: string) => {
     if (!isPro) {
-      toast.error("Forensic Transaction Auditing is a Veril PRO feature.", {
+      toast.error("Transaction details & editing is a Veril PRO feature.", {
         description: "Upgrade to PRO to inspect transaction anomalies and edit record balances.",
       })
       setSettingsActiveTab("pro")
@@ -1234,7 +1245,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
   const smartCategorize = async () => {
     if (!isPro) {
       toast.error("AI Cleanse & Categorize is a Veril PRO feature.", {
-        description: "Upgrade to PRO to unlock neural transaction cleansing and automated categorization.",
+        description: "Upgrade to PRO to unlock automatic categorization.",
       })
       setSettingsActiveTab("pro")
       setSubscriptionOnly(true)
@@ -1331,7 +1342,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
   const handleBulkAiCleanse = async () => {
     if (!isPro) {
       toast.error("AI Cleanse & Categorize is a Veril PRO feature.", {
-        description: "Upgrade to PRO to unlock neural transaction cleansing and automated categorization.",
+        description: "Upgrade to PRO to unlock automatic categorization.",
       })
       setSettingsActiveTab("pro")
       setSubscriptionOnly(true)
@@ -1417,14 +1428,99 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
   }
 
+  const commitDeleteExpenseNow = useCallback(async (expense: Expense, index: number) => {
+    const { error } = await supabase
+      .from("tracker_expense")
+      .delete()
+      .eq("id", expense.id)
+
+    if (error) {
+      toast.error("Failed to delete transaction")
+      setExpenses((prev) => {
+        if (prev.some((e) => String(e.id) === String(expense.id))) return prev
+        const next = [...prev]
+        next.splice(Math.min(index, next.length), 0, expense)
+        return next
+      })
+    } else {
+      refreshData()
+    }
+  }, [refreshData])
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) {
+        window.clearTimeout(undoTimerRef.current)
+        undoTimerRef.current = null
+      }
+      if (pendingUndoRef.current) {
+        const { expense, index } = pendingUndoRef.current
+        pendingUndoRef.current = null
+        void commitDeleteExpenseNow(expense, index)
+      }
+    }
+  }, [commitDeleteExpenseNow])
+
   const handleDeleteRule = (id: string) => {
     setDeleteTarget({ id, type: "rule" })
     setDeleteConfirmOpen(true)
   }
 
   const handleDeleteExpense = (id: string) => {
-    setDeleteTarget({ id, type: "transaction" })
-    setDeleteConfirmOpen(true)
+    // Flush any previous pending delete immediately so nothing is lost
+    if (undoTimerRef.current) {
+      window.clearTimeout(undoTimerRef.current)
+      undoTimerRef.current = null
+    }
+    if (pendingUndoRef.current) {
+      const prevPending = pendingUndoRef.current
+      pendingUndoRef.current = null
+      void commitDeleteExpenseNow(prevPending.expense, prevPending.index)
+    }
+
+    const idx = expenses.findIndex((exp) => exp.id.toString() === id.toString())
+    if (idx === -1) return
+    const targetExpense = expenses[idx]
+
+    // Optimistically remove immediately & show Undo Pill
+    setExpenses((prev) => prev.filter((exp) => exp.id.toString() !== id.toString()))
+    pendingUndoRef.current = { expense: targetExpense, index: idx }
+    setPendingUndoDelete({ expense: targetExpense, index: idx, key: Date.now() })
+
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(10)
+      }
+    } catch {}
+
+    undoTimerRef.current = window.setTimeout(() => {
+      undoTimerRef.current = null
+      const pending = pendingUndoRef.current
+      pendingUndoRef.current = null
+      setPendingUndoDelete(null)
+      if (pending) {
+        void commitDeleteExpenseNow(pending.expense, pending.index)
+      }
+    }, 4500)
+  }
+
+  const handleUndoDelete = () => {
+    if (undoTimerRef.current) {
+      window.clearTimeout(undoTimerRef.current)
+      undoTimerRef.current = null
+    }
+    const pending = pendingUndoRef.current
+    pendingUndoRef.current = null
+    setPendingUndoDelete(null)
+    if (!pending) return
+
+    setExpenses((prev) => {
+      if (prev.some((e) => String(e.id) === String(pending.expense.id))) return prev
+      const next = [...prev]
+      next.splice(Math.min(pending.index, next.length), 0, pending.expense)
+      return next
+    })
+    toast.success("Transaction restored")
   }
 
   const handleToggleAnomaly = async (id: string, currentStatus?: boolean) => {
@@ -1550,15 +1646,11 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-10 md:space-y-12 pb-36 md:pb-8 w-full"
+        className="mx-auto max-w-[1500px] p-3.5 md:p-6 space-y-4 md:space-y-6 pb-36 md:pb-8 w-full"
       >
         {/* 1. Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 border-b border-foreground/10 pb-6 md:pb-8 relative">
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-5 border-b border-foreground/10 pb-3.5 md:pb-5 relative">
           <div className="space-y-3">
-            <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
-              <List className="h-3.5 w-3.5" />
-              <span>Transaction ledger</span>
-            </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
               Ledger
             </h1>
@@ -1594,11 +1686,11 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                strength={0.2}
              >
                {isCategorizing ? (
-                 "Cleansing..."
+                 "Categorizing..."
                ) : (
                  <>
-                   <Sparkles className="mr-2 h-4 w-4" />
-                   AI Cleanse & Categorize
+                   <VerilAIAvatar size="xs" className="mr-2" />
+                   Auto-Categorize
                  </>
                )}
              </MagneticButton>
@@ -1659,7 +1751,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           <div className={activeTab === "history" ? "space-y-4" : "hidden"}>
             {/* Floating Glassmorphism Bulk Action Dock (Cleanly clears 70px Floating Nav Dock) */}
             {selectedIds.size > 0 && (
-              <div className="fixed bottom-[calc(4.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] md:bottom-0 left-3 right-3 md:left-0 md:right-0 z-[99995] rounded-xl md:rounded-none bg-card/98 dark:bg-[#101015]/98 backdrop-blur-xl border border-white/[0.1] md:border-x-0 md:border-b-0 shadow-[0_-12px_40px_rgba(0,0,0,0.55)] px-3 py-2 sm:px-6 animate-in fade-in slide-in-from-bottom-4 duration-200">
+              <div className="fixed bottom-[calc(4.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] md:bottom-0 left-3 right-3 md:left-0 md:right-0 z-[99995] rounded-xl md:rounded-none bg-card/98 dark:bg-[#101015]/98 backdrop-blur-xl border border-border dark:border-white/[0.1] md:border-x-0 md:border-b-0 shadow-[0_-12px_40px_rgba(0,0,0,0.55)] px-3 py-2 sm:px-6 animate-in fade-in slide-in-from-bottom-4 duration-200">
                 <div className="mx-auto max-w-[1500px] flex items-center justify-between gap-1.5 sm:gap-3">
                   
                   {/* Left: Selection Count & Filtered Select Box */}
@@ -1730,8 +1822,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       disabled={isCategorizing}
                       title="AI Cleanse & Categorize selected"
                     >
-                      <Sparkles className="h-3 w-3 text-emerald-500 sm:mr-1" />
-                      <span className="hidden sm:inline">AI Cleanse</span>
+                      <VerilAIAvatar size="xs" className="sm:mr-1" />
+                      <span className="hidden sm:inline">Auto-Categorize</span>
                     </Button>
 
                     <Select onValueChange={(val: string | null) => {
@@ -1804,8 +1896,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                     aria-label="AI Cleanse and categorize"
                     className="md:hidden h-9 text-[9px] uppercase font-mono tracking-wider border border-border hover:bg-secondary/30 text-foreground rounded-[8px] px-2.5 cursor-pointer flex items-center gap-1.5 transition-all select-none shrink-0"
                   >
-                    <Sparkles className="h-3 w-3 text-emerald-500" />
-                    <span>{isCategorizing ? "Cleansing..." : "Cleanse"}</span>
+                    <VerilAIAvatar size="xs" />
+                    <span>{isCategorizing ? "Categorizing..." : "Categorize"}</span>
                   </Button>
                   <Button
                     variant="ghost"
@@ -1864,7 +1956,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             )
                           })()}
                         </SelectTrigger>
-                        <SelectContent className="bg-[#121215] border border-border font-mono text-[11px] uppercase">
+                        <SelectContent className="bg-popover dark:bg-[#121215] border border-border font-mono text-[11px] uppercase">
                           <SelectItem value="ALL">All Categories</SelectItem>
                           <SelectItem value="UNCATEGORIZED">Uncategorized</SelectItem>
                           {categories.map((cat) => (
@@ -1889,9 +1981,9 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           onChange={(e) => setFilterType(e.target.value as any)}
                           className="w-full h-9 px-3 pr-8 border border-border bg-card rounded-[8px] outline-none focus:border-foreground appearance-none text-[11px] uppercase text-foreground"
                         >
-                          <option value="all" className="bg-[#121215] text-foreground font-mono py-1">All Types</option>
-                          <option value="inflow" className="bg-[#121215] text-foreground font-mono py-1">Inflow (Credits)</option>
-                          <option value="outflow" className="bg-[#121215] text-foreground font-mono py-1">Outflow (Debits)</option>
+                          <option value="all" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">All Types</option>
+                          <option value="inflow" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Inflow (Credits)</option>
+                          <option value="outflow" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Outflow (Debits)</option>
                         </select>
                         <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                       </div>
@@ -1907,9 +1999,9 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           onChange={(e) => setFilterSource(e.target.value)}
                           className="w-full h-9 px-3 pr-8 border border-border bg-card rounded-[8px] outline-none focus:border-foreground appearance-none text-[11px] uppercase text-foreground"
                         >
-                          <option value="ALL" className="bg-[#121215] text-foreground font-mono py-1">All Sources</option>
+                          <option value="ALL" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">All Sources</option>
                           {uniqueSources.map(src => (
-                            <option key={src} value={src} className="bg-[#121215] text-foreground font-mono py-1">{src}</option>
+                            <option key={src} value={src} className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">{src}</option>
                           ))}
                         </select>
                         <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
@@ -1928,12 +2020,12 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           onChange={(e) => setFilterDatePreset(e.target.value)}
                           className="w-full h-9 px-3 pr-8 border border-border bg-card rounded-[8px] outline-none focus:border-foreground appearance-none text-[11px] uppercase text-foreground"
                         >
-                          <option value="all" className="bg-[#121215] text-foreground font-mono py-1">All Time</option>
-                          {cycles && cycles.length > 0 && <option value="cycle" className="bg-[#121215] text-foreground font-mono py-1">Paycheck Cycle</option>}
-                          <option value="30days" className="bg-[#121215] text-foreground font-mono py-1">Last 30 Days</option>
-                          <option value="90days" className="bg-[#121215] text-foreground font-mono py-1">Last 90 Days</option>
-                          <option value="ytd" className="bg-[#121215] text-foreground font-mono py-1">Year to Date (YTD)</option>
-                          <option value="custom" className="bg-[#121215] text-foreground font-mono py-1">Custom Range</option>
+                          <option value="all" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">All Time</option>
+                          {cycles && cycles.length > 0 && <option value="cycle" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Paycheck Cycle</option>}
+                          <option value="30days" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Last 30 Days</option>
+                          <option value="90days" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Last 90 Days</option>
+                          <option value="ytd" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Year to Date (YTD)</option>
+                          <option value="custom" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Custom Range</option>
                         </select>
                         <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                       </div>
@@ -2135,7 +2227,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                   currentCategoryId: expense.category_id ?? null,
                                   merchant: enrichMerchant(expense.merchant).displayName,
                                 })}
-                                className="w-full min-w-0 max-w-[105px] sm:max-w-none sm:w-[130px] md:w-[160px] h-7 sm:h-8 text-[9px] md:text-xs px-2 rounded-[7px] border border-white/[0.08] bg-white/[0.025] hover:bg-white/[0.06] hover:border-white/[0.16] transition-colors flex items-center justify-between gap-1.5 cursor-pointer font-mono"
+                                className="w-full min-w-0 max-w-[105px] sm:max-w-none sm:w-[130px] md:w-[160px] h-7 sm:h-8 text-[9px] md:text-xs px-2 rounded-[7px] border border-border dark:border-white/[0.08] bg-foreground/[0.025] dark:bg-white/[0.025] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] hover:border-foreground/25 dark:hover:border-white/[0.16] transition-colors flex items-center justify-between gap-1.5 cursor-pointer font-mono"
                               >
                                 {cat ? (
                                   <span className="flex items-center gap-1.5 min-w-0">
@@ -2239,9 +2331,27 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       const isIncome = parseFloat(expense.amount.toString()) > 0
                       const catObj = expense.category_id ? categoryById.get(String(expense.category_id)) : undefined
                       return (
-                        <div 
+                        <SwipeableLedgerCard
                           key={expense.id}
                           onClick={() => openAudit(expense.id)}
+                          onSwipeRightToAI={() => {
+                            const displayMerchant = enrichMerchant(expense.merchant).displayName
+                            const amtNum = parseFloat(expense.amount.toString())
+                            const formattedAmt = `${amtNum < 0 ? "-" : "+"}${currencySymbol}${Math.abs(amtNum).toFixed(2)}`
+                            const dateStr = new Date(expense.date).toLocaleDateString("en-GB", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })
+                            const catLabel = catObj?.name ? ` (${catObj.name})` : " (Uncategorized)"
+                            window.dispatchEvent(
+                              new CustomEvent("open-leger-ai", {
+                                detail: {
+                                  prompt: `Analyze this transaction: ${displayMerchant} for ${formattedAmt} on ${dateStr}${catLabel}. Is this recurring, anomalous, or impacting my cycle burn?`,
+                                },
+                              })
+                            )
+                          }}
                           className={cn(
                             "p-3.5 rounded-[10px] surface-instrument flex flex-col gap-3 relative glow-card cursor-pointer active:scale-[0.992]",
                             selectedIds.has(expense.id) && "bg-secondary/40 border-foreground/30"
@@ -2391,7 +2501,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                   currentCategoryId: expense.category_id ?? null,
                                   merchant: enrichMerchant(expense.merchant).displayName,
                                 })}
-                                className="w-full h-7 text-[10px] px-2.5 rounded-[7px] border border-white/[0.08] bg-white/[0.025] hover:bg-white/[0.06] transition-colors flex items-center justify-between gap-2 cursor-pointer font-mono"
+                                className="w-full h-7 text-[10px] px-2.5 rounded-[7px] border border-border dark:border-white/[0.08] bg-foreground/[0.025] dark:bg-white/[0.025] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] transition-colors flex items-center justify-between gap-2 cursor-pointer font-mono"
                               >
                                 {catObj ? (
                                   <span className="flex items-center gap-1.5 min-w-0">
@@ -2405,7 +2515,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               </button>
                             </div>
                           </div>
-                        </div>
+                        </SwipeableLedgerCard>
                       )
                     })}
                   {paginatedExpenses.length === 0 && (
@@ -2455,18 +2565,18 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         type="button"
                         disabled={currentPage === 1}
                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        className="h-8 px-3 rounded-[7px] text-xs font-mono border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-bold uppercase cursor-pointer"
+                        className="h-8 px-3 rounded-[7px] text-xs font-mono border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-bold uppercase cursor-pointer"
                       >
                         Previous
                       </button>
-                      <div className="text-xs font-mono font-bold px-3 py-1 rounded-[7px] border border-white/[0.08] bg-white/[0.04]">
+                      <div className="text-xs font-mono font-bold px-3 py-1 rounded-[7px] border border-border dark:border-white/[0.08] bg-foreground/[0.04] dark:bg-white/[0.04]">
                         Page {currentPage} / {totalPages || 1}
                       </div>
                       <button
                         type="button"
                         disabled={currentPage >= totalPages}
                         onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        className="h-8 px-3 rounded-[7px] text-xs font-mono border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-bold uppercase cursor-pointer"
+                        className="h-8 px-3 rounded-[7px] text-xs font-mono border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-bold uppercase cursor-pointer"
                       >
                         Next
                       </button>
@@ -2480,7 +2590,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           {(activeTab === "rules" || visitedTabs.rules) && (
           <div className={activeTab === "rules" ? "space-y-4" : "hidden"}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-              <Card className="md:col-span-1 rounded-[12px] surface-instrument border-white/[0.08]">
+              <Card className="md:col-span-1 rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
                 <CardHeader>
                   <CardTitle className="text-sm font-mono uppercase tracking-wider">Add New Rule</CardTitle>
                 </CardHeader>
@@ -2494,7 +2604,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         value={newRuleKeyword}
                         onChange={(e) => setNewRuleKeyword(e.target.value)}
                         required
-                        className="rounded-[8px] h-10 bg-white/[0.03] border-white/[0.1] text-base sm:text-xs"
+                        className="rounded-[8px] h-10 bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs"
                       />
                     </div>
                     <div className="space-y-2">
@@ -2506,7 +2616,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         }}
                         required
                       >
-                        <SelectTrigger className="w-full rounded-[8px] h-10 bg-white/[0.03] border-white/[0.1]">
+                        <SelectTrigger className="w-full rounded-[8px] h-10 bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1]">
                           {newRuleCategoryId ? (
                             (() => {
                               const cat = categoryById.get(String(newRuleCategoryId))
@@ -2542,7 +2652,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 </CardContent>
               </Card>
 
-              <Card className="md:col-span-2 rounded-[12px] surface-instrument border-white/[0.08]">
+              <Card className="md:col-span-2 rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
                 <CardHeader>
                   <CardTitle className="text-sm font-mono uppercase tracking-wider">Rules List</CardTitle>
                 </CardHeader>
@@ -2564,7 +2674,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               <TableCell className="font-mono text-xs font-bold uppercase">{rule.keyword}</TableCell>
                               <TableCell>
                                 {cat ? (
-                                  <div className="inline-flex items-center gap-1.5 border border-white/[0.1] bg-white/[0.03] rounded-[6px] px-2.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-tight select-none">
+                                  <div className="inline-flex items-center gap-1.5 border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] rounded-[6px] px-2.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-tight select-none">
                                     <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
                                     <span>{cat.name}</span>
                                   </div>
@@ -2594,8 +2704,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             {!parsedData ? (
               <div className="max-w-2xl mx-auto w-full">
                 {/* Text / File Input Column */}
-                <Card className="rounded-[12px] surface-instrument border-white/[0.08]">
-                  <CardHeader className="border-b border-white/[0.07] pb-4">
+                <Card className="rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
+                  <CardHeader className="border-b border-border dark:border-white/[0.07] pb-4">
                     <div className="space-y-1">
                       <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight">
                         Import Bank Statement
@@ -2608,7 +2718,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                   <CardContent className="space-y-4 pt-4 relative">
                     {isAiParsing ? (
                       /* Clean Minimalist Ingestion Processing State */
-                      <div className="p-6 sm:p-8 space-y-6 rounded-[12px] bg-white/[0.02] border border-white/[0.08]">
+                      <div className="p-4 sm:p-5 space-y-4 rounded-[12px] bg-foreground/[0.02] dark:bg-white/[0.02] border border-border dark:border-white/[0.08]">
                         {/* Clean minimal header */}
                         <div className="flex items-center justify-between gap-4">
                           <div className="space-y-1">
@@ -2625,7 +2735,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               Reconciling transactions, running balance deltas, and categories
                             </p>
                           </div>
-                          <span className="font-mono text-xs font-bold text-foreground bg-white/[0.06] border border-white/[0.1] px-2.5 py-1 rounded-[7px] select-none shrink-0">
+                          <span className="font-mono text-xs font-bold text-foreground bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.1] px-2.5 py-1 rounded-[7px] select-none shrink-0">
                             {aiThinkingProgress}%
                           </span>
                         </div>
@@ -2657,9 +2767,9 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                 className={cn(
                                   "flex items-center justify-between py-2.5 px-3 rounded-[8px] border transition-colors text-xs select-none",
                                   isDone
-                                    ? "border-white/[0.08] bg-white/[0.03] text-foreground"
+                                    ? "border-border dark:border-white/[0.08] bg-foreground/[0.03] dark:bg-white/[0.03] text-foreground"
                                     : isActive
-                                    ? "border-white/[0.16] bg-white/[0.06] text-foreground"
+                                    ? "border-border dark:border-white/[0.16] bg-foreground/[0.06] dark:bg-white/[0.06] text-foreground"
                                     : "border-transparent text-muted-foreground/40"
                                 )}
                               >
@@ -2688,7 +2798,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         {/* Main File Dropzone */}
                         <div 
                           data-tour="ingest-dropzone" 
-                          className="group rounded-[12px] border border-dashed border-white/[0.16] hover:border-foreground/60 bg-white/[0.02] hover:bg-white/[0.045] p-6 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
+                          className="group rounded-[12px] border border-dashed border-border dark:border-white/[0.16] hover:border-foreground/60 bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.045] dark:hover:bg-white/[0.045] p-6 flex flex-col items-center justify-center text-center cursor-pointer active:scale-[0.985] transition-all relative select-none"
                         >
                           <input 
                             type="file" 
@@ -2696,7 +2806,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             onChange={handleFileUpload} 
                             className="absolute inset-0 opacity-0 cursor-pointer z-10"
                           />
-                          <div className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.12] flex items-center justify-center mb-2.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
+                          <div className="w-10 h-10 rounded-full bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.12] flex items-center justify-center mb-2.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0 shadow-xs">
                             <Upload className="h-5 w-5 stroke-[2]" />
                           </div>
                           <p className="text-xs font-mono font-bold uppercase tracking-tight text-foreground group-hover:text-foreground">
@@ -2716,7 +2826,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           <textarea
                             id="extractText"
                             rows={6}
-                            className="w-full p-3.5 rounded-[10px] border border-white/[0.1] font-mono text-xs sm:text-[11px] bg-white/[0.025] focus:bg-white/[0.04] focus:border-foreground/40 focus:outline-none transition-all resize-none placeholder:text-muted-foreground/40"
+                            className="w-full p-3.5 rounded-[10px] border border-border dark:border-white/[0.1] font-mono text-xs sm:text-[11px] bg-foreground/[0.025] dark:bg-white/[0.025] focus:bg-white/[0.04] focus:border-foreground/40 focus:outline-none transition-all resize-none placeholder:text-muted-foreground/40"
                             placeholder={"Paste statement text or bank notifications...\n\n01-06-2026 PREVIOUS BALANCE 616.18\n02-06-2026 SALARY PAYCHECK +2450.00\n03-06-2026 SUPERMARKET SPEND -45.80"}
                             value={extractText}
                             onChange={(e) => setExtractText(e.target.value)}
@@ -2727,7 +2837,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           <Button 
                             onClick={() => handleParseExtract()} 
                             variant="outline"
-                            className="w-full rounded-[8px] h-10 uppercase font-mono text-[10px] font-bold tracking-widest border border-white/[0.12] bg-white/[0.03] cursor-pointer hover:bg-white/[0.08]"
+                            className="w-full rounded-[8px] h-10 uppercase font-mono text-[10px] font-bold tracking-widest border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] cursor-pointer hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08]"
                           >
                             Parse Text
                           </Button>
@@ -2740,7 +2850,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               "AI Parsing..."
                             ) : (
                               <div className="flex items-center justify-center gap-1.5 leading-none">
-                                <Sparkles className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                                <VerilAIAvatar size="xs" className="shrink-0" />
                                 <span>AI Smart Parse</span>
                               </div>
                             )}
@@ -2754,8 +2864,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             ) : (
               <div className="w-full">
                 {/* Parsed Preview Card (replaces Import card) */}
-                <Card className="rounded-[12px] surface-instrument border-white/[0.08]">
-                  <CardHeader className="border-b border-white/[0.08] pb-4">
+                <Card className="rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
+                  <CardHeader className="border-b border-border dark:border-white/[0.08] pb-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
                         <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight">
@@ -2767,7 +2877,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-sans font-medium h-[22px] px-2.5 rounded-[7px] border bg-white/[0.04] border-white/[0.1] text-muted-foreground grid place-items-center leading-none select-none">
+                        <span className="text-[10px] font-sans font-medium h-[22px] px-2.5 rounded-[7px] border bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] text-muted-foreground grid place-items-center leading-none select-none">
                           Period: {parsedData.month}/{parsedData.year}
                         </span>
                         <Button
@@ -2800,7 +2910,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
                       return (
                         <>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 rounded-[10px] overflow-hidden border border-white/[0.08] bg-white/[0.02] divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 rounded-[10px] overflow-hidden border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] divide-y sm:divide-y-0 sm:divide-x divide-border dark:divide-white/[0.08]">
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">Starting Balance</span>
                               <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-foreground">{currencySymbol}{parsedData.startBalance.toFixed(2)}</p>
@@ -2831,7 +2941,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           </div>
 
                           {/* Preview Table */}
-                          <div className="rounded-[10px] border border-white/[0.08] max-h-[360px] overflow-y-auto w-full relative p-0">
+                          <div className="rounded-[10px] border border-border dark:border-white/[0.08] max-h-[360px] overflow-y-auto w-full relative p-0">
                             <table className="w-full font-mono text-[9px] table-fixed border-collapse border-spacing-0 m-0 p-0">
                               <thead className="sticky top-[-1px] z-30 bg-card shadow-sm border-b border-border m-0 p-0">
                                 <tr className="bg-card m-0 p-0">
@@ -2884,7 +2994,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                           setParsedData({ ...parsedData, transactions: updatedTxs })
                                         }}
                                       >
-                                        <SelectTrigger className="h-6 text-[8px] font-mono uppercase bg-white/[0.03] border-white/[0.1] rounded-[6px] px-1.5 py-0 w-full">
+                                        <SelectTrigger className="h-6 text-[8px] font-mono uppercase bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] rounded-[6px] px-1.5 py-0 w-full">
                                           {tx.category_id ? (
                                             (() => {
                                               const cat = categoryById.get(String(tx.category_id))
@@ -2937,7 +3047,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           setParsedData(null)
                           toast.info("Statement preview discarded")
                         }}
-                        className="w-full sm:w-1/3 rounded-[8px] h-11 uppercase font-mono text-[10px] font-bold tracking-widest border border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] text-muted-foreground hover:text-foreground cursor-pointer"
+                        className="w-full sm:w-1/3 rounded-[8px] h-11 uppercase font-mono text-[10px] font-bold tracking-widest border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         Decline & Re-upload
                       </Button>
@@ -2979,6 +3089,47 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
       <AuditTracePanel expenses={expenses} categories={categories} />
 
+      {/* Floating Tactile Undo Delete Pill (Zero-Modal Non-Blocking Recovery) */}
+      <AnimatePresence>
+        {pendingUndoDelete && (
+          <motion.div
+            key={pendingUndoDelete.key}
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={{ duration: 0.28, ease: BLENDER_EASE }}
+            className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-[100020] w-[calc(100vw-2rem)] max-w-sm rounded-xl bg-popover/95 dark:bg-[#121218]/95 backdrop-blur-md border border-border dark:border-white/[0.14] shadow-[0_16px_48px_rgba(0,0,0,0.45)] overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <Trash2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <span className="text-[11px] font-mono text-foreground truncate">
+                  Deleted{" "}
+                  <span className="font-bold">
+                    {enrichMerchant(pendingUndoDelete.expense.merchant).displayName}
+                  </span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleUndoDelete}
+                className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer active:scale-95 transition-transform"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Undo
+              </button>
+            </div>
+            <motion.div
+              initial={{ scaleX: 1 }}
+              animate={{ scaleX: 0 }}
+              transition={{ duration: 4.5, ease: "linear" }}
+              style={{ transformOrigin: "left center" }}
+              className="h-[2px] w-full bg-foreground/40"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Shared Single-Instance Row Category Picker Drawer (replaces 100 heavy per-row Base-UI Selects) */}
       <RowCategoryPickerDrawer
         target={categoryPickerTarget}
@@ -2992,8 +3143,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
       {/* Custom Deletion Confirmation Dialog (NN/G Usability Guideline) */}
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <DialogContent className="bg-[#101015] border border-white/[0.12] rounded-2xl p-6 font-mono text-xs w-[92vw] max-w-sm shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
-          <DialogHeader className="border-b border-white/[0.08] pb-4 mb-4">
+        <DialogContent className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-6 font-mono text-xs w-[92vw] max-w-sm shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-4 mb-4">
             <DialogTitle className="text-xs uppercase tracking-widest font-mono flex items-center gap-2 text-destructive pr-8">
               <AlertTriangle className="h-4 w-4" /> Deletion Warning
             </DialogTitle>
@@ -3011,7 +3162,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
               <Button
                 variant="outline"
                 onClick={() => setDeleteConfirmOpen(false)}
-                className="flex-1 rounded-[8px] h-10 font-mono text-[10px] uppercase tracking-widest font-bold border border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="flex-1 rounded-[8px] h-10 font-mono text-[10px] uppercase tracking-widest font-bold border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
               >
                 Cancel
               </Button>
@@ -3197,6 +3348,8 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
   const [isIncome, setIsIncome] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const sheetDragControls = useDragControls()
+  const sheetDragY = useMotionValue(0)
+  const sheetBackdropOpacity = useTransform(sheetDragY, [0, 320], [1, 0])
 
   useEffect(() => {
     if (isOpen) {
@@ -3259,17 +3412,20 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
   return createPortal(
     <AnimatePresence mode="wait">
       {isOpen && (
-        <motion.div
-          key="expenses-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.08 }}
-          onClick={onClose}
-          className="fixed inset-0 z-[100010] bg-background/80 backdrop-blur-sm flex items-end justify-center font-mono p-0 sm:p-6 select-none"
-        >
+        <div className="fixed inset-0 z-[100010] flex items-end justify-center font-mono p-0 sm:p-6 select-none pointer-events-none">
+          <motion.div
+            key="expenses-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={onClose}
+            style={{ opacity: sheetBackdropOpacity }}
+            className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/55 to-black/25 backdrop-blur-md pointer-events-auto"
+          />
           <motion.div
             key="expenses-drawer"
+            style={{ y: sheetDragY }}
             onClick={(e) => e.stopPropagation()}
             initial={{ y: "100%", opacity: 0.95 }}
             animate={{ y: 0, opacity: 1 }}
@@ -3285,20 +3441,20 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                 onClose()
               }
             }}
-            className="w-full max-w-md bg-[#101015] border-t sm:border border-white/[0.12] text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[92vh] rounded-t-2xl sm:rounded-2xl pb-[env(safe-area-inset-bottom)]"
+            className="relative z-10 pointer-events-auto w-full max-w-md bg-popover dark:bg-[#101015] border-t sm:border border-border dark:border-white/[0.12] text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[92vh] rounded-t-2xl sm:rounded-2xl pb-[env(safe-area-inset-bottom)]"
           >
             {/* Top Drag Handle Bar */}
             <div
               onPointerDown={(e) => sheetDragControls.start(e)}
               className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
             >
-              <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
+              <div className="w-12 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full" />
             </div>
 
             {/* Drawer Header */}
             <div
               onPointerDown={(e) => sheetDragControls.start(e)}
-              className="px-5 pb-3.5 pt-1 border-b border-white/[0.08] flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
+              className="px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
             >
               <div>
                 <h3 className="text-xs uppercase tracking-widest font-mono font-bold">
@@ -3311,7 +3467,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center transition-all cursor-pointer"
+                className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center transition-all cursor-pointer"
               >
                 <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
               </button>
@@ -3319,7 +3475,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
 
             <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4 font-mono text-xs overscroll-contain">
               {/* Segmented Transaction Type Selector */}
-              <div className="grid grid-cols-2 gap-1 surface-well border border-white/[0.08] rounded-[10px] p-1 font-mono text-[10px] uppercase tracking-wider">
+              <div className="grid grid-cols-2 gap-1 surface-well border border-border dark:border-white/[0.08] rounded-[10px] p-1 font-mono text-[10px] uppercase tracking-wider">
                 <button
                   type="button"
                   onClick={() => setIsIncome(false)}
@@ -3327,7 +3483,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                     "py-2 px-3 rounded-[7px] text-center transition-all cursor-pointer font-bold select-none border",
                     !isIncome
                       ? "bg-foreground text-background border-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground border-transparent hover:bg-white/[0.04]"
+                      : "text-muted-foreground hover:text-foreground border-transparent hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
                   )}
                 >
                   Outflow (Debit)
@@ -3339,7 +3495,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                     "py-2 px-3 rounded-[7px] text-center transition-all cursor-pointer font-bold select-none border",
                     isIncome
                       ? "bg-emerald-500 text-black border-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.25)]"
-                      : "text-muted-foreground hover:text-foreground border-transparent hover:bg-white/[0.04]"
+                      : "text-muted-foreground hover:text-foreground border-transparent hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
                   )}
                 >
                   Inflow (Income)
@@ -3357,7 +3513,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                   placeholder="e.g. Supermarket, Coffee Shop"
                   value={manualMerchant}
                   onChange={(e) => setManualMerchant(e.target.value)}
-                  className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase font-mono bg-white/[0.04] border-white/[0.12]"
+                  className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                 />
               </div>
 
@@ -3374,7 +3530,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                     placeholder="15.50"
                     value={manualAmount}
                     onChange={(e) => setManualAmount(e.target.value)}
-                    className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs font-mono bg-white/[0.04] border-white/[0.12]"
+                    className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -3385,7 +3541,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                     required
                     value={manualDate}
                     onChange={(e) => setManualDate(e.target.value)}
-                    className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs font-mono bg-white/[0.04] border-white/[0.12]"
+                    className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                   />
                 </div>
               </div>
@@ -3393,7 +3549,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
               {/* Robust 1-Tap Category Grid */}
               <div className="space-y-1.5">
                 <Label className="technical-label">Target Category</Label>
-                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto p-2 border border-white/[0.08] bg-white/[0.02] rounded-[10px]">
+                <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto p-2 border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] rounded-[10px]">
                   <button
                     type="button"
                     onClick={() => setManualCategoryId("")}
@@ -3401,7 +3557,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                       "p-2.5 text-left text-[11px] font-mono border flex items-center gap-2 transition-all cursor-pointer truncate rounded-[8px]",
                       !manualCategoryId || manualCategoryId === ""
                         ? "bg-foreground text-background border-foreground font-bold shadow-xs"
-                        : "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-muted-foreground hover:text-foreground"
+                        : "bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <div className="h-2 w-2 rounded-full shrink-0 bg-muted-foreground" />
@@ -3418,7 +3574,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                           "p-2.5 text-left text-[11px] font-mono border flex items-center gap-2 transition-all cursor-pointer truncate rounded-[8px]",
                           isSelected
                             ? "bg-foreground text-background border-foreground font-bold shadow-xs"
-                            : "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-muted-foreground hover:text-foreground"
+                            : "bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                         )}
                       >
                         <div
@@ -3441,7 +3597,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
               </Button>
             </form>
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>,
     document.body
@@ -3465,6 +3621,8 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
   onSelect: (txId: string, categoryVal: string) => void
 }) {
   const dragControls = useDragControls()
+  const dragY = useMotionValue(0)
+  const backdropOpacity = useTransform(dragY, [0, 300], [1, 0])
 
   useEffect(() => {
     if (!target) return
@@ -3480,17 +3638,20 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
   return createPortal(
     <AnimatePresence>
       {target && (
-        <motion.div
-          key="row-cat-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.14 }}
-          onClick={onClose}
-          className="fixed inset-0 z-[100025] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
+        <div className="fixed inset-0 z-[100025] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
+          <motion.div
+            key="row-cat-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={onClose}
+            style={{ opacity: backdropOpacity }}
+            className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/55 to-black/25 backdrop-blur-md pointer-events-auto"
+          />
           <motion.div
             key="row-cat-sheet"
+            style={{ y: dragY }}
             initial={{ y: "100%", opacity: 0.96 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0 }}
@@ -3504,16 +3665,16 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
               if (info.offset.y > 75 || info.velocity.y > 250) onClose()
             }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#101015] border-t sm:border border-white/[0.12] rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[80dvh]"
+            className="relative z-10 pointer-events-auto w-full max-w-md bg-popover dark:bg-[#101015] border-t sm:border border-border dark:border-white/[0.12] rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[80dvh]"
           >
             <div
               onPointerDown={(e) => dragControls.start(e)}
               className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
             >
-              <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
+              <div className="w-12 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full" />
             </div>
 
-            <div className="px-5 pb-3 pt-1 border-b border-white/[0.08] flex items-center justify-between gap-3">
+            <div className="px-5 pb-3 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
                   Assign Category
@@ -3525,7 +3686,7 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center cursor-pointer shrink-0"
+                className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
               </button>
@@ -3539,7 +3700,7 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
                   "p-3 rounded-[9px] border text-left text-[11px] font-mono uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer",
                   target.currentCategoryId == null
                     ? "bg-foreground text-background border-foreground font-bold"
-                    : "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-muted-foreground hover:text-foreground"
+                    : "bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                 )}
               >
                 <span className="h-2 w-2 rounded-full bg-muted-foreground shrink-0" />
@@ -3556,7 +3717,7 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
                       "p-3 rounded-[9px] border text-left text-[11px] font-mono uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer",
                       isSelected
                         ? "bg-foreground text-background border-foreground font-bold"
-                        : "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-foreground/90 hover:text-foreground"
+                        : "bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.08] text-foreground/90 hover:text-foreground"
                     )}
                   >
                     <span
@@ -3569,7 +3730,7 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
               })}
             </div>
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>,
     document.body

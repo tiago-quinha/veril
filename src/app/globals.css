@@ -87,6 +87,21 @@
   }
 }
 
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 body {
   background-color: var(--background);
   color: var(--foreground);
@@ -96,12 +111,21 @@ body {
 
 /* Custom styling for native HTML select dropdown popups */
 select {
+  color-scheme: light;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+  line-height: 1.25;
+}
+
+.dark select {
   color-scheme: dark;
 }
 
 select option {
-  background-color: var(--card, #121215) !important;
-  color: var(--foreground, #fafafa) !important;
+  background-color: var(--card, #ffffff) !important;
+  color: var(--foreground, #18181b) !important;
   padding: 8px 12px;
 }
 
@@ -109,6 +133,14 @@ select option:hover,
 select option:focus,
 select option:active,
 select option:checked {
+  background-color: var(--secondary, #f4f4f5) !important;
+  color: #059669 !important;
+}
+
+.dark select option:hover,
+.dark select option:focus,
+.dark select option:active,
+.dark select option:checked {
   background-color: #18181b !important;
   color: #10b981 !important;
 }
@@ -122,17 +154,30 @@ select option:checked {
 .surface-instrument {
   background-color: var(--surface-card, var(--card));
   border: 1px solid var(--surface-border, var(--border));
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.05), 0 1px 3px rgba(24, 24, 27, 0.04);
+}
+
+.dark .surface-instrument {
   box-shadow: inset 0 1px 0 var(--surface-highlight, rgba(255, 255, 255, 0.05)), 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .surface-well {
   background-color: var(--surface-recessed, var(--secondary));
   border: 1px solid var(--surface-border, var(--border));
+  box-shadow: inset 0 1px 2px rgba(24, 24, 27, 0.06);
+}
+
+.dark .surface-well {
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .surface-elevated {
-  background-color: var(--surface-elevated, var(--secondary));
+  background-color: var(--surface-elevated, var(--card));
+  border: 1px solid rgba(24, 24, 27, 0.12);
+  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.08), 0 1px 2px rgba(24, 24, 27, 0.04);
+}
+
+.dark .surface-elevated {
   border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
@@ -197,7 +242,7 @@ select option:checked {
 }
 
 .glow-card:hover {
-  border-color: rgba(250, 250, 250, 0.18);
+  border-color: rgba(24, 24, 27, 0.18);
 }
 
 .dark .glow-card:hover {

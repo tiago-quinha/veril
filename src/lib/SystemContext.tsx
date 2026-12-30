@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, useMemo } from "react"
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
@@ -101,7 +101,27 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<any | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  const [isPrivacyMode, setPrivacyMode] = useState(false)
+  const [isPrivacyMode, setPrivacyModeState] = useState<boolean>(false)
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("veril_privacy_mode") === "true") {
+        setPrivacyModeState(true)
+      }
+    } catch {}
+  }, [])
+
+  const setPrivacyMode = useCallback((val: boolean | ((prev: boolean) => boolean)) => {
+    setPrivacyModeState((prev) => {
+      const next = typeof val === "function" ? val(prev) : val
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("veril_privacy_mode", next ? "true" : "false")
+        } catch {}
+      }
+      return next
+    })
+  }, [])
   
   // Trading 212 style Motion Privacy Shield (Shake & Flip face-down to mask balances)
   useMotionPrivacy({ isPrivacyMode, setPrivacyMode })
@@ -201,8 +221,39 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           if (cached && isMounted) setProfile(JSON.parse(cached))
         } catch {}
 
-        const { data: { session } } = await supabase.auth.getSession()
+        let { data: { session } } = await supabase.auth.getSession()
         if (!isMounted) return
+
+        // Native APK resilience: Android WebView can evict cookies if killed before CookieManager flushes.
+        // Restore session seamlessly from localStorage backup ONLY on native Capacitor platforms (never expose tokens in web localStorage).
+        if (!session && typeof window !== "undefined" && Capacitor.isNativePlatform()) {
+          try {
+            const rawBackup = localStorage.getItem("veril_native_session_backup")
+            if (rawBackup) {
+              const parsed = JSON.parse(rawBackup)
+              if (parsed?.access_token && parsed?.refresh_token) {
+                const { data: restored, error: restoreErr } = await supabase.auth.setSession({
+                  access_token: parsed.access_token,
+                  refresh_token: parsed.refresh_token,
+                })
+                if (!restoreErr && restored?.session) {
+                  session = restored.session
+                } else {
+                  localStorage.removeItem("veril_native_session_backup")
+                }
+              }
+            }
+          } catch {}
+        }
+
+        if (session?.access_token && session?.refresh_token && typeof window !== "undefined" && Capacitor.isNativePlatform()) {
+          try {
+            localStorage.setItem("veril_native_session_backup", JSON.stringify({
+              access_token: session.access_token,
+              refresh_token: session.refresh_token,
+            }))
+          } catch {}
+        }
 
         setSession(session)
         setUser(session?.user || null)
@@ -223,7 +274,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
             if (BankSyncPlugin && session.user.id) {
               const currentOrigin = typeof window !== "undefined" && window.location.origin.startsWith("http")
                 ? window.location.origin
-                : "https://leger-os.vercel.app"
+                : "https://getveril.vercel.app"
               BankSyncPlugin.setSyncContext({
                 userId: session.user.id,
                 baseUrl: currentOrigin
@@ -264,6 +315,22 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!isMounted) return
+      // Skip duplicate INITIAL_SESSION event already handled by initAuth() (avoids 2x profile fetch on boot)
+      if (event === "INITIAL_SESSION") return
+
+      if (session?.access_token && session?.refresh_token && typeof window !== "undefined" && Capacitor.isNativePlatform()) {
+        try {
+          localStorage.setItem("veril_native_session_backup", JSON.stringify({
+            access_token: session.access_token,
+            refresh_token: session.refresh_token,
+          }))
+        } catch {}
+      } else if (event === "SIGNED_OUT" && typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("veril_native_session_backup")
+        } catch {}
+      }
+
       setSession(session)
       setUser(session?.user || null)
 
@@ -283,7 +350,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           if (BankSyncPlugin && session.user.id) {
             BankSyncPlugin.setSyncContext({
               userId: session.user.id,
-              baseUrl: "https://leger-os.vercel.app"
+              baseUrl: "https://getveril.vercel.app"
             }).catch(() => {})
           }
 
@@ -394,7 +461,8 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       if (appUrlListener) appUrlListener.remove()
       if (appStateListener) appStateListener.remove()
     }
-  }, [router])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Tablet auto-collapse & localStorage preference sync
   useEffect(() => {
@@ -450,6 +518,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     try {
       localStorage.removeItem("leger_cached_profile")
+      localStorage.removeItem("veril_native_session_backup")
     } catch {}
     await supabase.auth.signOut()
     router.push('/login')

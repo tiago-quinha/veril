@@ -50,25 +50,45 @@ function validateAndSanitizeOllamaEndpoint(endpointStr: string): string {
     throw new Error("Ollama endpoint must use HTTP or HTTPS protocol.");
   }
 
-  const hostname = url.hostname.toLowerCase().trim();
+  const hostname = url.hostname.toLowerCase().trim().replace(/^\[|\]$/g, "");
 
-  // Block Cloud Provider Instance Metadata Service (IMDS) IPs & hostnames
+  // Block Cloud Provider Instance Metadata Service (IMDS), loopback & RFC1918 private networks
   const BLOCKED_HOSTS = [
     "169.254.169.254",
     "metadata.google.internal",
     "instance-data",
     "100.100.100.200",
     "169.254.170.2",
-    "fd00:ec2::254"
+    "fd00:ec2::254",
+    "localhost",
+    "0.0.0.0",
+    "::1",
+    "::",
   ];
 
-  if (BLOCKED_HOSTS.includes(hostname) || hostname.endsWith(".metadata.google.internal") || hostname.includes("169.254.169.254")) {
-    throw new Error("Access to cloud metadata IP addresses is forbidden.");
+  if (
+    BLOCKED_HOSTS.includes(hostname) ||
+    hostname.endsWith(".metadata.google.internal") ||
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".internal") ||
+    hostname.includes("169.254.169.254")
+  ) {
+    throw new Error("Access to local or internal metadata addresses is forbidden.");
   }
 
-  // Block IPv4 link-local (169.254.0.0/16) and multicast addresses
-  if (/^169\.254\./.test(hostname) || /^224\./.test(hostname)) {
-    throw new Error("Access to link-local and multicast addresses is forbidden.");
+  // Block IPv4 loopback (127.0.0.0/8), RFC1918 private ranges, CGNAT (100.64/10), link-local (169.254/16), multicast, and IPv6 ULA/link-local/IPv4-mapped
+  if (
+    /^127\./.test(hostname) ||
+    /^10\./.test(hostname) ||
+    /^192\.168\./.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname) ||
+    /^100\.(6[4-9]|[7-9]\d|1[0-1]\d|12[0-7])\./.test(hostname) ||
+    /^169\.254\./.test(hostname) ||
+    /^224\./.test(hostname) ||
+    /^::ffff:/i.test(hostname) ||
+    /^(fc|fd|fe80)/i.test(hostname)
+  ) {
+    throw new Error("Access to private, loopback, or link-local IP addresses is forbidden.");
   }
 
   return url.origin;
@@ -81,56 +101,76 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
 
   // 1. GOOGLE GEMINI (Default & Free Tier Pro)
   if (provider === "gemini") {
-    const rawApiKey = customKey || process.env.GOOGLE_GEMINI_API_KEY || "";
-    const cleanApiKey = rawApiKey.replace(/^\ufeff/g, "").trim();
-    if (!cleanApiKey) {
+    const cleanKey = (k: string) => k.replace(/^\ufeff/g, "").trim().replace(/^['"]|['"]$/g, "").trim();
+    const cleanedCustomKey = cleanKey(customKey);
+    const cleanedEnvKey = cleanKey(process.env.GOOGLE_GEMINI_API_KEY || "");
+    // Security: when a user supplies a custom BYOK key, NEVER fall back to the host server key (prevents quota bypass)
+    const keysToTry = cleanedCustomKey
+      ? [cleanedCustomKey]
+      : [cleanedEnvKey].filter(Boolean);
+
+    if (keysToTry.length === 0) {
       throw new Error("Gemini API key is missing. Configure it in settings or .env");
     }
-    const genAI = new GoogleGenerativeAI(cleanApiKey);
-    const preferredModel = process.env.GEMINI_MODEL || (options.modelType === "pro" ? "gemini-3.1-pro-preview" : "gemini-3.5-flash-lite");
+
+    const preferredModel = process.env.GEMINI_MODEL
+      ? process.env.GEMINI_MODEL.trim()
+      : options.modelType === "pro"
+        ? "gemini-3-flash-preview"
+        : "gemini-3-flash-preview";
+
     const candidateModels = Array.from(new Set([
-      preferredModel, 
-      "gemini-3.1-pro-preview",
+      preferredModel,
+      "gemini-3-flash-preview",
+      "gemini-3.1-flash-lite",
+      "gemini-2.5-flash",
       "gemini-3.5-flash-lite",
-      "gemini-3.6-flash", 
-      "gemini-2.5-flash", 
-      "gemini-1.5-pro",
-      "gemini-1.5-flash"
     ]));
-    
+
+    const MODEL_TIMEOUT_MS = 18000;
     let lastError: any = null;
     let success = false;
-    for (const mName of candidateModels) {
-      try {
-        const model = genAI.getGenerativeModel({ 
-          model: mName,
-          generationConfig: options.jsonMode ? { responseMimeType: "application/json" } : undefined
-        });
-        
-        let result;
-        if (options.imageBase64) {
-          result = await model.generateContent([
-            prompt,
-            {
-              inlineData: {
-                data: options.imageBase64,
-                mimeType: options.imageMimeType || "image/jpeg"
-              }
-            }
-          ]);
-        } else {
-          result = await model.generateContent(prompt);
-        }
 
-        const response = await result.response;
-        rawContent = response.text();
-        success = true;
-        break;
-      } catch (err: any) {
-        lastError = err;
-        console.warn(`Gemini model ${mName} failed, trying fallback...`, err?.message || err);
+    for (const activeKey of keysToTry) {
+      const genAI = new GoogleGenerativeAI(activeKey);
+      for (const mName of candidateModels) {
+        try {
+          const model = genAI.getGenerativeModel({
+            model: mName,
+            generationConfig: options.jsonMode ? { responseMimeType: "application/json" } : undefined
+          });
+
+          const callPromise = options.imageBase64
+            ? model.generateContent([
+                prompt,
+                {
+                  inlineData: {
+                    data: options.imageBase64,
+                    mimeType: options.imageMimeType || "image/jpeg"
+                  }
+                }
+              ])
+            : model.generateContent(prompt);
+
+          const result = await Promise.race([
+            callPromise,
+            new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error(`Gemini model ${mName} timed out after ${MODEL_TIMEOUT_MS / 1000}s`)), MODEL_TIMEOUT_MS)
+            ),
+          ]);
+
+          const response = await result.response;
+          rawContent = response.text();
+          success = true;
+          break;
+        } catch (err: any) {
+          lastError = err;
+          console.warn(`Gemini model ${mName} failed, trying fallback...`, err?.message || err);
+        }
       }
+      if (success) break;
     }
+
     if (!success) {
       throw lastError || new Error("Failed to generate content with Gemini API.");
     }

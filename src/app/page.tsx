@@ -8,7 +8,7 @@ import { redirect } from "next/navigation"
 export const dynamic = "force-dynamic"
 
 interface PageProps {
-  searchParams: Promise<{ cycleId?: string; onboarding?: string; force_onboarding?: string; resolveTxId?: string }>
+  searchParams: Promise<{ cycleId?: string; onboarding?: string; force_onboarding?: string; resolveTxId?: string; preview_empty?: string }>
 }
 
 export default async function DashboardPage({ searchParams }: PageProps) {
@@ -64,7 +64,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   }
 
   // Compute cycles in memory from already-fetched dataset (0 extra Postgres round-trips!)
-  const allExpenses = allTxRes.data || []
+  const isDevEmptyPreview = process.env.NODE_ENV === "development" && params?.preview_empty === "true"
+  const allExpenses = isDevEmptyPreview ? [] : (allTxRes.data || [])
   const cycles = computeCyclesFromExpenses(allExpenses, profile || undefined)
 
   if (cycles.length === 0) {
@@ -85,7 +86,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     : cycles[0]
 
   const categories = categoriesRes.data || []
-  const balances = balancesRes.data || []
+  const balances = isDevEmptyPreview ? [] : (balancesRes.data || [])
   const budgets = budgetsRes.data || []
   const paycheckKeyword = profile?.paycheck_keyword || "SALARY"
 

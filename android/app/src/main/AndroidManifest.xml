@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
+        android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -11,6 +13,7 @@
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:hardwareAccelerated="true"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
@@ -35,7 +38,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="leger-os.vercel.app" android:pathPrefix="/auth/callback" />
+                <data android:scheme="https" android:host="getveril.vercel.app" android:pathPrefix="/auth/callback" />
             </intent-filter>
 
         </activity>
@@ -61,7 +64,7 @@
 
         <receiver
             android:name=".LegerAlarmReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.legeros.app.TRIGGER_DAILY_BRIEF" />
             </intent-filter>
@@ -195,19 +198,34 @@
         </receiver>
     </application>
 
-    <!-- Permissions -->
+    <!-- Explicit package visibility for supported banking apps (Google Play compliant — no QUERY_ALL_PACKAGES) -->
+    <queries>
+        <package android:name="pt.santander.android" />
+        <package android:name="com.santander.app" />
+        <package android:name="pt.cgd.caixadirecta" />
+        <package android:name="pt.millenniumbcp.mbcp" />
+        <package android:name="pt.activobank.ab" />
+        <package android:name="pt.novobanco.nb" />
+        <package android:name="pt.bancobpi.bpiapp" />
+        <package android:name="pt.moey.app" />
+        <package android:name="pt.sibs.android.mbway" />
+        <package android:name="com.revolut.revolut" />
+        <package android:name="de.number26.android" />
+        <package android:name="com.transferwise.android" />
+        <package android:name="com.paypal.android.p2pmobile" />
+        <package android:name="com.imaginecurve.curve.prd" />
+        <package android:name="com.traderepublic.app" />
+        <package android:name="com.xtb.xstation5" />
+    </queries>
+
+    <!-- Permissions (Google Play compliant: removed USE_EXACT_ALARM, READ_MEDIA_IMAGES, QUERY_ALL_PACKAGES) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 </manifest>

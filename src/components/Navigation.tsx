@@ -124,7 +124,7 @@ export function Navigation() {
                 isSidebarCollapsed ? "flex-col gap-2 justify-center" : "justify-between"
               )}
             >
-              <Link href="/" prefetch={true} className="flex items-center gap-3 group min-w-0">
+              <Link href="/" prefetch={false} className="flex items-center gap-3 group min-w-0">
                 <LegerLogo size={30} variant="blade" className="transition-transform group-hover:scale-105" />
                 {!isSidebarCollapsed && (
                   <div className="min-w-0">
@@ -211,14 +211,14 @@ export function Navigation() {
                 <Link
                   key={item.name}
                   href={targetHref}
-                  prefetch={true}
+                  prefetch={false}
                   onClick={() => setPendingHref(targetHref)}
                   onMouseEnter={() => router.prefetch(targetHref)}
                   data-tour={item.name === "Ledger" ? "nav-ledger" : undefined}
                   title={isSidebarCollapsed ? item.name : undefined}
                   aria-label={item.name}
                   className={cn(
-                    "group relative flex items-center w-full rounded-[8px] transition-colors duration-150 select-none",
+                    "group relative isolate flex items-center w-full rounded-[8px] transition-colors duration-150 select-none",
                     isSidebarCollapsed ? "justify-center py-2.5 px-0" : "justify-between px-3 py-2.5",
                     isActive
                       ? "text-foreground"
@@ -356,68 +356,95 @@ export function Navigation() {
           className="md:hidden fixed bottom-0 left-0 right-0 z-[99999] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 pointer-events-none"
         >
           <div className="pointer-events-auto mx-auto max-w-md rounded-2xl bg-background/96 dark:bg-[#101015]/96 border border-foreground/[0.09] shadow-[0_12px_32px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] overflow-hidden">
-            {/* Portal slot for CycleMobileBar — seamlessly fuses cycle switcher into the top of the dock */}
-            <div id="veril-mobile-cycle-slot" />
+            {/* Persistent Blender-eased hydraulic cycle slot — smoothly collapses/expands right into the 1px seam across route switches AND Cycle <-> All-Time */}
+            {(() => {
+              const routeHasCycle =
+                activeHref === "/" ||
+                activeHref === "/portfolio" ||
+                activeHref === "/budgets" ||
+                activeHref === "/categories"
+              return (
+                <div
+                  style={{ contain: "layout style" }}
+                  className={cn(
+                    "grid w-full transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    routeHasCycle
+                      ? "grid-rows-[1fr] opacity-100 [&:has([data-cycle-visible='false'])]:grid-rows-[0fr] [&:has([data-cycle-visible='false'])]:opacity-0"
+                      : "grid-rows-[0fr] opacity-0 pointer-events-none"
+                  )}
+                >
+                  <div className="overflow-hidden min-h-0">
+                    <div
+                      id="veril-mobile-cycle-slot"
+                      className="h-9 w-full border-b border-foreground/[0.07] bg-foreground/[0.02]"
+                    />
+                  </div>
+                </div>
+              )
+            })()}
 
             <div className="px-1.5 py-1">
-              <div className="grid grid-cols-5 h-12 items-center">
-              {mobilePrimaryNav.map((item) => {
-                const targetHref = getTargetHref(item.href)
-                const isActive = activeHref === item.href
+              {(() => {
+                const primaryIdx = mobilePrimaryNav.findIndex((item) => activeHref === item.href)
+                const activeSlotIdx = (isMoreOpen || isSecondaryActive) ? 4 : primaryIdx
                 return (
-                  <Link
-                    key={item.name}
-                    href={targetHref}
-                    prefetch={true}
-                    onTouchStart={() => router.prefetch(targetHref)}
-                    onClick={() => {
-                      triggerHapticImpact(ImpactStyle.Light)
-                      setPendingHref(targetHref)
-                    }}
-                    data-tour={item.name === "Ledger" ? "nav-ledger-mobile" : undefined}
-                    aria-label={item.name}
-                    className={cn(
-                      "relative flex flex-col items-center justify-center gap-0.5 h-11 rounded-xl transition-colors select-none active:scale-95",
-                      isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="activeNavMobilePill"
-                        transition={{ type: "spring", stiffness: 520, damping: 36 }}
-                        className="absolute inset-0 -z-10 rounded-xl bg-foreground/[0.08] border border-foreground/[0.07]"
+                  <div className="relative isolate grid grid-cols-5 h-12 items-center">
+                    {/* Pure GPU CSS sliding pill (positive z-0 inside isolate so it never disappears behind dock bg) */}
+                    {activeSlotIdx >= 0 && (
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          transform: `translate3d(${activeSlotIdx * 100}%, 0, 0)`,
+                        }}
+                        className="pointer-events-none absolute left-0 top-0.5 bottom-0.5 w-1/5 z-0 rounded-xl bg-foreground/[0.08] border border-foreground/[0.07] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
                       />
                     )}
-                    <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={isActive ? 2.2 : 1.75} />
-                    <span className="text-[10px] font-medium leading-none tracking-tight">{item.name}</span>
-                  </Link>
-                )
-              })}
+                    {mobilePrimaryNav.map((item) => {
+                      const targetHref = getTargetHref(item.href)
+                      const isActive = !(isMoreOpen || isSecondaryActive) && activeHref === item.href
+                      return (
+                        <Link
+                          key={item.name}
+                          href={targetHref}
+                          prefetch={false}
+                          onTouchStart={() => router.prefetch(targetHref)}
+                          onClick={() => {
+                            triggerHapticImpact(ImpactStyle.Light)
+                            setIsMoreOpen(false)
+                            setPendingHref(targetHref)
+                          }}
+                          data-tour={item.name === "Ledger" ? "nav-ledger-mobile" : undefined}
+                          aria-label={item.name}
+                          className={cn(
+                            "relative z-10 flex flex-col items-center justify-center gap-0.5 h-11 rounded-xl transition-colors select-none active:scale-95",
+                            isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={isActive ? 2.2 : 1.75} />
+                          <span className="text-[10px] font-medium leading-none tracking-tight">{item.name}</span>
+                        </Link>
+                      )
+                    })}
 
-              {/* 5th Slot: More Utility Sheet */}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHapticImpact(ImpactStyle.Light)
-                  setIsMoreOpen((prev) => !prev)
-                }}
-                aria-label="More navigation and tools"
-                className={cn(
-                  "relative flex flex-col items-center justify-center gap-0.5 h-11 rounded-xl transition-colors select-none cursor-pointer active:scale-95",
-                  isMoreOpen || isSecondaryActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {(isMoreOpen || isSecondaryActive) && (
-                  <motion.span
-                    layoutId="activeNavMobilePill"
-                    transition={{ type: "spring", stiffness: 520, damping: 36 }}
-                    className="absolute inset-0 -z-10 rounded-xl bg-foreground/[0.08] border border-foreground/[0.07]"
-                  />
-                )}
-                <LayoutGrid className="h-[18px] w-[18px] shrink-0" strokeWidth={isMoreOpen || isSecondaryActive ? 2.2 : 1.75} />
-                <span className="text-[10px] font-medium leading-none tracking-tight">More</span>
-              </button>
-              </div>
+                    {/* 5th Slot: More Utility Sheet */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHapticImpact(ImpactStyle.Light)
+                        setIsMoreOpen((prev) => !prev)
+                      }}
+                      aria-label="More navigation and tools"
+                      className={cn(
+                        "relative z-10 flex flex-col items-center justify-center gap-0.5 h-11 rounded-xl transition-colors select-none cursor-pointer active:scale-95",
+                        isMoreOpen || isSecondaryActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <LayoutGrid className="h-[18px] w-[18px] shrink-0" strokeWidth={isMoreOpen || isSecondaryActive ? 2.2 : 1.75} />
+                      <span className="text-[10px] font-medium leading-none tracking-tight">More</span>
+                    </button>
+                  </div>
+                )
+              })()}
             </div>
           </div>
         </nav>
@@ -445,7 +472,7 @@ export function Navigation() {
               onDragEnd={(_, info) => {
                 if (info.offset.y > 70 || info.velocity.y > 350) setIsMoreOpen(false)
               }}
-              className="relative z-10 w-full bg-[#101015] border-t border-white/[0.14] rounded-t-2xl px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-4"
+              className="relative z-10 w-full bg-popover dark:bg-[#101015] border-t border-border dark:border-white/[0.14] rounded-t-2xl px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-4"
             >
               <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto my-1.5 cursor-grab active:cursor-grabbing" />
 
@@ -469,7 +496,7 @@ export function Navigation() {
                   type="button"
                   onClick={() => setIsMoreOpen(false)}
                   aria-label="Close workspace controls"
-                  className="h-10 w-10 rounded-full bg-white/[0.05] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.1] cursor-pointer shrink-0"
+                  className="h-10 w-10 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.1] cursor-pointer shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -484,7 +511,7 @@ export function Navigation() {
                     <Link
                       key={item.name}
                       href={targetHref}
-                      prefetch={true}
+                      prefetch={false}
                       onClick={() => {
                         triggerHapticImpact(ImpactStyle.Light)
                         setPendingHref(targetHref)

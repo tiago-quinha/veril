@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react"
 import { motion, AnimatePresence, useAnimation, useMotionValue, useDragControls } from "framer-motion"
-import { Brain, Cpu, MessageSquare, Mic, MicOff, Send, X, RefreshCcw, Sparkles, Lock, ChevronUp, ChevronDown, Globe, ArrowUpRight, History, Plus, Trash2, Clock, MessageSquarePlus, MessagesSquare, ChevronRight, Check, PieChart, TrendingUp, Activity, Radio, Command, Search } from "lucide-react"
+import { Brain, Cpu, MessageSquare, Mic, MicOff, Send, X, RefreshCcw, Lock, ChevronUp, ChevronDown, Globe, ArrowUpRight, History, Plus, Trash2, Clock, MessageSquarePlus, MessagesSquare, ChevronRight, Check, PieChart, TrendingUp, Activity, Radio, Command, Search, Copy } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useSystem } from "@/lib/SystemContext"
 import { getAIHeaders } from "@/lib/ai-client"
@@ -10,6 +10,8 @@ import { usePathname } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
+import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
+import { SlideToConfirm } from "@/components/ui/slide-to-confirm"
 
 export interface TransactionDraft {
   merchant: string
@@ -32,10 +34,29 @@ export function parseTransactionDraft(text: string): { cleanText: string; draft:
   }
 }
 
+export interface AIMetricPill {
+  label: string
+  value: string
+  tone?: "positive" | "negative" | "neutral"
+}
+
+export interface AIActionDraft {
+  type: string
+  title: string
+  description: string
+  before?: string
+  after?: string
+  payload: Record<string, any>
+}
+
 export interface Message {
   sender: "user" | "assistant"
   text: string
   timestamp: number
+  metrics?: AIMetricPill[]
+  actions?: AIActionDraft[]
+  actionStatus?: "pending" | "applied" | "dismissed"
+  actionSummary?: string
   webSearched?: boolean
   webSearchQuery?: string | null
   webSources?: { title: string; snippet: string; url: string; source: string }[]
@@ -63,7 +84,7 @@ export const SLASH_COMMANDS: SlashCommandItem[] = [
     command: "/projection",
     label: "Smart Forecasting",
     description: "Simulate balance & surplus (/projection [e.g. if 10€ daily burn])",
-    icon: Sparkles,
+    icon: Activity,
     promptTemplate: (arg: string) => arg 
       ? `Simulate my end-of-cycle balance and projected cash flow with this specific scenario: "${arg}". Factor this assumption into the recency decay projection engine.` 
       : "Simulate my end-of-cycle balance and projected net cash flow surplus using the recency decay projection engine."
@@ -155,13 +176,13 @@ export const renderFormattedText = (text: string) => {
       const bodyRows = hasHeader ? currentTableRows.slice(2) : currentTableRows;
       
       elements.push(
-        <div key={`table-wrapper-${key}`} className="overflow-x-auto w-full my-2 border border-border/80 rounded bg-secondary/10">
-          <table className="w-full text-left text-[10px] border-collapse font-mono">
+        <div key={`table-wrapper-${key}`} className="overflow-x-auto w-full my-2.5 border border-border/70 dark:border-white/[0.1] rounded-xl bg-background/40">
+          <table className="w-full text-left text-[11px] border-collapse font-mono num-tabular">
             {headerRow && (
               <thead>
-                <tr className="border-b border-border bg-secondary/50">
+                <tr className="border-b border-border/70 bg-foreground/[0.04] dark:bg-white/[0.04]">
                   {headerRow.map((cell, idx) => (
-                    <th key={idx} className="p-2 font-bold uppercase text-[9px] tracking-wider border-r border-border/40 last:border-r-0">
+                    <th key={idx} className="px-2.5 py-2 font-semibold uppercase text-[9.5px] tracking-wider text-muted-foreground border-r border-border/30 last:border-r-0 whitespace-nowrap">
                       {renderInlineMarkup(cell.trim())}
                     </th>
                   ))}
@@ -170,9 +191,9 @@ export const renderFormattedText = (text: string) => {
             )}
             <tbody>
               {bodyRows.map((row, rIdx) => (
-                <tr key={rIdx} className="border-b border-border/30 last:border-0 hover:bg-secondary/20 transition-colors">
+                <tr key={rIdx} className="border-b border-border/30 last:border-0 hover:bg-foreground/[0.03] transition-colors">
                   {row.map((cell, cIdx) => (
-                    <td key={cIdx} className="p-2 border-r border-border/20 last:border-r-0 text-foreground/95">
+                    <td key={cIdx} className="px-2.5 py-2 border-r border-border/20 last:border-r-0 text-foreground/95 whitespace-nowrap">
                       {renderInlineMarkup(cell.trim())}
                     </td>
                   ))}
@@ -198,6 +219,38 @@ export const renderFormattedText = (text: string) => {
     }
   };
 
+  function highlightFinancialTokens(text: string, keyPrefix: string): React.ReactNode {
+    // Highlight signed currency (+€1,234.56 / -€14.80), unsigned currency (€1,234.56), and signed/unsigned percentages (+31.8% / -12%)
+    const tokenRegex = /([+-](?:€|\$|£)\d[\d,]*(?:\.\d+)?|[+-]\d+(?:\.\d+)?%|(?:€|\$|£)\d[\d,]*(?:\.\d+)?(?:\s*\/\s*(?:day|mo|month|yr|d))?|\b\d+(?:\.\d+)?%)/g;
+    const segments = text.split(tokenRegex);
+    if (segments.length === 1) return text;
+    return segments.map((seg, idx) => {
+      if (!seg) return null;
+      if (/^\+(?:€|\$|£)\d|^\+\d+(?:\.\d+)?%/.test(seg)) {
+        return (
+          <span key={`${keyPrefix}-${idx}`} className="font-mono font-semibold text-emerald-500 dark:text-emerald-400 num-tabular">
+            {seg}
+          </span>
+        );
+      }
+      if (/^-(?:€|\$|£)\d|^-\d+(?:\.\d+)?%/.test(seg)) {
+        return (
+          <span key={`${keyPrefix}-${idx}`} className="font-mono font-semibold text-rose-500 dark:text-rose-400 num-tabular">
+            {seg}
+          </span>
+        );
+      }
+      if (/^(?:€|\$|£)\d|^\d+(?:\.\d+)?%$/.test(seg)) {
+        return (
+          <span key={`${keyPrefix}-${idx}`} className="font-mono font-semibold text-foreground num-tabular">
+            {seg}
+          </span>
+        );
+      }
+      return seg;
+    });
+  }
+
   function renderInlineMarkup(str: string): React.ReactNode {
     if (!str) return "";
     // Match inline code (`...`) and bold (**...**)
@@ -205,15 +258,15 @@ export const renderFormattedText = (text: string) => {
     return parts.map((part, i) => {
       if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
         return (
-          <code key={i} className="px-1.5 py-0.5 rounded bg-secondary/80 font-mono text-[10px] text-foreground border border-border/40 font-semibold">
+          <code key={i} className="px-1.5 py-0.5 rounded bg-secondary/80 font-mono text-[11px] text-foreground border border-border/40 font-semibold">
             {part.slice(1, -1)}
           </code>
         );
       }
       if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-        return <strong key={i} className="text-foreground font-bold">{part.slice(2, -2)}</strong>;
+        return <strong key={i} className="text-foreground font-semibold">{highlightFinancialTokens(part.slice(2, -2), `b-${i}`)}</strong>;
       }
-      return part;
+      return <React.Fragment key={i}>{highlightFinancialTokens(part, `t-${i}`)}</React.Fragment>;
     });
   }
 
@@ -242,19 +295,19 @@ export const renderFormattedText = (text: string) => {
       const headingText = headingMatch[2];
       if (level === 1) {
         elements.push(
-          <h1 key={i} className="text-base md:text-lg font-bold font-sans tracking-tighter uppercase text-foreground mt-4 mb-2 border-b border-border pb-1">
+          <h1 key={i} className="text-[15px] font-bold font-sans tracking-tight text-foreground mt-4 mb-2 border-b border-border/60 pb-1.5">
             {renderInlineMarkup(headingText)}
           </h1>
         );
       } else if (level === 2) {
         elements.push(
-          <h2 key={i} className="text-sm md:text-base font-bold font-sans tracking-tighter uppercase text-foreground mt-3.5 mb-1.5 border-b border-border/60 pb-1">
+          <h2 key={i} className="text-[14px] font-semibold font-sans tracking-tight text-foreground mt-3.5 mb-1.5">
             {renderInlineMarkup(headingText)}
           </h2>
         );
       } else {
         elements.push(
-          <h3 key={i} className="text-xs md:text-sm font-bold font-sans tracking-tighter uppercase text-foreground mt-3 mb-1 border-b border-border/40 pb-1 flex items-center gap-1.5">
+          <h3 key={i} className="text-[12.5px] font-semibold font-sans tracking-tight text-foreground/90 mt-3 mb-1 flex items-center gap-1.5">
             {renderInlineMarkup(headingText)}
           </h3>
         );
@@ -307,9 +360,9 @@ export const renderFormattedText = (text: string) => {
 
     // 7. Normal Paragraph or Empty Line
     if (trimmedLine === "") {
-      elements.push(<div key={i} className="h-1" />);
+      elements.push(<div key={i} className="h-2" />);
     } else {
-      elements.push(<p key={i} className="my-0.5 leading-relaxed text-foreground/90">{renderInlineMarkup(line)}</p>);
+      elements.push(<p key={i} className="leading-[1.6] text-foreground/90">{renderInlineMarkup(line)}</p>);
     }
   }
 
@@ -317,7 +370,7 @@ export const renderFormattedText = (text: string) => {
   flushTable(lines.length);
   flushQuote(lines.length);
 
-  return <div className="space-y-0.5">{elements}</div>;
+  return <div className="space-y-1.5">{elements}</div>;
 };
 
 // Custom typewriter typing effect that parses markdown boldly
@@ -388,9 +441,7 @@ function ThinkingIndicator({ query = "" }: { query?: string }) {
       exit={{ opacity: 0, y: -10 }}
       className="flex gap-3 max-w-[85%] mr-auto items-start shrink-0"
     >
-      <div className="p-1.5 bg-foreground text-background border border-border h-9 w-9 flex items-center justify-center shrink-0 rounded-md shadow-sm">
-        <Brain className="h-4 w-4 animate-pulse" />
-      </div>
+      <VerilAIAvatar size="md" thinking className="mt-0.5" />
       <div className="w-[260px] sm:w-[280px] h-9 px-3 bg-secondary/40 text-muted-foreground border border-border/60 rounded-lg rounded-tl-none text-xs italic animate-pulse flex items-center justify-between gap-2 overflow-hidden shrink-0">
         <div className="flex-1 min-w-0 overflow-hidden relative">
           <AnimatePresence mode="wait">
@@ -595,11 +646,123 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
     default:
       return [
         {
-          banner: `Analyzing live financial telemetry...`,
+          banner: `Analyzing your current cycle...`,
           query: `How is my paycheck cycle progressing?`
         }
       ]
   }
+}
+
+function AIActionCard({
+  actions,
+  status,
+  appliedSummary,
+  onConfirm,
+  onDismiss,
+}: {
+  actions: AIActionDraft[]
+  status: "pending" | "applied" | "dismissed"
+  appliedSummary?: string
+  onConfirm: () => Promise<void>
+  onDismiss: () => void
+}) {
+  const [isApplying, setIsApplying] = useState(false)
+
+  if (status === "dismissed") {
+    return (
+      <div className="px-3 py-2 rounded-xl border border-border/50 bg-foreground/[0.02] dark:bg-white/[0.02] text-[11px] text-muted-foreground">
+        Action dismissed
+      </div>
+    )
+  }
+
+  if (status === "applied") {
+    return (
+      <div className="px-3.5 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-start gap-2.5 text-xs">
+        <div className="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0 mt-0.5">
+          <Check className="h-3 w-3 stroke-[3]" />
+        </div>
+        <div className="min-w-0">
+          <p className="font-semibold text-emerald-400 leading-tight">
+            {actions.length > 1 ? `Applied ${actions.length} changes` : "Applied"}
+          </p>
+          {appliedSummary && (
+            <p className="text-[11px] text-foreground/80 mt-0.5 leading-snug">{appliedSummary}</p>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  const handleApply = async () => {
+    if (isApplying) return
+    setIsApplying(true)
+    try {
+      await onConfirm()
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to apply action")
+    } finally {
+      setIsApplying(false)
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.035] p-3.5 space-y-3">
+      <div className="space-y-2 divide-y divide-border/50 dark:divide-white/[0.06]">
+        {actions.map((act, idx) => (
+          <div key={idx} className={cn("space-y-1", idx > 0 && "pt-2")}>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-semibold text-foreground leading-snug">{act.title}</p>
+            </div>
+            {act.description && (
+              <p className="text-[11px] text-muted-foreground leading-snug">{act.description}</p>
+            )}
+            {(act.before || act.after) && (
+              <div className="inline-flex items-center gap-1.5 pt-0.5 text-[11px] font-mono">
+                {act.before && (
+                  <span className="px-2 py-0.5 rounded-md bg-foreground/[0.05] dark:bg-white/[0.05] text-muted-foreground line-through">
+                    {act.before}
+                  </span>
+                )}
+                {act.before && act.after && <span className="text-muted-foreground">→</span>}
+                {act.after && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-semibold">
+                    {act.after}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-2 pt-1">
+        <button
+          type="button"
+          disabled={isApplying}
+          onClick={handleApply}
+          className="flex-1 h-9 px-3 rounded-lg bg-foreground text-background hover:bg-foreground/90 text-xs font-semibold transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+        >
+          <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+          <span>
+            {isApplying
+              ? "Applying..."
+              : actions.length > 1
+                ? `Apply All (${actions.length})`
+                : "Confirm"}
+          </span>
+        </button>
+        <button
+          type="button"
+          disabled={isApplying}
+          onClick={onDismiss}
+          className="h-9 px-3 rounded-lg border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  )
 }
 
 function TransactionDraftCard({
@@ -644,7 +807,7 @@ function TransactionDraftCard({
     <div className="mt-2.5 p-3.5 bg-card border border-border rounded-xl shadow-xl space-y-3 font-mono">
       <div className="flex items-center justify-between border-b border-border/40 pb-2">
         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-emerald-500" /> New Transaction Detected
+          <VerilAIAvatar size="xs" /> New Transaction Detected
         </span>
         <span className="text-[10px] text-muted-foreground font-sans">
           {draft.date || "Today"}
@@ -662,19 +825,18 @@ function TransactionDraftCard({
       </div>
 
       <div className="flex items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={handleConfirm}
+        <SlideToConfirm
+          label="Slide to log"
+          confirmedLabel="Logged"
+          onConfirm={handleConfirm}
           disabled={status === "saving"}
-          className="flex-1 h-8 bg-foreground text-background hover:bg-foreground/90 text-[10px] font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer rounded-lg shadow-sm"
-        >
-          {status === "saving" ? "Adding to ledger..." : "Confirm & Add to Ledger"}
-        </button>
+          className="flex-1"
+        />
         <button
           type="button"
           onClick={() => setStatus("cancelled")}
           disabled={status === "saving"}
-          className="px-3 h-8 bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer rounded-lg border border-border/60"
+          className="px-3 h-9 bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer rounded-[9px] border border-border/60 shrink-0"
         >
           Cancel
         </button>
@@ -745,9 +907,9 @@ export function LegerAIAssistant() {
   const PLACEHOLDER_ROTATION = useMemo(() => [
     "Ask assistant...",
     "Type / for quick commands...",
-    "Try /projection if 10€ burn...",
-    "Try /portfolio compare ALAB...",
-    "Try /breakdown, /radar, /audit...",
+    "Ask how much you spent this week...",
+    "What if I spend €80 today?",
+    "Review my budgets or subscriptions...",
   ], [])
   const [placeholderIdx, setPlaceholderIdx] = useState(0)
 
@@ -911,13 +1073,7 @@ export function LegerAIAssistant() {
     setIsLoading(false)
     const now = Date.now()
     const newId = `session_${now}_${Math.random().toString(36).substr(2, 6)}`
-    const initial = initialMsgs || [
-      {
-        sender: "assistant",
-        text: `Hello **${userName}**, how can I help you manage your finances today?`,
-        timestamp: now
-      }
-    ]
+    const initial = initialMsgs || []
     const newSession: ChatSession = {
       id: newId,
       title: customTitle || "New Chat",
@@ -944,7 +1100,7 @@ export function LegerAIAssistant() {
     setIsPillExpanded(false)
 
     if (pillScenario?.query) {
-      const cleanTitle = pillScenario.banner ? pillScenario.banner.replace(/\.\.\.$/, "") : "Financial Telemetry"
+      const cleanTitle = pillScenario.banner ? pillScenario.banner.replace(/\.\.\.$/, "") : "Cycle Overview"
       const newSessionId = createNewChat(cleanTitle)
       if (handleQueryRef.current) {
         handleQueryRef.current(pillScenario.query, newSessionId)
@@ -1024,7 +1180,13 @@ export function LegerAIAssistant() {
       const handleTelemetryUpdate = () => {
         setTelemetry((window as any).__leger_cycle_telemetry)
       }
-      const handleOpenAi = () => setIsOpen(true)
+      const handleOpenAi = (e?: Event) => {
+        setIsOpen(true)
+        const customPrompt = (e as CustomEvent<{ prompt?: string }> | undefined)?.detail?.prompt
+        if (customPrompt && typeof customPrompt === "string") {
+          setInputVal(customPrompt)
+        }
+      }
 
       window.addEventListener("leger_telemetry_updated", handleTelemetryUpdate)
       window.addEventListener("open-leger-ai", handleOpenAi)
@@ -1114,13 +1276,7 @@ export function LegerAIAssistant() {
           title: "New Chat",
           createdAt: now,
           updatedAt: now,
-          messages: [
-            {
-              sender: "assistant",
-              text: `Hello **${userName}**, how can I help you manage your finances today?`,
-              timestamp: now
-            }
-          ]
+          messages: []
         }
         setSessions([defaultSession])
         setActiveSessionId(defaultSession.id)
@@ -1225,7 +1381,7 @@ export function LegerAIAssistant() {
           name: "Ledger",
           suggestions: [
             "Show my most expensive transactions",
-            "Are there any unclassified items?",
+            "Are there any uncategorized items?",
             "List recent credit card spending"
           ]
         }
@@ -1277,7 +1433,7 @@ export function LegerAIAssistant() {
 
   // Trigger page-aware context welcome if chat is empty or context switches
   const handleAssistantWelcome = () => {
-    const welcomeText = `You're viewing your **${pageContext.name}**. I'm synced to your active cycle telemetry. What would you like to inspect or analyze?`
+    const welcomeText = `You're viewing your **${pageContext.name}**. I'm synced to your active cycle. What would you like to check?`
     
     if (messages.length > 0 && messages[messages.length - 1].text.includes(pageContext.name)) {
       return
@@ -1406,7 +1562,7 @@ export function LegerAIAssistant() {
     }
     const controller = new AbortController()
     abortControllerRef.current = controller
-    const timeoutId = setTimeout(() => controller.abort(), 35000)
+    const timeoutId = setTimeout(() => controller.abort(), 60000)
 
     try {
       const { data: categoriesData } = await supabase
@@ -1441,10 +1597,23 @@ export function LegerAIAssistant() {
 
       const data = await response.json()
       if (response.ok) {
+        const cleanMetrics: AIMetricPill[] | undefined = Array.isArray(data.metrics)
+          ? data.metrics
+              .filter((m: any) => m && typeof m.label === "string" && typeof m.value === "string")
+              .slice(0, 3)
+          : undefined
+        const cleanActions: AIActionDraft[] | undefined = Array.isArray(data.actions)
+          ? data.actions
+              .filter((a: any) => a && typeof a.type === "string" && typeof a.title === "string" && a.payload && typeof a.payload === "object")
+              .slice(0, 4)
+          : undefined
         const assistantMsg: Message = {
           sender: "assistant",
           text: data.message,
           timestamp: Date.now(),
+          metrics: cleanMetrics && cleanMetrics.length > 0 ? cleanMetrics : undefined,
+          actions: cleanActions && cleanActions.length > 0 ? cleanActions : undefined,
+          actionStatus: cleanActions && cleanActions.length > 0 ? "pending" : undefined,
           webSearched: data.webSearched,
           webSearchQuery: data.webSearchQuery,
           webSources: data.webSources,
@@ -1510,7 +1679,7 @@ export function LegerAIAssistant() {
       let displayError = ""
       if (isSuperUser) {
         displayError = err?.name === "AbortError" 
-          ? "Query timed out after 45s. [Super User Debug: AbortError]"
+          ? "Query timed out after 60s. [Super User Debug: AbortError]"
           : `Connection lost. [Super User Debug: ${err?.message || "Unable to reach AI engine"}]`
       } else {
         displayError = err?.name === "AbortError"
@@ -1569,40 +1738,38 @@ export function LegerAIAssistant() {
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 28, stiffness: 320 }}
-                className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-20 sm:left-auto sm:right-6 w-full sm:w-[420px] h-[84vh] sm:h-[560px] max-h-[92vh] sm:max-h-[calc(100vh-140px)] border-t border-x sm:border border-white/[0.12] bg-[#101015]/98 backdrop-blur-xl shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-sans z-[100005]"
+                className="absolute pointer-events-auto bottom-0 left-0 right-0 sm:bottom-20 sm:left-auto sm:right-6 w-full sm:w-[440px] h-[88dvh] sm:h-[600px] max-h-[92dvh] sm:max-h-[calc(100vh-120px)] border-t border-x sm:border border-border dark:border-white/[0.12] bg-popover/98 dark:bg-[#0e0e13]/98 backdrop-blur-xl shadow-[0_-16px_48px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl font-sans z-[100005]"
               >
                 {/* Drag Handle Bar */}
                 <div 
-                  className="w-full flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none" 
+                  className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none" 
                   onPointerDown={(e) => sheetDragControls.start(e)}
                 >
-                  <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
+                  <div className="w-10 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full" />
                 </div>
 
                 {/* Chat Header */}
                 <div 
-                  className="px-4 pb-3 pt-1 border-b border-white/[0.08] flex items-center justify-between z-10 cursor-grab active:cursor-grabbing select-none touch-none"
+                  className="px-4 pb-3 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between gap-2 z-10 cursor-grab active:cursor-grabbing select-none touch-none"
                   onPointerDown={(e) => {
                     if (!(e.target as HTMLElement).closest('button, input, select, a')) {
                       sheetDragControls.start(e)
                     }
                   }}
                 >
-                  <div className="flex items-center gap-2.5 max-w-[60%]">
-                    <div className="h-8 w-8 bg-white/[0.06] border border-white/[0.1] rounded-[8px] flex items-center justify-center shrink-0">
-                      <Brain className="h-4 w-4 text-foreground" />
-                    </div>
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <VerilAIAvatar size="md" thinking={isLoading} />
                     <button
                       onClick={() => setIsHistoryViewOpen(prev => !prev)}
-                      className="text-left truncate group flex items-center gap-1.5 hover:bg-white/[0.05] px-1.5 py-0.5 rounded-[7px] transition-colors cursor-pointer"
-                      title="Switch or view past chats (30-day retention)"
+                      className="text-left min-w-0 group flex items-center gap-1.5 hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05] px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                      title="Switch or view past chats"
                     >
-                      <div className="truncate">
-                        <h3 className="text-xs font-bold uppercase tracking-wider font-sans truncate flex items-center gap-1 text-foreground">
+                      <div className="min-w-0">
+                        <h3 className="text-[13px] font-semibold tracking-tight font-sans truncate flex items-center gap-1 text-foreground">
                           <span className="truncate">{activeSession?.title || "Veril AI"}</span>
-                          <ChevronDown className={cn("h-3 w-3 text-muted-foreground transition-transform shrink-0", isHistoryViewOpen && "rotate-180")} />
+                          <ChevronDown className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform shrink-0", isHistoryViewOpen && "rotate-180")} />
                         </h3>
-                        <p className="text-[9px] font-mono text-muted-foreground uppercase truncate">Context: {pageContext.name}</p>
+                        <p className="text-[10px] font-sans text-muted-foreground truncate">{pageContext.name}</p>
                       </div>
                     </button>
                   </div>
@@ -1611,7 +1778,7 @@ export function LegerAIAssistant() {
                     <button 
                       onClick={() => createNewChat()}
                       title="New chat"
-                      className="h-8 w-8 rounded-[8px] flex items-center justify-center hover:bg-white/[0.08] border border-transparent hover:border-white/[0.1] transition-all cursor-pointer text-muted-foreground hover:text-foreground"
+                      className="h-8 w-8 rounded-[8px] flex items-center justify-center hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] border border-transparent hover:border-foreground/25 dark:hover:border-white/[0.1] transition-all cursor-pointer text-muted-foreground hover:text-foreground"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -1620,7 +1787,7 @@ export function LegerAIAssistant() {
                       title="30-day Chat History"
                       className={cn(
                         "h-8 w-8 rounded-[8px] flex items-center justify-center border transition-all cursor-pointer",
-                        isHistoryViewOpen ? "bg-foreground text-background border-foreground" : "hover:bg-white/[0.08] border-transparent hover:border-white/[0.1] text-muted-foreground hover:text-foreground"
+                        isHistoryViewOpen ? "bg-foreground text-background border-foreground" : "hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] border-transparent hover:border-foreground/25 dark:hover:border-white/[0.1] text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <History className="h-3.5 w-3.5" />
@@ -1628,7 +1795,7 @@ export function LegerAIAssistant() {
                     <button 
                       onClick={() => setIsOpen(false)}
                       title="Close"
-                      className="h-8 w-8 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center transition-all cursor-pointer text-muted-foreground hover:text-foreground"
+                      className="h-8 w-8 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center transition-all cursor-pointer text-muted-foreground hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -1643,20 +1810,20 @@ export function LegerAIAssistant() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 15 }}
                       transition={{ duration: 0.2 }}
-                      className="absolute inset-0 bg-[#101015] z-30 flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-sans"
+                      className="absolute inset-0 bg-popover dark:bg-[#101015] z-30 flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl font-sans"
                     >
                       {/* Drag Handle Bar */}
                       <div 
                         className="w-full flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none" 
                         onPointerDown={(e) => sheetDragControls.start(e)}
                       >
-                        <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
+                        <div className="w-12 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full" />
                       </div>
 
                       {/* History Header */}
-                      <div className="px-4 pb-3 pt-1 border-b border-white/[0.08] flex items-center justify-between z-10 shrink-0">
+                      <div className="px-4 pb-3 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between z-10 shrink-0">
                         <div className="flex items-center gap-2.5">
-                          <div className="h-8 w-8 bg-white/[0.06] border border-white/[0.1] rounded-[8px] flex items-center justify-center shrink-0">
+                          <div className="h-8 w-8 bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.1] rounded-[8px] flex items-center justify-center shrink-0">
                             <History className="h-4 w-4 text-foreground" />
                           </div>
                           <div>
@@ -1667,7 +1834,7 @@ export function LegerAIAssistant() {
                         <button
                           onClick={() => setIsHistoryViewOpen(false)}
                           title="Close history"
-                          className="h-8 w-8 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center transition-all cursor-pointer text-muted-foreground hover:text-foreground"
+                          className="h-8 w-8 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center transition-all cursor-pointer text-muted-foreground hover:text-foreground"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -1677,7 +1844,7 @@ export function LegerAIAssistant() {
                       <div className="flex-1 space-y-2 overflow-y-auto p-4 pb-20 scrollbar-thin">
                         {sessions.length === 0 ? (
                           <div className="h-full min-h-[200px] flex flex-col items-center justify-center p-6 text-center space-y-3 my-auto">
-                            <div className="p-3 bg-white/[0.04] border border-white/[0.08] rounded-full text-muted-foreground">
+                            <div className="p-3 bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.08] rounded-full text-muted-foreground">
                               <MessagesSquare className="h-5 w-5 opacity-60" />
                             </div>
                             <div className="space-y-1 font-mono">
@@ -1702,8 +1869,8 @@ export function LegerAIAssistant() {
                                 className={cn(
                                   "p-3 rounded-[10px] border text-left transition-all cursor-pointer group flex items-center justify-between gap-3",
                                   isActive
-                                    ? "bg-white/[0.07] border-foreground/40 shadow-sm"
-                                    : "bg-white/[0.02] hover:bg-white/[0.05] border-white/[0.08]"
+                                    ? "bg-foreground/[0.07] dark:bg-white/[0.07] border-foreground/40 shadow-sm"
+                                    : "bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05] border-border dark:border-white/[0.08]"
                                 )}
                               >
                                 <div className="flex-1 min-w-0 space-y-1">
@@ -1745,7 +1912,7 @@ export function LegerAIAssistant() {
                       </div>
 
                       {/* Bottom Footer Notice */}
-                      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] text-[9px] font-mono text-muted-foreground text-center bg-[#101015] shrink-0">
+                      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border dark:border-white/[0.08] text-[9px] font-mono text-muted-foreground text-center bg-popover dark:bg-[#101015] shrink-0">
                         Sessions auto-expire after 30 days.
                       </div>
 
@@ -1774,7 +1941,7 @@ export function LegerAIAssistant() {
                         initial={{ scale: 0.95, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0.95, opacity: 0 }}
-                        className="bg-[#101015] border border-white/[0.12] rounded-2xl p-5 w-full max-w-[320px] shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-4"
+                        className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-5 w-full max-w-[320px] shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-4"
                       >
                         <div className="space-y-1.5">
                           <h4 className="text-sm font-bold text-foreground">Delete Chat Session</h4>
@@ -1782,10 +1949,10 @@ export function LegerAIAssistant() {
                             Are you sure you want to permanently delete <span className="font-semibold text-foreground">&quot;{sessionToDelete.title}&quot;</span>? This action cannot be undone.
                           </p>
                         </div>
-                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border dark:border-white/[0.08]">
                           <button
                             onClick={() => setSessionToDelete(null)}
-                            className="px-3.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/[0.06] rounded-[8px] transition-colors cursor-pointer"
+                            className="px-3.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] rounded-[8px] transition-colors cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -1816,19 +1983,78 @@ export function LegerAIAssistant() {
                     />
                   </div>
                 ) : (
-                <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 z-10 scrollbar-thin">
+                <div ref={chatContainerRef} className="flex-1 overflow-y-auto px-3.5 py-4 space-y-4 z-10">
                   {messages.length === 0 ? (
                     <motion.div 
-                      initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.25, ease: "easeOut" }}
-                      className="flex gap-3 max-w-[85%] items-start mr-auto"
+                      className="space-y-4 pt-2"
                     >
-                      <div className="p-1.5 bg-foreground text-background border border-border h-fit shrink-0 rounded-md shadow-sm">
-                        <Brain className="h-3 w-3" />
+                      {/* Welcome Hero */}
+                      <div className="flex flex-col items-center text-center space-y-2 py-2">
+                        <VerilAIAvatar size="lg" />
+                        <div className="space-y-0.5">
+                          <h4 className="text-base font-bold tracking-tight text-foreground">
+                            Hi {userName}
+                          </h4>
+                          <p className="text-xs text-muted-foreground max-w-[260px]">
+                            Ask about your spending pace, budget limits, subscriptions, or portfolio.
+                          </p>
+                        </div>
                       </div>
-                      <div className="px-4 py-3 sm:p-3 rounded-2xl text-[15px] sm:text-sm leading-relaxed font-sans font-medium shadow-sm bg-secondary/40 text-foreground/90 border-border/40 rounded-tl-none">
-                        Hello <strong>{userName}</strong>, how can I help you manage your finances today?
+
+                      {/* Live Telemetry Snapshot Pills */}
+                      {telemetry && (
+                        <div className="grid grid-cols-3 gap-2">
+                          <div className="p-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border/60 dark:border-white/[0.08] space-y-0.5">
+                            <span className="text-[10px] text-muted-foreground block">Cycle Net</span>
+                            <span className={cn(
+                              "text-xs font-mono font-bold num-tabular block truncate",
+                              (telemetry.netDelta ?? 0) >= 0 ? "text-emerald-500" : "text-rose-400"
+                            )}>
+                              {(telemetry.netDelta ?? 0) >= 0 ? "+" : ""}{currencySymbol}{Math.abs(telemetry.netDelta ?? 0).toFixed(0)}
+                            </span>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border/60 dark:border-white/[0.08] space-y-0.5">
+                            <span className="text-[10px] text-muted-foreground block">Daily Burn</span>
+                            <span className="text-xs font-mono font-bold num-tabular text-foreground block truncate">
+                              {currencySymbol}{(telemetry.dailyVariableBurn ?? telemetry.currentDailyVariableBurn ?? 0).toFixed(0)}/d
+                            </span>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border/60 dark:border-white/[0.08] space-y-0.5">
+                            <span className="text-[10px] text-muted-foreground block">Cycle Day</span>
+                            <span className="text-xs font-mono font-bold num-tabular text-foreground block truncate">
+                              {telemetry.daysElapsed || 1}/{telemetry.totalDaysInCycle || 30}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 2x2 Quick Action Cards */}
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { icon: Activity, title: "Spending Audit", desc: "Where did my money go?", q: "Audit my current paycheck cycle spending, biggest leaks, and category variance." },
+                          { icon: TrendingUp, title: "Payday Forecast", desc: "Projected end balance", q: "What will my balance be at the end of this cycle and what is my safe daily spend?" },
+                          { icon: Radio, title: "Subscriptions", desc: "Recurring bills & hikes", q: "Audit my recurring subscriptions, monthly fixed cost, and any price increases." },
+                          { icon: PieChart, title: "Portfolio Check", desc: "Holdings & P&L outlook", q: "Analyze my portfolio holdings, total P&L, sector concentration, and risk vs my liquid cash." },
+                        ].map((card) => {
+                          const CardIcon = card.icon
+                          return (
+                            <button
+                              key={card.title}
+                              type="button"
+                              onClick={() => handleQuery(card.q)}
+                              className="p-3 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border border-border/60 dark:border-white/[0.08] text-left space-y-1.5 transition-all cursor-pointer active:scale-[0.98]"
+                            >
+                              <CardIcon className="h-4 w-4 text-emerald-500" />
+                              <div>
+                                <p className="text-xs font-semibold text-foreground leading-tight">{card.title}</p>
+                                <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{card.desc}</p>
+                              </div>
+                            </button>
+                          )
+                        })}
                       </div>
                     </motion.div>
                   ) : (
@@ -1844,24 +2070,50 @@ export function LegerAIAssistant() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: 0.25, ease: "easeOut" }}
                         className={cn(
-                          "flex gap-3 max-w-[85%] items-start",
-                          msg.sender === "user" ? "ml-auto flex-row-reverse" : "mr-auto"
+                          "flex gap-2.5 items-start",
+                          msg.sender === "user" ? "max-w-[82%] ml-auto flex-row-reverse" : "max-w-[96%] mr-auto"
                         )}
                       >
                         {msg.sender === "assistant" && (
-                          <div className="p-1.5 bg-foreground text-background border border-border h-fit shrink-0 rounded-md shadow-sm">
-                            <Brain className="h-3 w-3" />
-                          </div>
+                          <VerilAIAvatar size="sm" className="mt-1 shrink-0" />
                         )}
                         <div className="flex-1 min-w-0 space-y-2">
                           <div 
                             className={cn(
-                              "px-4 py-3 sm:p-3 rounded-2xl text-[15px] sm:text-sm leading-relaxed font-sans font-medium shadow-sm transition-all",
+                              "px-3.5 py-3 rounded-2xl text-[13.5px] leading-relaxed font-sans transition-all overflow-x-auto",
                               msg.sender === "user" 
-                                ? "bg-foreground text-background border-border rounded-tr-none" 
-                                : "bg-secondary/40 text-foreground/90 border-border/40 rounded-tl-none"
+                                ? "bg-foreground text-background font-medium rounded-tr-sm" 
+                                : "bg-foreground/[0.03] dark:bg-white/[0.035] text-foreground/95 border border-border/60 dark:border-white/[0.08] rounded-tl-sm"
                             )}
                           >
+                            {/* Embedded Executive KPI Strip (2-col on mobile with full-width hero KPI so big numbers never truncate) */}
+                            {msg.sender === "assistant" && msg.metrics && msg.metrics.length > 0 && (
+                              <div className={cn(
+                                "grid gap-1.5 mb-3 pb-2.5 border-b border-border/50 dark:border-white/[0.08]",
+                                msg.metrics.length === 1 ? "grid-cols-1" : msg.metrics.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"
+                              )}>
+                                {msg.metrics.map((m, mIdx) => (
+                                  <div
+                                    key={mIdx}
+                                    className={cn(
+                                      "p-2.5 rounded-lg bg-background/50 border border-border/50 dark:border-white/[0.07] min-w-0",
+                                      msg.metrics && msg.metrics.length === 3 && mIdx === 0 && "col-span-2 sm:col-span-1"
+                                    )}
+                                  >
+                                    <span className="text-[10px] text-muted-foreground block truncate">{m.label}</span>
+                                    <span className={cn(
+                                      "text-xs font-mono font-bold num-tabular block mt-0.5 whitespace-nowrap",
+                                      m.tone === "positive" ? "text-emerald-500 dark:text-emerald-400" :
+                                      m.tone === "negative" ? "text-rose-500 dark:text-rose-400" :
+                                      "text-foreground"
+                                    )}>
+                                      {m.value}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
                             {msg.sender === "user" ? (
                               msg.text
                             ) : isNewAssistantMessage ? (
@@ -1913,6 +2165,88 @@ export function LegerAIAssistant() {
                             })()}
                           </div>
 
+                          {msg.sender === "assistant" && (
+                            <div className="flex items-center gap-2 px-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(cleanText)
+                                  toast.success("Copied to clipboard")
+                                }}
+                                className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/65 hover:text-foreground transition-colors cursor-pointer"
+                              >
+                                <Copy className="h-3 w-3" />
+                                <span>Copy</span>
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Inline Follow-Up Suggestions (Perplexity-style, right under the latest AI reply) */}
+                          {msg.sender === "assistant" &&
+                            i === messages.length - 1 &&
+                            !isLoading &&
+                            suggestionsVisible &&
+                            suggestedQueries.length > 0 && (
+                              <div className="pt-2 space-y-1">
+                                <span className="text-[10px] font-medium text-muted-foreground/70 px-1 block">
+                                  Follow up
+                                </span>
+                                <div className="rounded-xl border border-border/60 dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] divide-y divide-border/50 dark:divide-white/[0.06] overflow-hidden">
+                                  {suggestedQueries.slice(0, 3).map((suggestion, sIdx) => (
+                                    <button
+                                      key={sIdx}
+                                      type="button"
+                                      onClick={() => handleQuery(suggestion)}
+                                      disabled={isLoading}
+                                      className="w-full px-3 py-2.5 flex items-center justify-between gap-2.5 text-left text-xs font-medium text-foreground/90 hover:text-foreground hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05] transition-colors cursor-pointer group"
+                                    >
+                                      <span className="leading-snug">{suggestion}</span>
+                                      <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/60 group-hover:text-emerald-500 transition-colors shrink-0" />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                          {/* Confirmable 1-Tap AI Action Diff Card (Single or Batched) */}
+                          {msg.sender === "assistant" && msg.actions && msg.actions.length > 0 && (
+                            <AIActionCard
+                              actions={msg.actions}
+                              status={msg.actionStatus || "pending"}
+                              appliedSummary={msg.actionSummary}
+                              onConfirm={async () => {
+                                const res = await fetch("/api/leger-ai/action", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ actions: msg.actions }),
+                                })
+                                const result = await res.json()
+                                if (!res.ok) {
+                                  throw new Error(result.error || "Failed to apply action")
+                                }
+                                if (result.success === false) {
+                                  toast.error(result.summary || "Some actions failed to apply")
+                                  return
+                                }
+                                const updated = messages.map((m, idx) =>
+                                  idx === i
+                                    ? { ...m, actionStatus: "applied" as const, actionSummary: result.summary || "Applied" }
+                                    : m
+                                )
+                                if (activeSessionId) saveSessionMessages(activeSessionId, updated)
+                                toast.success(result.summary || "Changes applied!")
+                                await refreshProfile()
+                                refreshData()
+                              }}
+                              onDismiss={() => {
+                                const updated = messages.map((m, idx) =>
+                                  idx === i ? { ...m, actionStatus: "dismissed" as const } : m
+                                )
+                                if (activeSessionId) saveSessionMessages(activeSessionId, updated)
+                              }}
+                            />
+                          )}
+
                           {/* Interactive Transaction Draft Card */}
                           {draft && msg.sender === "assistant" && (
                             <TransactionDraftCard 
@@ -1932,35 +2266,6 @@ export function LegerAIAssistant() {
                 </div>
               )}
 
-              {/* Suggestions Panel */}
-              <AnimatePresence>
-                {suggestionsVisible && suggestedQueries.length > 0 && (
-                  <motion.div 
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="px-4 py-2.5 border-t border-white/[0.08] bg-white/[0.02] space-y-1.5 z-10 shrink-0 overflow-hidden"
-                  >
-                    <div className="flex items-center gap-1.5 text-[8.5px] font-mono text-muted-foreground uppercase opacity-75">
-                      <Sparkles className="h-2.5 w-2.5 text-foreground/60" />
-                      <span>Suggested queries</span>
-                    </div>
-                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none snap-x">
-                      {suggestedQueries.map((suggestion, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => handleQuery(suggestion)}
-                          disabled={isLoading}
-                          className="px-3 py-1.5 bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-[10.5px] sm:text-[10px] font-medium text-foreground tracking-tight rounded-full shrink-0 snap-start transition-colors cursor-pointer"
-                        >
-                          {suggestion}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
               {/* Slash Command Autocomplete Popover (Mobile-First Touch Architecture) */}
               <AnimatePresence>
                 {isSlashMode && filteredSlashCommands.length > 0 && (
@@ -1969,9 +2274,9 @@ export function LegerAIAssistant() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
                     transition={{ duration: 0.15 }}
-                    className="mx-3 mb-2 p-2 rounded-[12px] bg-[#14141a] border border-white/[0.12] shadow-2xl z-20 font-mono text-xs overflow-hidden"
+                    className="mx-3 mb-2 p-2 rounded-[12px] bg-popover dark:bg-[#14141a] border border-border dark:border-white/[0.12] shadow-2xl z-20 font-mono text-xs overflow-hidden"
                   >
-                    <div className="flex items-center justify-between px-2 pb-1.5 border-b border-white/[0.08] text-[9px] uppercase text-muted-foreground tracking-wider font-bold">
+                    <div className="flex items-center justify-between px-2 pb-1.5 border-b border-border dark:border-white/[0.08] text-[9px] uppercase text-muted-foreground tracking-wider font-bold">
                       <span className="flex items-center gap-1.5 text-foreground">
                         <Command className="h-3 w-3" />
                         Quick Commands
@@ -1985,10 +2290,10 @@ export function LegerAIAssistant() {
                           <div
                             key={cmd.command}
                             onClick={() => handleSelectSlashCommand(cmd, false)}
-                            className="w-full flex items-center justify-between gap-2.5 p-2 rounded-[8px] text-left transition-all cursor-pointer bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] hover:border-white/[0.12] select-none"
+                            className="w-full flex items-center justify-between gap-2.5 p-2 rounded-[8px] text-left transition-all cursor-pointer bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border border-border dark:border-white/[0.06] hover:border-foreground/25 dark:hover:border-white/[0.12] select-none"
                           >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div className="w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0 border bg-white/[0.05] border-white/[0.1] text-foreground">
+                              <div className="w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0 border bg-foreground/[0.05] dark:bg-white/[0.05] border-border dark:border-white/[0.1] text-foreground">
                                 <Icon className="h-3 w-3" />
                               </div>
                               <div className="min-w-0 flex-1">
@@ -2005,7 +2310,7 @@ export function LegerAIAssistant() {
                                 e.stopPropagation()
                                 handleSelectSlashCommand(cmd, true)
                               }}
-                              className="px-2.5 py-1 rounded-[6px] bg-white/[0.06] hover:bg-foreground hover:text-background text-muted-foreground border border-white/[0.1] text-[9px] font-sans font-bold uppercase transition-all shrink-0 cursor-pointer flex items-center gap-1"
+                              className="px-2.5 py-1 rounded-[6px] bg-foreground/[0.06] dark:bg-white/[0.06] hover:bg-foreground hover:text-background text-muted-foreground border border-border dark:border-white/[0.1] text-[9px] font-sans font-bold uppercase transition-all shrink-0 cursor-pointer flex items-center gap-1"
                               title="Run default"
                             >
                               <span>Run</span>
@@ -2019,73 +2324,78 @@ export function LegerAIAssistant() {
                 )}
               </AnimatePresence>
 
-              {/* Chat Input Area */}
-              <div className="p-3 border-t border-white/[0.08] bg-[#101015] flex items-center gap-2.5 z-10 shrink-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-3">
-                <button
-                  onClick={() => setSuggestionsVisible(prev => !prev)}
-                  className={cn(
-                    "w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer border",
-                    suggestionsVisible 
-                      ? "bg-foreground text-background border-foreground shadow-[0_0_10px_rgba(255,255,255,0.15)]" 
-                      : "bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.1] text-muted-foreground"
-                  )}
-                  title="Toggle suggested queries"
-                >
-                  <Sparkles className="h-4 w-4" />
-                </button>
-                <div className="relative flex-1 flex items-center">
-                  {/* Clean Animated Placeholder Overlay matching AI Thinking Indicator */}
-                  {!inputVal && !isListening && (
-                    <div className="absolute left-4 right-10 pointer-events-none overflow-hidden select-none flex items-center h-full z-10">
-                      <AnimatePresence mode="wait">
-                        <motion.span
-                          key={placeholderIdx}
-                          initial={{ opacity: 0, y: 5, filter: "blur(2px)" }}
-                          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                          exit={{ opacity: 0, y: -5, filter: "blur(2px)" }}
-                          transition={{ duration: 0.28, ease: "easeInOut" }}
-                          className="truncate block text-[13.5px] sm:text-xs text-muted-foreground/60 font-sans leading-none pointer-events-none"
-                        >
-                          {PLACEHOLDER_ROTATION[placeholderIdx]}
-                        </motion.span>
-                      </AnimatePresence>
-                    </div>
-                  )}
-
-                  <input
-                    type="text"
-                    value={inputVal}
-                    onChange={(e) => setInputVal(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") {
-                        e.preventDefault()
-                        setInputVal("")
-                        return
-                      }
-                      if (e.key === "Enter") {
-                        handleQuery(inputVal)
-                      }
-                    }}
-                    placeholder={isListening ? "Listening..." : ""}
-                    disabled={isLoading}
-                    className="w-full pl-4 pr-10 py-2 border border-white/[0.12] bg-white/[0.04] outline-none text-base sm:text-xs rounded-full text-foreground placeholder:text-muted-foreground/60 focus:border-white/[0.3] focus:bg-white/[0.07] transition-all h-10 sm:h-9 relative z-0"
-                  />
+              {/* Unified Flagship Mobile Composer */}
+              <div className="px-3.5 py-3 border-t border-border dark:border-white/[0.08] bg-popover dark:bg-[#0e0e13] z-10 shrink-0 pb-[max(1.1rem,env(safe-area-inset-bottom))] sm:pb-3">
+                <div className="relative flex items-center gap-1.5 rounded-full border border-border dark:border-white/[0.12] bg-foreground/[0.04] dark:bg-white/[0.04] focus-within:border-foreground/30 focus-within:bg-foreground/[0.06] dark:focus-within:bg-white/[0.06] pl-2 pr-1.5 h-11 sm:h-10 transition-all">
                   <button
+                    type="button"
+                    onClick={() => setInputVal(prev => prev.startsWith("/") ? "" : "/")}
+                    className={cn(
+                      "w-7 h-7 rounded-full flex items-center justify-center transition-colors shrink-0 cursor-pointer",
+                      isSlashMode
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground/70 hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06]"
+                    )}
+                    title="Quick commands (/)"
+                  >
+                    <Command className="h-3.5 w-3.5" />
+                  </button>
+
+                  <div className="relative flex-1 flex items-center min-w-0 h-full">
+                    {!inputVal && !isListening && (
+                      <div className="absolute inset-0 pointer-events-none overflow-hidden select-none flex items-center z-10">
+                        <AnimatePresence mode="wait">
+                          <motion.span
+                            key={placeholderIdx}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.24, ease: "easeInOut" }}
+                            className="truncate block text-[13px] sm:text-xs text-muted-foreground/60 font-sans leading-none pointer-events-none"
+                          >
+                            {PLACEHOLDER_ROTATION[placeholderIdx]}
+                          </motion.span>
+                        </AnimatePresence>
+                      </div>
+                    )}
+
+                    <input
+                      type="text"
+                      value={inputVal}
+                      onChange={(e) => setInputVal(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          e.preventDefault()
+                          setInputVal("")
+                          return
+                        }
+                        if (e.key === "Enter") {
+                          handleQuery(inputVal)
+                        }
+                      }}
+                      placeholder={isListening ? "Listening..." : ""}
+                      disabled={isLoading}
+                      className="w-full h-full bg-transparent outline-none text-[13.5px] sm:text-xs text-foreground placeholder:text-muted-foreground/60 font-sans relative z-0"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
                     onClick={inputVal.trim() ? () => handleQuery(inputVal) : toggleListening}
                     disabled={isLoading || (!inputVal.trim() && !recognitionRef.current)}
                     className={cn(
-                      "absolute right-1.5 w-7 h-7 sm:w-6 sm:h-6 rounded-full flex items-center justify-center transition-all cursor-pointer",
-                      inputVal.trim() 
-                        ? "bg-foreground text-background" 
-                        : isListening 
-                          ? "bg-red-500 text-white animate-pulse" 
-                          : "text-muted-foreground hover:text-foreground"
+                      "w-8 h-8 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer",
+                      inputVal.trim()
+                        ? "bg-foreground text-background hover:opacity-90"
+                        : isListening
+                          ? "bg-red-500 text-white animate-pulse"
+                          : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06]"
                     )}
                   >
                     {inputVal.trim() ? (
-                      <Send className="h-3 w-3" />
+                      <Send className="h-3.5 w-3.5" />
                     ) : (
-                      isListening ? <MicOff className="h-3 w-3" /> : <Mic className="h-3.5 w-3.5" />
+                      isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-4 w-4" />
                     )}
                   </button>
                 </div>
@@ -2150,8 +2460,8 @@ export function LegerAIAssistant() {
                   opacity: { duration: 0.25, ease: "easeOut" }
                 }}
                 className={cn(
-                  "h-12 bg-[#14141a]/98 md:backdrop-blur-xl border border-white/[0.14] shadow-[0_8px_24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-full text-foreground relative overflow-hidden flex items-center justify-center transition-shadow",
-                  !showExpandedPill && "hover:border-white/[0.25]"
+                  "h-12 bg-popover/98 dark:bg-[#14141a]/98 md:backdrop-blur-xl border border-border dark:border-white/[0.14] shadow-[0_8px_24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-full text-foreground relative overflow-hidden flex items-center justify-center transition-shadow",
+                  !showExpandedPill && "hover:border-foreground/25 dark:hover:border-white/[0.25]"
                 )}
               >
                 <AnimatePresence mode="wait" initial={false}>
@@ -2172,15 +2482,14 @@ export function LegerAIAssistant() {
                     >
                       {!isPro && !isAuthLoading ? (
                         <div className="relative flex items-center justify-center">
-                          <Brain className="h-[18px] w-[18px] text-foreground/80" />
-                          <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-sm">
+                          <VerilAIAvatar size="lg" className="opacity-85" />
+                          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-sm z-10">
                             <Lock className="h-2 w-2 text-muted-foreground" />
                           </span>
                         </div>
                       ) : (
                         <div className="relative flex items-center justify-center">
-                          <Brain className="h-[18px] w-[18px] text-foreground/90" />
-                          <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-emerald-500 rounded-full" />
+                          <VerilAIAvatar size="lg" />
                         </div>
                       )}
                     </motion.button>
@@ -2197,12 +2506,13 @@ export function LegerAIAssistant() {
                       {/* Left Emblem Avatar Badge */}
                       <button
                         onClick={handlePillClick}
-                        className="w-8 h-8 rounded-full bg-foreground text-background flex items-center justify-center font-bold text-xs shrink-0 shadow-md cursor-pointer hover:scale-105 transition-transform select-none"
+                        className="relative w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-md cursor-pointer hover:scale-105 transition-transform select-none"
                       >
-                        {!isPro && !isAuthLoading ? (
-                          <Lock className="h-3.5 w-3.5 text-background" />
-                        ) : (
-                          <Brain className="h-4 w-4 text-background animate-pulse" />
+                        <VerilAIAvatar size="md" />
+                        {!isPro && !isAuthLoading && (
+                          <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-card text-foreground rounded-full flex items-center justify-center border border-border shadow-sm">
+                            <Lock className="h-2 w-2 text-muted-foreground" />
+                          </span>
                         )}
                       </button>
 

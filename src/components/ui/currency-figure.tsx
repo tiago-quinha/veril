@@ -1,7 +1,6 @@
 "use client"
 
-import React from "react"
-import NumberFlow from "@number-flow/react"
+import React, { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 
 interface CurrencyFigureProps {
@@ -24,14 +23,26 @@ const SIZE_CLASSES: Record<NonNullable<CurrencyFigureProps["size"]>, string> = {
   xs: "text-xs font-medium tracking-tight",
 }
 
-const FLOW_TIMING: EffectTiming = {
-  duration: 800,
-  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+function easeOutExpo(t: number): number {
+  return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)
+}
+
+function formatSplit(val: number, decimals: number): { intPart: string; decPart: string } {
+  const formatted = Math.abs(val).toLocaleString("en-GB", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })
+  const dotIdx = decimals > 0 ? formatted.lastIndexOf(".") : -1
+  return {
+    intPart: dotIdx >= 0 ? formatted.slice(0, dotIdx) : formatted,
+    decPart: dotIdx >= 0 ? formatted.slice(dotIdx) : "",
+  }
 }
 
 /**
  * Sculpted split-weight tabular currency renderer.
- * Supports optional NumberFlow digit-wheel rolling physics for hero & summary KPIs.
+ * When `animate` is true, runs a zero-reflow direct-DOM rAF tween (0 getBoundingClientRect,
+ * 0 Shadow DOM, 0 React re-renders) for locked 120fps performance on mobile WebViews.
  */
 export function CurrencyFigure({
   amount,
@@ -49,45 +60,52 @@ export function CurrencyFigure({
   const isPositive = safeVal > 0
   const signPrefix = isNegative ? "-" : signed && isPositive ? "+" : ""
 
-  if (animate) {
-    return (
-      <span
-        className={cn(
-          "inline-flex items-baseline leading-none num-tabular font-sans whitespace-nowrap",
-          SIZE_CLASSES[size],
-          className
-        )}
-      >
-        {signPrefix && <span className="mr-[1px]">{signPrefix}</span>}
-        {symbol && (
-          <span className={cn("mr-[1px]", mutedDecimals && "text-[0.64em] font-medium opacity-60")}>
-            {symbol}
-          </span>
-        )}
-        <NumberFlow
-          value={Math.abs(safeVal)}
-          locales="en-GB"
-          format={{
-            minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals,
-          }}
-          transformTiming={FLOW_TIMING}
-          spinTiming={FLOW_TIMING}
-          opacityTiming={{ duration: 420, easing: "ease-out" }}
-          willChange
-        />
-      </span>
-    )
-  }
+  const intRef = useRef<HTMLSpanElement>(null)
+  const decRef = useRef<HTMLSpanElement>(null)
+  const prevValRef = useRef<number>(safeVal)
+  const rafRef = useRef<number | null>(null)
 
-  const formatted = Math.abs(safeVal).toLocaleString("en-GB", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
+  useEffect(() => {
+    if (!animate) {
+      prevValRef.current = safeVal
+      return
+    }
+    const from = prevValRef.current
+    const to = safeVal
+    if (Math.abs(to - from) < 0.005) {
+      prevValRef.current = to
+      return
+    }
 
-  const dotIdx = decimals > 0 ? formatted.lastIndexOf(".") : -1
-  const intPart = dotIdx >= 0 ? formatted.slice(0, dotIdx) : formatted
-  const decPart = dotIdx >= 0 ? formatted.slice(dotIdx) : ""
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    const duration = 360
+    const start = performance.now()
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration)
+      const current = from + (to - from) * easeOutExpo(progress)
+      const { intPart, decPart } = formatSplit(current, decimals)
+      if (intRef.current) intRef.current.textContent = intPart
+      if (decRef.current) decRef.current.textContent = decPart
+      prevValRef.current = current
+      if (progress < 1) {
+        rafRef.current = requestAnimationFrame(step)
+      } else {
+        prevValRef.current = to
+        rafRef.current = null
+      }
+    }
+
+    rafRef.current = requestAnimationFrame(step)
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+    }
+  }, [safeVal, decimals, animate])
+
+  const { intPart, decPart } = formatSplit(animate ? prevValRef.current : safeVal, decimals)
 
   return (
     <span
@@ -103,9 +121,9 @@ export function CurrencyFigure({
           {symbol}
         </span>
       )}
-      <span>{intPart}</span>
+      <span ref={intRef}>{intPart}</span>
       {decPart && (
-        <span className={cn(mutedDecimals && "text-[0.58em] font-medium opacity-50")}>
+        <span ref={decRef} className={cn(mutedDecimals && "text-[0.58em] font-medium opacity-50")}>
           {decPart}
         </span>
       )}

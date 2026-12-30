@@ -1,4 +1,5 @@
 import { getAdminClient } from "@/lib/supabase-admin"
+import { verifyDeviceWebhookToken } from "@/lib/device-auth"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { NextResponse } from "next/server"
 import { sendPushToUser } from "@/lib/web-push"
@@ -204,24 +205,22 @@ export async function POST(request: Request) {
       } catch {}
     }
 
-    // C. Check webhook secret / device token / custom API key, or resolve registered user ID for device push
+    // C. Check cryptographic per-user device webhook token (timing-safe HMAC)
     const targetUserId = queryUserId || payloadUserId
-    const providedSecret = secretParam || bodySecret || authHeader
+    const providedSecret =
+      request.headers.get("x-device-secret") ||
+      secretParam ||
+      bodySecret ||
+      authHeader
 
-    if (!userId && targetUserId) {
-      const { data: targetProfile } = await supabaseAdmin
-        .from("profiles")
-        .select("id, custom_api_key")
-        .eq("id", targetUserId)
-        .single()
-
-      if (targetProfile) {
-        if (providedSecret) {
-          if (!targetProfile.custom_api_key || targetProfile.custom_api_key === providedSecret) {
-            userId = targetProfile.id
-          }
-        } else {
-          // Native Android notification listener or registered device push
+    if (!userId && targetUserId && providedSecret) {
+      if (verifyDeviceWebhookToken(targetUserId, providedSecret)) {
+        const { data: targetProfile } = await supabaseAdmin
+          .from("profiles")
+          .select("id")
+          .eq("id", targetUserId)
+          .single()
+        if (targetProfile) {
           userId = targetProfile.id
         }
       }

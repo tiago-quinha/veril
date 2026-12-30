@@ -455,7 +455,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
               onDragEnd={(_, info) => {
                 if (info.offset.y > 70 || info.velocity.y > 350) setSelectedSubForDetails(null)
               }}
-              className="w-full max-w-md bg-[#09090b] border-t sm:border border-white/[0.1] rounded-t-2xl sm:rounded-2xl sm:mb-6 shadow-2xl px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 space-y-4 text-xs font-mono"
+              className="w-full max-w-md bg-background dark:bg-[#09090b] border-t sm:border border-border dark:border-white/[0.1] rounded-t-2xl sm:rounded-2xl sm:mb-6 shadow-2xl px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 space-y-4 text-xs font-mono"
             >
               <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto my-2 cursor-grab active:cursor-grabbing" />
               <div className="flex items-center justify-between border-b border-border/40 pb-3">

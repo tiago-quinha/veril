@@ -1,13 +1,18 @@
 "use client"
 
 import React, { Suspense } from "react"
+import dynamic from "next/dynamic"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Navigation } from "@/components/Navigation"
 import { Toaster } from "@/components/ui/sonner"
-import { LegerAIAssistant } from "@/components/LegerAIAssistant"
 import { useSystem } from "@/lib/SystemContext"
 import { useWebPush } from "@/hooks/useWebPush"
 import { cn } from "@/lib/utils"
+
+const LegerAIAssistant = dynamic(
+  () => import("@/components/LegerAIAssistant").then((m) => m.LegerAIAssistant),
+  { ssr: false }
+)
 
 function LayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()

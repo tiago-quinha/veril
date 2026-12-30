@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase-server";
 import { fetchAllUserExpenses } from "@/lib/supabase-queries";
 import { PortfolioView } from "@/components/PortfolioView";
-import { getCycles } from "@/lib/cycles";
+import { computeCyclesFromExpenses } from "@/lib/cycles";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +24,12 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
     redirect("/login");
   }
 
-  const [cycles, assetsRes, snapshotsRes, balancesRes, txsRes] = await Promise.all([
-    getCycles(supabase, user.id),
+  const [profileRes, assetsRes, snapshotsRes, balancesRes, txsRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("paycheck_keyword, paycheck_frequency")
+      .eq("id", user.id)
+      .maybeSingle(),
     supabase
       .from("portfolio_assets")
       .select("*")
@@ -43,10 +47,13 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
       .eq("user_id", user.id)
       .order("date", { ascending: false }),
     fetchAllUserExpenses(supabase, user.id, {
-      select: "amount, date",
+      select: "amount, date, merchant",
       ascending: true,
     }),
   ]);
+
+  const allTxs = txsRes.data || [];
+  const cycles = computeCyclesFromExpenses(allTxs, profileRes.data || undefined);
 
   if (cycles.length === 0) {
     const now = new Date();
@@ -61,7 +68,6 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
   }
 
   const balances = balancesRes.data || [];
-  const allTxs = txsRes.data || [];
   let liveLiquidBalance = 0;
 
   if (balances.length > 0) {

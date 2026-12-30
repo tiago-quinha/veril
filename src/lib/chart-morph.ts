@@ -288,3 +288,84 @@ export function buildLineAndAreaPaths(
   const areaD = `${lineD}L${last.x.toFixed(2)},${bottomY.toFixed(2)}L${first.x.toFixed(2)},${bottomY.toFixed(2)}Z`
   return { lineD, areaD }
 }
+
+/**
+ * Direct HTML5 Canvas 2D curve tracer — zero string allocations, zero DOM mutations.
+ * Draws the exact same geometry (`linear`, `stepAfter`, `monotone`, `natural`) as the
+ * SVG generators directly onto a 2D context for locked 120fps mobile rendering.
+ */
+export function traceCurveOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  pts: ChartPoint[],
+  curve: CurveGeometry = "monotone"
+): void {
+  const n = pts.length
+  if (n === 0) return
+
+  ctx.moveTo(pts[0].x, pts[0].y)
+  if (n === 1) return
+
+  if (n === 2 || curve === "linear" || curve === "stepAfter") {
+    for (let i = 1; i < n; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y)
+    }
+    return
+  }
+
+  if (curve === "natural") {
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)]
+      const p1 = pts[i]
+      const p2 = pts[i + 1]
+      const p3 = pts[Math.min(n - 1, i + 2)]
+
+      const c1x = p1.x + (p2.x - p0.x) / 6
+      const c1y = p1.y + (p2.y - p0.y) / 6
+      const c2x = p2.x - (p3.x - p1.x) / 6
+      const c2y = p2.y - (p3.y - p1.y) / 6
+      ctx.bezierCurveTo(c1x, c1y, c2x, c2y, p2.x, p2.y)
+    }
+    return
+  }
+
+  // Fritsch-Carlson Monotone Cubic Hermite Spline
+  const dx = new Float64Array(n - 1)
+  const dy = new Float64Array(n - 1)
+  const m = new Float64Array(n - 1)
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = pts[i + 1].x - pts[i].x
+    dy[i] = pts[i + 1].y - pts[i].y
+    m[i] = Math.abs(dx[i]) > 1e-6 ? dy[i] / dx[i] : 0
+  }
+
+  const tangents = new Float64Array(n)
+  tangents[0] = m[0]
+  tangents[n - 1] = m[n - 2]
+  for (let i = 1; i < n - 1; i++) {
+    if (m[i - 1] * m[i] <= 0) {
+      tangents[i] = 0
+    } else {
+      const common = dx[i - 1] + dx[i]
+      if (common > 1e-6) {
+        tangents[i] =
+          (3 * common) /
+          ((common + dx[i]) / m[i - 1] + (common + dx[i - 1]) / m[i])
+      } else {
+        tangents[i] = 0
+      }
+    }
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    const segDx = dx[i]
+    if (segDx <= 1e-6) {
+      ctx.lineTo(pts[i + 1].x, pts[i + 1].y)
+      continue
+    }
+    const c1x = pts[i].x + segDx / 3
+    const c1y = pts[i].y + (tangents[i] * segDx) / 3
+    const c2x = pts[i + 1].x - segDx / 3
+    const c2y = pts[i + 1].y - (tangents[i + 1] * segDx) / 3
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, pts[i + 1].x, pts[i + 1].y)
+  }
+}

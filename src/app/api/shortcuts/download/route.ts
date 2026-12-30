@@ -3,7 +3,7 @@ import { NextResponse } from "next/server"
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const userId = searchParams.get("userId") || ""
-  const origin = request.headers.get("origin") || request.headers.get("host") || "https://leger-os.vercel.app"
+  const origin = request.headers.get("origin") || request.headers.get("host") || "https://getveril.vercel.app"
   const baseUrl = origin.startsWith("http") ? origin : `https://${origin}`
   const targetWebhook = `${baseUrl}/api/transactions/device-push?userId=${userId}`
 

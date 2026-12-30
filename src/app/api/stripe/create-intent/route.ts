@@ -33,10 +33,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 })
     }
 
+    // Server-side verify retention discount eligibility (prevent arbitrary 50% off tampering)
+    const isExistingPro =
+      profile.subscription_tier === "PRO" || profile.subscription_tier === "pro"
+    const alreadyClaimedDiscount = Boolean(
+      profile.ai_journal?.retention_discount_claimed_at
+    )
+    const validatedDiscount = Boolean(isDiscountClaim) && isExistingPro && !alreadyClaimedDiscount
+
     const userCurrency = (profile.currency || "EUR").toLowerCase()
     const proPriceObj = getProPrice(userCurrency.toUpperCase())
     const fullAmount = parseFloat(proPriceObj.amount)
-    const unitAmount = Math.round((isDiscountClaim ? fullAmount / 2 : fullAmount) * 100)
+    const unitAmount = Math.round((validatedDiscount ? fullAmount / 2 : fullAmount) * 100)
 
     // 1. Ensure Stripe Customer exists
     let stripeCustomerId = profile.stripe_customer_id

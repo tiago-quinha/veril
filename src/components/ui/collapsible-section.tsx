@@ -1,10 +1,9 @@
 "use client"
 
-import React, { useEffect, useRef, useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import React from "react"
 import { cn } from "@/lib/utils"
 
-// Blender-grade critically damped expo-out curve: fast ignition, silky hydraulic settle, zero bounce
+// Critically damped expo-out curve: fast ignition, silky settle, zero bounce
 export const BLENDER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 interface CollapsibleSectionProps {
@@ -15,9 +14,8 @@ interface CollapsibleSectionProps {
 }
 
 /**
- * Hydraulic vertical collapse container.
- * Put top/bottom spacing in `innerClassName` (not parent `space-y-*`) so margin
- * collapses smoothly to 0px with zero snap or leftover gap.
+ * Lightweight native-CSS Grid collapse container.
+ * Avoids JS Framer Motion `height: "auto"` per-frame layout thrashing on Android WebView.
  */
 export function CollapsibleSection({
   open,
@@ -26,26 +24,26 @@ export function CollapsibleSection({
   innerClassName,
 }: CollapsibleSectionProps) {
   return (
-    <AnimatePresence initial={false}>
-      {open && (
-        <motion.div
-          key="collapsible-section"
-          initial={{ height: 0, opacity: 0, y: -6, scale: 0.985 }}
-          animate={{ height: "auto", opacity: 1, y: 0, scale: 1 }}
-          exit={{ height: 0, opacity: 0, y: -6, scale: 0.985 }}
-          transition={{
-            height: { duration: 0.78, ease: BLENDER_EASE },
-            opacity: { duration: 0.44, ease: "easeOut" },
-            y: { duration: 0.74, ease: BLENDER_EASE },
-            scale: { duration: 0.74, ease: BLENDER_EASE },
-          }}
-          style={{ transformOrigin: "top center", willChange: "height, opacity, transform" }}
-          className={cn("overflow-hidden", className)}
-        >
-          <div className={innerClassName}>{children}</div>
-        </motion.div>
+    <div
+      aria-hidden={!open}
+      className={cn(
+        "grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 pointer-events-none",
+        className
       )}
-    </AnimatePresence>
+    >
+      <div className="overflow-hidden min-h-0">
+        <div
+          className={cn(
+            "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            open ? "translate-y-0" : "-translate-y-1.5",
+            innerClassName
+          )}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -55,46 +53,9 @@ interface AnimatedHeightProps {
 }
 
 /**
- * Smoothly morphs container height via ResizeObserver when inner content
- * changes dimensions (e.g. Graph <-> Calendar swap or What-If footer expand).
+ * Zero-reflow container wrapper (replaces legacy ResizeObserver height animation
+ * that caused 120Hz layout thrashing on mobile WebViews).
  */
 export function AnimatedHeight({ children, className }: AnimatedHeightProps) {
-  const innerRef = useRef<HTMLDivElement>(null)
-  const [height, setHeight] = useState<number | "auto">("auto")
-  const hasMeasuredRef = useRef(false)
-
-  useEffect(() => {
-    const el = innerRef.current
-    if (!el) return
-
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const nextH = Math.ceil(entry.contentRect.height)
-        if (nextH > 0) {
-          setHeight(nextH)
-          hasMeasuredRef.current = true
-        }
-      }
-    })
-
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  return (
-    <motion.div
-      animate={{ height }}
-      transition={
-        hasMeasuredRef.current
-          ? { duration: 0.78, ease: BLENDER_EASE }
-          : { duration: 0 }
-      }
-      style={{ willChange: "height" }}
-      className={cn("overflow-hidden w-full", className)}
-    >
-      <div ref={innerRef} className="w-full">
-        {children}
-      </div>
-    </motion.div>
-  )
+  return <div className={cn("w-full", className)}>{children}</div>
 }

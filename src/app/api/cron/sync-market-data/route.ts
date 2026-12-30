@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase-admin";
+import { createClient as createServerClient } from "@/lib/supabase-server";
+import { verifyDeviceWebhookToken } from "@/lib/device-auth";
 import { convertCurrency } from "@/lib/forex";
 import { 
   notifyAssetSurge, 
@@ -50,23 +52,54 @@ async function handleSync(req: Request) {
   const startTime = Date.now();
   try {
     const url = new URL(req.url);
-    const userId = url.searchParams.get("userId");
-
-    // 1. Verify Cron Authorization if CRON_SECRET is configured (exempt explicit user queries)
+    const queryUserId = url.searchParams.get("userId");
+    const authHeader = req.headers.get("authorization");
     const cronSecret = process.env.CRON_SECRET;
-    if (cronSecret && !userId) {
-      const authHeader = req.headers.get("authorization");
-      if (authHeader !== `Bearer ${cronSecret}`) {
-        return NextResponse.json({ error: "Unauthorized cron trigger" }, { status: 401 });
-      }
-    }
 
     const adminDb = getAdminClient();
 
-    // 2. Fetch all portfolio assets across the entire mainframe
-    const { data: allAssets, error: dbError } = await adminDb
+    // 1. Strict Authorization: CRON_SECRET, Supabase JWT, Session Cookie, or verified device token
+    let isCronAuthorized = false;
+    let authenticatedUserId: string | null = null;
+
+    if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+      isCronAuthorized = true;
+    } else if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.substring(7).trim();
+      const { data: { user: jwtUser } } = await adminDb.auth.getUser(token);
+      if (jwtUser) authenticatedUserId = jwtUser.id;
+    }
+
+    if (!isCronAuthorized && !authenticatedUserId && queryUserId) {
+      const deviceSecret = req.headers.get("x-device-secret") || url.searchParams.get("secret");
+      if (verifyDeviceWebhookToken(queryUserId, deviceSecret)) {
+        authenticatedUserId = queryUserId;
+      }
+    }
+
+    if (!isCronAuthorized && !authenticatedUserId) {
+      try {
+        const cookieClient = await createServerClient();
+        const { data: { user: cookieUser } } = await cookieClient.auth.getUser();
+        if (cookieUser) authenticatedUserId = cookieUser.id;
+      } catch {}
+    }
+
+    if (!isCronAuthorized && !authenticatedUserId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Never allow a regular user to query another tenant's portfolio
+    const userId = isCronAuthorized ? queryUserId : authenticatedUserId;
+
+    // 2. Fetch portfolio assets (strictly scoped to userId for non-cron calls)
+    let assetsQuery = adminDb
       .from("portfolio_assets")
       .select("id, user_id, symbol, asset_type, currency, quantity, buy_price");
+    if (!isCronAuthorized && authenticatedUserId) {
+      assetsQuery = assetsQuery.eq("user_id", authenticatedUserId);
+    }
+    const { data: allAssets, error: dbError } = await assetsQuery;
 
     if (dbError) {
       console.error("[Cron Market Sync] DB query error:", dbError);

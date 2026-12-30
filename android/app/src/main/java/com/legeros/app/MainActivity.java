@@ -3,6 +3,8 @@ package com.legeros.app;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
+import android.webkit.CookieManager;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -11,8 +13,30 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LegerBankSyncPlugin.class);
         registerPlugin(LegerWidgetPlugin.class);
         super.onCreate(savedInstanceState);
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            CookieManager cookieManager = CookieManager.getInstance();
+            cookieManager.setAcceptCookie(true);
+            cookieManager.setAcceptThirdPartyCookies(this.bridge.getWebView(), true);
+        }
         LegerScheduler.scheduleAllDailyAlarms(this);
         handleResolveTxIntent(getIntent());
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        try {
+            CookieManager.getInstance().flush();
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        try {
+            CookieManager.getInstance().flush();
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -48,7 +72,7 @@ public class MainActivity extends BridgeActivity {
             }
         }
 
-        if (resolveTxId != null && !resolveTxId.isEmpty()) {
+        if (resolveTxId != null && resolveTxId.matches("^[a-zA-Z0-9_-]{1,64}$")) {
             LegerBankSyncPlugin.setPendingResolveTxId(resolveTxId);
             String targetPath = "/resolve/" + resolveTxId;
             navigateToPath(targetPath);
@@ -57,13 +81,15 @@ public class MainActivity extends BridgeActivity {
 
     private void navigateToPath(String targetPath) {
         if (this.bridge != null && this.bridge.getWebView() != null) {
+            final String quotedPath = org.json.JSONObject.quote(targetPath);
             this.bridge.getWebView().postDelayed(() -> {
                 if (this.bridge != null && this.bridge.getWebView() != null) {
                     this.bridge.getWebView().evaluateJavascript(
                         "(function() {" +
                         "  try {" +
-                        "    if (!window.location.pathname.includes('" + targetPath + "')) {" +
-                        "      window.location.href = '" + targetPath + "';" +
+                        "    var p = " + quotedPath + ";" +
+                        "    if (!window.location.pathname.includes(p)) {" +
+                        "      window.location.href = p;" +
                         "    }" +
                         "  } catch(e) {}" +
                         "})()",

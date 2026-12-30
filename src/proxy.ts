@@ -134,6 +134,26 @@ export async function proxy(request: NextRequest) {
         }
       )
     }
+
+    // API routes authenticate themselves via cookies/Bearer tokens.
+    // Skipping proxy-level supabase.auth.getUser() here prevents concurrent
+    // refresh-token storms when multiple API calls fire in parallel on page load.
+    const apiResponse = NextResponse.next()
+    apiResponse.headers.set("X-Frame-Options", "DENY")
+    apiResponse.headers.set("X-Content-Type-Options", "nosniff")
+    apiResponse.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
+    return apiResponse
+  }
+
+  // 4.5. OAuth Site-URL Fallback Rescue:
+  // If Supabase redirects an OAuth ?code= to "/" (e.g. when a Redirect URL isn't matched),
+  // forward cleanly to /auth/callback instead of dropping the code on a /login redirect.
+  if (pathname === "/" && request.nextUrl.searchParams.has("code")) {
+    const callbackUrl = new URL("/auth/callback", request.url)
+    request.nextUrl.searchParams.forEach((value, key) => {
+      callbackUrl.searchParams.set(key, value)
+    })
+    return NextResponse.redirect(callbackUrl)
   }
 
   // 5. Supabase SSR Session Refresh & Cookie Propagation
@@ -144,6 +164,7 @@ export async function proxy(request: NextRequest) {
   })
 
   let user = null
+  let authLookupFailed = false
 
   try {
     const supabase = createServerClient(
@@ -170,10 +191,14 @@ export async function proxy(request: NextRequest) {
     )
 
     // Calling getUser refreshes the session token if needed and updates response cookies
-    const { data } = await supabase.auth.getUser()
+    const { data, error } = await supabase.auth.getUser()
     user = data?.user || null
+    if (error && error.name === "AuthRetryableFetchError") {
+      authLookupFailed = true
+    }
   } catch (err) {
-    // Non-blocking fallback if auth service unreachable
+    // Transient network failure reaching Supabase Auth — do not force logout if auth cookies exist
+    authLookupFailed = true
   }
 
   // 6. Route Authentication Guard
@@ -186,8 +211,13 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/shortcuts") ||
     pathname.startsWith("/api")
 
+  const hasSupabaseAuthCookie = request.cookies.getAll().some(
+    (c) => c.name.startsWith("sb-") && c.name.includes("auth-token")
+  )
+
   // Redirect unauthenticated visitors attempting to access protected pages to /login
-  if (!user && !isPublicRoute) {
+  // (Skip redirect if Supabase Auth had a transient network error while auth cookies are present)
+  if (!user && !isPublicRoute && !(authLookupFailed && hasSupabaseAuthCookie)) {
     const redirectUrl = new URL("/login", request.url)
     if (pathname !== "/") {
       redirectUrl.searchParams.set("redirectTo", pathname)
@@ -195,9 +225,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(redirectUrl)
   }
 
-  // Redirect authenticated users away from /login or /signup to dashboard
+  // Redirect authenticated users away from /login or /signup to dashboard, preserving refreshed cookies
   if (user && (pathname === "/login" || pathname === "/signup")) {
-    return NextResponse.redirect(new URL("/", request.url))
+    const dashRedirect = NextResponse.redirect(new URL("/", request.url))
+    response.cookies.getAll().forEach((cookie) => {
+      dashRedirect.cookies.set(cookie)
+    })
+    return dashRedirect
   }
 
   // Add standard security headers

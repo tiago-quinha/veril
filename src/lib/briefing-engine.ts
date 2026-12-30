@@ -115,8 +115,8 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
   const nextBill = futureBills[0] || null
   const upcomingBillsTotal = futureBills.reduce((sum, b) => sum + b.amount, 0)
 
-  // Remaining discretionary runway: respects both budget target and upcoming fixed bills
-  const remainingTargetRunway = Math.max(0, effectiveTargetSpend - totalOut - upcomingBillsTotal)
+  // Remaining discretionary runway: respects budget target, upcoming fixed bills, and excludes marked one-off anomalies
+  const remainingTargetRunway = Math.max(0, effectiveTargetSpend - cleanTotalOut - upcomingBillsTotal)
   const safeDailySpend = parseFloat((remainingTargetRunway / daysRemaining).toFixed(2))
   const projectedTomorrowIfClean =
     daysRemaining > 1

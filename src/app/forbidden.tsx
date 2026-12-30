@@ -3,7 +3,7 @@
 import React from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { ShieldAlert, ArrowLeft, Sparkles, Sliders, Home, LogIn } from "lucide-react"
+import { ShieldAlert, ArrowLeft, Sliders, Home, LogIn } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 
@@ -42,7 +42,7 @@ export default function ForbiddenPage() {
         <div className="space-y-3 pt-2">
           <Link href="/system?tab=pro" className="block">
             <Button className="w-full h-11 rounded-none bg-emerald-500 hover:bg-emerald-400 text-black font-mono text-xs uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer">
-              <Sparkles className="h-4 w-4 mr-2" /> Upgrade to PRO Tier (€4.99/mo)
+              Upgrade to PRO Tier (€4.99/mo)
             </Button>
           </Link>
 

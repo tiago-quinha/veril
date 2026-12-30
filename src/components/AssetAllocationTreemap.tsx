@@ -627,15 +627,15 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
       <button
         type="button"
         onClick={() => setIsSeeAllOpen(true)}
-        className="w-full rounded-[8px] surface-instrument hover:bg-white/[0.06] text-foreground font-mono text-[9px] sm:text-[10px] uppercase tracking-widest font-bold py-2.5 transition-all duration-150 flex items-center justify-center hover:border-foreground/30 cursor-pointer select-none active:scale-[0.99]"
+        className="w-full rounded-[8px] surface-instrument hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] text-foreground font-mono text-[9px] sm:text-[10px] uppercase tracking-widest font-bold py-2.5 transition-all duration-150 flex items-center justify-center hover:border-foreground/30 cursor-pointer select-none active:scale-[0.99]"
       >
         SEE ALL ALLOCATIONS
       </button>
 
       {/* 4. Full Breakdown Dialog */}
       <Dialog open={isSeeAllOpen} onOpenChange={setIsSeeAllOpen}>
-        <DialogContent className="bg-[#101015] border border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[92vw] max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
-          <DialogHeader className="border-b border-white/[0.08] pb-3 mb-3 shrink-0">
+        <DialogContent className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-5 sm:p-6 font-mono text-xs w-[92vw] max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-3 mb-3 shrink-0">
             <div className="flex items-center justify-between pr-8">
               <div>
                 <DialogTitle className="text-xs uppercase tracking-widest font-mono font-bold text-foreground">
@@ -665,7 +665,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                     setIsSeeAllOpen(false);
                     if (onSelectAsset) onSelectAsset(item.asset.id);
                   }}
-                  className="p-2.5 rounded-[10px] border border-white/[0.08] bg-white/[0.025] hover:bg-white/[0.06] hover:border-white/[0.2] transition-all flex items-center justify-between gap-3 cursor-pointer select-none"
+                  className="p-2.5 rounded-[10px] border border-border dark:border-white/[0.08] bg-foreground/[0.025] dark:bg-white/[0.025] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] hover:border-foreground/25 dark:hover:border-white/[0.2] transition-all flex items-center justify-between gap-3 cursor-pointer select-none"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <TreemapAssetIcon
@@ -678,7 +678,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                         <span className="font-bold text-xs uppercase text-foreground font-mono truncate">
                           {item.asset.symbol || item.asset.asset_name}
                         </span>
-                        <span className="text-[8.5px] font-mono text-muted-foreground px-1.5 py-0.5 rounded-[5px] bg-white/[0.06] border border-white/[0.08] uppercase">
+                        <span className="text-[8.5px] font-mono text-muted-foreground px-1.5 py-0.5 rounded-[5px] bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.08] uppercase">
                           {item.asset.asset_type === "stock_etf" ? "STOCKS" : item.asset.asset_type.toUpperCase()}
                         </span>
                       </div>
@@ -719,7 +719,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
             })}
           </div>
 
-          <div className="border-t border-white/[0.08] pt-3 mt-3 flex items-center justify-between text-[11px] font-mono shrink-0">
+          <div className="border-t border-border dark:border-white/[0.08] pt-3 mt-3 flex items-center justify-between text-[11px] font-mono shrink-0">
             <span className="text-muted-foreground uppercase">TOTAL ALLOCATED</span>
             <span className="font-bold text-foreground">
               <PrivacyValue>

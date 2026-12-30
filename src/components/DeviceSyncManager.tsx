@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react"
 import { 
-  Smartphone, Apple, Sparkles, Check, Copy, ShieldCheck, 
+  Smartphone, Apple, Check, Copy, ShieldCheck, 
   Terminal, Search, Filter, RotateCcw, Laptop, Layers, Bell, Send, Building2
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,7 @@ import { useSystem } from "@/lib/SystemContext"
 import { useWebPush } from "@/hooks/useWebPush"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { cn } from "@/lib/utils"
+import { AdvancedSection } from "@/components/ui/advanced-section"
 
 interface DeviceSyncManagerProps {
   user?: any
@@ -164,7 +165,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
 
           BankSync.setSyncContext({
             userId: user.id,
-            baseUrl: typeof window !== "undefined" ? window.location.origin : "https://leger-os.vercel.app"
+            baseUrl: typeof window !== "undefined" ? window.location.origin : "https://getveril.vercel.app"
           }).catch(() => {})
 
           // Auto-scan active notification shade on mount
@@ -185,7 +186,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
       BankSync?.setSelectedBankPackages({ 
         packages: newBanks,
         userId: user?.id,
-        baseUrl: typeof window !== "undefined" ? window.location.origin : "https://leger-os.vercel.app"
+        baseUrl: typeof window !== "undefined" ? window.location.origin : "https://getveril.vercel.app"
       }).catch(() => {})
     }
   }
@@ -227,12 +228,31 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
     }
   }
 
+  const [deviceSyncToken, setDeviceSyncToken] = useState<string>("")
+
+  useEffect(() => {
+    if (!user?.id) return
+    let active = true
+    fetch("/api/user/sync-token")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.token) {
+          setDeviceSyncToken(data.token)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [user?.id])
+
   const baseUrl = typeof window !== 'undefined' 
     ? window.location.origin 
-    : 'https://leger-os.vercel.app'
+    : 'https://getveril.vercel.app'
 
-  const productionEndpoint = `${baseUrl}/api/transactions/device-push?userId=${user?.id || ""}`
-  const legacyMacrodroidEndpoint = `${baseUrl}/api/transactions/macrodroid?userId=${user?.id || ""}`
+  const tokenQuery = deviceSyncToken ? `&secret=${encodeURIComponent(deviceSyncToken)}` : ""
+  const productionEndpoint = `${baseUrl}/api/transactions/device-push?userId=${user?.id || ""}${tokenQuery}`
+  const legacyMacrodroidEndpoint = `${baseUrl}/api/transactions/macrodroid?userId=${user?.id || ""}${tokenQuery}`
 
   const {
     isSupported: isPushSupported,
@@ -332,35 +352,101 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
   const showPlatformSwitcher = isSuperUser || detectedOS === "desktop"
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 font-sans">
+      {/* 1. PUSH ALERTS — Primary Feature at the Top */}
+      <div className="p-4 surface-instrument rounded-xl space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="h-9 w-9 rounded-lg bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.08] flex items-center justify-center shrink-0">
+              <Bell className="h-4 w-4 text-foreground" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-2">
+                <h4 className="text-xs font-semibold text-foreground">
+                  Push Alerts
+                </h4>
+                <span className={cn(
+                  "inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-medium border leading-none",
+                  isPushSubscribed
+                    ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/30"
+                    : "text-muted-foreground bg-secondary/80 border-border"
+                )}>
+                  {isPushSubscribed ? "On" : "Off"}
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                Instant alerts for new purchases, budget warnings, and renewals.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {isPushSubscribed ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={sendTestPush}
+                className="flex-1 h-9 rounded-lg border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] text-xs font-medium cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Send className="h-3.5 w-3.5" /> Send Test Alert
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isPushLoading}
+                onClick={unsubscribePush}
+                className="h-9 px-3 rounded-lg border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Turn Off
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              disabled={isPushLoading}
+              onClick={subscribePush}
+              className="w-full h-10 rounded-lg bg-foreground text-background hover:bg-foreground/90 text-xs font-semibold cursor-pointer"
+            >
+              {isPushLoading ? "Enabling..." : "Enable Push Alerts"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* 2. Platform Switcher (clean segmented pill) */}
       {showPlatformSwitcher ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 surface-well rounded-[10px] p-1 border border-border/60">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 surface-well rounded-xl p-1 border border-border/60">
           <button
             type="button"
             onClick={() => setActivePlatform("android")}
             className={cn(
-              "h-9 px-2 rounded-[7px] text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer",
+              "h-8 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer",
               activePlatform === "android"
                 ? "bg-foreground text-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
             )}
           >
             <AndroidIcon className="h-3.5 w-3.5" />
-            <span>Android Native</span>
+            <span>Android</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActivePlatform("ios")}
             className={cn(
-              "h-9 px-2 rounded-[7px] text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer",
+              "h-8 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer",
               activePlatform === "ios"
                 ? "bg-foreground text-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
             )}
           >
             <Apple className="h-3.5 w-3.5" />
-            <span>iOS Shortcuts</span>
+            <span>iPhone (Apple Pay)</span>
           </button>
 
           {isSuperUser && (
@@ -368,97 +454,67 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
               type="button"
               onClick={() => setActivePlatform("macrodroid")}
               className={cn(
-                "h-9 px-2 rounded-[7px] text-[10px] font-mono uppercase font-bold tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer col-span-2 sm:col-span-1",
+                "h-8 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer col-span-2 sm:col-span-1",
                 activePlatform === "macrodroid"
                   ? "bg-foreground text-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+                  : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
               )}
             >
               <Terminal className="h-3.5 w-3.5" />
-              <span>MacroDroid (Dev)</span>
+              <span>Advanced</span>
             </button>
           )}
         </div>
       ) : (
-        <div className="flex items-center justify-between p-3 surface-instrument rounded-[10px] text-[10px]">
+        <div className="flex items-center justify-between px-3.5 py-2.5 surface-instrument rounded-xl text-xs">
           <div className="flex items-center gap-2">
             {detectedOS === "ios" ? (
               <>
                 <Apple className="h-4 w-4 text-foreground" />
-                <span className="font-bold text-foreground uppercase">Apple iOS Ecosystem Detected</span>
+                <span className="font-semibold text-foreground">iPhone Auto-Capture</span>
               </>
             ) : (
               <>
                 <AndroidIcon className="h-4 w-4 text-emerald-500" />
-                <span className="font-bold text-foreground uppercase">Android Device Detected</span>
+                <span className="font-semibold text-foreground">Android Auto-Capture</span>
               </>
             )}
           </div>
-          <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/60 border-border/60 grid place-items-center leading-none select-none">
-            Auto-Configured
-          </span>
+          <span className="text-[11px] font-medium text-muted-foreground">Ready</span>
         </div>
       )}
 
       {isLoading ? (
-        <div className="p-6 surface-instrument rounded-[10px] space-y-3">
-          <Skeleton className="h-5 w-48 rounded-[6px]" />
-          <Skeleton className="h-4 w-full rounded-[6px]" />
-          <Skeleton className="h-20 w-full rounded-[8px]" />
+        <div className="p-5 surface-instrument rounded-xl space-y-3">
+          <Skeleton className="h-4 w-40 rounded-md" />
+          <Skeleton className="h-4 w-full rounded-md" />
+          <Skeleton className="h-20 w-full rounded-lg" />
         </div>
       ) : !isPro ? (
         <ProLockOverlay 
-          title="AUTONOMOUS DEVICE PUSH SYNC (PRO)"
-          description="Real-time bank notification listening, automatic expense logging, and background projection recalculation are exclusive to Veril PRO."
+          title="Auto-Capture (PRO)"
+          description="Automatically log card purchases from your banking apps or Apple Pay in real time."
         />
       ) : (
         <div className="space-y-4">
           {activePlatform === "android" && (
-            <div className="space-y-4">
-              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground block">
-                      Google Play In-App Permission Disclosure
-                    </span>
-                    <p className="text-[10px] font-sans text-muted-foreground leading-relaxed">
-                      Veril utilizes Android’s <code className="font-mono text-foreground bg-secondary px-1 rounded-[4px]">NotificationListenerService</code> solely to detect payment confirmations and debit transactions from your selected banking applications in real-time.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[9px] font-mono pt-1">
-                  <div className="p-2.5 bg-white/[0.02] border border-white/[0.08] rounded-[8px] flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span>Zero Storage: Raw push texts are processed in memory and discarded.</span>
-                  </div>
-                  <div className="p-2.5 bg-white/[0.02] border border-white/[0.08] rounded-[8px] flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <span>Zero Snooping: Personal chats, 2FA codes, and OTPs are 100% ignored.</span>
-                  </div>
-                </div>
-              </div>
-
+            <div className="space-y-3.5">
               {Capacitor.isNativePlatform() && (
                 <div className={cn(
-                  "p-3.5 border rounded-[10px] flex items-center justify-between gap-3 text-xs font-mono transition-all",
+                  "p-3.5 border rounded-xl flex items-center justify-between gap-3 transition-all",
                   hasNotificationAccess
-                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                    : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                    ? "bg-emerald-500/10 border-emerald-500/30"
+                    : "bg-amber-500/10 border-amber-500/30"
                 )}>
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Bell className="h-4 w-4 shrink-0" />
-                    <div className="min-w-0">
-                      <span className="font-bold uppercase tracking-wider block">
-                        {hasNotificationAccess ? "Notification Listener Active" : "Notification Access Required"}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground block truncate">
-                        {hasNotificationAccess
-                          ? "Veril is monitoring selected bank push notifications in real time."
-                          : "Enable Veril in Android device settings to allow auto-ingestion."}
-                      </span>
-                    </div>
+                  <div className="min-w-0">
+                    <span className={cn("text-xs font-semibold block", hasNotificationAccess ? "text-emerald-400" : "text-amber-300")}>
+                      {hasNotificationAccess ? "Auto-Capture is Active" : "Allow Notification Access"}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground block mt-0.5 leading-snug">
+                      {hasNotificationAccess
+                        ? "Logging purchases from your selected banking apps automatically."
+                        : "Turn on access in Android settings so Veril can log card purchases."}
+                    </span>
                   </div>
                   {hasNotificationAccess ? (
                     <Button
@@ -466,44 +522,43 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                       variant="outline"
                       disabled={isSyncingNotifications}
                       onClick={handleSyncActiveNotifications}
-                      className="h-8 text-[10px] font-mono uppercase bg-card/60 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/20 font-bold shrink-0 rounded-[8px] cursor-pointer flex items-center gap-1.5"
+                      className="h-9 px-3 text-xs font-medium bg-card/60 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/20 shrink-0 rounded-lg cursor-pointer flex items-center gap-1.5"
                     >
-                      <RotateCcw className={cn("h-3 w-3", isSyncingNotifications && "animate-spin")} />
-                      <span>{isSyncingNotifications ? "Scanning..." : "Check Active Alerts"}</span>
+                      <RotateCcw className={cn("h-3.5 w-3.5", isSyncingNotifications && "animate-spin")} />
+                      <span>{isSyncingNotifications ? "Checking..." : "Check Now"}</span>
                     </Button>
                   ) : (
                     <Button
                       size="sm"
                       onClick={handleOpenNativeSettings}
-                      className="h-8 text-[10px] font-mono uppercase bg-amber-500 text-black hover:bg-amber-400 font-bold shrink-0 rounded-[8px] cursor-pointer"
+                      className="h-9 px-3.5 text-xs font-semibold bg-amber-500 text-black hover:bg-amber-400 shrink-0 rounded-lg cursor-pointer"
                     >
-                      Grant Access
+                      Enable
                     </Button>
                   )}
                 </div>
               )}
 
-              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+              {/* Bank Picker Card */}
+              <div className="p-4 surface-instrument rounded-xl space-y-3">
+                <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-xs uppercase font-mono font-bold text-foreground block">
-                      {installedApps.length > 0 ? "Installed Apps on Your Device" : "Select Your Banking & Payment Apps"}
+                    <span className="text-xs font-semibold text-foreground block">
+                      {installedApps.length > 0 ? "Choose Your Banking Apps" : "Select Your Banks"}
                     </span>
-                    <span className="text-[10px] text-muted-foreground font-sans">
-                      {installedApps.length > 0 
-                        ? `Scanned ${installedApps.length} apps installed on your phone. Finance apps prioritized.`
-                        : "Choose which banking apps to monitor on this device."}
+                    <span className="text-[11px] text-muted-foreground block mt-0.5 leading-snug">
+                      Veril only reads payment alerts from the apps you select. Personal messages and 2FA codes are never read.
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border bg-secondary border-border text-foreground grid place-items-center leading-none select-none">
-                      {selectedBanks.length} Monitored
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="inline-flex items-center justify-center h-6 px-2 rounded-md border bg-secondary border-border text-[11px] font-medium text-foreground">
+                      {selectedBanks.length} selected
                     </span>
                     {selectedBanks.length > 0 && (
                       <button
                         type="button"
                         onClick={handleClearSelection}
-                        className="text-[9px] font-mono uppercase text-muted-foreground hover:text-destructive underline cursor-pointer"
+                        className="text-[11px] font-medium text-muted-foreground hover:text-destructive underline cursor-pointer"
                       >
                         Clear
                       </button>
@@ -511,187 +566,180 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                   </div>
                 </div>
 
-                <div className="relative pt-1">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground mt-0.5" />
+                <div className="relative flex items-center">
+                  <Search className="absolute left-3 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                   <Input
-                    placeholder="Search bank or payment app (Revolut, N26, Wise, PayPal...)"
+                    placeholder="Search banks (Revolut, Santander, MB WAY...)"
                     value={bankSearchQuery}
                     onChange={(e) => setBankSearchQuery(e.target.value)}
-                    className="pl-8 text-base sm:text-xs h-9 rounded-[8px] font-mono bg-background/80 border-white/[0.1]"
+                    className="pl-9 text-xs h-10 rounded-lg bg-background/80 border-border dark:border-white/[0.1]"
                   />
                 </div>
 
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 scrollbar-none">
-                  <button
-                    type="button"
-                    onClick={() => setAppScopeTab("finance")}
-                    className={cn(
-                      "px-3.5 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
-                      appScopeTab === "finance"
-                        ? "bg-foreground border-foreground text-background font-black"
-                        : "bg-white/[0.03] border-white/[0.08] text-muted-foreground hover:border-white/[0.16] hover:text-foreground"
-                    )}
-                  >
-                    Finance & Banking ({financeAppsCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAppScopeTab("all")}
-                    className={cn(
-                      "px-3.5 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
-                      appScopeTab === "all"
-                        ? "bg-foreground border-foreground text-background font-black"
-                        : "bg-white/[0.03] border-white/[0.08] text-muted-foreground hover:border-white/[0.16] hover:text-foreground"
-                    )}
-                  >
-                    All Installed Apps ({allAppsCount})
-                  </button>
-                </div>
+                {installedApps.length > 0 && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setAppScopeTab("finance")}
+                      className={cn(
+                        "px-3 h-8 rounded-lg text-xs font-medium border cursor-pointer transition-all",
+                        appScopeTab === "finance"
+                          ? "bg-foreground border-foreground text-background"
+                          : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Banks ({financeAppsCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAppScopeTab("all")}
+                      className={cn(
+                        "px-3 h-8 rounded-lg text-xs font-medium border cursor-pointer transition-all",
+                        appScopeTab === "all"
+                          ? "bg-foreground border-foreground text-background"
+                          : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      All Apps ({allAppsCount})
+                    </button>
+                  </div>
+                )}
 
                 {filteredBanks.length === 0 ? (
-                  <div className="p-6 border border-dashed border-white/[0.14] rounded-[10px] bg-white/[0.02] text-center space-y-3">
+                  <div className="p-5 border border-dashed border-border dark:border-white/[0.14] rounded-xl bg-foreground/[0.02] dark:bg-white/[0.02] text-center space-y-2.5">
                     <div className="mx-auto w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-muted-foreground">
                       <Building2 className="h-4 w-4" />
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-mono font-bold uppercase text-foreground">
-                        {appScopeTab === "finance" ? "No Banking Apps Detected" : "No Apps Match Search"}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground max-w-sm mx-auto font-sans">
-                        {appScopeTab === "finance"
-                          ? "None of the installed applications on this device were automatically recognized as banking or payment services."
-                          : `No applications matching "${bankSearchQuery}" were found.`}
-                      </p>
-                    </div>
-                    {appScopeTab === "finance" && (
+                    <p className="text-xs font-semibold text-foreground">
+                      {appScopeTab === "finance" ? "No banking apps found" : "No matching apps"}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
+                      {appScopeTab === "finance"
+                        ? "You can browse all installed apps on your phone or add your bank below."
+                        : `No apps matching "${bankSearchQuery}".`}
+                    </p>
+                    {appScopeTab === "finance" && installedApps.length > 0 && (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => setAppScopeTab("all")}
-                        className="text-[9px] font-mono uppercase tracking-wider font-bold h-8 rounded-[8px] border-border cursor-pointer"
+                        className="text-xs font-medium h-8 rounded-lg border-border cursor-pointer"
                       >
-                        Select from All {allAppsCount} Apps on Phone &rarr;
+                        Show all {allAppsCount} apps
                       </Button>
                     )}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1 max-h-[280px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-2 gap-2 max-h-[240px] overflow-y-auto">
                     {filteredBanks.map((bank) => {
                       const isSelected = selectedBanks.includes(bank.id)
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={bank.id}
                           onClick={() => toggleBankSelection(bank.id)}
                           className={cn(
-                            "p-2.5 border rounded-[8px] cursor-pointer transition-all flex flex-col justify-between space-y-1.5",
+                            "p-2.5 border rounded-xl cursor-pointer transition-all flex items-center justify-between gap-2 text-left",
                             isSelected
-                              ? "bg-white/[0.06] border-foreground/80 ring-1 ring-foreground/60"
-                              : "bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] opacity-80"
+                              ? "bg-foreground/[0.07] dark:bg-white/[0.07] border-foreground/80 ring-1 ring-foreground/50"
+                              : "bg-foreground/[0.02] dark:bg-white/[0.02] border-border dark:border-white/[0.08] hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05]"
                           )}
                         >
-                          <div className="flex items-center justify-between gap-1">
-                            <div className="flex items-center gap-2 min-w-0 pr-1 truncate">
-                              <BankIconBadge domain={bank.domain} name={bank.name} />
-                              <span className="font-bold text-[10px] font-mono text-foreground uppercase truncate">
-                                {bank.name}
-                              </span>
-                            </div>
-                            <div className={cn(
-                              "w-4 h-4 rounded-[4px] flex items-center justify-center border shrink-0",
-                              isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background"
-                            )}>
-                              {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
-                            </div>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <BankIconBadge domain={bank.domain} name={bank.name} />
+                            <span className="font-medium text-xs text-foreground truncate">
+                              {bank.name}
+                            </span>
                           </div>
-                          <div className="flex items-center justify-between text-[8px] font-mono text-muted-foreground">
-                            <span className="truncate max-w-[130px]">{bank.package}</span>
-                            <span className="opacity-80 font-semibold">{bank.region}</span>
+                          <div className={cn(
+                            "w-4 h-4 rounded-sm flex items-center justify-center border shrink-0",
+                            isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background"
+                          )}>
+                            {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                           </div>
-                        </div>
+                        </button>
                       )
                     })}
 
                     {customBanks.map((customName) => {
                       const isSelected = selectedBanks.includes(customName)
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={customName}
                           onClick={() => toggleBankSelection(customName)}
                           className={cn(
-                            "p-2.5 border rounded-[8px] cursor-pointer flex flex-col justify-between space-y-1.5",
-                            isSelected ? "border-foreground/80 bg-white/[0.06]" : "border-white/[0.08] bg-white/[0.02] opacity-80"
+                            "p-2.5 border rounded-xl cursor-pointer flex items-center justify-between gap-2 text-left",
+                            isSelected ? "border-foreground/80 bg-foreground/[0.07] dark:bg-white/[0.07]" : "border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02]"
                           )}
                         >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="font-bold text-[10px] font-mono text-foreground uppercase truncate">
-                              {customName}
-                            </span>
-                            <div className={cn(
-                              "w-4 h-4 rounded-[4px] flex items-center justify-center border shrink-0",
-                              isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background"
-                            )}>
-                              {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
-                            </div>
+                          <span className="font-medium text-xs text-foreground truncate">
+                            {customName}
+                          </span>
+                          <div className={cn(
+                            "w-4 h-4 rounded-sm flex items-center justify-center border shrink-0",
+                            isSelected ? "bg-foreground text-background border-foreground" : "border-border bg-background"
+                          )}>
+                            {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                           </div>
-                          <span className="text-[8px] font-mono text-muted-foreground">Custom App Filter</span>
-                        </div>
+                        </button>
                       )
                     })}
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-1 border-t border-white/[0.08]">
-                  <button
-                    type="button"
-                    onClick={handleSelectAllVisible}
-                    className="text-[9px] font-mono uppercase text-muted-foreground hover:text-foreground underline cursor-pointer"
-                  >
-                    Select All Filtered ({filteredBanks.length})
-                  </button>
-
-                  <span className="text-[9px] font-mono text-muted-foreground">
-                    Installed packages are auto-detected on Android APK.
-                  </span>
+                <div className="flex items-center gap-2 text-[11px] text-muted-foreground pt-1">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                  <span>Zero bank passwords required. Alert texts are never stored.</span>
                 </div>
-
-                <form onSubmit={handleAddCustomBank} className="flex gap-2 pt-2 border-t border-white/[0.08]">
-                  <Input
-                    placeholder="Add unlisted bank package (e.g. com.mybank.app)"
-                    value={customBankInput}
-                    onChange={(e) => setCustomBankInput(e.target.value)}
-                    className="rounded-[8px] text-base sm:text-xs h-9 font-mono bg-background/80 border-white/[0.1]"
-                  />
-                  <Button
-                    type="submit"
-                    className="rounded-[8px] uppercase font-mono text-[9px] font-bold h-9 px-4 bg-foreground text-background hover:bg-foreground/90 shrink-0 cursor-pointer"
-                  >
-                    Add Bank
-                  </Button>
-                </form>
               </div>
+
+              <AdvancedSection hint="Add unlisted bank">
+                <div className="p-3.5 surface-instrument rounded-xl space-y-2.5">
+                  <div>
+                    <span className="text-xs font-semibold text-foreground block">Add Unlisted Bank App</span>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Don&apos;t see your bank above? Add its name or Android package ID manually.
+                    </p>
+                  </div>
+                  <form onSubmit={handleAddCustomBank} className="flex gap-2">
+                    <Input
+                      placeholder="Bank name or package ID"
+                      value={customBankInput}
+                      onChange={(e) => setCustomBankInput(e.target.value)}
+                      className="rounded-lg text-xs h-10 bg-background/80 border-border dark:border-white/[0.1]"
+                    />
+                    <Button
+                      type="submit"
+                      className="rounded-lg text-xs font-semibold h-10 px-4 bg-foreground text-background hover:bg-foreground/90 shrink-0 cursor-pointer"
+                    >
+                      Add
+                    </Button>
+                  </form>
+                </div>
+              </AdvancedSection>
             </div>
           )}
 
           {activePlatform === "ios" && (
             <div className="space-y-4">
-              <div className="p-4 surface-instrument rounded-[10px] space-y-4">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+              <div className="p-4 surface-instrument rounded-xl space-y-4">
+                <div className="flex items-center justify-between border-b border-border dark:border-white/[0.08] pb-3">
                   <div className="space-y-0.5">
-                    <span className="text-xs uppercase font-mono font-bold text-foreground flex items-center gap-1.5">
-                      <Apple className="h-4 w-4 text-foreground" /> Apple Shortcuts Automation (iOS 17+)
+                    <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                      <Apple className="h-4 w-4 text-foreground" /> Apple Pay Auto-Capture
                     </span>
-                    <p className="text-[10px] text-muted-foreground font-sans">
-                      Connect Apple Wallet automations to stream card transactions autonomously in real-time.
+                    <p className="text-[11px] text-muted-foreground">
+                      Log every Apple Pay purchase automatically using iPhone Shortcuts.
                     </p>
                   </div>
-                  <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-                    Active Node
+                  <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full border text-[10px] font-medium text-emerald-500 bg-emerald-500/10 border-emerald-500/30">
+                    Ready
                   </span>
                 </div>
 
-                {/* 1-Tap Open Shortcuts Button */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Button
                     type="button"
                     onClick={() => {
@@ -699,10 +747,10 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                         window.location.href = "shortcuts://"
                       }
                     }}
-                    className="w-full rounded-[8px] uppercase font-mono text-[10px] font-bold tracking-wider h-10 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+                    className="w-full rounded-lg text-xs font-semibold h-10 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <Apple className="h-3.5 w-3.5" />
-                    <span>Open Apple Shortcuts App</span>
+                    <Apple className="h-4 w-4" />
+                    <span>Open Shortcuts App</span>
                   </Button>
 
                   <Button
@@ -710,7 +758,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                     variant="outline"
                     onClick={async () => {
                       if (!user?.id) return
-                      const toastId = toast.loading("Sending test Apple Pay transaction...")
+                      const toastId = toast.loading("Sending test transaction...")
                       try {
                         const res = await fetch("/api/transactions/device-push", {
                           method: "POST",
@@ -718,63 +766,55 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                           body: JSON.stringify({
                             userId: user.id,
                             amount: -3.80,
-                            merchant: "Apple Pay Test Merchant",
+                            merchant: "Apple Pay Test",
                             bank_app: "Apple Wallet",
                             source: "apple-shortcuts-test",
-                            raw_text: "Payment of €3.80 at Apple Pay Test Merchant",
+                            raw_text: "Payment of €3.80 at Apple Pay Test",
                             date: new Date().toISOString()
                           })
                         })
                         const data = await res.json()
                         toast.dismiss(toastId)
                         if (res.ok && data.success) {
-                          toast.success("Test transaction ingested into Ledger (-€3.80)!")
+                          toast.success("Test transaction added (-€3.80)")
                         } else {
-                          toast.error(data.error || "Test dispatch failed")
+                          toast.error(data.error || "Test failed")
                         }
                       } catch (err: any) {
                         toast.dismiss(toastId)
-                        toast.error(err.message || "Failed to send test payload")
+                        toast.error(err.message || "Failed to send test")
                       }
                     }}
-                    className="w-full rounded-[8px] uppercase font-mono text-[10px] font-bold tracking-wider h-10 bg-white/[0.03] border-white/[0.1] hover:bg-white/[0.07] text-foreground cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full rounded-lg text-xs font-medium h-10 bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
-                    <span>Test Webhook Payload</span>
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <span>Send Test Purchase</span>
                   </Button>
                 </div>
 
-                {/* Pre-authenticated Webhook URL */}
-                <div className="space-y-1.5 pt-1">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-[9px] font-mono uppercase font-bold text-muted-foreground">
-                      Your Private Pre-Authenticated Webhook URL
-                    </Label>
-                    <span className="text-[8px] font-mono text-emerald-500 uppercase font-bold">
-                      256-Bit SSL Encrypted
-                    </span>
-                  </div>
-                  <div className="surface-well border border-white/[0.08] rounded-[8px] p-2.5 font-mono text-[9px] break-all select-all flex items-center justify-between gap-2 text-foreground">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground">
+                    Your Personal Sync Link
+                  </Label>
+                  <div className="surface-well border border-border dark:border-white/[0.08] rounded-lg px-3 py-2 font-mono text-[11px] flex items-center justify-between gap-2 text-foreground">
                     <span className="truncate">{productionEndpoint}</span>
                     <button
                       type="button"
-                      onClick={() => handleCopyUrl(productionEndpoint, "iOS Webhook URL")}
-                      className="hover:text-emerald-500 shrink-0 p-1.5 rounded-[6px] hover:bg-white/[0.06] cursor-pointer"
-                      title="Copy URL"
+                      onClick={() => handleCopyUrl(productionEndpoint, "Sync link")}
+                      className="hover:text-emerald-500 shrink-0 p-1.5 rounded-md hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] cursor-pointer"
+                      title="Copy link"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                {/* 3-Step Setup Guide */}
-                <div className="space-y-2 pt-2 border-t border-white/[0.08] text-[10px] font-sans text-muted-foreground leading-relaxed">
-                  <p className="font-mono text-[9px] font-bold text-foreground uppercase">1-Minute Setup in Apple Shortcuts:</p>
-                  <ol className="list-decimal list-inside space-y-1.5">
-                    <li>Open <strong className="text-foreground">Shortcuts</strong> on your iPhone &rarr; Tap the <strong className="text-foreground">Automation</strong> tab at the bottom &rarr; Tap <strong className="text-foreground">+</strong>.</li>
-                    <li>Create Personal Automation &rarr; Choose <strong className="text-foreground">Transaction</strong> (Apple Pay / Wallet) &rarr; Card: <strong className="text-foreground">Any</strong>.</li>
-                    <li>Select <strong className="text-foreground">Run Immediately</strong> and disable "Notify When Run".</li>
-                    <li>Add Action: <strong className="text-foreground">Get Contents of URL</strong> &rarr; Set Method to <strong className="text-foreground">POST</strong> &rarr; Paste your URL above &rarr; Set Request Body to <strong className="text-foreground">Shortcut Input</strong>.</li>
+                <div className="space-y-1.5 pt-2 border-t border-border dark:border-white/[0.08] text-[11px] text-muted-foreground leading-relaxed">
+                  <p className="text-xs font-semibold text-foreground">1-Minute Setup:</p>
+                  <ol className="list-decimal list-inside space-y-1">
+                    <li>Open <strong className="text-foreground">Shortcuts</strong> &rarr; <strong className="text-foreground">Automation</strong> &rarr; tap <strong className="text-foreground">+</strong>.</li>
+                    <li>Pick <strong className="text-foreground">Transaction</strong> (Apple Pay) &rarr; <strong className="text-foreground">Run Immediately</strong>.</li>
+                    <li>Add <strong className="text-foreground">Get Contents of URL</strong> &rarr; Method: <strong className="text-foreground">POST</strong> &rarr; paste your link above &rarr; Body: <strong className="text-foreground">Shortcut Input</strong>.</li>
                   </ol>
                 </div>
               </div>
@@ -783,31 +823,28 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
 
           {activePlatform === "macrodroid" && isSuperUser && (
             <div className="space-y-4">
-              <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                  <div className="space-y-0.5">
-                    <span className="text-xs uppercase font-mono font-bold text-foreground flex items-center gap-1.5">
-                      <Terminal className="h-3.5 w-3.5" /> MacroDroid / Tasker Development Bridge
+              <div className="p-4 surface-instrument rounded-xl space-y-3">
+                <div className="flex items-center justify-between border-b border-border dark:border-white/[0.08] pb-2.5">
+                  <div>
+                    <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                      <Terminal className="h-3.5 w-3.5" /> MacroDroid / Tasker Webhook
                     </span>
-                    <p className="text-[10px] text-muted-foreground font-sans">
-                      Active developer webhook for MacroDroid and external Android automation runners. (Internal / Dev accounts only).
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Custom webhook for external Android automation apps.
                     </p>
                   </div>
-                  <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-                    Dev Active
-                  </span>
                 </div>
 
-                <div className="space-y-1.5 pt-1">
-                  <Label className="text-[9px] font-mono uppercase font-bold text-muted-foreground">
-                    MacroDroid Ingestion Endpoint
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground">
+                    Webhook URL
                   </Label>
-                  <div className="surface-well border border-white/[0.08] rounded-[8px] p-2.5 font-mono text-[9px] break-all select-all flex items-center justify-between gap-2 text-foreground">
+                  <div className="surface-well border border-border dark:border-white/[0.08] rounded-lg px-3 py-2 font-mono text-[11px] flex items-center justify-between gap-2 text-foreground">
                     <span className="truncate">{legacyMacrodroidEndpoint}</span>
                     <button
                       type="button"
-                      onClick={() => handleCopyUrl(legacyMacrodroidEndpoint, "MacroDroid URL")}
-                      className="hover:text-emerald-500 shrink-0 p-1.5 rounded-[6px] hover:bg-white/[0.06] cursor-pointer"
+                      onClick={() => handleCopyUrl(legacyMacrodroidEndpoint, "Webhook URL")}
+                      className="hover:text-emerald-500 shrink-0 p-1.5 rounded-md hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] cursor-pointer"
                       title="Copy URL"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -815,13 +852,11 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                   </div>
                 </div>
 
-                <div className="space-y-2 pt-2 border-t border-white/[0.08] text-[10px] font-sans text-muted-foreground leading-relaxed">
-                  <p className="font-mono text-[9px] font-bold text-foreground uppercase">MacroDroid Configuration Parameters:</p>
-                  <ul className="list-disc list-inside space-y-1 font-mono text-[9px]">
-                    <li>Trigger: <span className="text-foreground">Notification Received (Select Bank Apps)</span></li>
-                    <li>Action: <span className="text-foreground">HTTP Request (POST)</span></li>
-                    <li>Content Body: <span className="text-foreground">{"{\"raw_text\": \"[not_title] - [not_text]\"}"}</span></li>
-                    <li>Content-Type: <span className="text-foreground">application/json</span></li>
+                <div className="space-y-1 pt-2 border-t border-border dark:border-white/[0.08] text-[11px] text-muted-foreground">
+                  <p className="text-xs font-semibold text-foreground">Parameters:</p>
+                  <ul className="list-disc list-inside space-y-1 font-mono text-[11px]">
+                    <li>Method: <span className="text-foreground">POST (application/json)</span></li>
+                    <li>Body: <span className="text-foreground">{"{\"raw_text\": \"[not_title] - [not_text]\"}"}</span></li>
                   </ul>
                 </div>
               </div>
@@ -829,71 +864,6 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
           )}
         </div>
       )}
-
-      <div className="p-4 surface-instrument rounded-[10px] space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="h-8 w-8 rounded-[8px] bg-white/[0.06] border border-white/[0.08] flex items-center justify-center shrink-0 mt-0.5">
-              <Bell className="h-4 w-4 text-foreground" />
-            </div>
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2">
-                <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-                  Push Notification Alerts
-                </h4>
-                {isPushSubscribed ? (
-                  <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-                    Active
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-sans font-medium h-[20px] px-2 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">
-                    Disabled
-                  </span>
-                )}
-              </div>
-              <p className="text-[10px] font-sans text-muted-foreground leading-relaxed">
-                Receive instant notifications for card transactions, payday cycle resets, budget limits (85%/100%), subscription renewals, and portfolio alerts.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-            {isPushSubscribed ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={sendTestPush}
-                  className="h-9 rounded-[8px] border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.07] font-mono text-[10px] uppercase cursor-pointer flex items-center gap-1.5"
-                >
-                  <Send className="h-3 w-3" /> Test Alert
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isPushLoading}
-                  onClick={unsubscribePush}
-                  className="h-9 rounded-[8px] border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.07] font-mono text-[10px] uppercase text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  Disable
-                </Button>
-              </>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                disabled={isPushLoading}
-                onClick={subscribePush}
-                className="h-9 px-4 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer shadow-xs"
-              >
-                {isPushLoading ? "Enabling..." : "Enable Push Alerts"}
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   )
 })

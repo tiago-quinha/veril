@@ -55,7 +55,7 @@ public class LegerPortfolioGraphSmallWidget extends AppWidgetProvider {
         // Tap opens Portfolio
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(Intent.ACTION_VIEW);
-        intent.setData(Uri.parse("https://leger-os.vercel.app/portfolio"));
+        intent.setData(Uri.parse("https://getveril.vercel.app/portfolio"));
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, appWidgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_pg_small_container, pendingIntent);

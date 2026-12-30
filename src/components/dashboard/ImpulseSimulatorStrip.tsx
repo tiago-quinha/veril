@@ -9,18 +9,39 @@ interface ImpulseSimulatorStripProps {
   onChange: (amount: number) => void
   currencySymbol: string
   onClose: () => void
+  risk?: "safe" | "tight" | "danger"
 }
 
 /**
  * Minimalist single-line inline chart scrubber ("Test purchase").
  * Lives quietly inside the chart footer while the top telemetry strip updates live.
+ * Dynamically shifts accent color across risk tiers (Emerald -> Amber -> Rose).
  */
 export function ImpulseSimulatorStrip({
   amount,
   onChange,
   currencySymbol,
   onClose,
+  risk = "tight",
 }: ImpulseSimulatorStripProps) {
+  const figureColor =
+    amount <= 0
+      ? "text-foreground font-semibold"
+      : risk === "safe"
+      ? "text-emerald-500 font-bold"
+      : risk === "danger"
+      ? "text-rose-500 font-bold"
+      : "text-amber-500 dark:text-amber-400 font-bold"
+
+  const sliderAccent =
+    amount <= 0
+      ? "accent-foreground"
+      : risk === "safe"
+      ? "accent-emerald-500"
+      : risk === "danger"
+      ? "accent-rose-500"
+      : "accent-amber-400"
+
   return (
     <div
       data-no-swipe="true"
@@ -37,7 +58,7 @@ export function ImpulseSimulatorStrip({
           symbol={currencySymbol}
           decimals={0}
           size="xs"
-          className={amount > 0 ? "text-amber-400 font-bold" : "text-foreground font-semibold"}
+          className={`transition-colors duration-200 ${figureColor}`}
         />
       </div>
 
@@ -49,7 +70,7 @@ export function ImpulseSimulatorStrip({
         value={amount}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label="Test one-off purchase amount"
-        className="flex-1 h-1 rounded-full appearance-none cursor-pointer bg-foreground/15 accent-amber-400"
+        className={`flex-1 h-1 rounded-full appearance-none cursor-pointer bg-foreground/15 transition-colors duration-200 ${sliderAccent}`}
       />
 
       <button

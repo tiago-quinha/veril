@@ -20,7 +20,7 @@ export default async function ExpensesPage({ searchParams }: PageProps) {
 
   const [expensesRes, categoriesRes, rulesRes, profileRes] = await Promise.all([
     fetchAllUserExpenses(supabase, user.id, {
-      select: "id, amount, merchant, date, source, category_id, raw_text, is_anomaly",
+      select: "id, amount, merchant, date, source, category_id, is_anomaly",
       ascending: false,
     }),
     supabase

@@ -247,7 +247,7 @@ export function IngestSpotlightOverlay() {
                     : `${Math.max(24, rectTop)}px`,
                 }
           }
-          className="fixed z-[9999999] pointer-events-auto w-full max-w-[320px] p-4 bg-[#101015] border border-white/[0.12] font-mono shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-[12px] space-y-3"
+          className="fixed z-[9999999] pointer-events-auto w-full max-w-[320px] p-4 bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] font-mono shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-[12px] space-y-3"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
@@ -255,7 +255,7 @@ export function IngestSpotlightOverlay() {
             </span>
             <button
               onClick={handleDismiss}
-              className="h-7 w-7 rounded-full bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-muted-foreground hover:text-foreground text-xs cursor-pointer"
+              className="h-7 w-7 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-muted-foreground hover:text-foreground text-xs cursor-pointer"
               title="Dismiss"
             >
               <X className="h-3.5 w-3.5" />

@@ -7,6 +7,7 @@ import { normalizeJournal, buildUpdatedJournal } from "@/lib/journal-utils";
 import { searchFinancialWeb } from "@/lib/web-search";
 import { detectRecurringCadence } from "@/lib/cadence-detector";
 import { LEGER_OS_KNOWLEDGE_BASE } from "@/lib/leger-os-knowledge";
+import { buildTemporalContext, detectDeterministicWebSearch } from "@/lib/ai-temporal";
 
 export async function POST(request: Request) {
   try {
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
     let allUserCategories: any[] = [];
     let allUserBudgets: any[] = [];
     let userPortfolioAssets: any[] = [];
+    let recentTxRows: any[] = [];
     let cadenceSummaryContext = "";
 
     if (userId) {
@@ -50,7 +52,7 @@ export async function POST(request: Request) {
           supabaseAdmin.from("categories").select("*").eq("user_id", userId),
           supabaseAdmin.from("budgets").select("*").eq("user_id", userId),
           supabaseAdmin.from("portfolio_assets").select("*").eq("user_id", userId),
-          supabaseAdmin.from("tracker_expense").select("id, date, merchant, amount, category_id, raw_text").eq("user_id", userId).order("date", { ascending: false }).limit(300)
+          supabaseAdmin.from("tracker_expense").select("id, date, merchant, amount, category_id, is_anomaly, raw_text").eq("user_id", userId).order("date", { ascending: false }).limit(300)
         ]);
 
         if (telemetry && Object.keys(telemetry).length > 0) {
@@ -71,10 +73,13 @@ export async function POST(request: Request) {
         if (portfolioRes.data) {
           userPortfolioAssets = portfolioRes.data;
         }
+        if (txRes.data) {
+          recentTxRows = txRes.data;
+        }
 
         // Run automated cadence & recurring bill detector
-        if (txRes.data && txRes.data.length > 0) {
-          const cadenceResult = detectRecurringCadence(txRes.data, finalTelemetry?.cycleStartDate, finalTelemetry?.cycleEndDate);
+        if (recentTxRows.length > 0) {
+          const cadenceResult = detectRecurringCadence(recentTxRows, finalTelemetry?.cycleStartDate, finalTelemetry?.cycleEndDate);
           if (cadenceResult.subscriptions.length > 0) {
             cadenceSummaryContext = `
             AUTOMATED RECURRING BILLS & CADENCE DETECTIONS:
@@ -90,233 +95,28 @@ export async function POST(request: Request) {
       }
     }
 
-    const activeCategories = finalCategories || categories || [];
+    const activeCategories = allUserCategories.length > 0 ? allUserCategories : (finalCategories || categories || []);
     const cycleStart = finalTelemetry?.cycleStartDate || (telemetry?.startDate) || null;
     const cycleEnd = finalTelemetry?.cycleEndDate || (telemetry?.endDate) || null;
 
-    let categoriesContextForIntent = "";
-    if (activeCategories && Array.isArray(activeCategories) && activeCategories.length > 0) {
-      categoriesContextForIntent = "AVAILABLE SYSTEM CATEGORIES (Name and ID mapping):\n" + activeCategories
-        .map((c: any) => `- Name: "${c.name}", ID: ${c.id}`)
-        .join("\n") + "\n";
-    }
+    // --- STEP 1: Deterministic Temporal Grounding ("Data Time Machine", <2ms, 0 LLM calls) ---
+    const temporalCtx = buildTemporalContext({
+      query,
+      transactions: recentTxRows,
+      categories: activeCategories,
+      profile: profileData,
+      clientDate,
+      telemetryCycleStart: cycleStart,
+      telemetryCycleEnd: cycleEnd,
+    });
 
-    let activeCycleContextForIntent = "";
-    if (cycleStart) {
-      activeCycleContextForIntent = `ACTIVE PAYCHECK CYCLE DATES:
-- Start Date: ${cycleStart}
-- End Date: ${cycleEnd || "Present (Ongoing)"}
-`;
-    }
-
-    let portfolioContextForIntent = "";
-    if (userPortfolioAssets && userPortfolioAssets.length > 0) {
-      portfolioContextForIntent = "USER ACTIVE PORTFOLIO ASSETS (Holdings & Tickers):\n" + userPortfolioAssets
-        .map((a: any) => `- ${a.symbol ? a.symbol.toUpperCase() : a.asset_name} (${a.asset_name}, Type: ${a.asset_type})`)
-        .join("\n") + "\n";
-    }
-
-    // --- STEP 1: Intent Analysis for Database Queries & Live Web Search ---
-    const isCasualGreeting = /^(hello|hi|hey|good\s+(morning|afternoon|evening|day)|olá|ola|boas|howdy|sup|oi|tudo\s+bem)[\s!.,?]*$/i.test(query.trim());
-
-    let dbQueries: any[] = [];
-    let requiresDb = false;
-    let requiresWebSearch = false;
-    let webSearchQuery = "";
-
-    if (!isCasualGreeting) {
-      const intentPrompt = `
-        You are the intent routing engine of Veril, a payday-cycle personal finance app.
-        
-        CURRENT DATE: ${clientDate || new Date().toISOString()}
-
-        ${activeCycleContextForIntent}
-        ${categoriesContextForIntent}
-        ${portfolioContextForIntent}
-        ${historyContext}
-        The user is asking: "${query}"
-        
-        Determine:
-        1. If this query requires database records (e.g., specific transactions, merchant history, budget records, portfolio holdings).
-           - DATABASE QUERY ROUTING RULES:
-             * If the user asks for a "breakdown", "analysis", "audit", "comparison", "list", "where did my money go", "how much on X", "income vs expenses", or mentions specific merchants or categories:
-               ALWAYS set "requiresDb": true and query "tracker_expense" for the active cycle date range (e.g. gte cycle start date) with limit 100, ordered by date descending or amount.
-        2. If this query requires LIVE WEB SEARCH GROUNDING for external world context:
-           - PROACTIVE ASSET & PORTFOLIO SEARCH RULE:
-             * If the user asks to "analyze", "review", "check", "outlook", "promising", "is it good", "earnings", or assess the performance/future of their portfolio or specific stock/crypto holdings:
-               ALWAYS set "requiresWebSearch": true and craft a specific, ticker-targeted search query using their actual portfolio tickers (e.g. "PLTR ALAB NET IOT NBIS stock news earnings outlook" or specific ticker catalysts). NEVER use vague queries like "current market news".
-           - Also trigger for: current ECB/Euribor/Fed interest rates, inflation figures, subscription price changes, merchant inquiries, or macroeconomic trends.
-        
-        Format your response as a strict JSON object:
-        {
-          "requiresDb": boolean,
-          "requiresWebSearch": boolean,
-          "webSearchQuery": string | null, // e.g. "PLTR ALAB NET stock news outlook 2026", "ECB current deposit interest rate", "Spotify price increase Portugal"
-          "dbQueries": [
-            {
-              "table": "tracker_expense" | "categories" | "budgets" | "income" | "account_balance" | "merchant_rules" | "portfolio_assets",
-              "select": "comma,separated,columns,to,select" | "*",
-              "filter": [
-                {
-                  "column": string,
-                  "operator": "eq" | "ilike" | "gte" | "lte" | "is_null" | "is_not_null",
-                  "value": any
-                }
-              ] | null,
-              "orderBy": {
-                "column": string,
-                "ascending": boolean
-              } | null,
-              "limit": number
-            }
-          ] | null
-        }
-      `;
-
-      try {
-        const intentResText = await generateAIContent(intentPrompt, {
-          provider: request.headers.get("x-ai-provider") || undefined,
-          customKey: request.headers.get("x-custom-api-key") || undefined,
-          jsonMode: true,
-          modelType: "flash"
-        });
-
-        const parsed = JSON.parse(intentResText);
-        requiresDb = !!parsed.requiresDb;
-        requiresWebSearch = !!parsed.requiresWebSearch;
-        webSearchQuery = (parsed.webSearchQuery || "").trim();
-        if (parsed.dbQueries && Array.isArray(parsed.dbQueries)) {
-          dbQueries = parsed.dbQueries;
-        }
-      } catch (e) {
-        console.error("Failed to parse intent JSON:", e);
-      }
-    }
-
-    // Sanitize AI-proposed DB queries to an allowlist to prevent injection or expensive scans
-    const TABLE_ALLOWLIST: Record<string, string[]> = {
-      tracker_expense: ["date", "merchant", "amount", "category_id", "source", "user_id"],
-      categories: ["id", "name", "color", "user_id"],
-      budgets: ["category_id", "amount", "month", "year", "user_id"],
-      income: ["id", "amount", "month", "year", "user_id"],
-      account_balance: ["id", "amount", "date", "user_id"],
-      merchant_rules: ["keyword", "category_id", "user_id"],
-      portfolio_assets: ["id", "asset_name", "symbol", "asset_type", "quantity", "buy_price", "current_price", "currency", "institution", "notes", "user_id"],
-      portfolio_snapshots: ["id", "snapshot_date", "total_net_worth", "liquid_cash", "invested_capital", "total_gain_loss", "asset_breakdown", "user_id"],
-      profiles: ["id", "ai_journal", "subscription_tier", "ai_yap_level", "projection_overrides"]
-    };
-
-    function sanitizeDbQuery(q: any) {
-      if (!q || !q.table) return null;
-      const table = q.table;
-      if (!TABLE_ALLOWLIST[table]) return null;
-
-      // only allow columns that are in the allowlist, or '*' when explicitly needed
-      const rawSelect = typeof q.select === "string" ? q.select : Array.isArray(q.select) ? q.select.join(",") : "*";
-      const requested = rawSelect.split(",").map((s: string) => s.trim()).filter(Boolean);
-      const allowedCols = TABLE_ALLOWLIST[table];
-      const validCols = requested.includes("*") ? allowedCols : requested.filter((c: string) => allowedCols.includes(c));
-      if (validCols.length === 0) return null;
-
-      // sanitize filters: only allow simple ops
-      const allowedOps = new Set(["eq", "ilike", "gte", "lte", "is_null", "is_not_null"]);
-      let filters = null;
-      if (Array.isArray(q.filter)) {
-        filters = q.filter.map((f: any) => {
-          if (!f || !f.column || !allowedCols.includes(f.column)) return null;
-          if (!allowedOps.has(f.operator)) return null;
-          return { column: f.column, operator: f.operator, value: f.value };
-        }).filter(Boolean);
-      }
-
-      const orderBy = q.orderBy && q.orderBy.column && allowedCols.includes(q.orderBy.column) ? { column: q.orderBy.column, ascending: !!q.orderBy.ascending } : null;
-      const limit = Math.min(200, Math.max(1, parseInt(q.limit) || 100));
-
-      return { table, select: validCols.join(","), filter: filters, orderBy, limit };
-    }
-
-    const sanitizedQueries = (dbQueries || []).map(sanitizeDbQuery).filter(Boolean) as any[];
-
-    // --- STEP 2: Database Retrieval ---
-    let dbContextStr = "";
-    if (requiresDb && sanitizedQueries.length > 0 && userId) {
-      for (const dbQ of sanitizedQueries) {
-        const table = dbQ.table;
-        const selectCols = dbQ.select || "*";
-
-        let q: any = supabaseAdmin.from(table).select(selectCols);
-
-        // Security constraint: always enforce tenant boundaries
-        if (table === "profiles") {
-          q = q.eq("id", userId);
-        } else {
-          q = q.eq("user_id", userId);
-        }
-
-        // Apply dynamic filters (already sanitized above)
-        if (dbQ.filter && Array.isArray(dbQ.filter)) {
-          for (const f of dbQ.filter) {
-            const col = f.column;
-            const op = f.operator;
-            const val = f.value;
-
-            if (op === "eq") {
-              q = q.eq(col, val);
-            } else if (op === "ilike") {
-              q = q.ilike(col, `%${val}%`);
-            } else if (op === "gte") {
-              q = q.gte(col, val);
-            } else if (op === "lte") {
-              q = q.lte(col, val);
-            } else if (op === "is_null") {
-              q = q.is(col, null);
-            } else if (op === "is_not_null") {
-              q = q.not(col, "is", null);
-            }
-          }
-        }
-
-        // Apply sorting
-        if (dbQ.orderBy && dbQ.orderBy.column) {
-          q = q.order(dbQ.orderBy.column, { ascending: !!dbQ.orderBy.ascending });
-        }
-
-        // Apply limit
-        const limitVal = Math.min(200, dbQ.limit || 100);
-        q = q.limit(limitVal);
-
-        const { data, error } = await q;
-        if (!error && data) {
-          dbContextStr += `\nDATABASE TABLE: ${table.toUpperCase()} RECORDS (Selected: ${selectCols}):\n`;
-          dbContextStr += data.map((row: any) => {
-            const keys = Object.keys(row);
-            const content = keys.map(k => {
-              const val = row[k];
-              if (k === "amount" || k === "balance") {
-                return `${k}: €${parseFloat(val || 0).toFixed(2)}`;
-              }
-              if (k === "category_id") {
-                const cat = (activeCategories || []).find((c: any) => c.id?.toString() === val?.toString());
-                const catName = cat ? cat.name : "Unknown";
-                return `${k}: ${val} (${catName})`;
-              }
-              return `${k}: ${val}`;
-            }).join(", ");
-            return `- ${content}`;
-          }).join("\n");
-        } else if (error) {
-          console.error(`Error querying database table ${table}:`, error);
-        }
-      }
-    }
-
-    // --- STEP 2.5: Live Financial Web Search Grounding ---
+    // --- STEP 2: Deterministic Live Web Search Grounding (only when tickers/macro/news detected) ---
     let webGroundingContext = "";
     let webSourcesList: any[] = [];
-    if (requiresWebSearch || webSearchQuery) {
+    const { shouldSearch, searchQuery: webSearchQuery } = detectDeterministicWebSearch(query, userPortfolioAssets);
+    if (shouldSearch && webSearchQuery) {
       try {
-        const targetSearch = webSearchQuery || query;
-        const webSearchRes = await searchFinancialWeb(targetSearch);
+        const webSearchRes = await searchFinancialWeb(webSearchQuery);
         if (webSearchRes.results && webSearchRes.results.length > 0) {
           webGroundingContext = webSearchRes.groundedSummary;
           webSourcesList = webSearchRes.results;
@@ -325,6 +125,8 @@ export async function POST(request: Request) {
         console.error("Failed to execute live web search:", searchErr);
       }
     }
+
+    const dbContextStr = `${temporalCtx.calendarAnchorBlock}\n\n${temporalCtx.windowSummariesBlock}\n\n${temporalCtx.transactionsBlock}`;
 
     // --- STEP 3: Final Response Synthesis ---
     let telemetryContext = "";
@@ -547,9 +349,10 @@ export async function POST(request: Request) {
       ${overridesContext}
 
       TYPOGRAPHY & FORMATTING RULES:
-      - Use clean, professional typography and natural Markdown formatting (bolding key metrics, clean markdown tables with aligned columns).
-      - If asked a direct numerical question (e.g., "how many assets", "how much spent"), provide the exact number immediately in the first sentence.
-      - Structure complex audits with clean, bolded section headers (e.g. "### Position Matrix", "### Sector Concentration & Risk", "### Holding-by-Holding Outlook", "### Strategic Summary").
+      - NEVER output a single dense wall of text. Always break your response into short, scannable paragraphs (2-3 sentences max, separated by blank lines "\n\n"), bullet lists, or compact Markdown tables.
+      - Lead with the direct answer in 1-2 crisp sentences, then organize supporting breakdowns under clean "###" section headers (e.g. "### Cash Flow Breakdown", "### Category Variance", "### Actionable Takeaways").
+      - Use signed currency figures clearly (e.g. +€1,559.99, -€14.80) so key numbers stand out visually.
+      - Keep suggestedQueries short and punchy (3-6 words max each) so they fit cleanly on mobile buttons without wrapping awkwardly.
 
       FINANCIAL DATA INTEGRITY & INTELLIGENCE INVARIANTS:
       - PAYCHECK CYCLE GROUNDING: Veril tracks finances by paycheck cycles (${finalTelemetry?.cycleStartDate || "Start"} to ${finalTelemetry?.cycleEndDate || "End"}, Day ${finalTelemetry?.daysElapsed || 1} of ${finalTelemetry?.totalDaysInCycle || 30}), not calendar months.
@@ -591,10 +394,38 @@ export async function POST(request: Request) {
            - State in your message that this override has been saved to their memory and actively applied to the daily burn simulator.
       6. Determine if the user shared any other personal context to remember in the status journal.
 
+      EXECUTABLE USER ACTIONS ("actions" array — Confirmable 1-Tap Diff Cards):
+      - Whenever the user asks you to MODIFY, MOVE, SET, MARK, CREATE, or DELETE something in their finances, emit one or more objects inside "actions" (up to 4) using ONLY real IDs from the provided context (NEVER invent IDs):
+        1. "recategorize_merchant": { merchant, categoryId, categoryName, saveRule: true } — bulk recategorize all transactions for a merchant + optional auto-rule.
+        2. "recategorize_transaction": { transactionId, categoryId, categoryName } — change category on one exact transaction ID.
+        3. "toggle_anomaly": { transactionId, isAnomaly: boolean } — mark/unmark exact transaction ID as a one-off anomaly.
+        4. "edit_transaction": { transactionId, merchant?, amount?, date? } — edit merchant name, amount, or date on exact transaction ID.
+        5. "delete_transaction": { transactionId } — delete exact transaction ID.
+        6. "set_budget": { categoryId, categoryName, amount } — set/update monthly budget limit for a category.
+        7. "create_category": { name, color: "#10b981" } — create a new spending category.
+        8. "manage_pocket": { name, targetAmount?, addAmount?, savedAmount? } — create or add money to a savings Pocket / Sinking Fund.
+        9. "save_memory_override": { content, categoryId?, categoryName?, multiplier?, fixedDelta?, durationDays? } — WHOOP-style lifestyle memory + forecast calibration.
+        10. "update_targets": { targetMonthlySpend?, targetMonthlyIncome?, halfLifeDays? } — update monthly spend/income targets or forecast sensitivity days.
+      - Include concise "before" and "after" strings on each action when applicable (e.g. before: "€190/mo", after: "€250/mo") so the confirmation card shows a crystal-clear diff.
+      - Never pretend an action is already executed if it is in "actions"; tell the user to tap Confirm below to apply it.
+
       Format your response as a JSON object:
       {
-        "message": "User-facing direct answer here ending with your strategic question.",
-        "suggestedQueries": ["Dynamic reply option 1", "Dynamic reply option 2", "Dynamic reply option 3"],
+        "message": "Well-structured answer with short paragraphs (separated by \\n\\n), clean ### headers, and bullets or tables.",
+        "metrics": [
+          { "label": "Short KPI Label (e.g. Net Surplus)", "value": "+€1,559.99", "tone": "positive" | "negative" | "neutral" }
+        ] | null,
+        "actions": [
+          {
+            "type": "recategorize_merchant" | "recategorize_transaction" | "toggle_anomaly" | "edit_transaction" | "delete_transaction" | "set_budget" | "create_category" | "manage_pocket" | "save_memory_override" | "update_targets",
+            "title": "Short action title",
+            "description": "1-line plain summary of what changes",
+            "before": "optional before value",
+            "after": "optional after value",
+            "payload": {}
+          }
+        ] | null,
+        "suggestedQueries": ["Short follow-up 1", "Short follow-up 2", "Short follow-up 3"],
         "filters": {
           "categoryId": number | null,
           "merchant": "string" | null,
@@ -620,8 +451,8 @@ export async function POST(request: Request) {
     `;
 
     const text = await generateAIContent(prompt, {
-      provider: request.headers.get("x-ai-provider") || undefined,
-      customKey: request.headers.get("x-custom-api-key") || undefined,
+      provider: aiProvider || request.headers.get("x-ai-provider") || undefined,
+      customKey: customApiKey || request.headers.get("x-custom-api-key") || undefined,
       jsonMode: true,
       modelType: "flash"
     });

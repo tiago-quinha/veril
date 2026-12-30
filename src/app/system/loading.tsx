@@ -1,7 +1,5 @@
-import React from "react"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Sliders, Calendar, Sparkles, Smartphone } from "lucide-react"
+import { PageSkeleton } from "@/components/ui/page-skeleton"
 
-export default function SystemLoading() {
-  return null
+export default function Loading() {
+  return <PageSkeleton variant="settings" />
 }

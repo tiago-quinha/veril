@@ -42,7 +42,7 @@ public class LegerPortfolioWidgetProvider extends AppWidgetProvider {
         // Intent to launch portfolio on widget tap
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(Intent.ACTION_VIEW);
-        intent.setData(Uri.parse("https://leger-os.vercel.app/portfolio"));
+        intent.setData(Uri.parse("https://getveril.vercel.app/portfolio"));
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
         PendingIntent pendingIntent = PendingIntent.getActivity(

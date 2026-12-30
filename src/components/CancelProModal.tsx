@@ -2,7 +2,7 @@
 
 import React, { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { Check, X, Sparkles, ArrowRight, ArrowLeft, Minus } from "lucide-react"
+import { Check, X, ArrowRight, ArrowLeft, Minus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
 import { getProPrice, formatCurrency } from "@/lib/format"
@@ -22,10 +22,10 @@ const CHURN_REASONS = [
 ]
 
 const LOST_FEATURES = [
-  { label: "Real-Time Android Push Sync", sub: "We won't be able to auto-import your bank notifications anymore." },
-  { label: "AI Neural Statement Parsing", sub: "Your statements and receipts won't be parsed automatically." },
-  { label: "Recency-Decay (λ) Forecasts", sub: "Your cash flow predictions will go back to basic static averages." },
-  { label: "Conversational AI Overrides", sub: "Your AI forecast assumptions will stop applying." },
+  { label: "Auto-Capture Bank & Apple Pay", sub: "Purchases won't be logged automatically anymore." },
+  { label: "AI Statement & Receipt Parsing", sub: "Your statements and receipts won't be parsed automatically." },
+  { label: "Payday Balance Forecasts", sub: "Your cash flow predictions will go back to basic static averages." },
+  { label: "Veril AI Actions & Overrides", sub: "Your AI forecast adjustments and 1-tap actions will pause." },
 ]
 
 export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
@@ -87,17 +87,17 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100020] bg-[#0a0a0d] w-full h-full flex flex-col overflow-hidden select-none font-mono">
+      <div className="fixed inset-0 z-[100020] bg-popover dark:bg-[#0a0a0d] w-full h-full flex flex-col overflow-hidden select-none font-mono">
         <motion.div
           initial={{ y: "100%" }}
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="w-full h-full flex flex-col bg-[#0a0a0d] text-foreground overflow-hidden pb-[env(safe-area-inset-bottom)]"
+          className="w-full h-full flex flex-col bg-popover dark:bg-[#0a0a0d] text-foreground overflow-hidden pb-[env(safe-area-inset-bottom)]"
         >
 
           {/* Header Bar */}
-          <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0 bg-[#101015]">
+          <div className="px-5 py-4 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0 bg-popover dark:bg-[#101015]">
             <div className="space-y-0.5">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
                 Subscription & Plan
@@ -115,7 +115,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
             </div>
             <button
               onClick={handleKeepPro}
-              className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               title="Close and stay on PRO"
             >
               <X className="h-4 w-4" />
@@ -134,11 +134,11 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                       We'd hate to see you go
                     </h3>
                     <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                      Downgrading to Core Base immediately stops automated ingestion and predictive intelligence ({fullPriceFormatted}/mo).
+                      Downgrading to Free immediately pauses automatic capture and AI forecasts ({fullPriceFormatted}/mo).
                     </p>
                   </div>
 
-                  <div className="divide-y divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
+                  <div className="divide-y divide-border dark:divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
                     {LOST_FEATURES.map((f) => (
                       <div key={f.label} className="flex items-start gap-3 px-4 py-3.5">
                         <div className="p-1 rounded-[6px] bg-destructive/10 border border-destructive/20 text-destructive shrink-0 mt-0.5">
@@ -157,7 +157,6 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                       onClick={handleKeepPro}
                       className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm"
                     >
-                      <Sparkles className="h-3.5 w-3.5 mr-2" />
                       Keep My PRO Access — {fullPriceFormatted}/mo
                     </Button>
                     <button
@@ -183,7 +182,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     </p>
                   </div>
 
-                  <div className="divide-y divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
+                  <div className="divide-y divide-border dark:divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
                     {CHURN_REASONS.map((item) => {
                       const isSelected = selectedReason === item.id
                       return (
@@ -192,12 +191,12 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           type="button"
                           onClick={() => setSelectedReason(item.id)}
                           className={`w-full flex items-center justify-between px-4 py-3.5 text-left transition-colors cursor-pointer ${
-                            isSelected ? "bg-white/[0.06] font-bold text-foreground" : "hover:bg-white/[0.03] text-muted-foreground"
+                            isSelected ? "bg-foreground/[0.06] dark:bg-white/[0.06] font-bold text-foreground" : "hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03] text-muted-foreground"
                           }`}
                         >
                           <span className="text-xs text-foreground">{item.label}</span>
                           <div className={`w-4 h-4 rounded-[4px] border shrink-0 flex items-center justify-center transition-colors ${
-                            isSelected ? "bg-foreground border-foreground text-background" : "border-white/[0.2]"
+                            isSelected ? "bg-foreground border-foreground text-background" : "border-border dark:border-white/[0.2]"
                           }`}>
                             {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                           </div>
@@ -215,7 +214,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                       onChange={(e) => setFeedbackText(e.target.value)}
                       placeholder="Tell us what we could improve..."
                       rows={2}
-                      className="w-full rounded-[8px] bg-white/[0.04] border border-white/[0.12] px-3 py-2.5 text-base sm:text-xs text-foreground outline-none focus:border-foreground/50 resize-none placeholder:text-muted-foreground/40 font-sans"
+                      className="w-full rounded-[8px] bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] px-3 py-2.5 text-base sm:text-xs text-foreground outline-none focus:border-foreground/50 resize-none placeholder:text-muted-foreground/40 font-sans"
                     />
                   </div>
 
@@ -223,7 +222,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     <Button
                       variant="outline"
                       onClick={() => setStep(1)}
-                      className="rounded-[8px] h-10 text-xs uppercase w-1/3 border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer"
+                      className="rounded-[8px] h-10 text-xs uppercase w-1/3 border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] cursor-pointer"
                     >
                       <ArrowLeft className="h-3 w-3 mr-1" /> Back
                     </Button>
@@ -253,7 +252,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                         </p>
                       </div>
 
-                      <div className="divide-y divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
+                      <div className="divide-y divide-border dark:divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
                         <div className="flex items-start gap-3 px-4 py-3.5">
                           <Check className="h-3.5 w-3.5 text-emerald-500 mt-0.5 shrink-0" />
                           <p className="text-xs font-sans text-muted-foreground">

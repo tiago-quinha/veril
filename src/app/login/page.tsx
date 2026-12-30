@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { supabase } from "@/lib/supabase"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -162,12 +162,30 @@ export default function LoginPage() {
 
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
   const router = useRouter()
+
+  // Surface OAuth / callback errors passed via ?error= or ?error_description=
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const params = new URLSearchParams(window.location.search)
+    const errMsg = params.get("error_description") || params.get("error")
+    if (errMsg) {
+      setAuthError(errMsg)
+      toast.error(errMsg)
+      // Clean error param from URL so refreshes don't re-toast
+      params.delete("error")
+      params.delete("error_description")
+      const remaining = params.toString()
+      const cleanUrl = remaining ? `${window.location.pathname}?${remaining}` : window.location.pathname
+      window.history.replaceState({}, "", cleanUrl)
+    }
+  }, [])
 
   const handleGoogleAuth = async () => {
     setIsGoogleLoading(true)
     try {
-      const origin = typeof window !== "undefined" ? window.location.origin : "https://leger-os.vercel.app"
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://getveril.vercel.app"
       const isNative = typeof window !== "undefined" && Capacitor.isNativePlatform()
 
       if (isNative) {
@@ -252,272 +270,24 @@ export default function LoginPage() {
     <main 
       className="min-h-[100dvh] lg:h-screen lg:max-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#050507] relative overflow-x-hidden lg:overflow-hidden select-none"
     >
-      {/* Optimized Static Mobile Financial Wave Grid (100% Zero CPU Lag, Native Mobile Proportions) */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 lg:hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_80%_at_50%_0%,rgba(16,185,129,0.12),rgba(5,5,7,1))]" />
-        <svg 
-          className="w-full h-full opacity-60" 
-          xmlns="http://www.w3.org/2000/svg" 
-          preserveAspectRatio="none" 
-          viewBox="0 0 390 844"
-        >
-          <defs>
-            <linearGradient id="m-emerald-bright" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="rgba(16,185,129,0)" />
-              <stop offset="25%" stopColor="rgba(16,185,129,0.4)" />
-              <stop offset="60%" stopColor="rgba(52,211,153,0.7)" />
-              <stop offset="100%" stopColor="rgba(16,185,129,0)" />
-            </linearGradient>
-            <linearGradient id="m-emerald-subtle" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="rgba(16,185,129,0)" />
-              <stop offset="35%" stopColor="rgba(52,211,153,0.35)" />
-              <stop offset="70%" stopColor="rgba(255,255,255,0.25)" />
-              <stop offset="100%" stopColor="rgba(16,185,129,0)" />
-            </linearGradient>
-          </defs>
-
-          {/* Top reference dashed grid */}
-          <path 
-            d="M 0,90 Q 97.5,60 195,90 T 390,90" 
-            fill="none" 
-            stroke="rgba(255,255,255,0.14)" 
-            strokeWidth="0.8" 
-            strokeDasharray="4 4" 
-          />
-
-          {/* Upper Emerald Trajectory (Bright glow) */}
-          <path 
-            d="M 0,220 C 80,180 150,260 220,200 S 330,240 390,210" 
-            fill="none" 
-            stroke="url(#m-emerald-bright)" 
-            strokeWidth="1.8" 
-          />
-
-          {/* Mid Upper Forecast Line */}
-          <path 
-            d="M 0,360 Q 110,400 200,350 T 390,370" 
-            fill="none" 
-            stroke="rgba(52,211,153,0.30)" 
-            strokeWidth="0.9" 
-            strokeDasharray="3 3" 
-          />
-
-          {/* Mid Baseline Reference */}
-          <path 
-            d="M 0,480 C 70,510 140,460 210,490 S 320,460 390,480" 
-            fill="none" 
-            stroke="rgba(255,255,255,0.12)" 
-            strokeWidth="0.75" 
-            strokeDasharray="3 3" 
-          />
-
-          {/* Primary Cash Flow Wave (Smooth S-Curve) */}
-          <path 
-            d="M 0,620 C 100,560 180,680 270,610 S 350,640 390,620" 
-            fill="none" 
-            stroke="url(#m-emerald-subtle)" 
-            strokeWidth="1.6" 
-          />
-
-          {/* Lower Forecast Trajectory */}
-          <path 
-            d="M 0,740 Q 100,710 200,750 T 390,730" 
-            fill="none" 
-            stroke="rgba(16,185,129,0.4)" 
-            strokeWidth="1.2" 
-            strokeDasharray="4 4" 
-          />
-        </svg>
-      </div>
-
-      {/* Desktop Only: Financial Wave Morphing SVG Grid */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 hidden lg:block">
-        <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1920 1080">
-          <defs>
-            <linearGradient id="emerald-bright" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="rgba(16,185,129,0)" />
-              <stop offset="20%" stopColor="rgba(16,185,129,0.5)" />
-              <stop offset="50%" stopColor="rgba(52,211,153,0.75)" />
-              <stop offset="80%" stopColor="rgba(16,185,129,0.4)" />
-              <stop offset="100%" stopColor="rgba(16,185,129,0)" />
-            </linearGradient>
-            <linearGradient id="emerald-mid" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="rgba(16,185,129,0)" />
-              <stop offset="25%" stopColor="rgba(52,211,153,0.45)" />
-              <stop offset="50%" stopColor="rgba(255,255,255,0.4)" />
-              <stop offset="75%" stopColor="rgba(52,211,153,0.4)" />
-              <stop offset="100%" stopColor="rgba(16,185,129,0)" />
-            </linearGradient>
-          </defs>
-
-          {/* Autonomous individual financial wave morphing (peaks and troughs shift organically) */}
-          <g>
-            {/* Line 1: y~70 — Upper reference line (dashed grid) */}
-            <motion.path 
-              d={getWavePath(70, 0)}
-              initial={{ d: getWavePath(70, 0) }}
-              animate={{ 
-                d: [
-                  getWavePath(70, 0),
-                  getWavePath(70, 1),
-                  getWavePath(70, 2),
-                  getWavePath(70, 0)
-                ] 
-              }}
-              transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-              fill="none" 
-              stroke="rgba(255,255,255,0.18)" 
-              strokeWidth="0.8" 
-              strokeDasharray="5 5" 
-            />
-
-            {/* Line 2: y~210 — Upper-Middle Emerald Green Trajectory (Vibrant Glow) */}
-            <motion.path 
-              d={getWavePath(210, 1)}
-              initial={{ d: getWavePath(210, 1) }}
-              animate={{ 
-                d: [
-                  getWavePath(210, 1),
-                  getWavePath(210, 2),
-                  getWavePath(210, 0),
-                  getWavePath(210, 1)
-                ] 
-              }}
-              transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-              fill="none" 
-              stroke="url(#emerald-bright)" 
-              strokeWidth="2.4" 
-              className="drop-shadow-[0_0_12px_rgba(16,185,129,0.35)]" 
-            />
-
-            {/* Line 3: y~350 — Upper forecast prediction (dashed emerald) */}
-            <motion.path 
-              d={getWavePath(350, 2)}
-              initial={{ d: getWavePath(350, 2) }}
-              animate={{ 
-                d: [
-                  getWavePath(350, 2),
-                  getWavePath(350, 0),
-                  getWavePath(350, 1),
-                  getWavePath(350, 2)
-                ] 
-              }}
-              transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-              fill="none" 
-              stroke="rgba(52,211,153,0.35)" 
-              strokeWidth="1" 
-              strokeDasharray="4 4" 
-            />
-
-            {/* Line 4: y~490 — Mid-upper baseline (dashed grid) */}
-            <motion.path 
-              d={getWavePath(490, 0)}
-              initial={{ d: getWavePath(490, 0) }}
-              animate={{ 
-                d: [
-                  getWavePath(490, 0),
-                  getWavePath(490, 2),
-                  getWavePath(490, 1),
-                  getWavePath(490, 0)
-                ] 
-              }}
-              transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-              fill="none" 
-              stroke="rgba(255,255,255,0.16)" 
-              strokeWidth="0.75" 
-              strokeDasharray="3 3" 
-            />
-
-            {/* Line 5: y~630 — Primary cash flow curve (emerald gradient glow) */}
-            <motion.path 
-              d={getWavePath(630, 1)}
-              initial={{ d: getWavePath(630, 1) }}
-              animate={{ 
-                d: [
-                  getWavePath(630, 1),
-                  getWavePath(630, 0),
-                  getWavePath(630, 2),
-                  getWavePath(630, 1)
-                ] 
-              }}
-              transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-              fill="none" 
-              stroke="url(#emerald-mid)" 
-              strokeWidth="2" 
-              className="drop-shadow-[0_0_8px_rgba(16,185,129,0.25)]" 
-            />
-
-            {/* Line 6: y~770 — Prediction projection line (dashed emerald) */}
-            <motion.path 
-              d={getWavePath(770, 2)}
-              initial={{ d: getWavePath(770, 2) }}
-              animate={{ 
-                d: [
-                  getWavePath(770, 2),
-                  getWavePath(770, 1),
-                  getWavePath(770, 0),
-                  getWavePath(770, 2)
-                ] 
-              }}
-              transition={{ duration: 17, repeat: Infinity, ease: "easeInOut" }}
-              fill="none" 
-              stroke="rgba(16,185,129,0.6)" 
-              strokeWidth="1.5" 
-              strokeDasharray="5 5" 
-              className="drop-shadow-[0_0_6px_rgba(16,185,129,0.2)]" 
-            />
-
-            {/* Line 7: y~900 — Hero financial trend curve (solid emerald bright glow) */}
-            <motion.path 
-              d={getWavePath(900, 0)}
-              initial={{ d: getWavePath(900, 0) }}
-              animate={{ 
-                d: [
-                  getWavePath(900, 0),
-                  getWavePath(900, 1),
-                  getWavePath(900, 2),
-                  getWavePath(900, 0)
-                ] 
-              }}
-              transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-              fill="none" 
-              stroke="url(#emerald-bright)" 
-              strokeWidth="2.8" 
-              className="drop-shadow-[0_0_12px_rgba(16,185,129,0.35)]" 
-            />
-
-            {/* Line 8: y~990 — Lower prediction baseline (dashed emerald) */}
-            <motion.path 
-              d={getWavePath(990, 1)}
-              initial={{ d: getWavePath(990, 1) }}
-              animate={{ 
-                d: [
-                  getWavePath(990, 1),
-                  getWavePath(990, 2),
-                  getWavePath(990, 0),
-                  getWavePath(990, 1)
-                ] 
-              }}
-              transition={{ duration: 19, repeat: Infinity, ease: "easeInOut" }}
-              fill="none" 
-              stroke="rgba(52,211,153,0.38)" 
-              strokeWidth="1.2" 
-              strokeDasharray="4 4" 
-            />
-          </g>
-        </svg>
-      </div>
-
-      <div className="fixed top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[500px] bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.09)_0%,rgba(255,255,255,0.06)_30%,transparent_75%)] pointer-events-none blur-3xl z-0" />
-
-      <div className="fixed bottom-0 inset-x-0 w-full h-[620px] [perspective:550px] pointer-events-none overflow-hidden flex justify-center z-0">
-        <div 
-          className="w-[480%] h-full origin-bottom [transform:rotateX(68deg)] bg-[linear-gradient(to_right,rgba(255,255,255,0.24)_1.2px,transparent_1.2px),linear-gradient(to_bottom,rgba(255,255,255,0.24)_1.2px,transparent_1.2px)] bg-[size:48px_48px] [mask-image:linear-gradient(to_top,rgba(0,0,0,1)_0%,rgba(0,0,0,0.85)_25%,rgba(0,0,0,0.5)_50%,rgba(0,0,0,0.2)_70%,rgba(0,0,0,0.06)_85%,transparent_100%)]" 
+      {/* Nano Banana Obsidian Studio Plates — Zero-CPU 120fps Desktop + Mobile Backgrounds */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <img
+          src="/images/login_bg_mobile.jpg"
+          alt=""
+          aria-hidden="true"
+          className="lg:hidden w-full h-full object-cover object-center opacity-95"
+        />
+        <img
+          src="/images/login_bg_desktop.jpg"
+          alt=""
+          aria-hidden="true"
+          className="hidden lg:block w-full h-full object-cover object-center opacity-95"
         />
       </div>
 
-      {/* Left Side: Auth Form (Crisp Non-Blurry Machined Obsidian Surface) */}
-      <div className="lg:col-span-5 flex items-center justify-center p-4 sm:p-6 lg:p-6 xl:p-8 min-h-[100dvh] lg:min-h-0 lg:h-full overflow-y-auto lg:overflow-hidden relative z-10 lg:border-r border-white/[0.08] bg-[#07070a]/85 shadow-[15px_0_40px_rgba(0,0,0,0.45)]">
+      {/* Left Side: Auth Form (Transparent on mobile so full PC wave + perspective grid shines through!) */}
+      <div className="lg:col-span-5 flex items-center justify-center p-4 sm:p-6 lg:p-6 xl:p-8 min-h-[100dvh] lg:min-h-0 lg:h-full overflow-y-auto lg:overflow-hidden relative z-10 lg:border-r border-white/[0.08] bg-transparent lg:bg-[#07070a]/80 lg:shadow-[15px_0_40px_rgba(0,0,0,0.45)]">
         {/* Crisp Edge Highlight */}
         <div className="hidden lg:block absolute inset-y-0 right-0 w-[1px] bg-gradient-to-b from-white/15 via-emerald-500/20 to-transparent pointer-events-none" />
 
@@ -528,7 +298,6 @@ export default function LoginPage() {
             <div className="space-y-1">
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[0.18em] uppercase leading-none text-foreground flex items-baseline justify-center">
                 <span>VERIL</span>
-                <span className="inline-block w-1.5 h-1.5 rounded-[2px] bg-emerald-500 ml-1 mb-[0.06em]" />
               </h1>
               <p className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.22em] font-medium">
                 Payday-Cycle Personal Finance
@@ -536,251 +305,189 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Razor-Sharp 2D Card Transition (Zero 3D preserve-3d GPU raster blur!) */}
+          {/* Single Solid Machined Card with Smooth Inner Morph (Zero Invisible Flash, Zero 3D Blur) */}
           <div className="relative w-full">
-            <AnimatePresence mode="wait" initial={false}>
-              {!isSignUp ? (
-                <motion.div
-                  key="signin-card"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <Card className="rounded-2xl border border-white/[0.12] bg-[#101015] shadow-[0_24px_64px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] p-0 gap-0 flex flex-col justify-between overflow-hidden">
-                    <div className="h-11 border-b border-white/[0.08] px-5 flex items-center justify-between m-0 shrink-0 select-none bg-white/[0.02]">
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
-                        Sign In to Workspace
-                      </span>
-                      <span className="text-[9px] font-mono uppercase bg-white/[0.05] px-2 py-0.5 rounded-[6px] border border-white/[0.1] text-muted-foreground font-bold">
-                        256-Bit SSL
-                      </span>
-                    </div>
+            <Card className="rounded-2xl border border-white/[0.12] bg-[#101015] shadow-[0_24px_64px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] p-0 gap-0 flex flex-col justify-between overflow-hidden">
+              <div className="h-11 border-b border-white/[0.08] px-5 flex items-center justify-between m-0 shrink-0 select-none bg-white/[0.02] overflow-hidden">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={isSignUp ? "hdr-signup" : "hdr-signin"}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground"
+                  >
+                    {isSignUp ? "Create Your Account" : "Sign In to Workspace"}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
 
-                    <CardContent className="px-5 py-5 flex flex-col justify-center gap-0">
-                      <form onSubmit={handleLogin} className="space-y-3.5">
-                        <div className="space-y-1.5">
-                          <Label htmlFor="login-email" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Email Address</Label>
-                          <div className="relative group">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-                            <Input
-                              id="login-email"
-                              type="email"
-                              placeholder={emailText || "you@domain.com"}
-                              value={loginEmail}
-                              onChange={(e) => setLoginEmail(e.target.value)}
-                              required
-                              className="pl-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] focus:bg-white/[0.05] focus:border-foreground/60 focus:ring-0 h-10 font-mono text-base sm:text-xs transition-colors"
-                            />
-                          </div>
+              <CardContent className="px-5 py-5 flex flex-col justify-center gap-0">
+                {authError && (
+                  <div className="mb-3.5 rounded-[8px] border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] font-mono text-red-400">
+                    {authError}
+                  </div>
+                )}
+                <form onSubmit={isSignUp ? handleSignUp : handleLogin} className="space-y-3">
+                  {/* Smoothly Expanding / Collapsing Full Name Field */}
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isSignUp ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 -mt-3 pointer-events-none"
+                    }`}
+                  >
+                    <div className="overflow-hidden min-h-0">
+                      <div className="space-y-1.5 pb-0.5">
+                        <Label htmlFor="signup-name" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Full Name</Label>
+                        <div className="relative group">
+                          <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
+                          <Input
+                            id="signup-name"
+                            placeholder={nameText || "Your Name"}
+                            value={signUpName}
+                            onChange={(e) => setSignUpName(e.target.value)}
+                            required={isSignUp}
+                            tabIndex={isSignUp ? 0 : -1}
+                            className="pl-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] focus:bg-white/[0.05] focus:border-foreground/60 focus:ring-0 h-10 font-mono text-base sm:text-xs transition-colors"
+                          />
                         </div>
-
-                        <div className="space-y-1.5">
-                          <div className="flex justify-between items-center">
-                            <Label htmlFor="login-password" title="password" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Password</Label>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                if (!loginEmail) {
-                                  toast.info("Please enter your email address first, then click Forgot Password.")
-                                  return
-                                }
-                                try {
-                                  const { error } = await supabase.auth.resetPasswordForEmail(loginEmail, {
-                                    redirectTo: `${window.location.origin}/auth/confirm?type=recovery`
-                                  })
-                                  if (error) throw error
-                                  toast.success("Password reset instructions sent to your email.")
-                                } catch (err: any) {
-                                  toast.error(err.message || "Failed to dispatch password reset.")
-                                }
-                              }}
-                              className="text-[9.5px] font-mono uppercase text-muted-foreground hover:text-foreground underline decoration-dotted cursor-pointer"
-                            >
-                              Forgot Password?
-                            </button>
-                          </div>
-                          <div className="relative group">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-                            <Input
-                              id="login-password"
-                              type="password"
-                              placeholder="••••••••"
-                              value={loginPassword}
-                              onChange={(e) => setLoginPassword(e.target.value)}
-                              required
-                              className="pl-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] focus:bg-white/[0.05] focus:border-foreground/60 focus:ring-0 h-10 font-mono text-base sm:text-xs transition-colors"
-                            />
-                          </div>
-                        </div>
-
-                        <Button
-                          type="submit"
-                          disabled={isLoading || isGoogleLoading}
-                          className="w-full h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase text-xs font-mono font-bold tracking-widest gap-2 cursor-pointer transition-all mt-1"
-                        >
-                          {isLoading ? "Signing In..." : (
-                            <>
-                              Sign In to Account <ArrowRight className="h-3.5 w-3.5" />
-                            </>
-                          )}
-                        </Button>
-                      </form>
-
-                      {/* Clean OR Divider */}
-                      <div className="relative flex items-center justify-center py-3.5">
-                        <div className="absolute inset-0 flex items-center">
-                          <div className="w-full border-t border-white/[0.08]" />
-                        </div>
-                        <span className="relative bg-[#101015] px-2.5 text-[9px] uppercase font-mono text-muted-foreground font-bold tracking-widest leading-none select-none">
-                          OR
-                        </span>
                       </div>
-
-                      {/* Google OAuth Button (Web + Android Chrome Custom Tab) */}
-                      <Button
-                        type="button"
-                        onClick={handleGoogleAuth}
-                        disabled={isGoogleLoading || isLoading}
-                        className="w-full h-10 rounded-[8px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.12] text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-xs flex items-center justify-center gap-2.5 transition-all hover:border-white/[0.22] active:scale-[0.99]"
-                      >
-                        <GoogleIcon />
-                        <span>{isGoogleLoading ? "Connecting..." : "Continue with Google"}</span>
-                      </Button>
-                    </CardContent>
-
-                    {/* Footer Bar */}
-                    <div className="py-3 px-5 border-t border-white/[0.08] bg-white/[0.02] shrink-0 text-center flex flex-col items-center justify-center space-y-1">
-                      <span className="text-[10px] font-mono text-muted-foreground uppercase">
-                        Don&apos;t have an account?
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setIsSignUp(true)}
-                        className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-foreground hover:underline cursor-pointer"
-                      >
-                        <span>Create Account</span>
-                        <ArrowRight className="h-3 w-3 text-emerald-500" />
-                      </button>
                     </div>
-                  </Card>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="signup-card"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <Card className="rounded-2xl border border-white/[0.12] bg-[#101015] shadow-[0_24px_64px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] p-0 gap-0 flex flex-col justify-between overflow-hidden">
-                    <div className="h-11 border-b border-white/[0.08] px-5 flex items-center justify-between m-0 shrink-0 select-none bg-white/[0.02]">
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
-                        Create Your Account
-                      </span>
-                      <span className="text-[9px] font-mono uppercase bg-white/[0.05] px-2 py-0.5 rounded-[6px] border border-white/[0.1] text-muted-foreground font-bold">
-                        Free Core
-                      </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="auth-email" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Email Address</Label>
+                    <div className="relative group">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
+                      <Input
+                        id="auth-email"
+                        type="email"
+                        placeholder={emailText || "you@domain.com"}
+                        value={isSignUp ? signUpEmail : loginEmail}
+                        onChange={(e) => (isSignUp ? setSignUpEmail(e.target.value) : setLoginEmail(e.target.value))}
+                        required
+                        className="pl-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] focus:bg-white/[0.05] focus:border-foreground/60 focus:ring-0 h-10 font-mono text-base sm:text-xs transition-colors"
+                      />
                     </div>
+                  </div>
 
-                    <CardContent className="px-5 py-4 space-y-3 flex flex-col justify-center">
-                      <form onSubmit={handleSignUp} className="space-y-2.5">
-                        <div className="space-y-1">
-                          <Label htmlFor="signup-name" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Full Name</Label>
-                          <div className="relative group">
-                            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-                            <Input
-                              id="signup-name"
-                              placeholder={nameText || "Your Name"}
-                              value={signUpName}
-                              onChange={(e) => setSignUpName(e.target.value)}
-                              required
-                              className="pl-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] focus:bg-white/[0.05] focus:border-foreground/60 focus:ring-0 h-10 font-mono text-base sm:text-xs transition-colors"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <Label htmlFor="signup-email" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Email Address</Label>
-                          <div className="relative group">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-                            <Input
-                              id="signup-email"
-                              type="email"
-                              placeholder={emailText || "you@domain.com"}
-                              value={signUpEmail}
-                              onChange={(e) => setSignUpEmail(e.target.value)}
-                              required
-                              className="pl-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] focus:bg-white/[0.05] focus:border-foreground/60 focus:ring-0 h-10 font-mono text-base sm:text-xs transition-colors"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <Label htmlFor="signup-password" title="password" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Password</Label>
-                          <div className="relative group">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
-                            <Input
-                              id="signup-password"
-                              type="password"
-                              placeholder="••••••••"
-                              value={signUpPassword}
-                              onChange={(e) => setSignUpPassword(e.target.value)}
-                              required
-                              className="pl-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] focus:bg-white/[0.05] focus:border-foreground/60 focus:ring-0 h-10 font-mono text-base sm:text-xs transition-colors"
-                            />
-                          </div>
-                        </div>
-
-                        <Button
-                          type="submit"
-                          disabled={isLoading || isGoogleLoading}
-                          className="w-full h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase text-xs font-mono font-bold tracking-widest gap-2 cursor-pointer transition-all mt-1"
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between items-center">
+                      <Label htmlFor="auth-password" title="password" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Password</Label>
+                      {!isSignUp && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!loginEmail) {
+                              toast.info("Please enter your email address first, then click Forgot Password.")
+                              return
+                            }
+                            try {
+                              const { error } = await supabase.auth.resetPasswordForEmail(loginEmail, {
+                                redirectTo: `${window.location.origin}/auth/confirm?type=recovery`
+                              })
+                              if (error) throw error
+                              toast.success("Password reset instructions sent to your email.")
+                            } catch (err: any) {
+                              toast.error(err.message || "Failed to dispatch password reset.")
+                            }
+                          }}
+                          className="text-[9.5px] font-mono uppercase text-muted-foreground hover:text-foreground underline decoration-dotted cursor-pointer"
                         >
-                          {isLoading ? "Creating Account..." : (
-                            <>
-                              Register Workspace <ArrowRight className="h-3.5 w-3.5" />
-                            </>
-                          )}
-                        </Button>
-                      </form>
-
-                      <Button
-                        type="button"
-                        onClick={handleGoogleAuth}
-                        disabled={isGoogleLoading || isLoading}
-                        className="w-full h-10 rounded-[8px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.12] text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-xs flex items-center justify-center gap-2.5 transition-all hover:border-white/[0.22] active:scale-[0.99]"
-                      >
-                        <GoogleIcon />
-                        <span>{isGoogleLoading ? "Connecting..." : "Sign Up with Google"}</span>
-                      </Button>
-
-                      <p className="text-[9px] font-mono text-muted-foreground/75 text-center leading-tight">
-                        By registering, you confirm you are 18+ and agree to the{" "}
-                        <Link href="/terms" className="text-foreground underline hover:text-foreground/80">
-                          Terms
-                        </Link>{" "}
-                        and{" "}
-                        <Link href="/privacy" className="text-foreground underline hover:text-foreground/80">
-                          Privacy
-                        </Link>.
-                      </p>
-                    </CardContent>
-
-                    <div className="py-3 px-5 border-t border-white/[0.08] bg-white/[0.02] shrink-0 text-center flex items-center justify-center">
-                      <button
-                        type="button"
-                        onClick={() => setIsSignUp(false)}
-                        className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-foreground hover:underline cursor-pointer"
-                      >
-                        <ArrowLeft className="h-3 w-3 text-emerald-500" />
-                        <span>Sign In to Account</span>
-                      </button>
+                          Forgot Password?
+                        </button>
+                      )}
                     </div>
-                  </Card>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    <div className="relative group">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
+                      <Input
+                        id="auth-password"
+                        type="password"
+                        placeholder="••••••••"
+                        value={isSignUp ? signUpPassword : loginPassword}
+                        onChange={(e) => (isSignUp ? setSignUpPassword(e.target.value) : setLoginPassword(e.target.value))}
+                        required
+                        className="pl-10 rounded-[8px] border-white/[0.12] bg-white/[0.03] focus:bg-white/[0.05] focus:border-foreground/60 focus:ring-0 h-10 font-mono text-base sm:text-xs transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={isLoading || isGoogleLoading}
+                    className="w-full h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase text-xs font-mono font-bold tracking-widest gap-2 cursor-pointer transition-all mt-1"
+                  >
+                    {isLoading ? (isSignUp ? "Creating Account..." : "Signing In...") : (
+                      <>
+                        {isSignUp ? "Register Workspace" : "Sign In to Account"} <ArrowRight className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </Button>
+                </form>
+
+                {/* Clean OR Divider */}
+                <div className="relative flex items-center justify-center py-3.5">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-white/[0.08]" />
+                  </div>
+                  <span className="relative bg-[#101015] px-2.5 text-[9px] uppercase font-mono text-muted-foreground font-bold tracking-widest leading-none select-none">
+                    OR
+                  </span>
+                </div>
+
+                {/* Google OAuth Button (Web + Android Chrome Custom Tab) */}
+                <Button
+                  type="button"
+                  onClick={handleGoogleAuth}
+                  disabled={isGoogleLoading || isLoading}
+                  className="w-full h-10 rounded-[8px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.12] text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-xs flex items-center justify-center gap-2.5 transition-all hover:border-white/[0.22] active:scale-[0.99]"
+                >
+                  <GoogleIcon />
+                  <span>{isGoogleLoading ? "Connecting..." : (isSignUp ? "Sign Up with Google" : "Continue with Google")}</span>
+                </Button>
+
+                {isSignUp && (
+                  <p className="text-[9px] font-mono text-muted-foreground/75 text-center leading-tight pt-3">
+                    By registering, you confirm you are 18+ and agree to the{" "}
+                    <Link href="/terms" className="text-foreground underline hover:text-foreground/80">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="text-foreground underline hover:text-foreground/80">
+                      Privacy
+                    </Link>.
+                  </p>
+                )}
+              </CardContent>
+
+              {/* Footer Bar */}
+              <div className="py-3 px-5 border-t border-white/[0.08] bg-white/[0.02] shrink-0 text-center flex flex-col items-center justify-center space-y-1">
+                {!isSignUp ? (
+                  <>
+                    <span className="text-[10px] font-mono text-muted-foreground uppercase">
+                      Don&apos;t have an account?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsSignUp(true)}
+                      className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-foreground hover:underline cursor-pointer"
+                    >
+                      <span>Create Account</span>
+                      <ArrowRight className="h-3 w-3 text-emerald-500" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsSignUp(false)}
+                    className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-foreground hover:underline cursor-pointer"
+                  >
+                    <ArrowLeft className="h-3 w-3 text-emerald-500" />
+                    <span>Sign In to Account</span>
+                  </button>
+                )}
+              </div>
+            </Card>
           </div>
 
           {/* Real Privacy & Security Guarantees */}

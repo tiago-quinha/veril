@@ -6,8 +6,8 @@ const config: CapacitorConfig = {
   webDir: 'public',
   server: {
     // For live production updates and dynamic SSR routes
-    url: process.env.CAPACITOR_SERVER_URL || 'https://leger-os.vercel.app',
-    cleartext: true,
+    url: process.env.CAPACITOR_SERVER_URL || 'https://getveril.vercel.app',
+    cleartext: false,
     androidScheme: 'https'
   },
   plugins: {
@@ -25,7 +25,7 @@ const config: CapacitorConfig = {
     }
   },
   android: {
-    allowMixedContent: true,
+    allowMixedContent: false,
     backgroundColor: '#09090b',
     buildOptions: {
       keystorePath: undefined,

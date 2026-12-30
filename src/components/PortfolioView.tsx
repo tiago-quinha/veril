@@ -19,7 +19,6 @@ import { useCycleSwipe } from "@/hooks/useCycleSwipe";
 import { CycleMobileBar } from "@/components/ui/cycle-mobile-bar";
 import { SwipeCycleWrapper } from "@/components/ui/swipe-cycle-wrapper";
 import { AssetAllocationTreemap } from "@/components/AssetAllocationTreemap";
-import { PortfolioLiabilitiesSection } from "@/components/PortfolioLiabilitiesSection";
 import { PortfolioChart } from "@/components/PortfolioChart";
 import { syncWidgetData } from "@/lib/widget-sync";
 import type { Cycle } from "@/lib/cycles";
@@ -53,6 +52,8 @@ import {
   Ruler,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Tilt } from "@/components/unlumen-ui/tilt";
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle";
 import {
@@ -1096,8 +1097,9 @@ export function PortfolioView({
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
 
-    // Sync every 60 seconds in the background without causing 1-second UI re-renders
+    // Sync every 60 seconds ONLY while tab/app is visible (saves 4G data & battery in background)
     const syncInterval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       syncLiveMarketPrices(false);
     }, 60000);
 
@@ -1459,14 +1461,7 @@ export function PortfolioView({
 
     const totalPnL = totalValuation - effectiveInvested;
     const totalPnLPercent = effectiveInvested > 0 ? (totalPnL / effectiveInvested) * 100 : 0;
-    const liabilitiesList = Array.isArray((profile?.ai_journal as any)?.liabilities)
-      ? (profile?.ai_journal as any).liabilities
-      : [];
-    const totalLiabilities = liabilitiesList.reduce(
-      (sum: number, item: any) => sum + Math.max(0, Number(item?.balance) || 0),
-      0
-    );
-    const totalNetWorth = liquidBalance + totalValuation - totalLiabilities;
+    const totalNetWorth = liquidBalance + totalValuation;
 
     const isCurrentCycle = !currentCycle || currentIndex === 0;
 
@@ -3239,9 +3234,9 @@ export function PortfolioView({
         onCycleChange={handleCycleSelect}
         disabled={viewMode === "all-time"}
       >
-        <div className="mx-auto max-w-[1500px] p-4 md:p-8 space-y-5 md:space-y-8 pb-56 md:pb-8 w-full">
+        <div className="mx-auto max-w-[1500px] p-3.5 md:p-6 space-y-4 md:space-y-6 pb-40 md:pb-8 w-full">
       {/* 1. Header (Matching Subpage Normalization Standard & Skeleton) */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6 border-b border-foreground/10 pb-4 md:pb-6 relative">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-5 border-b border-foreground/10 pb-3.5 md:pb-5 relative">
         <div className="space-y-2">
           <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <Briefcase className="h-3.5 w-3.5" />
@@ -3284,79 +3279,46 @@ export function PortfolioView({
 
       {/* 2. Trajectories (Exact Dashboard Structure) */}
       <section ref={chartSectionRef} className="space-y-4 md:space-y-6">
-        {/* Controls Row: Mode Tabs on Left + View Modes on Right, Full-Width Compact Dropdown Below */}
+        {/* Controls Row: Mode Tabs on Left + View Modes on Right (normalized with Dashboard SegmentedControl) */}
         <div className="space-y-2 w-full">
-          <div className="flex flex-row items-center justify-between gap-3 md:gap-4 overflow-x-auto pb-1 sm:pb-0 scrollbar-hide w-full">
-            {/* Left: Simplified Mode Tabs */}
-            <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0">
-              <button
-                onClick={() => setSelectedChartMode("all")}
-                className={cn(
-                  "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all cursor-pointer",
-                  selectedChartMode === "all" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Total
-              </button>
-              <button
-                onClick={() => setSelectedChartMode("compare")}
-                className={cn(
-                  "px-4 md:px-6 py-2 text-[9px] md:text-[10px] font-sans font-bold uppercase tracking-widest transition-all border-l border-border cursor-pointer",
-                  selectedChartMode === "compare" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                )}
-              >
-                Compare
-              </button>
-            </div>
+          <div className="flex flex-row items-center justify-between gap-2 md:gap-4 overflow-x-auto pb-0.5 scrollbar-hide w-full">
+            {/* Left: Recessed Spring Segmented Control (matching Dashboard Liquidity / Burn) */}
+            <SegmentedControl
+              layoutId="portfolioMetricTab"
+              value={selectedChartMode === "compare" ? "compare" : "all"}
+              onChange={(val) => setSelectedChartMode(val)}
+              options={[
+                { value: "all", label: "Total" },
+                { value: "compare", label: "Compare" },
+              ]}
+            />
 
-            {/* Right: ONLY the 3 View Mode Icons hugging the right side */}
-            <div className="flex items-center border border-border ledger-border bg-card overflow-hidden shrink-0 ml-auto">
-              <button
-                onClick={() => {
-                  setViewMode("graph");
-                  localStorage.removeItem("leger_pro_graph_dismissed_until");
+            {/* Right: Normalized View Mode Switcher + Ruler toggle */}
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+              <SegmentedControl
+                layoutId="portfolioViewMode"
+                value={viewMode}
+                onChange={(val) => {
+                  setViewMode(val as any);
+                  if (val === "graph" || val === "all-time") {
+                    localStorage.removeItem("leger_pro_graph_dismissed_until");
+                  }
                 }}
-                className={cn(
-                  "px-3.5 md:px-4 py-2 transition-all cursor-pointer",
-                  viewMode === "graph" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                )}
-                aria-label="Graph View"
-                title="Graph View"
-              >
-                <TrendingUp className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => setViewMode("calendar")}
-                className={cn(
-                  "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
-                  viewMode === "calendar" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                )}
-                aria-label="Calendar View"
-                title="Calendar View"
-              >
-                <CalendarDays className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => {
-                  setViewMode("all-time");
-                  localStorage.removeItem("leger_pro_graph_dismissed_until");
-                }}
-                className={cn(
-                  "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
-                  viewMode === "all-time" ? "bg-foreground text-background" : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                )}
-                aria-label="All-Time View"
-                title="All-Time Global History"
-              >
-                <Globe className="h-3.5 w-3.5" />
-              </button>
+                options={[
+                  { value: "graph", label: "", ariaLabel: "Graph View", icon: <TrendingUp className="h-3.5 w-3.5" /> },
+                  { value: "calendar", label: "", ariaLabel: "Calendar View", icon: <CalendarDays className="h-3.5 w-3.5" /> },
+                  { value: "all-time", label: "", ariaLabel: "All-Time Global History", icon: <Globe className="h-3.5 w-3.5" /> },
+                ]}
+              />
               {viewMode !== "calendar" && (
                 <button
                   type="button"
                   onClick={handleToggleRuler}
                   className={cn(
-                    "px-3.5 md:px-4 py-2 transition-all border-l border-border cursor-pointer",
-                    rulerState.isActive ? "bg-foreground text-background font-bold shadow-xs" : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                    "h-[38px] w-[38px] rounded-[10px] border transition-all cursor-pointer flex items-center justify-center shrink-0",
+                    rulerState.isActive
+                      ? "bg-foreground text-background border-foreground shadow-xs"
+                      : "surface-well border-border/60 text-muted-foreground hover:text-foreground"
                   )}
                   aria-label="Ruler Measurement Tool"
                   title="Ruler Tool (Double tap & drag on chart to measure +€ and +%)"
@@ -3942,7 +3904,7 @@ export function PortfolioView({
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         {/* Card 1: Portfolio Valuation (Big - col-span-2 on mobile, col-span-1 on desktop) */}
         <div className="col-span-2 md:col-span-1 min-w-0">
-          <Tilt rotationFactor={6} className="p-4 sm:p-6 md:p-8 relative group overflow-hidden flex flex-col justify-start gap-2 sm:gap-3 glow-card h-full min-w-0">
+          <Tilt rotationFactor={6} className="p-4 sm:p-5 relative group overflow-hidden flex flex-col justify-start gap-2 glow-card h-full min-w-0">
             <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">PORTFOLIO VALUATION</span>
             <div className="text-2xl sm:text-3xl md:text-5xl font-mono font-bold tracking-tighter truncate tabular-nums z-10">
               <PrivacyValue>{formatCurrency(metrics.displayValuation)}</PrivacyValue>
@@ -4049,11 +4011,11 @@ export function PortfolioView({
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-hide border-b border-border/30 -mx-4 px-4 sm:mx-0 sm:px-0">
+        <HorizontalPillBar className="pb-2">
           <button
             onClick={() => setActiveTab("all")}
             className={cn(
-              "px-3.5 py-2 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
+              "px-3 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0 whitespace-nowrap",
               activeTab === "all"
                 ? "bg-foreground border-foreground text-background font-black"
                 : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
@@ -4069,7 +4031,7 @@ export function PortfolioView({
                 key={typeKey}
                 onClick={() => setActiveTab(typeKey)}
                 className={cn(
-                  "px-3.5 py-2 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0",
+                  "px-3 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0 whitespace-nowrap",
                   isActive
                     ? "bg-foreground border-foreground text-background font-black"
                     : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
@@ -4079,7 +4041,7 @@ export function PortfolioView({
               </button>
             );
           })}
-        </div>
+        </HorizontalPillBar>
       </div>
 
       {/* 4. Full-Width Holdings Cards List */}
@@ -4487,13 +4449,6 @@ export function PortfolioView({
           assets={assets}
           onSelectAsset={(id) => handleSelectAssetChart(id)}
         />
-
-        {/* 6. Liabilities & Real Net Worth Balance Sheet */}
-        <PortfolioLiabilitiesSection
-          liquidBalance={liquidBalance}
-          investedValuation={metrics.totalValuation}
-          currencySymbol={currencySymbol}
-        />
       </div>
 
       {/* Native Draggable Bottom Drawer mounted cleanly via Portal outside transformed containers */}
@@ -4526,20 +4481,20 @@ export function PortfolioView({
                   setIsAddModalOpen(false);
                 }
               }}
-              className="w-full max-w-xl bg-[#101015] border-t sm:border border-white/[0.12] text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[88vh] h-auto rounded-t-2xl sm:rounded-2xl justify-between z-[100010]"
+              className="w-full max-w-xl bg-popover dark:bg-[#101015] border-t sm:border border-border dark:border-white/[0.12] text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[88vh] h-auto rounded-t-2xl sm:rounded-2xl justify-between z-[100010]"
             >
               {/* Top Drag Handle Bar */}
               <div 
                 onPointerDown={(e) => sheetDragControls.start(e)}
                 className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
               >
-                <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
+                <div className="w-12 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full" />
               </div>
 
               {/* Drawer Header */}
               <div 
                 onPointerDown={(e) => sheetDragControls.start(e)}
-                className="px-5 pb-3.5 pt-1 border-b border-white/[0.08] flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
+                className="px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
               >
                 <div>
                   <h3 className="text-xs uppercase tracking-widest font-mono font-bold">
@@ -4552,7 +4507,7 @@ export function PortfolioView({
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center transition-all cursor-pointer"
+                  className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center transition-all cursor-pointer"
                 >
                   <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                 </button>
@@ -4562,7 +4517,7 @@ export function PortfolioView({
               <div className="p-5 overflow-y-auto space-y-4 overscroll-contain">
                 {/* Asset Selection List (Live Search or Curated Picks) */}
                 {!editingAsset && (
-                  <div className="space-y-3 border-b border-white/[0.08] pb-4">
+                  <div className="space-y-3 border-b border-border dark:border-white/[0.08] pb-4">
                     <div className="flex items-center justify-between">
                       <span className="technical-label text-[9px]">
                         {presetSearch.trim().length >= 2
@@ -4576,7 +4531,7 @@ export function PortfolioView({
                           "text-[9px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-[7px] border transition-all cursor-pointer",
                           isCustomMode
                             ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30 font-bold"
-                            : "bg-white/[0.04] text-muted-foreground hover:text-foreground border-white/[0.1]"
+                            : "bg-foreground/[0.04] dark:bg-white/[0.04] text-muted-foreground hover:text-foreground border-border dark:border-white/[0.1]"
                         )}
                       >
                         + Custom Unlisted Asset
@@ -4593,7 +4548,7 @@ export function PortfolioView({
                         placeholder="SEARCH ANY STOCK, ETF, CRYPTO, OR COMMODITY..."
                         value={presetSearch}
                         onChange={(e) => setPresetSearch(e.target.value)}
-                        className="pl-9 pr-9 text-base sm:text-xs h-10 sm:h-9 rounded-[8px] border-white/[0.12] bg-white/[0.04] uppercase"
+                        className="pl-9 pr-9 text-base sm:text-xs h-10 sm:h-9 rounded-[8px] border-border dark:border-white/[0.12] bg-foreground/[0.04] dark:bg-white/[0.04] uppercase"
                       />
                       {presetSearch && (
                         <button
@@ -4602,7 +4557,7 @@ export function PortfolioView({
                             setPresetSearch("");
                             setApiSearchResults([]);
                           }}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-white/[0.08] text-muted-foreground hover:text-foreground cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] text-muted-foreground hover:text-foreground cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -4617,7 +4572,7 @@ export function PortfolioView({
                           {[1, 2, 3].map((idx) => (
                             <div
                               key={idx}
-                              className="p-2.5 rounded-[10px] border border-white/[0.07] bg-white/[0.02] flex items-center justify-between gap-2.5 w-full animate-pulse"
+                              className="p-2.5 rounded-[10px] border border-border dark:border-white/[0.07] bg-foreground/[0.02] dark:bg-white/[0.02] flex items-center justify-between gap-2.5 w-full animate-pulse"
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div className="h-10 w-10 rounded-xl bg-secondary/40 shrink-0" />
@@ -4644,7 +4599,7 @@ export function PortfolioView({
                                   "p-2.5 border rounded-[10px] cursor-pointer select-none transition-all flex items-center justify-between gap-2.5 w-full",
                                   isSelected
                                     ? "bg-emerald-500/10 border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.15)]"
-                                    : "bg-white/[0.025] border-white/[0.08] hover:border-white/[0.2] hover:bg-white/[0.05]"
+                                    : "bg-foreground/[0.025] dark:bg-white/[0.025] border-border dark:border-white/[0.08] hover:border-foreground/25 dark:hover:border-white/[0.2] hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05]"
                                 )}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -4659,7 +4614,7 @@ export function PortfolioView({
                                       <span className="font-bold text-xs uppercase text-foreground truncate font-mono">
                                         {item.symbol}
                                       </span>
-                                      <span className="inline-flex items-center justify-center text-[8px] font-mono leading-none px-1.5 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.1] text-muted-foreground uppercase shrink-0 font-bold tracking-wider">
+                                      <span className="inline-flex items-center justify-center text-[8px] font-mono leading-none px-1.5 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.1] text-muted-foreground uppercase shrink-0 font-bold tracking-wider">
                                         {item.badgeLabel}
                                       </span>
                                       {item.exchange && (
@@ -4695,7 +4650,7 @@ export function PortfolioView({
                           })
                         ) : (
                           // No results matched
-                          <div className="p-4 rounded-[10px] border border-dashed border-white/[0.14] bg-white/[0.02] text-center space-y-2">
+                          <div className="p-4 rounded-[10px] border border-dashed border-border dark:border-white/[0.14] bg-foreground/[0.02] dark:bg-white/[0.02] text-center space-y-2">
                             <p className="text-[10px] text-muted-foreground uppercase font-mono">
                               No live tickers found for &ldquo;{presetSearch.toUpperCase()}&rdquo;
                             </p>
@@ -4715,7 +4670,7 @@ export function PortfolioView({
                                   notes: "",
                                 });
                               }}
-                              className="text-[10px] font-mono uppercase px-3 py-1.5 rounded-[7px] bg-white/[0.06] text-foreground hover:bg-white/[0.12] border border-white/[0.12] transition-colors cursor-pointer"
+                              className="text-[10px] font-mono uppercase px-3 py-1.5 rounded-[7px] bg-foreground/[0.06] dark:bg-white/[0.06] text-foreground hover:bg-white/[0.12] border border-border dark:border-white/[0.12] transition-colors cursor-pointer"
                             >
                               + Create Custom Asset &ldquo;{presetSearch.toUpperCase()}&rdquo;
                             </button>
@@ -4734,7 +4689,7 @@ export function PortfolioView({
                                 "p-2.5 border rounded-[10px] cursor-pointer select-none transition-all flex items-center justify-between gap-2.5 w-full",
                                 isSelected
                                   ? "bg-emerald-500/10 border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.15)]"
-                                  : "bg-white/[0.025] border-white/[0.08] hover:border-white/[0.2] hover:bg-white/[0.05]"
+                                  : "bg-foreground/[0.025] dark:bg-white/[0.025] border-border dark:border-white/[0.08] hover:border-foreground/25 dark:hover:border-white/[0.2] hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05]"
                               )}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
@@ -4744,7 +4699,7 @@ export function PortfolioView({
                                     <span className="font-bold text-xs uppercase text-foreground truncate font-mono">
                                       {preset.symbol}
                                     </span>
-                                    <span className="inline-flex items-center justify-center text-[8px] font-mono leading-none px-1.5 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.1] text-muted-foreground uppercase shrink-0 font-bold tracking-wider">
+                                    <span className="inline-flex items-center justify-center text-[8px] font-mono leading-none px-1.5 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.1] text-muted-foreground uppercase shrink-0 font-bold tracking-wider">
                                       {preset.badgeLabel}
                                     </span>
                                   </div>
@@ -4776,14 +4731,14 @@ export function PortfolioView({
                 <form id="portfolio-asset-form" onSubmit={handleFormSubmit} className="space-y-4 font-mono text-xs">
                   {/* If custom mode or editing, show custom asset name & ticker inputs */}
                   {(isCustomMode || editingAsset) && (
-                    <div className="grid grid-cols-2 gap-3 border-b border-white/[0.08] pb-4">
+                    <div className="grid grid-cols-2 gap-3 border-b border-border dark:border-white/[0.08] pb-4">
                       <div className="space-y-1.5">
                         <Label className="technical-label">Asset Name *</Label>
                         <Input
                           placeholder="e.g. APPLE INC or BITCOIN"
                           value={formData.asset_name}
                           onChange={(e) => setFormData({ ...formData, asset_name: e.target.value })}
-                          className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase bg-white/[0.04] border-white/[0.12]"
+                          className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                           required
                         />
                       </div>
@@ -4794,7 +4749,7 @@ export function PortfolioView({
                           placeholder="AAPL, BTC"
                           value={formData.symbol}
                           onChange={(e) => setFormData({ ...formData, symbol: e.target.value.toUpperCase() })}
-                          className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase font-mono bg-white/[0.04] border-white/[0.12]"
+                          className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                         />
                       </div>
                     </div>
@@ -4802,9 +4757,9 @@ export function PortfolioView({
 
                   <div className="space-y-4">
                     {/* Price Input Mode Selector */}
-                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+                    <div className="flex items-center justify-between border-b border-border dark:border-white/[0.08] pb-2.5">
                       <Label className="technical-label">Entry Mode</Label>
-                      <div className="flex items-center gap-1 border border-white/[0.1] rounded-[8px] p-0.5 surface-well">
+                      <div className="flex items-center gap-1 border border-border dark:border-white/[0.1] rounded-[8px] p-0.5 surface-well">
                         <button
                           type="button"
                           onClick={() => {
@@ -4861,7 +4816,7 @@ export function PortfolioView({
                               return updated;
                             });
                           }}
-                          className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs bg-white/[0.04] border-white/[0.12]"
+                          className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                           required
                         />
                       </div>
@@ -4883,7 +4838,7 @@ export function PortfolioView({
                                 setTotalSpentInput((q * b).toFixed(2));
                               }
                             }}
-                            className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs bg-white/[0.04] border-white/[0.12]"
+                            className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                             required
                           />
                         </div>
@@ -4905,7 +4860,7 @@ export function PortfolioView({
                                 setFormData((prev) => ({ ...prev, buy_price: unitP, current_price: unitP }));
                               }
                             }}
-                            className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs font-bold text-foreground bg-white/[0.04] border-white/[0.12]"
+                            className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs font-bold text-foreground bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                             required
                           />
                         </div>
@@ -4937,7 +4892,7 @@ export function PortfolioView({
                             key={delta}
                             type="button"
                             onClick={() => handleStepQuantity(delta)}
-                            className="py-2 text-[10px] font-mono font-bold uppercase border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.1] hover:border-foreground/50 text-foreground transition-all rounded-[7px] cursor-pointer text-center select-none active:scale-95"
+                            className="py-2 text-[10px] font-mono font-bold uppercase border border-border dark:border-white/[0.1] bg-foreground/[0.04] dark:bg-white/[0.04] hover:bg-white/[0.1] hover:border-foreground/50 text-foreground transition-all rounded-[7px] cursor-pointer text-center select-none active:scale-95"
                           >
                             {delta > 0 ? `+${delta}` : delta}
                           </button>
@@ -4949,12 +4904,12 @@ export function PortfolioView({
               </div>
 
               {/* Pinned Bottom Footer - ALWAYS DOCKED SOLIDLY TO BOTTOM */}
-              <div className="mt-auto shrink-0 w-full px-5 py-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-white/[0.08] bg-[#101015] grid grid-cols-2 gap-3 z-30">
+              <div className="mt-auto shrink-0 w-full px-5 py-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-border dark:border-white/[0.08] bg-popover dark:bg-[#101015] grid grid-cols-2 gap-3 z-30">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer"
+                  className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] cursor-pointer"
                 >
                   CANCEL
                 </Button>
@@ -5011,20 +4966,20 @@ export function PortfolioView({
                     setIsInvestedDrawerOpen(false);
                   }
                 }}
-                className="w-full max-w-lg bg-[#101015] border-t sm:border border-white/[0.12] text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl max-h-[88vh] justify-between z-[100010]"
+                className="w-full max-w-lg bg-popover dark:bg-[#101015] border-t sm:border border-border dark:border-white/[0.12] text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl max-h-[88vh] justify-between z-[100010]"
               >
                 {/* Top Drag Handle */}
                 <div 
                   onPointerDown={(e) => investedDragControls.start(e)}
                   className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
                 >
-                  <div className="w-12 h-1 bg-white/[0.22] rounded-full" />
+                  <div className="w-12 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full" />
                 </div>
 
                 {/* Drawer Header */}
                 <div 
                   onPointerDown={(e) => investedDragControls.start(e)}
-                  className="px-5 pb-3.5 pt-1 border-b border-white/[0.08] flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
+                  className="px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
                 >
                   <div>
                     <h3 className="text-xs uppercase tracking-widest font-mono font-bold flex items-center gap-2">
@@ -5038,7 +4993,7 @@ export function PortfolioView({
                   <button
                     type="button"
                     onClick={() => setIsInvestedDrawerOpen(false)}
-                    className="h-9 w-9 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] flex items-center justify-center transition-all cursor-pointer"
+                    className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center transition-all cursor-pointer"
                   >
                     <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                   </button>
@@ -5071,7 +5026,7 @@ export function PortfolioView({
                         placeholder=""
                         value={investedInputStr}
                         onChange={(e) => setInvestedInputStr(e.target.value)}
-                        className="pl-9 h-11 text-base font-mono font-bold bg-white/[0.04] border-white/[0.12] rounded-[8px]"
+                        className="pl-9 h-11 text-base font-mono font-bold bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12] rounded-[8px]"
                       />
                     </div>
                   </div>
@@ -5081,7 +5036,7 @@ export function PortfolioView({
                     <button
                       type="button"
                       onClick={() => setInvestedInputStr(metrics.calculatedInvested.toFixed(2))}
-                      className="px-3 py-1.5 rounded-[7px] text-[9.5px] font-mono uppercase border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] transition-colors cursor-pointer text-muted-foreground hover:text-foreground shrink-0 select-none active:scale-95"
+                      className="px-3 py-1.5 rounded-[7px] text-[9.5px] font-mono uppercase border border-border dark:border-white/[0.1] bg-foreground/[0.04] dark:bg-white/[0.04] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-muted-foreground hover:text-foreground shrink-0 select-none active:scale-95"
                     >
                       Use Calculated: {formatCurrency(metrics.calculatedInvested)}
                     </button>
@@ -5094,7 +5049,7 @@ export function PortfolioView({
                           const next = Math.max(0, current + delta);
                           setInvestedInputStr(next.toFixed(2));
                         }}
-                        className="px-3 py-1.5 rounded-[7px] text-[9.5px] font-mono uppercase border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] transition-colors cursor-pointer text-muted-foreground hover:text-foreground shrink-0 select-none active:scale-95"
+                        className="px-3 py-1.5 rounded-[7px] text-[9.5px] font-mono uppercase border border-border dark:border-white/[0.1] bg-foreground/[0.04] dark:bg-white/[0.04] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-muted-foreground hover:text-foreground shrink-0 select-none active:scale-95"
                       >
                         +{delta}
                       </button>
@@ -5104,7 +5059,7 @@ export function PortfolioView({
                   {/* Real-Time Preview */}
                   {investedInputStr.trim() !== "" && !isNaN(parseFloat(investedInputStr)) && (
                     <div className="p-3.5 rounded-[10px] surface-instrument space-y-2 font-mono">
-                      <span className="text-[9px] uppercase tracking-widest text-muted-foreground block border-b border-white/[0.08] pb-1.5">
+                      <span className="text-[9px] uppercase tracking-widest text-muted-foreground block border-b border-border dark:border-white/[0.08] pb-1.5">
                         P&L IMPACT PREVIEW
                       </span>
                       <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -5137,13 +5092,13 @@ export function PortfolioView({
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="mt-auto shrink-0 w-full px-5 py-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-white/[0.08] bg-[#101015] grid grid-cols-2 gap-3 z-30">
+                <div className="mt-auto shrink-0 w-full px-5 py-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-border dark:border-white/[0.08] bg-popover dark:bg-[#101015] grid grid-cols-2 gap-3 z-30">
                   {metrics.isManualInvested ? (
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => handleSaveCustomInvested(null)}
-                      className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-white/[0.12] bg-white/[0.03] cursor-pointer flex items-center justify-center gap-1.5 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
+                      className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] cursor-pointer flex items-center justify-center gap-1.5 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
                     >
                       <RotateCcw className="h-3 w-3" />
                       RESET TO AUTO
@@ -5153,7 +5108,7 @@ export function PortfolioView({
                       type="button"
                       variant="outline"
                       onClick={() => setIsInvestedDrawerOpen(false)}
-                      className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer"
+                      className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] cursor-pointer"
                     >
                       CANCEL
                     </Button>
@@ -5182,8 +5137,8 @@ export function PortfolioView({
 
       {/* Deletion Confirmation Dialog matching /expenses */}
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <DialogContent className="bg-[#101015] border border-white/[0.12] rounded-2xl p-6 font-mono text-xs w-[92vw] max-w-sm shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
-          <DialogHeader className="border-b border-white/[0.08] pb-4 mb-4">
+        <DialogContent className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-6 font-mono text-xs w-[92vw] max-w-sm shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-4 mb-4">
             <DialogTitle className="text-xs uppercase tracking-widest font-mono flex items-center gap-2 text-destructive pr-8">
               <AlertTriangle className="h-4 w-4" /> Deletion Warning
             </DialogTitle>
@@ -5201,7 +5156,7 @@ export function PortfolioView({
               <Button
                 variant="outline"
                 onClick={() => setDeleteConfirmOpen(false)}
-                className="flex-1 rounded-[8px] h-10 font-mono text-[10px] uppercase tracking-widest font-bold border border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="flex-1 rounded-[8px] h-10 font-mono text-[10px] uppercase tracking-widest font-bold border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
               >
                 Cancel
               </Button>

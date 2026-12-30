@@ -1,7 +1,8 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import { Brain, Cpu, MessageSquare, Sparkles } from "lucide-react"
+import { MessageSquare } from "lucide-react"
+import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
 import { cn } from "@/lib/utils"
 import { useSystem } from "@/lib/SystemContext"
 import { getAIHeaders } from "@/lib/ai-client"
@@ -114,11 +115,11 @@ export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
       >
         <div className="space-y-2 max-w-md z-10 font-mono">
           <div className="flex items-center justify-center gap-2">
-            <Brain className="h-4 w-4 text-emerald-500" />
+            <VerilAIAvatar size="xs" />
             <p className="font-mono text-[9px] font-bold text-emerald-500 uppercase tracking-widest">Veril AI PRO Strategy Locked</p>
           </div>
           <p className="text-[10px] text-muted-foreground leading-normal uppercase">
-            Upgrade to PRO to unlock real-time cycle anomaly synthesis, automated category advisory, and neural cash flow forecasting.
+            Upgrade to PRO to unlock real-time spending insights, category alerts, and cash flow forecasting.
           </p>
         </div>
       </div>
@@ -130,9 +131,7 @@ export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
       <div className="flex-1 p-8 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-secondary rounded-lg border border-border">
-              <Sparkles className="h-4 w-4 text-foreground" />
-            </div>
+            <VerilAIAvatar size="md" thinking={isLoading} />
             <div className="space-y-0.5">
               <h3 className="text-xs font-bold uppercase tracking-[0.2em] font-sans">Veril AI Strategy Node</h3>
               <p className="text-[9px] uppercase font-sans font-bold text-muted-foreground opacity-60">Active Analysis Engine</p>
@@ -157,8 +156,8 @@ export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
           <div className="absolute top-2 right-4 text-[8px] font-mono opacity-15">OUTPUT_FEED</div>
           
           {isLoading ? (
-            <div className="flex items-center gap-4 py-4 animate-pulse">
-               <Cpu className="h-5 w-5 text-muted-foreground animate-spin" />
+            <div className="flex items-center gap-4 py-4">
+               <VerilAIAvatar size="sm" thinking />
                <span className="text-sm font-mono text-muted-foreground italic">Analyzing your movements, {userName}...</span>
             </div>
           ) : analysis ? (
@@ -172,7 +171,7 @@ export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
                      
                      {analysis.actionItem && (
                        <div className="p-3 bg-amber-500/[0.04] border border-amber-500/10 rounded-lg flex items-start gap-2.5">
-                          <Brain className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+                          <VerilAIAvatar size="xs" className="mt-0.5" />
                           <div className="space-y-0.5">
                              <p className="text-[8px] font-mono uppercase font-bold text-amber-500 tracking-wider">Tactical Advisory</p>
                              <p className="text-xs text-foreground font-medium leading-relaxed">

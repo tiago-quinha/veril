@@ -531,12 +531,14 @@ export function detectRecurringCadence(
     let priceChangePercent: number | undefined;
     let priceChangeAmount: number | undefined;
 
-    const isCadenceShiftToAnnual = cadence === "annual" && previousAmount < 35 && latestAmount >= previousAmount * 3.0;
+    const isCadenceShiftToAnnual =
+      (cadence === "annual" && latestAmount >= previousAmount * 3.0) ||
+      (previousAmount >= 1 && latestAmount >= previousAmount * 8.0);
     const compLatest = isCadenceShiftToAnnual ? latestAmount / 12 : latestAmount;
     const compPrev = previousAmount;
 
-    // Suppress price hike alerts on variable utilities (EDP, Water, Gas) where bills fluctuate naturally
-    const allowPriceHikeAlert = !isUtility;
+    // Suppress price hike alerts on variable utilities (EDP, Water, Gas) or micro card-verification debits (< €0.50)
+    const allowPriceHikeAlert = !isUtility && compPrev >= 0.50;
 
     if (
       allowPriceHikeAlert &&

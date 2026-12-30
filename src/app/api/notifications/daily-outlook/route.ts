@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/supabase-admin"
+import { verifyDeviceWebhookToken } from "@/lib/device-auth"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { getUserCachedTelemetry } from "@/lib/server-telemetry"
 import { 
@@ -290,14 +291,17 @@ async function handleDispatch(request: NextRequest) {
     }
 
     if (!isAuthorized && isNativeAndroid && queryUserId) {
-      const { data: androidProfile } = await supabaseAdmin
-        .from("profiles")
-        .select("id")
-        .eq("id", queryUserId)
-        .single()
-      if (androidProfile) {
-        isAuthorized = true
-        authenticatedUserId = androidProfile.id
+      const deviceSecret = request.headers.get("x-device-secret") || searchParams.get("secret")
+      if (verifyDeviceWebhookToken(queryUserId, deviceSecret)) {
+        const { data: androidProfile } = await supabaseAdmin
+          .from("profiles")
+          .select("id")
+          .eq("id", queryUserId)
+          .single()
+        if (androidProfile) {
+          isAuthorized = true
+          authenticatedUserId = androidProfile.id
+        }
       }
     }
 

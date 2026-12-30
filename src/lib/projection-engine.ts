@@ -374,18 +374,22 @@ function executeEmpiricalComputation(
       }
       if (ov.multiplier !== undefined && ov.multiplier !== null && ov.multiplier !== 1.0) {
         let catWeightedSpend = 0
-        let catTotalWeight = 0
         currentExpenses.forEach((e: any) => {
-          if (parseFloat(e.amount) < 0 && new Date(e.date) <= today && (!ov.categoryId || e.category_id === ov.categoryId) && !e.is_anomaly) {
+          if (
+            parseFloat(e.amount) < 0 &&
+            new Date(e.date) <= todayEnd &&
+            (!ov.categoryId || String(e.category_id) === String(ov.categoryId)) &&
+            !e.is_anomaly
+          ) {
             const daysAgo = Math.floor(Math.max(0, (todayTime - new Date(e.date).getTime()) / (1000 * 60 * 60 * 24)))
             if (daysAgo <= effectiveElapsed) {
               const w = Math.exp(-decayRate * daysAgo)
               catWeightedSpend += Math.abs(parseFloat(e.amount)) * w
-              catTotalWeight += w
             }
           }
         })
-        const catDailyBurn = catTotalWeight > 0 ? (catWeightedSpend / catTotalWeight) : 0
+        // Divide by cycle-wide totalDailyWeight (not just days with a tx in that category) to avoid 10x-30x inflation
+        const catDailyBurn = totalDailyWeight > 0 ? (catWeightedSpend / totalDailyWeight) : 0
         dailyBurnAdjustment += (catDailyBurn * ov.multiplier) - catDailyBurn
       }
     })

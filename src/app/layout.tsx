@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://leger-os.vercel.app"),
+  metadataBase: new URL("https://getveril.vercel.app"),
   title: {
     default: "Veril — Payday-Cycle Personal Finance",
     template: "%s | Veril",
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://leger-os.vercel.app",
+    url: "https://getveril.vercel.app",
     title: "Veril — Payday-Cycle Personal Finance",
     description: "Payday-cycle personal finance, without sharing your bank password.",
     siteName: "Veril",

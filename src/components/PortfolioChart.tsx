@@ -509,12 +509,12 @@ export const PortfolioChart = React.memo(function PortfolioChart({
               "absolute top-2.5 z-40 pointer-events-none select-none rounded-[10px]",
               isRightHalf ? "left-12 sm:left-14" : "right-2.5 sm:right-3.5",
               isCompareMode ? "w-[155px] sm:w-[175px]" : "w-[142px] sm:w-[158px]",
-              "bg-[#101015]/92 backdrop-blur-xl border border-white/[0.12] shadow-[0_12px_32px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.06)] p-2.5 font-mono text-[8px] sm:text-[8.5px] space-y-1.5 overflow-hidden"
+              "bg-popover/92 dark:bg-[#101015]/92 backdrop-blur-xl border border-border dark:border-white/[0.12] shadow-[0_12px_32px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.06)] p-2.5 font-mono text-[8px] sm:text-[8.5px] space-y-1.5 overflow-hidden"
             )}
           >
             {isCompareMode ? (
               <>
-                <p className="font-bold border-b border-white/[0.08] pb-1 uppercase tracking-wider text-muted-foreground">
+                <p className="font-bold border-b border-border dark:border-white/[0.08] pb-1 uppercase tracking-wider text-muted-foreground">
                   {activeDisplayLabel} · HOLDINGS
                 </p>
                 <div className="space-y-1">
@@ -540,7 +540,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
               </>
             ) : (
               <>
-                <div className="border-b border-white/[0.08] pb-1 space-y-0.5">
+                <div className="border-b border-border dark:border-white/[0.08] pb-1 space-y-0.5">
                   <div className="text-[7.5px] sm:text-[8px] uppercase tracking-wider text-muted-foreground font-semibold truncate">
                     {activeDisplayLabel}
                   </div>
@@ -550,7 +550,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                 </div>
 
                 {hasIntradayRange && (
-                  <div className="border-b border-white/[0.06] pb-1 space-y-0.5 text-[7.5px] sm:text-[8px]">
+                  <div className="border-b border-border dark:border-white/[0.06] pb-1 space-y-0.5 text-[7.5px] sm:text-[8px]">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground uppercase">High:</span>
                       <span className="text-emerald-400 font-semibold">{formatCurrency(activePoint.maxValuation)}</span>
@@ -563,7 +563,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                 )}
 
                 {activePoint.dayReturn != null && (
-                  <div className="border-b border-white/[0.06] pb-1 space-y-0.5">
+                  <div className="border-b border-border dark:border-white/[0.06] pb-1 space-y-0.5">
                     <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">Day Return</div>
                     <div
                       className={cn(
@@ -584,7 +584,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                 )}
 
                 {activePoint.gainLoss != null && (
-                  <div className="border-b border-white/[0.06] pb-1 space-y-0.5">
+                  <div className="border-b border-border dark:border-white/[0.06] pb-1 space-y-0.5">
                     <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">Total Return</div>
                     <div
                       className={cn(

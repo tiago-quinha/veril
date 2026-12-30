@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/api/', '/system', '/auth/'],
       },
     ],
-    sitemap: 'https://leger-os.vercel.app/sitemap.xml',
+    sitemap: 'https://getveril.vercel.app/sitemap.xml',
   }
 }

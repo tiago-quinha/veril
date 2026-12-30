@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 // POST: Add new memory by parsing natural language statement with Gemini
 export async function POST(request: Request) {
   try {
-    const { allowed, reason, userId } = await verifyAndConsumeQuota(request);
+    const { allowed, reason, userId, aiProvider, customApiKey } = await verifyAndConsumeQuota(request);
     if (!allowed || !userId) {
       return NextResponse.json({ error: reason || "Unauthorized" }, { status: 403 });
     }
@@ -125,8 +125,8 @@ export async function POST(request: Request) {
     const parsedText = await generateAIContent(prompt, {
       jsonMode: true,
       modelType: "flash",
-      provider: request.headers.get("x-ai-provider") || undefined,
-      customKey: request.headers.get("x-custom-api-key") || undefined
+      provider: aiProvider || request.headers.get("x-ai-provider") || undefined,
+      customKey: customApiKey || request.headers.get("x-custom-api-key") || undefined
     });
 
     const parsed = JSON.parse(parsedText);
