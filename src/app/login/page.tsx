@@ -536,20 +536,10 @@ export default function LoginPage() {
               href="/downloads/veril-latest.apk"
               download="Veril.apk"
               onClick={() => trackJourneyEvent("apk_download_click", { source: "login" })}
-              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.1] hover:border-emerald-500/40 transition-all group"
+              className="flex items-center justify-center gap-1.5 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
             >
-              <div className="flex items-center gap-2.5">
-                <Smartphone className="h-4 w-4 text-emerald-500 shrink-0" />
-                <div className="text-left">
-                  <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
-                    Install Android App (.APK)
-                  </div>
-                  <div className="text-[9px] font-mono text-muted-foreground">
-                    Real-time MB WAY &amp; bank notification capture
-                  </div>
-                </div>
-              </div>
-              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-emerald-500 transition-colors shrink-0" />
+              <Smartphone className="h-3 w-3 shrink-0" />
+              <span className="underline underline-offset-4">Get the Android app</span>
             </a>
           )}
 

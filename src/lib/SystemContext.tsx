@@ -134,7 +134,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
   
-  // Trading 212 style Motion Privacy Shield (Shake & Flip face-down to mask balances)
+  // Trading 212 style: turn the screen down to hide or show balances
   useMotionPrivacy({ isPrivacyMode, setPrivacyMode })
   
   const [isSidebarCollapsed, setSidebarCollapsed] = useState(false)
