@@ -531,7 +531,9 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem("veril_cached_profile")
       localStorage.removeItem("veril_native_session_backup")
     } catch {}
-    await supabase.auth.signOut()
+    // Only end this device's session. The default scope ("global") also signs out
+    // every other browser and phone on the account.
+    await supabase.auth.signOut({ scope: "local" })
     router.push('/login')
   }
 
