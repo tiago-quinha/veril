@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from "react"
+import { NATIVE_BANK_SYNC } from "@/lib/native-app"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { supabase } from "@/lib/supabase"
@@ -122,8 +123,8 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
         setLocallyResolvedIds((prev) => new Set([...prev, tx.id, String(tx.id)]))
       }
     }
-    window.addEventListener("legerTransactionUpdated", handleTxUpdated)
-    return () => window.removeEventListener("legerTransactionUpdated", handleTxUpdated)
+    window.addEventListener("verilTransactionUpdated", handleTxUpdated)
+    return () => window.removeEventListener("verilTransactionUpdated", handleTxUpdated)
   }, [])
 
   // 1. Identify all transactions needing 15s triage (unnamed merchants prioritized first, then uncategorized outflows)
@@ -132,8 +133,8 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
       if (locallyResolvedIds.has(tx.id) || locallyResolvedIds.has(String(tx.id))) return false
       if (skippedIds.has(tx.id) || skippedIds.has(String(tx.id))) return false
       if (typeof window !== "undefined") {
-        if (window.sessionStorage.getItem(`leger_resolved_tx_${tx.id}`)) return false
-        if (window.localStorage.getItem(`leger_resolved_tx_${tx.id}`)) return false
+        if (window.sessionStorage.getItem(`veril_resolved_tx_${tx.id}`)) return false
+        if (window.localStorage.getItem(`veril_resolved_tx_${tx.id}`)) return false
       }
       return needsTriageReview(tx)
     })
@@ -224,8 +225,8 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
       if (!id) return
       if (typeof window !== "undefined") {
         if (
-          window.sessionStorage.getItem(`leger_resolved_tx_${id}`) ||
-          window.localStorage.getItem(`leger_resolved_tx_${id}`)
+          window.sessionStorage.getItem(`veril_resolved_tx_${id}`) ||
+          window.localStorage.getItem(`veril_resolved_tx_${id}`)
         ) {
           return
         }
@@ -261,16 +262,16 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
       const id = path.startsWith("/resolve/") ? path.replace("/resolve/", "") : detail?.txId || ""
       if (id) triggerResolveById(id)
     }
-    window.addEventListener("legerResolveTx", handleNativeEvent)
+    window.addEventListener("verilResolveTx", handleNativeEvent)
 
     if (typeof window !== "undefined" && (window as any).Capacitor?.isNativePlatform?.()) {
       try {
         const { Plugins } = (window as any).Capacitor
-        if (Plugins?.LegerBankSync?.getPendingResolveTx) {
-          Plugins.LegerBankSync.getPendingResolveTx()
+        if (Plugins?.[NATIVE_BANK_SYNC]?.getPendingResolveTx) {
+          Plugins[NATIVE_BANK_SYNC].getPendingResolveTx()
             .then((res: any) => {
               if (res?.txId) {
-                Plugins.LegerBankSync.clearPendingResolveTx().catch(() => {})
+                Plugins[NATIVE_BANK_SYNC].clearPendingResolveTx().catch(() => {})
                 triggerResolveById(res.txId)
               }
             })
@@ -281,7 +282,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
 
     return () => {
       isMounted = false
-      window.removeEventListener("legerResolveTx", handleNativeEvent)
+      window.removeEventListener("verilResolveTx", handleNativeEvent)
     }
   }, [searchParams, expenses])
 
@@ -458,8 +459,8 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
 
       setLocallyResolvedIds((prev) => new Set([...prev, activeTx.id, String(activeTx.id)]))
       if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(`leger_resolved_tx_${activeTx.id}`, "true")
-        window.dispatchEvent(new CustomEvent("legerTransactionUpdated", { detail: updatedTx }))
+        window.sessionStorage.setItem(`veril_resolved_tx_${activeTx.id}`, "true")
+        window.dispatchEvent(new CustomEvent("verilTransactionUpdated", { detail: updatedTx }))
       }
       if (onTransactionUpdated) onTransactionUpdated(updatedTx)
 

@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:fontFamily="monospace"
-            android:text="LEGER_OS // COMMAND"
+            android:text="VERIL // COMMAND"
             android:textColor="#ffffff"
             android:textSize="10sp"
             android:textStyle="bold" />

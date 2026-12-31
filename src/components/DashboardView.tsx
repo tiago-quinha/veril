@@ -191,8 +191,8 @@ export function DashboardView({
       invalidateProjectionCache()
       router.refresh()
     }
-    window.addEventListener("leger_budget_updated", handleBudgetsUpdated)
-    return () => window.removeEventListener("leger_budget_updated", handleBudgetsUpdated)
+    window.addEventListener("veril_budget_updated", handleBudgetsUpdated)
+    return () => window.removeEventListener("veril_budget_updated", handleBudgetsUpdated)
   }, [user?.id, router])
 
   // Listen to global transaction updates across any resolver drawer
@@ -203,8 +203,8 @@ export function DashboardView({
         setLiveAllExpenses(prev => prev.map(item => String(item.id) === String(updatedTx.id) ? { ...item, ...updatedTx } : item))
       }
     }
-    window.addEventListener("legerTransactionUpdated", handleTxUpdated)
-    return () => window.removeEventListener("legerTransactionUpdated", handleTxUpdated)
+    window.addEventListener("verilTransactionUpdated", handleTxUpdated)
+    return () => window.removeEventListener("verilTransactionUpdated", handleTxUpdated)
   }, [])
 
   const dashboardChartRef = useRef<HTMLDivElement>(null)
@@ -418,15 +418,15 @@ export function DashboardView({
         if (profile && profile.projection_overrides) {
           setOverrides(profile.projection_overrides)
         } else {
-          const stored = localStorage.getItem("leger_cycle_overrides")
+          const stored = localStorage.getItem("veril_cycle_overrides")
           if (stored) setOverrides(JSON.parse(stored))
           else setOverrides([])
         }
       } catch (e) {}
     }
     loadOverrides()
-    window.addEventListener("leger_overrides_updated", loadOverrides)
-    return () => window.removeEventListener("leger_overrides_updated", loadOverrides)
+    window.addEventListener("veril_overrides_updated", loadOverrides)
+    return () => window.removeEventListener("veril_overrides_updated", loadOverrides)
   }, [selectedCycleId, profile])
 
   const [radarDismissed, setRadarDismissed] = useState<string[]>([])
@@ -436,15 +436,15 @@ export function DashboardView({
         if (profile?.subscription_radar_preferences?.dismissed) {
           setRadarDismissed(profile.subscription_radar_preferences.dismissed)
         } else if (typeof window !== "undefined") {
-          const stored = localStorage.getItem("leger_dismissed_subscriptions")
+          const stored = localStorage.getItem("veril_dismissed_subscriptions")
           if (stored) setRadarDismissed(JSON.parse(stored))
           else setRadarDismissed([])
         }
       } catch {}
     }
     loadRadarDismissed()
-    window.addEventListener("leger_radar_updated", loadRadarDismissed)
-    return () => window.removeEventListener("leger_radar_updated", loadRadarDismissed)
+    window.addEventListener("veril_radar_updated", loadRadarDismissed)
+    return () => window.removeEventListener("veril_radar_updated", loadRadarDismissed)
   }, [profile?.subscription_radar_preferences])
 
   // Realtime Database & In-App Transaction and Budget Sync
@@ -498,19 +498,19 @@ export function DashboardView({
       )
       .subscribe()
 
-    window.addEventListener("leger_transaction_added", handleDataInvalidation)
-    window.addEventListener("leger_transaction_updated", handleDataInvalidation)
-    window.addEventListener("leger_transaction_deleted", handleDataInvalidation)
-    window.addEventListener("leger_expenses_updated", handleDataInvalidation)
-    window.addEventListener("leger_budget_updated", handleDataInvalidation)
+    window.addEventListener("veril_transaction_added", handleDataInvalidation)
+    window.addEventListener("veril_transaction_updated", handleDataInvalidation)
+    window.addEventListener("veril_transaction_deleted", handleDataInvalidation)
+    window.addEventListener("veril_expenses_updated", handleDataInvalidation)
+    window.addEventListener("veril_budget_updated", handleDataInvalidation)
 
     return () => {
       supabase.removeChannel(channel)
-      window.removeEventListener("leger_transaction_added", handleDataInvalidation)
-      window.removeEventListener("leger_transaction_updated", handleDataInvalidation)
-      window.removeEventListener("leger_transaction_deleted", handleDataInvalidation)
-      window.removeEventListener("leger_expenses_updated", handleDataInvalidation)
-      window.removeEventListener("leger_budget_updated", handleDataInvalidation)
+      window.removeEventListener("veril_transaction_added", handleDataInvalidation)
+      window.removeEventListener("veril_transaction_updated", handleDataInvalidation)
+      window.removeEventListener("veril_transaction_deleted", handleDataInvalidation)
+      window.removeEventListener("veril_expenses_updated", handleDataInvalidation)
+      window.removeEventListener("veril_budget_updated", handleDataInvalidation)
     }
   }, [router, user?.id])
 
@@ -664,7 +664,7 @@ export function DashboardView({
   const [manualReason, setManualReason] = useState<string>("")
 
   const saveOverrides = async (updatedList: any[]) => {
-    localStorage.setItem("leger_cycle_overrides", JSON.stringify(updatedList))
+    localStorage.setItem("veril_cycle_overrides", JSON.stringify(updatedList))
     if (user) {
       try {
         await supabase
@@ -676,7 +676,7 @@ export function DashboardView({
         console.error("Failed to sync overrides:", err)
       }
     }
-    window.dispatchEvent(new Event("leger_overrides_updated"))
+    window.dispatchEvent(new Event("veril_overrides_updated"))
   }
 
   const clearAllOverrides = () => {
@@ -684,7 +684,7 @@ export function DashboardView({
   }
 
   const deleteOverride = (targetIndexOrId: number | string) => {
-    const existing = profile?.projection_overrides || JSON.parse(localStorage.getItem("leger_cycle_overrides") || "[]")
+    const existing = profile?.projection_overrides || JSON.parse(localStorage.getItem("veril_cycle_overrides") || "[]")
     const updated = existing.filter((o: any, idx: number) => {
       if (typeof targetIndexOrId === "number") {
         return idx !== targetIndexOrId
@@ -745,7 +745,7 @@ export function DashboardView({
       reason: manualReason.trim() || (fixedDelta !== null ? (fixedDelta < 0 ? "Fixed Spend Reduction" : "Fixed Extra Spend") : manualDirection === "freeze_category" ? "Freeze Category Spend" : "Manual adjustment")
     }
 
-    const existing = profile?.projection_overrides || JSON.parse(localStorage.getItem("leger_cycle_overrides") || "[]")
+    const existing = profile?.projection_overrides || JSON.parse(localStorage.getItem("veril_cycle_overrides") || "[]")
     const updated = [...existing, newOverride]
 
     saveOverrides(updated)
@@ -840,7 +840,7 @@ export function DashboardView({
     // For non-PRO users, always lock the graph once transactions exist
     if (!isPro) {
       setShowGraphLock(true)
-      const dismissedUntil = localStorage.getItem('leger_pro_graph_dismissed_until')
+      const dismissedUntil = localStorage.getItem('veril_pro_graph_dismissed_until')
       if (dismissedUntil) {
         const time = parseInt(dismissedUntil, 10)
         if (!isNaN(time) && Date.now() < time) {
@@ -1082,7 +1082,7 @@ export function DashboardView({
       const unclassifiedCount = expenses.filter(e => !e.category_id || e.category_id === null).length;
       const daysRemaining = Math.max(1, totalDaysInCycle - daysElapsed);
 
-      (window as any).__leger_cycle_telemetry = {
+      (window as any).__veril_cycle_telemetry = {
         totalIn,
         totalOut,
         currentBalance: cycleEndBalance,
@@ -1104,7 +1104,7 @@ export function DashboardView({
         currentDailyVariableBurn: daysElapsed > 0 ? parseFloat((cleanTotalOut / daysElapsed).toFixed(2)) : 0,
         blendedDailyBurn: expertProjection.blendedDailyBurn || (daysElapsed > 0 ? parseFloat((cleanTotalOut / daysElapsed).toFixed(2)) : 0)
       };
-      window.dispatchEvent(new Event("leger_telemetry_updated"));
+      window.dispatchEvent(new Event("veril_telemetry_updated"));
     }
   }, [totalIn, totalOut, cleanTotalOut, cycleEndBalance, velocity, daysElapsed, totalDaysInCycle, effectiveTargetSpend, spendingByCategory, expenses, projectedTotalIn, projectedTotalOut, estimatedFinalBalance, expertProjection])
 
@@ -1669,7 +1669,7 @@ export function DashboardView({
                       }
                     })
                     if (val === 'graph' || val === 'all-time') {
-                      localStorage.removeItem('leger_pro_graph_dismissed_until')
+                      localStorage.removeItem('veril_pro_graph_dismissed_until')
                     }
                   }}
                   options={[
@@ -1929,7 +1929,7 @@ export function DashboardView({
                                     type="button"
                                     onClick={() => {
                                       setViewMode('calendar')
-                                      localStorage.setItem('leger_pro_graph_dismissed_until', (Date.now() + 3 * 60 * 60 * 1000).toString())
+                                      localStorage.setItem('veril_pro_graph_dismissed_until', (Date.now() + 3 * 60 * 60 * 1000).toString())
                                     }}
                                     variant="outline"
                                     className="w-full h-9 rounded-[8px] border-border hover:bg-secondary/40 text-muted-foreground font-mono text-[9px] uppercase font-bold tracking-wider cursor-pointer"

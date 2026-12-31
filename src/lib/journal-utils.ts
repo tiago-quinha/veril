@@ -1,4 +1,4 @@
-// Helper functions for safe LEGER_OS AI Journal & Memories handling
+// Helper functions for safe Veril AI Journal & Memories handling
 
 export interface MemoryItem {
   id: string;

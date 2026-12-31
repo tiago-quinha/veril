@@ -7,7 +7,7 @@ import { calculateServerTelemetry } from "@/lib/server-telemetry";
 import { normalizeJournal, buildUpdatedJournal } from "@/lib/journal-utils";
 import { searchFinancialWeb } from "@/lib/web-search";
 import { detectRecurringCadence } from "@/lib/cadence-detector";
-import { LEGER_OS_KNOWLEDGE_BASE } from "@/lib/leger-os-knowledge";
+import { VERIL_KNOWLEDGE_BASE } from "@/lib/veril-knowledge";
 import { buildTemporalContext, detectDeterministicWebSearch } from "@/lib/ai-temporal";
 
 export async function POST(request: Request) {
@@ -339,7 +339,7 @@ export async function POST(request: Request) {
         * State the active cycle metrics accurately: Inflows €${parseFloat(finalTelemetry?.totalIn || 0).toFixed(2)} vs Outflows €${parseFloat(finalTelemetry?.totalOut || 0).toFixed(2)} (Net Surplus so far: +€${parseFloat(finalTelemetry?.netDelta || 0).toFixed(2)}).
         * Explain clearly that the €${parseFloat(finalTelemetry?.projectedEndBalance !== undefined ? finalTelemetry.projectedEndBalance : (finalTelemetry?.currentBalance || 0)).toFixed(2)} forecast represents their projected bank balance at the end of the cycle under current spending decay. Never invent conflicting negative numbers or claim outflows exceed inflows when inflows are higher.
 
-      ${LEGER_OS_KNOWLEDGE_BASE}
+      ${VERIL_KNOWLEDGE_BASE}
 
       ${profileParametersContext}
 
@@ -522,14 +522,14 @@ export async function POST(request: Request) {
         webSources: webSourcesList,
       });
     } catch (parseError) {
-      console.error("Leger AI Chat JSON Parse Error:", text);
+      console.error("Veril AI Chat JSON Parse Error:", text);
       return NextResponse.json({ 
         message: `I analyzed your query but had trouble formatting the response structure. Here is my plain text assessment:\n\n${text}`, 
         filters: null 
       });
     }
   } catch (error: any) {
-    console.error("Gemini/Leger Query Error:", error);
+    console.error("Gemini/Veril Query Error:", error);
     
     const isQuota = error.status === 429 || error.message?.includes("429") || error.message?.toLowerCase()?.includes("quota") || error.message?.toLowerCase()?.includes("resource_exhausted");
     

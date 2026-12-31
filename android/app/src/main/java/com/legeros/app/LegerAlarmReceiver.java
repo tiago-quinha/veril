@@ -19,7 +19,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class LegerAlarmReceiver extends BroadcastReceiver {
-    private static final String TAG = "LEGER_ALARM_RECEIVER";
+    private static final String TAG = "VERIL_ALARM_RECEIVER";
     private static final String PREFS_NAME = "leger_bank_sync_prefs";
     private static final String KEY_USER_ID = "user_id";
 
@@ -115,7 +115,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "LEGER_OS_Android/1.0");
+            conn.setRequestProperty("User-Agent", "Veril_Android/1.0");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(15000);
 
@@ -209,7 +209,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "LEGER_OS_Android/1.0");
+            conn.setRequestProperty("User-Agent", "Veril_Android/1.0");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(15000);
 
@@ -284,7 +284,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "LEGER_OS_Android/1.0");
+            conn.setRequestProperty("User-Agent", "Veril_Android/1.0");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(15000);
 
@@ -355,7 +355,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "LEGER_OS_Android/1.0");
+            conn.setRequestProperty("User-Agent", "Veril_Android/1.0");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(15000);
 
@@ -438,7 +438,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationChannel channel = new NotificationChannel(
                     channelId,
-                    "LEGER_OS Daily Briefs",
+                    "Veril Daily Briefs",
                     NotificationManager.IMPORTANCE_HIGH
                 );
                 channel.setDescription("Morning financial outlook and evening market wrap notifications");

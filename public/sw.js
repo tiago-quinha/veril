@@ -1,4 +1,4 @@
-// LEGER_OS Service Worker // High-Precision Transaction & Web Push Sync
+// Veril Service Worker // High-Precision Transaction & Web Push Sync
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -13,7 +13,7 @@ self.addEventListener("push", (event) => {
 
   try {
     const data = event.data.json();
-    const title = data.title || "LEGER_OS // Transaction Alert";
+    const title = data.title || "Veril // Transaction Alert";
     const options = {
       body: data.body || "New transaction recorded. Tap to review.",
       icon: data.icon || "/icon-512.svg",

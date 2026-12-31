@@ -12,7 +12,7 @@ import { Landmark, Lock, User, Mail, ArrowRight, ArrowLeft, ShieldCheck, EyeOff,
 import { toast } from "sonner"
 import Link from "next/link"
 import { AuthShowcase } from "@/components/AuthShowcase"
-import { LegerLogo } from "@/components/LegerLogo"
+import { VerilLogo } from "@/components/VerilLogo"
 import { Capacitor } from "@capacitor/core"
 import { trackJourneyEvent } from "@/components/VercelAnalyticsTracker"
 
@@ -295,7 +295,7 @@ export default function LoginPage() {
         <div className="w-full max-w-sm xl:max-w-md space-y-5 my-auto py-3 relative z-10">
           {/* Logo & Brand Eyebrow */}
           <div className="flex flex-col items-center text-center space-y-2.5">
-            <LegerLogo size={48} variant="blade" className="shadow-2xl transition-transform hover:scale-105 duration-300" />
+            <VerilLogo size={48} variant="blade" className="shadow-2xl transition-transform hover:scale-105 duration-300" />
             <div className="space-y-1">
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[0.18em] uppercase leading-none text-foreground flex items-baseline justify-center">
                 <span>VERIL</span>

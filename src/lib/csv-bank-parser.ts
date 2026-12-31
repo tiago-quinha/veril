@@ -1,5 +1,5 @@
 /**
- * LEGER_OS // Universal Bank CSV Ingestion Engine
+ * Veril // Universal Bank CSV Ingestion Engine
  * Deterministic multi-bank CSV parser for Revolut, Wise, N26, Millennium BCP,
  * ActivoBank, Santander, Chase, and generic financial CSV extracts.
  * Zero AI tokens consumed - pure deterministic parsing for all user tiers.

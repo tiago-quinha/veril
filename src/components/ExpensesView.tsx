@@ -108,7 +108,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   const [expenses, setExpenses] = useState<Expense[]>(() => {
     if (typeof window !== "undefined") {
-      const cached = sessionStorage.getItem("leger_os_cache_expenses")
+      const cached = sessionStorage.getItem("veril_cache_expenses")
       if (cached && initialExpenses.length === 0) {
         try { return JSON.parse(cached) } catch {}
       }
@@ -292,7 +292,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       const dailyVariableBurn = parseFloat((variableOut / effectiveDays).toFixed(2));
       const daysRemaining = Math.max(1, 30 - Math.min(30, daysElapsed));
 
-      (window as any).__leger_cycle_telemetry = {
+      (window as any).__veril_cycle_telemetry = {
         totalIn,
         totalOut,
         currentBalance: totalIn - totalOut, // net delta
@@ -313,7 +313,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         topExpenses,
         recentExpenses
       };
-      window.dispatchEvent(new Event("leger_telemetry_updated"));
+      window.dispatchEvent(new Event("veril_telemetry_updated"));
     }
   }, [expenses, categories, cycleExpenses, totalIn, totalOut, daysElapsed, spendingLimit, profile])
 
@@ -390,8 +390,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         setExpenses(prev => prev.map(item => String(item.id) === String(updatedTx.id) ? { ...item, ...updatedTx } : item))
       }
     }
-    window.addEventListener("legerTransactionUpdated", handleTxUpdated)
-    return () => window.removeEventListener("legerTransactionUpdated", handleTxUpdated)
+    window.addEventListener("verilTransactionUpdated", handleTxUpdated)
+    return () => window.removeEventListener("verilTransactionUpdated", handleTxUpdated)
   }, [])
 
   const deferredSearch = useDeferredValue(filterSearch)
@@ -2514,7 +2514,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             })
                             const catLabel = catObj?.name ? ` (${catObj.name})` : " (Uncategorized)"
                             window.dispatchEvent(
-                              new CustomEvent("open-leger-ai", {
+                              new CustomEvent("open-veril-ai", {
                                 detail: {
                                   prompt: `Analyze this transaction: ${displayMerchant} for ${formattedAmt} on ${dateStr}${catLabel}. Is this recurring, anomalous, or impacting my cycle burn?`,
                                 },

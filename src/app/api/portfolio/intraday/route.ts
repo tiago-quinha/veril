@@ -116,7 +116,7 @@ async function fetchCrypto5mCandles(symbol: string): Promise<{ candles: CandlePo
   const coinId = COINGECKO_MAP[sym] || sym.toLowerCase();
   const cgUrl = `https://api.coingecko.com/api/v3/coins/${coinId}/market_chart?vs_currency=usd&days=2`;
   const res = await fetch(cgUrl, {
-    headers: { "User-Agent": "LEGER_OS/1.0" },
+    headers: { "User-Agent": "Veril/1.0" },
     signal: AbortSignal.timeout(3500),
     next: { revalidate: 300 }
   });

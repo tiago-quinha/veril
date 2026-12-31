@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { NATIVE_APP_ID } from "@/lib/native-app"
 import { createServerClient } from '@supabase/ssr'
 
 export async function GET(request: NextRequest) {
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
     // Hand the authorization ?code= directly back to the native app via deep link so the WebView
     // exchanges it with its own PKCE verifier cookie in SystemContext.tsx.
     if (source === 'capacitor') {
-      const appReturnUrl = `com.legeros.app://auth/callback?code=${encodeURIComponent(code)}`
+      const appReturnUrl = `${NATIVE_APP_ID}://auth/callback?code=${encodeURIComponent(code)}`
       const safeFallbackUrl = `${redirectOrigin}${next}`
       const html = `<!DOCTYPE html>
 <html>

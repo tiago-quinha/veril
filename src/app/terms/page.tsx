@@ -3,7 +3,7 @@
 import React from "react"
 import Link from "next/link"
 import { ShieldAlert, Scale, CheckCircle2, ArrowRight } from "lucide-react"
-import { LegerLogo } from "@/components/LegerLogo"
+import { VerilLogo } from "@/components/VerilLogo"
 
 export default function TermsOfServicePage() {
   return (
@@ -12,7 +12,7 @@ export default function TermsOfServicePage() {
       <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-[1500px] mx-auto px-4 sm:px-6 md:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
-            <LegerLogo size={28} variant="blade" className="transition-transform group-hover:scale-105 sm:w-8 sm:h-8" />
+            <VerilLogo size={28} variant="blade" className="transition-transform group-hover:scale-105 sm:w-8 sm:h-8" />
             <div>
               <span className="text-xs sm:text-sm font-bold uppercase tracking-tighter block leading-none">VERIL</span>
               <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">Legal & Compliance</span>
@@ -194,7 +194,7 @@ export default function TermsOfServicePage() {
 
             <div className="p-4 sm:p-6 bg-card/20 border border-border space-y-2 text-[10px] sm:text-[11px] font-mono text-muted-foreground">
               <span className="text-foreground font-bold uppercase text-xs block">Contact Support</span>
-              <p className="leading-relaxed">For legal, compliance, or regulatory inquiries, contact us directly via the in-app support drawer or email support@leger-os.com.</p>
+              <p className="leading-relaxed">For legal, compliance, or regulatory inquiries, contact us directly via the in-app feedback form or email getverilapp@gmail.com.</p>
             </div>
           </div>
         </div>

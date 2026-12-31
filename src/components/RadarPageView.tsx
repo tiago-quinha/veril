@@ -125,9 +125,9 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
   useEffect(() => {
     try {
       const profileRadar = profile?.subscription_radar_preferences
-      const storedDismissed = localStorage.getItem("leger_dismissed_subscriptions")
-      const storedOverrides = localStorage.getItem("leger_subscription_cadence_overrides")
-      const storedPinned = localStorage.getItem("leger_pinned_subscriptions")
+      const storedDismissed = localStorage.getItem("veril_dismissed_subscriptions")
+      const storedOverrides = localStorage.getItem("veril_subscription_cadence_overrides")
+      const storedPinned = localStorage.getItem("veril_pinned_subscriptions")
 
       const parsedDismissed: string[] = profileRadar?.dismissed || (storedDismissed ? JSON.parse(storedDismissed) : [])
       const parsedOverrides: Record<string, "monthly" | "annual"> = profileRadar?.overrides || (storedOverrides ? JSON.parse(storedOverrides) : {})
@@ -139,13 +139,13 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
 
       // Sync local storage cache
       if (profileRadar?.dismissed) {
-        localStorage.setItem("leger_dismissed_subscriptions", JSON.stringify(parsedDismissed))
+        localStorage.setItem("veril_dismissed_subscriptions", JSON.stringify(parsedDismissed))
       }
       if (profileRadar?.overrides) {
-        localStorage.setItem("leger_subscription_cadence_overrides", JSON.stringify(parsedOverrides))
+        localStorage.setItem("veril_subscription_cadence_overrides", JSON.stringify(parsedOverrides))
       }
       if (profileRadar?.pinned) {
-        localStorage.setItem("leger_pinned_subscriptions", JSON.stringify(parsedPinned))
+        localStorage.setItem("veril_pinned_subscriptions", JSON.stringify(parsedPinned))
       }
     } catch (e) {}
   }, [profile?.subscription_radar_preferences])
@@ -159,7 +159,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
     }
     setCadenceOverrides(updated)
     try {
-      localStorage.setItem("leger_subscription_cadence_overrides", JSON.stringify(updated))
+      localStorage.setItem("veril_subscription_cadence_overrides", JSON.stringify(updated))
       toast.success(`${merchantName.toUpperCase()} SET TO ${targetCadence.toUpperCase()}`)
     } catch (e) {}
 
@@ -181,8 +181,8 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
     const updated = Array.from(new Set([...dismissedMerchants, merchantName.toUpperCase()]))
     setDismissedMerchants(updated)
     try {
-      localStorage.setItem("leger_dismissed_subscriptions", JSON.stringify(updated))
-      window.dispatchEvent(new Event("leger_radar_updated"))
+      localStorage.setItem("veril_dismissed_subscriptions", JSON.stringify(updated))
+      window.dispatchEvent(new Event("veril_radar_updated"))
       toast.success(`${merchantName.toUpperCase()} EXCLUDED FROM RADAR`)
     } catch (e) {}
     setSelectedSubForDetails(null)
@@ -193,8 +193,8 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
   const handleResetDismissed = () => {
     setDismissedMerchants([])
     try {
-      localStorage.removeItem("leger_dismissed_subscriptions")
-      window.dispatchEvent(new Event("leger_radar_updated"))
+      localStorage.removeItem("veril_dismissed_subscriptions")
+      window.dispatchEvent(new Event("veril_radar_updated"))
       toast.success("RESTORED ALL EXCLUDED SUBSCRIPTIONS")
     } catch (e) {}
     syncRadarPreferencesToBackend([], cadenceOverrides, pinnedSubscriptions)
@@ -220,8 +220,8 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
     setPinnedSubscriptions(updatedPinned)
 
     try {
-      localStorage.setItem("leger_subscription_cadence_overrides", JSON.stringify(updatedOverrides))
-      localStorage.setItem("leger_pinned_subscriptions", JSON.stringify(updatedPinned))
+      localStorage.setItem("veril_subscription_cadence_overrides", JSON.stringify(updatedOverrides))
+      localStorage.setItem("veril_pinned_subscriptions", JSON.stringify(updatedPinned))
       toast.success(`PINNED ${norm} AS ${cadence.toUpperCase()} SUBSCRIPTION`)
     } catch (e) {}
 

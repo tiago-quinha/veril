@@ -35,14 +35,14 @@ interface Memory {
   status: "active" | "expired" | string
 }
 
-interface LegerAIPageViewProps {
+interface VerilAIPageViewProps {
   cycleData: any
   expenses: any[]
   categories: any[]
   initialMemories?: Memory[]
 }
 
-export function LegerAIPageView({ cycleData, expenses, categories, initialMemories }: LegerAIPageViewProps) {
+export function VerilAIPageView({ cycleData, expenses, categories, initialMemories }: VerilAIPageViewProps) {
   const { profile, user, refreshProfile, isPro, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly } = useSystem()
   
   // Memories Page States
@@ -87,7 +87,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
   const fetchMemories = async (silent = false) => {
     if (!silent) setIsLoading(true)
     try {
-      const response = await fetch("/api/leger-ai/memory")
+      const response = await fetch("/api/veril-ai/memory")
       if (response.ok) {
         const data = await response.json()
         setMemories(data.memories || [])
@@ -125,7 +125,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
 
     setIsSubmitting(true)
     try {
-      const response = await fetch("/api/leger-ai/memory", {
+      const response = await fetch("/api/veril-ai/memory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
@@ -145,7 +145,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         await refreshProfile()
         invalidateProjectionCache()
         if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("leger_overrides_updated"))
+          window.dispatchEvent(new Event("veril_overrides_updated"))
         }
       } else {
         const err = await response.json()
@@ -220,7 +220,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
     })
 
     try {
-      const response = await fetch("/api/leger-ai/memory", {
+      const response = await fetch("/api/veril-ai/memory", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -239,7 +239,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         await refreshProfile()
         invalidateProjectionCache()
         if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("leger_overrides_updated"))
+          window.dispatchEvent(new Event("veril_overrides_updated"))
         }
       }
     } catch (err) {
@@ -269,7 +269,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
     toast.success("Extended +7 days", { description: `"${mem.content}" extended.` })
 
     try {
-      const response = await fetch("/api/leger-ai/memory", {
+      const response = await fetch("/api/veril-ai/memory", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -287,7 +287,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         await refreshProfile()
         invalidateProjectionCache()
         if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("leger_overrides_updated"))
+          window.dispatchEvent(new Event("veril_overrides_updated"))
         }
       }
     } catch {
@@ -317,7 +317,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
     })
 
     try {
-      const response = await fetch(`/api/leger-ai/memory?id=${id}`, {
+      const response = await fetch(`/api/veril-ai/memory?id=${id}`, {
         method: "DELETE"
       })
 
@@ -329,8 +329,8 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
         await refreshProfile()
         invalidateProjectionCache()
         if (typeof window !== "undefined") {
-          localStorage.removeItem("leger_cycle_overrides")
-          window.dispatchEvent(new Event("leger_overrides_updated"))
+          localStorage.removeItem("veril_cycle_overrides")
+          window.dispatchEvent(new Event("veril_overrides_updated"))
         }
       }
     } catch (err) {
@@ -606,7 +606,7 @@ export function LegerAIPageView({ cycleData, expenses, categories, initialMemori
       ) : (
         <div className="space-y-2">
           <form onSubmit={handleAddMemory} className="relative flex items-center w-full">
-            {/* Clean Animated Placeholder Overlay matching Leger AI */}
+            {/* Clean Animated Placeholder Overlay matching Veril AI */}
             {!newMemoryText && (
               <div className="absolute left-4 right-12 pointer-events-none overflow-hidden select-none flex items-center h-full z-10">
                 <AnimatePresence mode="wait">

@@ -654,11 +654,11 @@ export function PortfolioView({
 
   useEffect(() => {
     try {
-      const savedView = localStorage.getItem("leger_portfolio_holdings_view");
+      const savedView = localStorage.getItem("veril_portfolio_holdings_view");
       if (savedView === "broker" || savedView === "compact") {
         setHoldingsView(savedView);
       }
-      const savedSort = localStorage.getItem("leger_portfolio_sort_mode");
+      const savedSort = localStorage.getItem("veril_portfolio_sort_mode");
       if (
         savedSort &&
         ["valuation_desc", "valuation_asc", "pnl_desc", "pnl_asc", "cost_desc", "name_asc"].includes(savedSort)
@@ -831,7 +831,7 @@ export function PortfolioView({
   // Load custom invested capital from localStorage
   useEffect(() => {
     try {
-      const storageKey = user?.id ? `leger_portfolio_custom_invested_${user.id}` : "leger_portfolio_custom_invested";
+      const storageKey = user?.id ? `veril_portfolio_custom_invested_${user.id}` : "veril_portfolio_custom_invested";
       const saved = localStorage.getItem(storageKey);
       if (saved !== null && saved !== "") {
         const parsed = parseFloat(saved);
@@ -846,7 +846,7 @@ export function PortfolioView({
 
   const handleSaveCustomInvested = (val: number | null) => {
     try {
-      const storageKey = user?.id ? `leger_portfolio_custom_invested_${user.id}` : "leger_portfolio_custom_invested";
+      const storageKey = user?.id ? `veril_portfolio_custom_invested_${user.id}` : "veril_portfolio_custom_invested";
       if (val === null || isNaN(val) || val < 0) {
         localStorage.removeItem(storageKey);
         setCustomInvestedCapital(null);
@@ -924,7 +924,7 @@ export function PortfolioView({
     try {
       if (typeof window !== "undefined") {
         try {
-          const cachedPrices = sessionStorage.getItem("leger_cache_market_prices");
+          const cachedPrices = sessionStorage.getItem("veril_cache_market_prices");
           if (cachedPrices) setPresetLivePrices(JSON.parse(cachedPrices));
         } catch {}
       }
@@ -942,7 +942,7 @@ export function PortfolioView({
             const updated = { ...prev, ...mapped };
             if (typeof window !== "undefined") {
               try {
-                sessionStorage.setItem("leger_cache_market_prices", JSON.stringify(updated));
+                sessionStorage.setItem("veril_cache_market_prices", JSON.stringify(updated));
               } catch {}
             }
             return updated;
@@ -970,7 +970,7 @@ export function PortfolioView({
         }
         if (typeof window !== "undefined") {
           try {
-            sessionStorage.setItem("leger_cache_portfolio_assets", JSON.stringify(freshAssets));
+            sessionStorage.setItem("veril_cache_portfolio_assets", JSON.stringify(freshAssets));
           } catch {}
         }
       }
@@ -986,7 +986,7 @@ export function PortfolioView({
         setSnapshots(freshSnapshots);
         if (typeof window !== "undefined") {
           try {
-            sessionStorage.setItem("leger_cache_portfolio_snapshots", JSON.stringify(freshSnapshots));
+            sessionStorage.setItem("veril_cache_portfolio_snapshots", JSON.stringify(freshSnapshots));
           } catch {}
         }
       }
@@ -3301,7 +3301,7 @@ export function PortfolioView({
                 onChange={(val) => {
                   setViewMode(val as any);
                   if (val === "graph" || val === "all-time") {
-                    localStorage.removeItem("leger_pro_graph_dismissed_until");
+                    localStorage.removeItem("veril_pro_graph_dismissed_until");
                   }
                 }}
                 options={[
@@ -4083,7 +4083,7 @@ export function PortfolioView({
                         setSortMode(opt.id as any);
                         setIsSortOpen(false);
                         try {
-                          localStorage.setItem("leger_portfolio_sort_mode", opt.id);
+                          localStorage.setItem("veril_portfolio_sort_mode", opt.id);
                         } catch {}
                       }}
                       className={cn(
@@ -4107,7 +4107,7 @@ export function PortfolioView({
               const next = holdingsView === "broker" ? "compact" : "broker";
               setHoldingsView(next);
               try {
-                localStorage.setItem("leger_portfolio_holdings_view", next);
+                localStorage.setItem("veril_portfolio_holdings_view", next);
               } catch {}
             }}
             className="flex items-center gap-1.5 text-xs font-mono font-medium text-muted-foreground hover:text-foreground cursor-pointer select-none transition-colors py-1"

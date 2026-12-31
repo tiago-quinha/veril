@@ -159,7 +159,7 @@ export async function POST(req: Request) {
           try {
             const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd&include_24hr_change=true`;
             const cgRes = await fetch(cgUrl, {
-              headers: { "User-Agent": "LEGER_OS/1.0" },
+              headers: { "User-Agent": "Veril/1.0" },
               signal: AbortSignal.timeout(3500),
               next: { revalidate: 300 }
             });
@@ -504,7 +504,7 @@ export async function GET(req: Request) {
         try {
           const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd&include_24hr_change=true`;
           const cgRes = await fetch(cgUrl, {
-            headers: { "User-Agent": "LEGER_OS/1.0" },
+            headers: { "User-Agent": "Veril/1.0" },
             signal: AbortSignal.timeout(3500),
             next: { revalidate: 300 },
           });

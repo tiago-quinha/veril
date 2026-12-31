@@ -54,7 +54,7 @@
         </provider>
         <service
             android:name=".LegerBankNotificationListenerService"
-            android:label="LEGER_OS Bank Sync"
+            android:label="Veril Bank Sync"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>
@@ -83,7 +83,7 @@
         <!-- Widget 1: Safe Daily Burn & Paycheck Pace -->
         <receiver
             android:name=".LegerBurnWidgetProvider"
-            android:label="LEGER_OS Safe Burn"
+            android:label="Veril Safe Burn"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -96,7 +96,7 @@
         <!-- Widget 2: Portfolio & Net Worth Valuation -->
         <receiver
             android:name=".LegerPortfolioWidgetProvider"
-            android:label="LEGER_OS Portfolio"
+            android:label="Veril Portfolio"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -109,7 +109,7 @@
         <!-- Widget 3: Financial Command Center (Large) -->
         <receiver
             android:name=".LegerCommandCenterWidgetProvider"
-            android:label="LEGER_OS Command Center"
+            android:label="Veril Command Center"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -122,7 +122,7 @@
         <!-- Widget 4: Main Graph Small (2x1) -->
         <receiver
             android:name=".LegerMainGraphSmallWidget"
-            android:label="LEGER_OS Burn Graph (Small)"
+            android:label="Veril Burn Graph (Small)"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -135,7 +135,7 @@
         <!-- Widget 5: Main Graph Medium (4x2) -->
         <receiver
             android:name=".LegerMainGraphMediumWidget"
-            android:label="LEGER_OS Cycle Forecast (Medium)"
+            android:label="Veril Cycle Forecast (Medium)"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -148,7 +148,7 @@
         <!-- Widget 6: Main Graph Large (4x4) -->
         <receiver
             android:name=".LegerMainGraphLargeWidget"
-            android:label="LEGER_OS Projection Engine (Large)"
+            android:label="Veril Projection Engine (Large)"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -161,7 +161,7 @@
         <!-- Widget 7: Portfolio Graph Small (2x1) -->
         <receiver
             android:name=".LegerPortfolioGraphSmallWidget"
-            android:label="LEGER_OS Net Worth (Small)"
+            android:label="Veril Net Worth (Small)"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -174,7 +174,7 @@
         <!-- Widget 8: Portfolio Graph Medium (4x2) -->
         <receiver
             android:name=".LegerPortfolioGraphMediumWidget"
-            android:label="LEGER_OS Portfolio Chart (Medium)"
+            android:label="Veril Portfolio Chart (Medium)"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -187,7 +187,7 @@
         <!-- Widget 9: Portfolio Graph Large (4x4) -->
         <receiver
             android:name=".LegerPortfolioGraphLargeWidget"
-            android:label="LEGER_OS Asset Intelligence (Large)"
+            android:label="Veril Asset Intelligence (Large)"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

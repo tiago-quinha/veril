@@ -88,7 +88,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Veril AI is having trouble formatting its thoughts." }, { status: 500 });
     }
   } catch (error: any) {
-    console.error("Gemini/Leger Error:", error);
+    console.error("Gemini/Veril Error:", error);
     
     if (error.status === 429 || error.message?.includes("429")) {
         return NextResponse.json({ 

@@ -33,14 +33,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * LEGER_OS Native Bank Notification Listener
+ * Veril Native Bank Notification Listener
  * Automatically intercepts incoming payment notifications from banking apps (MB WAY, Santander, Revolut, etc.)
- * and posts them directly to the LEGER_OS transaction ingestion engine.
+ * and posts them directly to the Veril transaction ingestion engine.
  * Includes instant local notification (0ms latency), persistent offline retry queuing, and atomic deduplication.
  */
 public class LegerBankNotificationListenerService extends NotificationListenerService {
 
-    private static final String TAG = "LEGER_OS_BANK_SYNC";
+    private static final String TAG = "VERIL_BANK_SYNC";
 
     public static LegerBankNotificationListenerService instance = null;
     private static final AtomicBoolean isDraining = new AtomicBoolean(false);
@@ -125,7 +125,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
     public void onListenerConnected() {
         super.onListenerConnected();
         instance = this;
-        Log.d(TAG, "LEGER_OS Bank Notification Listener Connected.");
+        Log.d(TAG, "Veril Bank Notification Listener Connected.");
         drainRetryQueue();
     }
 
@@ -135,7 +135,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         if (instance == this) {
             instance = null;
         }
-        Log.d(TAG, "LEGER_OS Bank Notification Listener Disconnected.");
+        Log.d(TAG, "Veril Bank Notification Listener Disconnected.");
     }
 
     @Override
@@ -157,7 +157,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         String packageName = sbn.getPackageName();
         if (packageName == null) return false;
 
-        // Hard block self app notifications (never intercept LEGER_OS's own notifications)
+        // Hard block self app notifications (never intercept Veril's own notifications)
         if (packageName.equals("com.legeros.app") || packageName.equals(getPackageName())) {
             return false;
         }
@@ -239,8 +239,8 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             }
         }
 
-        // Dispatch transaction to LEGER_OS Webhook asynchronously
-        dispatchToLegerOS(packageName, title, text, postTime, idempotencyKey);
+        // Dispatch transaction to Veril Webhook asynchronously
+        dispatchToVeril(packageName, title, text, postTime, idempotencyKey);
         return true;
     }
 
@@ -270,7 +270,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         prefs.edit().putStringSet(KEY_PROCESSED_HASHES, processed).commit();
     }
 
-    private void dispatchToLegerOS(String packageName, String title, String text, long postTime, String idempotencyKey) {
+    private void dispatchToVeril(String packageName, String title, String text, long postTime, String idempotencyKey) {
         backgroundExecutor.execute(() -> {
             boolean success = sendPayloadToServer(this, packageName, title, text, postTime, idempotencyKey, false);
             if (!success) {
@@ -430,7 +430,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             }
 
             int responseCode = conn.getResponseCode();
-            Log.d(TAG, "Dispatched bank notification to LEGER_OS (retry=" + isRetry + "): HTTP " + responseCode);
+            Log.d(TAG, "Dispatched bank notification to Veril (retry=" + isRetry + "): HTTP " + responseCode);
 
             if (responseCode >= 200 && responseCode < 300) {
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
@@ -474,7 +474,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                         displayMsg = isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.";
                     } else {
                         displayTitle = merchant + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
-                        displayMsg = isInflow ? "Inflow logged in LEGER_OS · Tap to view." : "Transaction logged in LEGER_OS · Tap to view.";
+                        displayMsg = isInflow ? "Inflow logged in Veril · Tap to view." : "Transaction logged in Veril · Tap to view.";
                     }
 
                     showNativeNotificationStatic(context, displayTitle, displayMsg, idempotencyKey, txId);
@@ -485,7 +485,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                 return false;
             }
         } catch (Exception e) {
-            Log.e(TAG, "Failed to dispatch bank notification to LEGER_OS: " + e.getMessage());
+            Log.e(TAG, "Failed to dispatch bank notification to Veril: " + e.getMessage());
             return false;
         } finally {
             if (conn != null) {
@@ -507,7 +507,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationChannel channel = new NotificationChannel(
                     channelId,
-                    "LEGER_OS Transactions",
+                    "Veril Transactions",
                     NotificationManager.IMPORTANCE_HIGH
                 );
                 channel.setDescription("Real-time transaction capture alerts");

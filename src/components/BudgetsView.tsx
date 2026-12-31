@@ -400,7 +400,7 @@ export function BudgetsView({
       }])
 
       if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("leger_budget_updated"))
+        window.dispatchEvent(new Event("veril_budget_updated"))
       }
 
       // Refresh props from server
@@ -421,7 +421,7 @@ export function BudgetsView({
     setBudgets(prev => prev.filter(b => b.category_id !== catId))
     toast.success(`Category "${catName}" deleted`)
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("leger_budget_updated"))
+      window.dispatchEvent(new Event("veril_budget_updated"))
     }
 
     try {
@@ -482,7 +482,7 @@ export function BudgetsView({
     }
     toast.success("Budget updated")
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("leger_budget_updated"))
+      window.dispatchEvent(new Event("veril_budget_updated"))
     }
 
     let error
@@ -516,7 +516,7 @@ export function BudgetsView({
         setBudgets(prev => prev.map(b => b.id.toString().startsWith("temp-bud-") ? insertedData : b))
       }
       if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("leger_budget_updated"))
+        window.dispatchEvent(new Event("veril_budget_updated"))
       }
       router.refresh()
     }

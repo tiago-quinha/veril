@@ -1,7 +1,7 @@
 import React from "react"
 import { cn } from "@/lib/utils"
 
-interface LegerLogoProps {
+interface VerilLogoProps {
   className?: string
   size?: number | string
   variant?: "blade" | "matrix" | "wordmark" | "full"
@@ -17,12 +17,12 @@ interface LegerLogoProps {
  *   and Emerald (#10B981) horizon-cut leading wing
  * - Optically centered at (256, 258)
  */
-export function LegerLogo({
+export function VerilLogo({
   className,
   size = 32,
   variant = "blade",
   showSubline = true,
-}: LegerLogoProps) {
+}: VerilLogoProps) {
   if (variant === "blade" || variant === "matrix") {
     return (
       <svg
@@ -84,7 +84,7 @@ export function LegerLogo({
   // Full lockup (V-Prism + Wordmark)
   return (
     <div className={cn("inline-flex items-center gap-3 select-none", className)}>
-      <LegerLogo size={size} variant="blade" />
+      <VerilLogo size={size} variant="blade" />
       <div className="flex flex-col">
         <div className="flex items-baseline font-black tracking-[-0.04em] uppercase leading-none text-foreground text-base">
           <span>VERIL</span>
@@ -100,4 +100,3 @@ export function LegerLogo({
   )
 }
 
-export const VerilLogo = LegerLogo

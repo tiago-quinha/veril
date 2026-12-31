@@ -146,7 +146,7 @@ async function handleSync(req: Request) {
         try {
           const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd&include_24hr_change=true`;
           const cgRes = await fetch(cgUrl, {
-            headers: { "User-Agent": "LEGER_OS/1.0 Server-Cron" },
+            headers: { "User-Agent": "Veril/1.0 Server-Cron" },
             cache: "no-store",
           });
 
