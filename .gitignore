@@ -51,6 +51,7 @@ lighthouse-report.json
 *.txt
 !public/privacy.txt
 !public/terms.txt
+!public/llms.txt
 .mcp.json
 *.png
 *.blend
