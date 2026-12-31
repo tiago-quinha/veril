@@ -1,5 +1,6 @@
 "use client"
 
+import { syncDeviceContext } from "@/lib/device-context"
 import React, { useState, useEffect, useMemo } from "react"
 import { NATIVE_BANK_SYNC } from "@/lib/native-app"
 import { motion, AnimatePresence } from "framer-motion"
@@ -291,7 +292,7 @@ export function OnboardingView() {
     const targetId = await getUserId()
     try {
       await BankSync?.setSelectedBankPackages({ packages: selectedBankApps, userId: targetId })
-      await BankSync?.setSyncContext({ userId: targetId, baseUrl: "https://getveril.com" })
+      if (targetId) await syncDeviceContext(targetId)
       const perm = await BankSync?.isNotificationAccessGranted()
       if (!perm?.granted) {
         toast.info("Enable notification access for Veril, then return here.")
@@ -312,7 +313,7 @@ export function OnboardingView() {
       if (Capacitor.isNativePlatform() && selectedBankApps.length > 0) {
         const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
         BankSync?.setSelectedBankPackages({ packages: selectedBankApps, userId: targetId }).catch(() => {})
-        BankSync?.setSyncContext({ userId: targetId, baseUrl: "https://getveril.com" }).catch(() => {})
+        syncDeviceContext(targetId).catch(() => {})
       }
       await supabase
         .from("profiles")

@@ -1,5 +1,6 @@
 "use client"
 
+import { syncDeviceContext } from "@/lib/device-context"
 import React, { useState, useEffect, useMemo } from "react"
 import { NATIVE_BANK_SYNC } from "@/lib/native-app"
 import { 
@@ -164,13 +165,8 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
             }
           }).catch(() => {})
 
-          BankSync.setSyncContext({
-            userId: user.id,
-            baseUrl: typeof window !== "undefined" ? window.location.origin : "https://getveril.com"
-          }).catch(() => {})
-
-          // Auto-scan active notification shade on mount
-          BankSync.syncActiveNotifications().catch(() => {})
+          // Also scans the notification shade once the context is saved
+          syncDeviceContext(user.id).catch(() => {})
         }
       }
     }
