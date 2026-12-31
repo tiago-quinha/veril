@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Landmark, Lock, User, Mail, ArrowRight, ArrowLeft, ShieldCheck, EyeOff } from "lucide-react"
+import { Landmark, Lock, User, Mail, ArrowRight, ArrowLeft, ShieldCheck, EyeOff, Smartphone } from "lucide-react"
 import { toast } from "sonner"
 import Link from "next/link"
 import { AuthShowcase } from "@/components/AuthShowcase"
 import { LegerLogo } from "@/components/LegerLogo"
 import { Capacitor } from "@capacitor/core"
+import { trackJourneyEvent } from "@/components/VercelAnalyticsTracker"
 
 const POP_CULTURE_CHARACTERS = [
   { name: "Joseph Cooper", email: "cooper@endurance.space" },
@@ -490,6 +491,29 @@ export default function LoginPage() {
             </Card>
           </div>
 
+          {/* Direct Android APK Install (hidden when already inside native Capacitor app) */}
+          {!Capacitor.isNativePlatform() && (
+            <a
+              href="/downloads/veril-latest.apk"
+              download="Veril.apk"
+              onClick={() => trackJourneyEvent("apk_download_click", { source: "login" })}
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.1] hover:border-emerald-500/40 transition-all group"
+            >
+              <div className="flex items-center gap-2.5">
+                <Smartphone className="h-4 w-4 text-emerald-500 shrink-0" />
+                <div className="text-left">
+                  <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
+                    Install Android App (.APK)
+                  </div>
+                  <div className="text-[9px] font-mono text-muted-foreground">
+                    Real-time MB WAY &amp; bank notification capture
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-emerald-500 transition-colors shrink-0" />
+            </a>
+          )}
+
           {/* Real Privacy & Security Guarantees */}
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-center gap-2 text-[9px] sm:text-[10px] font-mono text-muted-foreground/70 uppercase tracking-wider select-none py-0.5 text-center">
@@ -501,6 +525,8 @@ export default function LoginPage() {
             </div>
 
             <div className="flex items-center justify-center gap-3 text-[9px] font-mono text-muted-foreground/60 uppercase">
+              <Link href="/about" className="hover:text-foreground underline">About</Link>
+              <span>·</span>
               <Link href="/terms" className="hover:text-foreground underline">Terms</Link>
               <span>·</span>
               <Link href="/privacy" className="hover:text-foreground underline">Privacy</Link>
