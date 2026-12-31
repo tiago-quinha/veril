@@ -7,7 +7,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
@@ -91,7 +90,6 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
     private static final String PREFS_NAME = "leger_bank_sync_prefs";
     private static final String KEY_PACKAGES = "selected_bank_packages";
     private static final String KEY_USER_ID = "user_id";
-    private static final String KEY_BASE_URL = "base_url";
     private static final String KEY_RETRY_QUEUE = "pending_notification_dispatches";
     private static final String KEY_PROCESSED_HASHES = "processed_notification_hashes";
 
@@ -397,7 +395,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             String savedUserId = prefs.getString(KEY_USER_ID, "");
-            String savedBaseUrl = prefs.getString(KEY_BASE_URL, "https://getveril.vercel.app");
+            String savedBaseUrl = LegerUrls.syncBaseUrl(prefs);
 
             String endpoint = savedBaseUrl + "/api/transactions/device-push";
             if (savedUserId != null && !savedUserId.isEmpty()) {
@@ -520,7 +518,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             String targetId = (txId != null && !txId.isEmpty()) ? txId : idempotencyKey;
             if (targetId != null && !targetId.isEmpty()) {
                 intent.putExtra("resolveTxId", targetId);
-                intent.setData(Uri.parse("https://getveril.vercel.app/resolve/" + targetId));
+                intent.setData(LegerUrls.page("/resolve/" + targetId));
             }
             intent.setAction(Intent.ACTION_VIEW);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);

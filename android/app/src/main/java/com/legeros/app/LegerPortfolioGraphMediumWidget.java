@@ -9,7 +9,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.net.Uri;
 import android.widget.RemoteViews;
 
 public class LegerPortfolioGraphMediumWidget extends AppWidgetProvider {
@@ -57,7 +56,7 @@ public class LegerPortfolioGraphMediumWidget extends AppWidgetProvider {
         // Tap widget opens Portfolio
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(Intent.ACTION_VIEW);
-        intent.setData(Uri.parse("https://getveril.vercel.app/portfolio"));
+        intent.setData(LegerUrls.page("/portfolio"));
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, appWidgetId * 10, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_pg_medium_container, pendingIntent);

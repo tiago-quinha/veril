@@ -22,7 +22,6 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
     private static final String TAG = "LEGER_ALARM_RECEIVER";
     private static final String PREFS_NAME = "leger_bank_sync_prefs";
     private static final String KEY_USER_ID = "user_id";
-    private static final String KEY_BASE_URL = "base_url";
 
     private static final int MAX_RECURSION_DEPTH = 3;
 
@@ -40,7 +39,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
             try {
                 SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                 String savedUserId = prefs.getString(KEY_USER_ID, "");
-                String savedBaseUrl = prefs.getString(KEY_BASE_URL, "https://getveril.vercel.app");
+                String savedBaseUrl = LegerUrls.syncBaseUrl(prefs);
 
                 if ("morning_outlook".equals(finalAction)) {
                     // Reschedule for tomorrow

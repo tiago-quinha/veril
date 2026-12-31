@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// Written by `npx cap sync android` from capacitor.config.ts, so the WebView, widgets,
+// bank listener and app link always share one address.
+def capacitorConfig = file('src/main/assets/capacitor.config.json')
+if (!capacitorConfig.exists()) {
+    throw new GradleException("Run `npx cap sync android` before building.")
+}
+def appBaseUrl = new groovy.json.JsonSlurper().parse(capacitorConfig).server.url.replaceAll('/+$', '')
+
+// Release signing is read from the environment. Never commit a keystore or its passwords.
+def releaseKeystore = System.getenv('VERIL_KEYSTORE_FILE')
+
 android {
     namespace = "com.legeros.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +18,10 @@ android {
         applicationId "com.legeros.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
+        buildConfigField 'String', 'BASE_URL', "\"${appBaseUrl}\""
+        manifestPlaceholders = [appHost: new URI(appBaseUrl).host]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +29,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.apk:!downloads'
         }
     }
+    buildFeatures {
+        buildConfig = true
+    }
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('VERIL_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('VERIL_KEY_ALIAS')
+                keyPassword System.getenv('VERIL_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            // Without a keystore the release APK is left unsigned, never debug-signed.
+            signingConfig releaseKeystore ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
