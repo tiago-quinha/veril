@@ -30,6 +30,7 @@ import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { trackJourneyEvent } from "@/components/VercelAnalyticsTracker"
+import { DEFAULT_CATEGORIES } from "@/lib/default-categories"
 import { PRESET_BANK_APPS } from "@/lib/banking-apps-registry"
 
 const DEFAULT_HABIT_RULES = [
@@ -264,20 +265,24 @@ export function OnboardingView() {
         date: todayIso,
       })
 
-      // Silently seed starter merchant rules so incoming transactions auto-categorize
-      if (categories.length > 0) {
-        for (const preset of DEFAULT_HABIT_RULES) {
-          const matchedCat =
-            categories.find((c) => c.name.toLowerCase().includes(preset.category.toLowerCase())) || categories[0]
-          if (matchedCat) {
-            for (const kw of preset.keywords) {
-              supabase.from("merchant_rules").upsert(
-                { keyword: kw, category_id: matchedCat.id, user_id: targetId },
-                { onConflict: "user_id,keyword", ignoreDuplicates: true }
-              )
-            }
-          }
-        }
+      // New accounts start with categories, otherwise nothing can be categorised
+      let { data: cats } = await supabase.from("categories").select("id, name").eq("user_id", targetId)
+      if (!cats?.length) {
+        const seeded = await supabase
+          .from("categories")
+          .insert(DEFAULT_CATEGORIES.map((c) => ({ ...c, user_id: targetId })))
+          .select("id, name")
+        cats = seeded.data
+      }
+
+      // Starter merchant rules so incoming transactions auto-categorize
+      if (cats?.length) {
+        const rules = DEFAULT_HABIT_RULES.flatMap((preset) => {
+          const match = cats!.find((c) => c.name.toLowerCase().includes(preset.category.toLowerCase())) || cats![0]
+          return preset.keywords.map((keyword) => ({ keyword, category_id: match.id, user_id: targetId }))
+        })
+        // Awaited: supabase-js sends nothing until the query is awaited
+        await supabase.from("merchant_rules").upsert(rules, { onConflict: "user_id,keyword", ignoreDuplicates: true })
       }
       refreshProfile().catch(() => {})
     })
@@ -330,9 +335,21 @@ export function OnboardingView() {
 
   const baseUrl =
     typeof window !== "undefined" ? window.location.origin : "https://getveril.com"
-  const webhookUrl = `${baseUrl}/api/transactions/device-push?userId=${user?.id || ""}`
+  const [syncToken, setSyncToken] = useState("")
+  useEffect(() => {
+    if (!user?.id) return
+    fetch("/api/user/sync-token")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setSyncToken(data?.token || ""))
+      .catch(() => {})
+  }, [user?.id])
+  const webhookUrl = `${baseUrl}/api/transactions/device-push?userId=${user?.id || ""}&secret=${encodeURIComponent(syncToken)}`
 
   const handleCopyWebhook = async () => {
+    if (!syncToken) {
+      toast.error("Your private link is not ready yet. Try again in a moment.")
+      return
+    }
     try {
       await navigator.clipboard.writeText(webhookUrl)
       setCopiedWebhook(true)

@@ -3,8 +3,8 @@ import { buildDemoData, DEMO_CATEGORIES, demoUsername } from "./demo-seed"
 
 // Server only. `admin` is the service-role Supabase client.
 
-const MAX_LIVE_DEMOS = 200
-const MAX_DEMOS_PER_HOUR = 40
+const MAX_LIVE_DEMOS = 600
+const MAX_DEMOS_PER_HOUR = 150
 
 // These reference auth.users without ON DELETE CASCADE, so they go first. Order matters.
 const USER_TABLES = ["merchant_rules", "budgets", "tracker_expense", "account_balance", "income", "categories"]

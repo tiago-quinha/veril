@@ -1,3 +1,4 @@
+import { isUserInMorningWindow } from "@/lib/morning-window"
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/supabase-admin"
 import { verifyDeviceWebhookToken } from "@/lib/device-auth"
@@ -29,23 +30,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   return handleDispatch(request)
-}
-
-// Helper: Check if current UTC time falls in user's target morning window (default 8:00 - 8:59 AM local)
-function isUserInMorningWindow(timezone: string, targetHour: number = 8): boolean {
-  try {
-    const now = new Date()
-    const formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: timezone || "UTC",
-      hour: "numeric",
-      hour12: false
-    })
-    const localHour = parseInt(formatter.format(now), 10)
-    return localHour === targetHour
-  } catch (err) {
-    // If timezone string is invalid, fallback to UTC hour check
-    return new Date().getUTCHours() === targetHour
-  }
 }
 
 /**
@@ -370,7 +354,7 @@ async function handleDispatch(request: NextRequest) {
       targetProfiles = ((activeProfiles as any[]) || []).filter((p: any) => {
         const userTz = p.timezone || "UTC"
         if (forceAllTimezones) return true
-        return isUserInMorningWindow(userTz, 8)
+        return isUserInMorningWindow(userTz)
       })
     }
 

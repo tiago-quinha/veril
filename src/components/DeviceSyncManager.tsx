@@ -688,7 +688,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
 
                 <div className="flex items-center gap-2 text-[11px] text-muted-foreground pt-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                  <span>Zero bank passwords required. Alert texts are never stored.</span>
+                  <span>Zero bank passwords required. Alerts with security codes or marketing are dropped on your phone.</span>
                 </div>
               </div>
 
