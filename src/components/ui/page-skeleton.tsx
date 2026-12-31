@@ -8,6 +8,7 @@ export type PageSkeletonVariant =
   | "portfolio"
   | "radar"
   | "grid"
+  | "categories"
   | "memory"
   | "settings"
 
@@ -77,6 +78,19 @@ function ListRowBones({ rows = 6 }: { rows?: number }) {
           <Skeleton className="h-4 w-16 rounded-md shrink-0" />
         </div>
       ))}
+    </div>
+  )
+}
+
+function SearchAndPillsBone() {
+  return (
+    <div className="space-y-2.5">
+      <Skeleton className="h-9 w-full rounded-lg" />
+      <div className="flex gap-2 overflow-hidden">
+        {["w-20", "w-28", "w-28", "w-24"].map((width, i) => (
+          <Skeleton key={i} className={cn("h-7 rounded-[7px] shrink-0", width)} />
+        ))}
+      </div>
     </div>
   )
 }
@@ -167,9 +181,30 @@ export function PageSkeleton({ variant = "dashboard" }: PageSkeletonProps) {
 
       {variant === "portfolio" && (
         <>
-          <HeaderBone withAction />
-          <ChartBone heightClass="h-[250px] md:h-[330px]" />
+          <HeaderBone />
+
+          {/* Total/Compare toggle + view switcher + ruler */}
+          <div className="flex items-center justify-between gap-2">
+            <Skeleton className="h-10 w-40 rounded-lg" />
+            <div className="flex items-center gap-1.5">
+              <Skeleton className="h-10 w-28 rounded-lg" />
+              <Skeleton className="h-[38px] w-[38px] rounded-[10px]" />
+            </div>
+          </div>
+          <Skeleton className="h-10 w-full rounded-lg" />
+
+          {/* Chart with timeframe selector */}
+          <div className="border border-border bg-card/30 p-4 sm:p-6 space-y-3">
+            <Skeleton className="h-[210px] md:h-[270px] w-full rounded-xl" />
+            <div className="grid grid-cols-4 gap-1.5 pt-3 border-t border-border/40">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-7 rounded-md" />
+              ))}
+            </div>
+          </div>
+
           <MetricRowBone count={3} />
+          <SearchAndPillsBone />
           <ListRowBones rows={5} />
         </>
       )}
@@ -205,17 +240,66 @@ export function PageSkeleton({ variant = "dashboard" }: PageSkeletonProps) {
         </>
       )}
 
-      {variant === "memory" && (
+      {variant === "categories" && (
         <>
           <HeaderBone />
+          <div className="flex items-center justify-between border-b border-foreground/10 pb-3">
+            <Skeleton className="h-3 w-28 rounded-full" />
+            <Skeleton className="h-3 w-24 rounded-full" />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="rounded-[10px] surface-instrument p-3.5 min-h-[92px] flex flex-col justify-between">
+                <Skeleton className="h-3 w-20 rounded-full" />
+                <Skeleton className="h-5 w-16 rounded-md" />
+              </div>
+            ))}
+          </div>
+          <MetricRowBone count={3} />
           <div className="rounded-xl surface-instrument p-4 space-y-3">
-            <Skeleton className="h-3.5 w-24 rounded-md" />
-            <Skeleton className="h-20 w-full rounded-lg" />
-            <div className="flex justify-end">
-              <Skeleton className="h-9 w-20 rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-[180px] w-full rounded-xl" />
+          </div>
+        </>
+      )}
+
+      {variant === "memory" && (
+        <>
+          {/* Title + counts (no eyebrow on this page) */}
+          <header className="space-y-2 border-b border-border/60 pb-3.5 md:pb-5">
+            <Skeleton className="h-9 md:h-12 w-56 rounded-lg" />
+            <Skeleton className="h-3 w-40 rounded-full" />
+          </header>
+
+          <div className="max-w-[900px] mx-auto w-full space-y-5 md:space-y-6">
+            {/* Quick input + routine presets */}
+            <div className="space-y-2">
+              <Skeleton className="h-10 w-full rounded-[10px]" />
+              <div className="flex gap-2 overflow-hidden">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-7 w-44 rounded-lg shrink-0" />
+                ))}
+              </div>
+            </div>
+
+            <SearchAndPillsBone />
+
+            {/* Timeline */}
+            <div className="space-y-3">
+              <Skeleton className="h-3 w-28 rounded-full" />
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="rounded-xl surface-instrument p-4 space-y-3">
+                  <Skeleton className="h-3 w-24 rounded-full" />
+                  <Skeleton className="h-3.5 w-4/5 rounded-md" />
+                  <div className="flex items-center justify-between pt-2">
+                    <Skeleton className="h-2.5 w-20 rounded-full" />
+                    <Skeleton className="h-2.5 w-24 rounded-full" />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-          <ListRowBones rows={4} />
         </>
       )}
 
