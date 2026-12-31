@@ -1,17 +1,17 @@
 import webpush from "web-push"
 import { SupabaseClient } from "@supabase/supabase-js"
 
-// Default or environment VAPID keys
+// VAPID keys come from the environment only: this repository is public
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "https://getveril.com"
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "BClc_s98EMDPJeenFi-pIJfHNdUmTlDSbJ1bd-cAZLOIzt0VZq8ubF30RoYJkPAyRrBL9scDp2e7nFqWBOJXl0U"
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "JvYUhBZ_QliWjYN8YwLKssEUrZBAqZzajEtM4eWPsF4"
+const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY
 
 try {
-  webpush.setVapidDetails(
-    VAPID_SUBJECT,
-    VAPID_PUBLIC_KEY,
-    VAPID_PRIVATE_KEY
-  )
+  if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)
+  } else {
+    console.warn("[WebPush] VAPID keys are not set; web push is disabled")
+  }
 } catch (e) {
   console.warn("[WebPush] setVapidDetails notice:", e)
 }
