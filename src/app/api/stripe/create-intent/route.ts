@@ -1,9 +1,10 @@
 import { getAdminClient } from "@/lib/supabase-admin"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { stripe, isStripeConfigured } from "@/lib/stripe"
-import { getProPrice } from "@/lib/format"
+import { BillingError, startSubscription } from "@/lib/billing"
 import { NextResponse } from "next/server"
 
+// Starts a monthly PRO subscription and returns the client secret for its first payment.
 export async function POST(request: Request) {
   try {
     const supabaseServer = await createServerClient()
@@ -20,7 +21,14 @@ export async function POST(request: Request) {
       )
     }
 
+    // Older app versions asked for the 50% offer here. Refuse rather than charge full price.
     const { isDiscountClaim } = await request.json().catch(() => ({ isDiscountClaim: false }))
+    if (isDiscountClaim) {
+      return NextResponse.json(
+        { error: "Please reload Veril to use this offer. You have not been charged." },
+        { status: 409 }
+      )
+    }
 
     const supabaseAdmin = getAdminClient()
     const { data: profile, error: profileErr } = await supabaseAdmin
@@ -33,53 +41,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 })
     }
 
-    // Server-side verify retention discount eligibility (prevent arbitrary 50% off tampering)
-    const isExistingPro =
-      profile.subscription_tier === "PRO" || profile.subscription_tier === "pro"
-    const alreadyClaimedDiscount = Boolean(
-      profile.ai_journal?.retention_discount_claimed_at
-    )
-    const validatedDiscount = Boolean(isDiscountClaim) && isExistingPro && !alreadyClaimedDiscount
-
-    const userCurrency = (profile.currency || "EUR").toLowerCase()
-    const proPriceObj = getProPrice(userCurrency.toUpperCase())
-    const fullAmount = parseFloat(proPriceObj.amount)
-    const unitAmount = Math.round((validatedDiscount ? fullAmount / 2 : fullAmount) * 100)
-
-    // 1. Ensure Stripe Customer exists
-    let stripeCustomerId = profile.stripe_customer_id
-    if (!stripeCustomerId) {
-      const customer = await stripe.customers.create({
-        email: user.email,
-        metadata: { supabase_user_id: user.id },
-      })
-      stripeCustomerId = customer.id
-
-      await supabaseAdmin
-        .from("profiles")
-        .update({ stripe_customer_id: stripeCustomerId })
-        .eq("id", user.id)
-    }
-
-    // 2. Create PaymentIntent for in-app Stripe Elements modal (Automatic payment methods enabled)
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: unitAmount,
-      currency: userCurrency,
-      customer: stripeCustomerId,
-      automatic_payment_methods: { enabled: true },
-      metadata: {
-        supabase_user_id: user.id,
-        is_discount_claim: isDiscountClaim ? "true" : "false",
-      },
-    })
-
-    return NextResponse.json({
-      clientSecret: paymentIntent.client_secret,
-      amount: unitAmount,
-      currency: userCurrency,
-    })
+    return NextResponse.json(await startSubscription(stripe, supabaseAdmin, user, profile))
   } catch (err: any) {
+    if (err instanceof BillingError) {
+      return NextResponse.json({ error: err.message }, { status: err.status })
+    }
     console.error("Stripe Create Intent Error:", err)
-    return NextResponse.json({ error: err.message || "Failed to create payment intent" }, { status: 500 })
+    return NextResponse.json({ error: err.message || "Failed to start subscription" }, { status: 500 })
   }
 }

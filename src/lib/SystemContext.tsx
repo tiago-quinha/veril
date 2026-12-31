@@ -5,6 +5,7 @@ import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { User, Session } from "@supabase/supabase-js"
+import { hasActivePro, hasProAccess } from "@/lib/pro-access"
 import { formatCurrency as formatCurr, formatDate as formatDt, getCurrencySymbol, getProPrice } from "@/lib/format"
 import { toast } from "sonner"
 import { Capacitor, registerPlugin } from "@capacitor/core"
@@ -45,7 +46,14 @@ interface SystemContextType {
   
   // Monetization & Customization State
   subscriptionTier: "FREE" | "PRO"
+  /** PRO features are unlocked, either by the account's own PRO or by the promo */
   isPro: boolean
+  /** The account holds PRO itself. Use this for anything about billing */
+  isPaidPro: boolean
+  /** A Stripe subscription exists, even if its last payment failed */
+  hasSubscription: boolean
+  /** When PRO ends, if the user has cancelled but still has paid time left */
+  proEndsAt: string | null
   isAdmin: boolean
   aiProvider: string
   customApiKey: string
@@ -54,6 +62,8 @@ interface SystemContextType {
   upgradeToPro: () => Promise<void>
   cancelPro: (surveyData?: { reason?: string; feedback?: string }) => Promise<void>
   claimProDiscount: () => Promise<void>
+  resumePro: () => Promise<void>
+  syncSubscription: () => Promise<void>
   openStripePortal: () => Promise<void>
   openStripeManageDrawer: () => Promise<void>
   
@@ -529,10 +539,12 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const currency = profile?.currency || "EUR"
   const language = profile?.language || "en-US"
   const currencySymbol = getCurrencySymbol(currency)
-  const isSeptember2026Promo = true
-  const rawTier = (profile?.subscription_tier || (isSeptember2026Promo ? "PRO" : "FREE")).toUpperCase()
-  const subscriptionTier: "FREE" | "PRO" = rawTier === "PRO" ? "PRO" : "FREE"
-  const isPro = subscriptionTier === "PRO" || isSeptember2026Promo
+  const isPro = hasProAccess(profile)
+  const isPaidPro = hasActivePro(profile)
+  const subscriptionTier: "FREE" | "PRO" = isPaidPro ? "PRO" : "FREE"
+  const hasSubscription = Boolean(profile?.stripe_subscription_id)
+  const proEndsAt: string | null =
+    isPaidPro && profile?.subscription_cancel_at_period_end ? profile.pro_expires_at : null
   const isAdmin = profile?.is_admin === true || profile?.role === "admin" || profile?.role === "super_admin"
   const aiProvider = profile?.ai_provider || "gemini"
   const customApiKey = profile?.custom_api_key || ""
@@ -543,12 +555,10 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     isOpen: boolean
     clientSecret: string
     amountFormatted: string
-    isDiscountClaim: boolean
   }>({
     isOpen: false,
     clientSecret: "",
     amountFormatted: "",
-    isDiscountClaim: false,
   })
 
   const upgradeToPro = async () => {
@@ -560,7 +570,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch('/api/stripe/create-intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isDiscountClaim: false })
+        body: JSON.stringify({})
       })
       const data = await res.json()
 
@@ -570,7 +580,6 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           isOpen: true,
           clientSecret: data.clientSecret,
           amountFormatted: proPriceObj.formatted,
-          isDiscountClaim: false,
         })
         return
       }
@@ -615,7 +624,11 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Failed to cancel")
 
-      toast.success("Veril PRO subscription cancelled. Returned to Core Base Tier.")
+      toast.success(
+        data.accessUntil
+          ? `PRO cancelled. You keep access until ${formatDt(data.accessUntil, language)}.`
+          : "Veril PRO subscription cancelled. Returned to Core Base Tier."
+      )
       await refreshProfile()
       refreshData()
     } catch (err: any) {
@@ -623,52 +636,59 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  const postSubscriptionAction = async (body: Record<string, unknown>) => {
+    const res = await fetch('/api/user/subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || "Failed to update subscription")
+    return data
+  }
+
+  // Applies to the existing subscription, so there is no payment step
   const claimProDiscount = async () => {
-    if (!user) {
-      toast.error("Please log in to manage your subscription")
-      return
-    }
     try {
-      const res = await fetch('/api/stripe/create-intent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isDiscountClaim: true })
-      })
-      const data = await res.json()
-
-      if (res.ok && data.clientSecret) {
-        const proPriceObj = getProPrice(currency)
-        const halfPrice = (parseFloat(proPriceObj.amount) / 2).toFixed(2)
-        setStripeModalState({
-          isOpen: true,
-          clientSecret: data.clientSecret,
-          amountFormatted: `${proPriceObj.symbol}${halfPrice}`,
-          isDiscountClaim: true,
-        })
-        return
-      }
-
-      if (data.error && !data.error.includes("not configured")) {
-        toast.error(data.error)
-        return
-      }
-
-      // Dev fallback for unconfigured environment
-      const fallbackRes = await fetch('/api/user/subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'claim_discount' })
-      })
-      const fallbackData = await fallbackRes.json()
-      if (!fallbackRes.ok) throw new Error(fallbackData.error || "Failed to apply discount")
-
-      toast.success("Exclusive 50% discount applied! You retain full PRO access.")
+      const data = await postSubscriptionAction({ action: 'claim_discount' })
+      toast.success(data.message)
       await refreshProfile()
-      refreshData()
     } catch (err: any) {
       toast.error(err.message || "Failed to apply discount")
     }
   }
+
+  const resumePro = async () => {
+    try {
+      const data = await postSubscriptionAction({ action: 'resume' })
+      toast.success(data.message)
+      await refreshProfile()
+    } catch (err: any) {
+      toast.error(err.message || "Failed to resume subscription")
+    }
+  }
+
+  // Pulls the latest state from Stripe instead of waiting for the webhook
+  const syncSubscription = async () => {
+    try {
+      await postSubscriptionAction({ action: 'sync' })
+    } catch (err) {
+      console.warn("[Billing] Sync failed, the webhook will update the account:", err)
+    }
+    await refreshProfile()
+    refreshData()
+  }
+
+  // PayPal and some bank checks leave the app and come back to /system?payment=success.
+  // Read during the first render, because /system redirects before the user has loaded.
+  const [returnedFromPayment] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("payment") === "success"
+  )
+  const userId = user?.id
+  useEffect(() => {
+    if (userId && returnedFromPayment) syncSubscription()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId])
 
   const [stripeManageState, setStripeManageState] = useState<{
     isOpen: boolean
@@ -753,6 +773,9 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     formatDate,
     subscriptionTier,
     isPro,
+    isPaidPro,
+    hasSubscription,
+    proEndsAt,
     isAdmin,
     aiProvider,
     customApiKey,
@@ -761,6 +784,8 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     upgradeToPro,
     cancelPro,
     claimProDiscount,
+    resumePro,
+    syncSubscription,
     openStripePortal,
     openStripeManageDrawer,
     isPrivacyMode,
@@ -791,7 +816,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [
     user, session, profile, isLoading, currency, language, currencySymbol,
-    subscriptionTier, isPro, isAdmin, aiProvider, customApiKey, decayWeight, paycheckKeyword,
+    subscriptionTier, isPro, isPaidPro, hasSubscription, proEndsAt, isAdmin, aiProvider, customApiKey, decayWeight, paycheckKeyword,
     isPrivacyMode, isSidebarCollapsed, isAuditPanelOpen, activeTransactionId,
     systemLatency, nodeStatus, isSettingsOpen, settingsActiveTab, isSubscriptionOnly,
     chartCurve, feedbackState.isOpen
@@ -806,7 +831,6 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           onClose={() => setStripeModalState(prev => ({ ...prev, isOpen: false }))}
           clientSecret={stripeModalState.clientSecret}
           amountFormatted={stripeModalState.amountFormatted}
-          isDiscountClaim={stripeModalState.isDiscountClaim}
         />
       )}
       {stripeManageState.isOpen && (

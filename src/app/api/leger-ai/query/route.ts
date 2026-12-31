@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasActivePro } from "@/lib/pro-access";
 import { generateAIContent } from "@/lib/ai-bridge";
 import { verifyAndConsumeQuota } from "@/lib/server-auth";
 import { getAdminClient } from "@/lib/supabase-admin";
@@ -225,7 +226,7 @@ export async function POST(request: Request) {
       - Preferred Currency: ${profileData.preferred_currency || "EUR (€)"}
       - Monthly Target Income Baseline: €${parseFloat(profileData.target_monthly_income || 0).toFixed(2)}
       - Monthly Target Spend Baseline: €${parseFloat(profileData.target_monthly_spend || 1500).toFixed(2)}
-      - Subscription Tier: ${profileData.subscription_tier || "PRO"}
+      - Subscription Tier: ${hasActivePro(profileData) ? "PRO" : "FREE"}
       - AI Engine Provider: ${profileData.ai_provider || "gemini"}
       `;
     }
@@ -245,7 +246,7 @@ export async function POST(request: Request) {
 
     // Dynamic yap level instructions
     let yapLevelInstruction = "";
-    if (profileData && profileData.subscription_tier === "PRO") {
+    if (hasActivePro(profileData)) {
       const yapLvl = profileData.ai_yap_level || "standard";
       if (yapLvl === "concise") {
         yapLevelInstruction = `

@@ -1,5 +1,6 @@
 import { createClient as createServerCookieClient } from "./supabase-server";
 import { getAdminClient } from "./supabase-admin";
+import { hasProAccess } from "./pro-access";
 
 export async function isUserPro(req?: Request): Promise<boolean> {
   try {
@@ -26,12 +27,11 @@ export async function isUserPro(req?: Request): Promise<boolean> {
     // Fetch user profile subscription tier using admin client to ensure RLS consistency
     const { data: profile } = await supabaseAdmin
       .from("profiles")
-      .select("subscription_tier")
+      .select("*")
       .eq("id", user.id)
       .single();
 
-    const isSeptember2026Promo = true;
-    return profile?.subscription_tier === "PRO" || profile?.subscription_tier === "pro" || isSeptember2026Promo;
+    return hasProAccess(profile);
   } catch (error) {
     console.error("Error verifying user subscription status on server:", error);
     return false;
@@ -71,7 +71,7 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
     // 2. Fetch profile quota status using admin client
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
-      .select("subscription_tier, custom_api_key, ai_provider, ai_quota_usage, ai_quota_limit")
+      .select("*")
       .eq("id", user.id)
       .single();
 
@@ -79,8 +79,7 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
       console.error("[verifyAndConsumeQuota] Profile query error:", profileError);
     }
 
-    const isSeptember2026Promo = true;
-    const isPro = profile?.subscription_tier === "PRO" || profile?.subscription_tier === "pro" || isSeptember2026Promo;
+    const isPro = hasProAccess(profile);
 
     // Immediate gate: Free tier does not have access to AI
     if (!isPro) {

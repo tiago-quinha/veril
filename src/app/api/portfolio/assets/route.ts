@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasActivePro } from "@/lib/pro-access";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerCookieClient } from "@/lib/supabase-server";
 import { getAdminClient } from "@/lib/supabase-admin";
@@ -119,11 +120,11 @@ export async function POST(req: Request) {
     // Check user tier & quota (Core Free tier: max 15 assets)
     const { data: profile } = await adminDb
       .from("profiles")
-      .select("subscription_tier")
+      .select("*")
       .eq("id", user.id)
       .single();
 
-    const isPro = profile?.subscription_tier === "PRO";
+    const isPro = hasActivePro(profile);
 
     if (!isPro) {
       const { count } = await adminDb

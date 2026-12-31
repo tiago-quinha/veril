@@ -1,7 +1,7 @@
 import { getAdminClient } from "@/lib/supabase-admin"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { stripe, isStripeConfigured } from "@/lib/stripe"
-import { getProPrice } from "@/lib/format"
+import { assertNotSubscribed, BillingError, ensureCustomer, getProUnitAmount } from "@/lib/billing"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
@@ -20,8 +20,6 @@ export async function POST(request: Request) {
       )
     }
 
-    const { isDiscountClaim } = await request.json().catch(() => ({ isDiscountClaim: false }))
-
     const supabaseAdmin = getAdminClient()
     const { data: profile, error: profileErr } = await supabaseAdmin
       .from("profiles")
@@ -34,30 +32,12 @@ export async function POST(request: Request) {
     }
 
     const userCurrency = (profile.currency || "EUR").toUpperCase()
-    const proPriceObj = getProPrice(userCurrency)
-    const fullAmount = parseFloat(proPriceObj.amount)
-    const unitAmount = Math.round((isDiscountClaim ? fullAmount / 2 : fullAmount) * 100)
-
-    // 1. Ensure Stripe Customer exists
-    let stripeCustomerId = profile.stripe_customer_id
-    if (!stripeCustomerId) {
-      const customer = await stripe.customers.create({
-        email: user.email,
-        metadata: {
-          supabase_user_id: user.id,
-        },
-      })
-      stripeCustomerId = customer.id
-
-      await supabaseAdmin
-        .from("profiles")
-        .update({ stripe_customer_id: stripeCustomerId })
-        .eq("id", user.id)
-    }
+    const stripeCustomerId = await ensureCustomer(stripe, supabaseAdmin, user, profile)
+    await assertNotSubscribed(stripe, supabaseAdmin, stripeCustomerId, user.id)
 
     const origin = request.headers.get("origin") || "https://getveril.vercel.app"
 
-    // 2. Build Stripe Checkout Session (Managed Payments automatically handles Card, PayPal, Apple Pay, Google Pay)
+    // Build Stripe Checkout Session (Managed Payments automatically handles Card, PayPal, Apple Pay, Google Pay)
     const session = await stripe.checkout.sessions.create({
       customer: stripeCustomerId,
       mode: "subscription",
@@ -67,11 +47,11 @@ export async function POST(request: Request) {
           price_data: {
             currency: userCurrency.toLowerCase(),
             product_data: {
-              name: isDiscountClaim ? "Veril PRO (50% Off Special Offer)" : "Veril PRO Membership",
+              name: "Veril PRO Membership",
               description: "Real-Time Push Sync, AI Neural Extraction & Predictive λ Cash Flow Forecasts",
               tax_code: "txcd_10103001",
             },
-            unit_amount: unitAmount,
+            unit_amount: getProUnitAmount(userCurrency),
             tax_behavior: "inclusive",
             recurring: {
               interval: "month",
@@ -84,12 +64,17 @@ export async function POST(request: Request) {
       cancel_url: `${origin}/system?payment=cancelled`,
       metadata: {
         supabase_user_id: user.id,
-        is_discount_claim: isDiscountClaim ? "true" : "false",
+      },
+      subscription_data: {
+        metadata: { supabase_user_id: user.id },
       },
     })
 
     return NextResponse.json({ url: session.url, sessionId: session.id })
   } catch (err: any) {
+    if (err instanceof BillingError) {
+      return NextResponse.json({ error: err.message }, { status: err.status })
+    }
     console.error("Stripe Checkout Route Error:", err)
     return NextResponse.json({ error: err.message || "Failed to create checkout session" }, { status: 500 })
   }

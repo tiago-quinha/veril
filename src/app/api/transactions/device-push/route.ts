@@ -1,4 +1,5 @@
 import { getAdminClient } from "@/lib/supabase-admin"
+import { hasActivePro } from "@/lib/pro-access"
 import { verifyDeviceWebhookToken } from "@/lib/device-auth"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { NextResponse } from "next/server"
@@ -245,7 +246,7 @@ export async function POST(request: Request) {
     // 2. Verify Profile & Tier
     const { data: userProfile, error: profileErr } = await supabaseAdmin
       .from("profiles")
-      .select("id, subscription_tier, currency, custom_api_key, ai_provider")
+      .select("*")
       .eq("id", userId)
       .single()
 
@@ -253,7 +254,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "User profile not found" }, { status: 404 })
     }
 
-    const isPro = userProfile.subscription_tier === "PRO" || userProfile.subscription_tier === "pro"
+    const isPro = hasActivePro(userProfile)
 
     // 3. Dynamic Multi-Layer Filter Engine Evaluation
     const filterResult = await evaluateNotificationLayers(

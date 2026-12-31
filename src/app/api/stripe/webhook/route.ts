@@ -2,7 +2,9 @@ import { getAdminClient } from "@/lib/supabase-admin"
 import { stripe } from "@/lib/stripe"
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
-import { buildSubscriptionUpdatedJournal } from "@/lib/journal-utils"
+import { grantOneOffPayment, syncSubscription, applyNewPaymentMethod } from "@/lib/billing"
+
+const getId = (ref: string | { id: string } | null | undefined) => (typeof ref === "string" ? ref : ref?.id)
 
 export async function POST(request: Request) {
   const body = await request.text()
@@ -32,102 +34,39 @@ export async function POST(request: Request) {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session
-        const userId = session.metadata?.supabase_user_id
-        const isDiscountClaim = session.metadata?.is_discount_claim === "true"
-
-        if (userId) {
-          const { data: profile } = await supabaseAdmin
-            .from("profiles")
-            .select("ai_journal")
-            .eq("id", userId)
-            .single()
-
-          const rawJournal = profile?.ai_journal
-          const metadataUpdates: Record<string, any> = {}
-          if (isDiscountClaim) {
-            metadataUpdates.retention_discount_claimed_at = new Date().toISOString()
-          }
-
-          const journal = buildSubscriptionUpdatedJournal(rawJournal, metadataUpdates)
-
-          await supabaseAdmin
-            .from("profiles")
-            .update({
-              subscription_tier: "PRO",
-              ai_quota_limit: 300,
-              ai_quota_usage: 0,
-              stripe_customer_id: session.customer as string,
-              stripe_subscription_id: session.subscription as string,
-              ai_journal: journal,
-            })
-            .eq("id", userId)
+        const subscriptionId = getId(session.subscription)
+        if (subscriptionId) {
+          await syncSubscription(stripe, supabaseAdmin, subscriptionId, session.metadata?.supabase_user_id)
         }
+        break
+      }
+
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted": {
+        const subscription = event.data.object as Stripe.Subscription
+        await syncSubscription(stripe, supabaseAdmin, subscription.id)
+        break
+      }
+
+      case "invoice.paid":
+      case "invoice.payment_failed": {
+        const invoice = event.data.object as Stripe.Invoice
+        // The event uses the API version of the webhook endpoint, and older ones have the id at the top level.
+        const subscriptionId = getId(
+          invoice.parent?.subscription_details?.subscription ?? (invoice as any).subscription
+        )
+        if (subscriptionId) await syncSubscription(stripe, supabaseAdmin, subscriptionId)
+        break
+      }
+
+      case "setup_intent.succeeded": {
+        await applyNewPaymentMethod(stripe, event.data.object as Stripe.SetupIntent)
         break
       }
 
       case "payment_intent.succeeded": {
-        const paymentIntent = event.data.object as Stripe.PaymentIntent
-        const userId = paymentIntent.metadata?.supabase_user_id
-        const isDiscountClaim = paymentIntent.metadata?.is_discount_claim === "true"
-
-        if (userId) {
-          const { data: profile } = await supabaseAdmin
-            .from("profiles")
-            .select("ai_journal")
-            .eq("id", userId)
-            .single()
-
-          const rawJournal = profile?.ai_journal
-          const metadataUpdates: Record<string, any> = {}
-          if (isDiscountClaim) {
-            metadataUpdates.retention_discount_claimed_at = new Date().toISOString()
-          }
-
-          const journal = buildSubscriptionUpdatedJournal(rawJournal, metadataUpdates)
-
-          await supabaseAdmin
-            .from("profiles")
-            .update({
-              subscription_tier: "PRO",
-              ai_quota_limit: 300,
-              ai_quota_usage: 0,
-              stripe_customer_id: (paymentIntent.customer as string) || profile?.stripe_customer_id,
-              ai_journal: journal,
-            })
-            .eq("id", userId)
-        }
-        break
-      }
-
-      case "customer.subscription.deleted": {
-        const subscription = event.data.object as Stripe.Subscription
-        const customerId = subscription.customer as string
-
-        const { data: profile } = await supabaseAdmin
-          .from("profiles")
-          .select("id, ai_journal")
-          .eq("stripe_customer_id", customerId)
-          .single()
-
-        if (profile) {
-          const retentionDeadline = new Date()
-          retentionDeadline.setDate(retentionDeadline.getDate() + 90)
-
-          const rawJournal = profile.ai_journal
-          const journal = buildSubscriptionUpdatedJournal(rawJournal, {
-            pro_data_retention_deadline: retentionDeadline.toISOString()
-          })
-
-          await supabaseAdmin
-            .from("profiles")
-            .update({
-              subscription_tier: "FREE",
-              ai_quota_limit: 50,
-              stripe_subscription_id: null,
-              ai_journal: journal,
-            })
-            .eq("id", profile.id)
-        }
+        await grantOneOffPayment(supabaseAdmin, event.data.object as Stripe.PaymentIntent)
         break
       }
 
