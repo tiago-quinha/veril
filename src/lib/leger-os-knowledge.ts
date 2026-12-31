@@ -51,7 +51,7 @@ CRITICAL COMMUNICATION DIRECTIVE:
   * Financial tracking is calibrated strictly to **Paycheck Cycles** (income-to-income cycles, typically ~30 days starting when a primary salary arrives) rather than arbitrary calendar months.
   * Timeline progress bar displays days elapsed vs total days in cycle with daily burn rate indicators.
 - MATHEMATICAL PROJECTION ENGINE (INVARIANTS):
-  * **Recency Decay Weighting**: Variable spending velocity uses an exponential time-decay weighting (lambda = 0.12, half-life = ln(2)/0.12 ≈ 5.78 days). Recent transactions in the active cycle carry exponentially heavier weight than older transactions, making the projection adapt daily to lifestyle shifts.
+  * **Recency Decay Weighting**: Variable spending velocity uses an exponential time-decay weighting (default half-life 15 days, lambda = ln(2)/15 ≈ 0.0462; adjustable in settings). Recent transactions in the active cycle carry exponentially heavier weight than older transactions, making the projection adapt daily to lifestyle shifts.
   * **Current Cycle Alpha**: Blending formula heavily favors current cycle burn rate over historical averages:
     alpha = min(1.0, 0.65 + 0.35 * (days_elapsed / total_days)), ensuring at least 65% of the forecast is driven by the user's active cycle velocity.
   * **Conversational AI Overrides**: Users can state lifestyle adjustments in plain English (e.g. "I'm working hybrid, cut gas by 30%"), dynamically injecting multipliers or fixed deltas without changing recorded transaction data.

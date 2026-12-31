@@ -118,7 +118,7 @@ export default function ApplePayShortcutsPage() {
               MODEL GROUNDING
             </span>
             <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter z-10 text-foreground">
-              λ = 0.12 DECAY
+              15-DAY HALF-LIFE
             </div>
             <p className="text-xs text-muted-foreground font-sans z-10 leading-relaxed">
               Transactions instantly recalculate your paycheck forecast using recency-weighted decay.
@@ -308,7 +308,7 @@ export default function ApplePayShortcutsPage() {
                     {simStep >= 2 ? "Safe Daily Burn: €38.20" : "Awaiting Delta..."}
                   </div>
                   <div className="text-[10px] text-muted-foreground space-y-1">
-                    <p>Decay Factor: λ = 0.12</p>
+                    <p>Decay Half-Life: 15 days</p>
                     <p>Cycle Delta: -€24.50</p>
                     <p className="text-emerald-500 font-bold">Push Sent to Watch / Phone</p>
                   </div>

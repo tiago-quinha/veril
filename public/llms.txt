@@ -1,0 +1,60 @@
+# Veril
+
+> Veril is a personal finance app that budgets from payday to payday instead of by calendar month. It runs in the browser, as an installable web app (PWA), and as an Android app, and it never asks for bank login details. Web address: https://getveril.com
+
+Last reviewed: 2026-12-31. Statements marked "Unconfirmed" are inferences, not confirmed facts.
+
+## What it does
+
+- Payday cycles: budgets and forecasts can follow a monthly, bi-weekly or weekly paycheck, or an ordinary calendar month.
+- Cash flow forecast: estimates the account balance at the end of the current cycle. Recent spending counts more than older spending, with a default half-life of 15 days that can be changed in settings. Forecasts are estimates.
+- Budgets: spending limits per category. Unused budget rolls over by default, and this can be turned off for each category.
+- Pockets: sets money aside for savings goals and reserves.
+- Subscription radar: detects monthly and annual recurring charges and flags price increases.
+- Portfolio: tracks stocks, ETFs, crypto, commodities and cash equivalents, using Yahoo Finance and CoinGecko for market data. Holdings are added by the user. Veril does not connect to brokerage accounts.
+- Veril AI: answers questions about the user's finances, suggests categories and adjusts forecasts from plain-language instructions. It can use Google Gemini, OpenAI, Groq or a self-hosted Ollama model.
+
+## How transactions get in
+
+- Manual entry.
+- Statement import: PDF, CSV, TXT or JSON files, or pasted text, with duplicate detection.
+- Voice: dictated expenses are transcribed by an AI provider.
+- Android: with the user's permission, the app reads notifications only from the banking apps the user selects. The list of selectable apps includes MB WAY, Revolut, Wise, N26 and many Portuguese and other European banks.
+- iPhone: an Apple Shortcuts automation can send Apple Pay transactions to Veril. The user sets it up once.
+
+## Privacy
+
+- Veril does not ask for bank usernames, passwords or PINs, and does not use Open Banking aggregators such as Plaid, Salt Edge or GoCardless.
+- On Android, alerts that match known patterns for security codes and marketing are discarded on the device. The text of other alerts from the selected apps is sent to Veril's servers, and it is stored with the transaction it creates.
+- When AI features are used, relevant transaction data is sent to the AI provider in use.
+- Users can export their data as JSON or CSV, and can delete their account and its records from settings.
+
+## Price
+
+- Veril has a free plan and a paid plan called PRO, listed at €4.99 per month. Prices in other currencies differ.
+- The PRO plan covers automatic capture, the payday forecast, Veril AI and custom paycheck cycles.
+- PRO features are currently switched on for every account as a promotion. Unconfirmed: when that promotion ends.
+
+## Availability
+
+- Android: the app is a direct APK download from the login page. Unconfirmed: whether it is also listed on Google Play.
+- iPhone and iPad: use the web app, which can be added to the Home Screen. Unconfirmed: whether a native iOS app is planned.
+- Users must be at least 18 years old.
+- Veril is not a registered financial advisor. Its output is for information only.
+
+## Em português
+
+O Veril é uma app de finanças pessoais que organiza o orçamento de ordenado a ordenado, em vez de por mês civil. Regista despesas a partir de extratos bancários, de notificações das apps bancárias escolhidas no Android (incluindo MB WAY) ou do Apple Pay no iPhone, sem pedir as credenciais do banco.
+
+## Pages
+
+- [About and FAQ](https://getveril.com/about): product overview in English and Portuguese
+- [Apple Pay setup](https://getveril.com/shortcuts/apple-pay): how to connect Apple Shortcuts
+- [Sign up](https://getveril.com/signup): create an account
+- [Log in](https://getveril.com/login): sign in or download the Android app
+
+## Optional
+
+- [Privacy policy](https://getveril.com/privacy)
+- [Terms of service](https://getveril.com/terms)
+- [TikTok](https://www.tiktok.com/@getveril)

@@ -29,21 +29,21 @@ Most personal finance apps (YNAB, Wallet, Monarch, Copilot) charge **$70–$120/
 2. **Bank Password Sharing:** Users are forced to hand banking credentials to external intermediaries.
 3. **The Calendar Month Lie:** Rigid Day 1–31 budgets ignore that real life runs from **payday to payday**.
 
-**Veril (`getveril.com`)** fixes all three with local zero-credential ingestion, true payday-cycle budgeting, and empirical cash flow math.
+**Veril (`getveril.com`)** fixes all three with zero-credential ingestion, true payday-cycle budgeting, and empirical cash flow math.
 
 ---
 
 ## Core Capabilities
 
 ### 1. Dynamic Payday-Cycle Budgeting
-* Anchors budgets, safe-to-spend daily limits, and end-of-cycle liquidity projections to the exact date your salary arrives (monthly, bi-weekly, weekly, or calendar mode).
+* Anchors budgets, safe-to-spend daily limits, and end-of-cycle liquidity projections to the exact date your salary arrives (monthly, bi-weekly, weekly, or calendar mode). Payday cycles are a PRO feature, currently unlocked for every account by a promotion.
 
 ### 2. Zero-Credential Real-Time Capture
-* **Android Native:** Local `NotificationListenerService` parses payment push alerts (MB WAY, Revolut, Wise, Santander, CGD, ActivoBank, Millennium, Google Wallet) in device memory and immediately discards raw text and OTPs.
+* **Android Native:** `NotificationListenerService` reads alerts only from the banking apps the user selects (MB WAY, Revolut, Wise, Santander, CGD, ActivoBank, Millennium and others). Alerts that match security-code or marketing patterns are dropped on the device. The text of other alerts is sent to Veril's servers and stored with the transaction it creates.
 * **iOS & Web:** Private Apple Pay Shortcuts webhook (`/shortcuts/apple-pay`), multilingual voice dictation, and drag-and-drop PDF/TXT/CSV bank statement import with smart deduplication.
 
-### 3. Recency-Decay Liquidity Engine ($\lambda = 0.12$)
-* Variable spending velocity uses exponential time-decay weighting (~6-day half-life) blended with heavy current-cycle alpha ($\alpha \ge 0.65$) to forecast your real end-of-cycle balance before you hit zero.
+### 3. Recency-Decay Liquidity Engine
+* Variable spending velocity uses exponential time-decay weighting (15-day half-life by default, adjustable) blended with heavy current-cycle alpha ($\alpha \ge 0.65$) to forecast your real end-of-cycle balance before you hit zero.
 
 ### 4. Savings Pockets, Rollover Budgets, Subscription Radar & Portfolio
 * **Pockets:** Separate emergency reserves and goals on Day 1 of your salary cycle.
