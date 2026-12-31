@@ -122,7 +122,8 @@ export function useWebPush() {
         setPermission(perm)
 
         if (perm === "granted") {
-          const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "BClc_s98EMDPJeenFi-pIJfHNdUmTlDSbJ1bd-cAZLOIzt0VZq8ubF30RoYJkPAyRrBL9scDp2e7nFqWBOJXl0U"
+          const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+          if (!vapidPublicKey) throw new Error("Push notifications are not configured.")
           const convertedKey = urlBase64ToUint8Array(vapidPublicKey)
 
           const newSub = await reg.pushManager.subscribe({
