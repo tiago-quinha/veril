@@ -63,6 +63,18 @@ Most personal finance apps (YNAB, Wallet, Monarch, Copilot) charge **$70–$120/
 
 ---
 
+## Building the Android app
+
+Needs Node 22, JDK 21 and the Android SDK (platform 36). The app address is `server.url` in `capacitor.config.ts`.
+
+```sh
+npm ci
+npx cap sync android
+cd android && ./gradlew testDebugUnitTest assembleRelease
+```
+
+Release signing is read from `VERIL_KEYSTORE_FILE`, `VERIL_KEYSTORE_PASSWORD`, `VERIL_KEY_ALIAS` and `VERIL_KEY_PASSWORD`. Without them the release APK is unsigned. Never commit a keystore. Raise `versionCode` in `android/app/build.gradle` for every published build.
+
 ## License & Intellectual Property
 
 Copyright © 2026 Veril (`getveril.com`). All Rights Reserved.
