@@ -5,6 +5,13 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+  # Check that the APK still builds when a pull request changes what goes into it. Only tags publish a release.
+  pull_request:
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'android/**'
+      - 'capacitor.config.ts'
+      - 'package-lock.json'
 
 permissions:
   contents: write
@@ -17,24 +24,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Next.js Web Assets & Sync Capacitor
-        run: |
-          npm run build
-          npx cap sync android
+      # The app loads the live site and only bundles public/, so the APK needs no Next.js build.
+      - name: Sync Capacitor
+        run: npx cap sync android
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: gradle
 
