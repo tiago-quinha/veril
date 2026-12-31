@@ -184,6 +184,9 @@ function parseFlexibleAmount(amountStr: string): number | null {
       // e.g. "1.234,56" (European)
       numVal = parseFloat(cleaned.replace(/\./g, "").replace(",", "."))
     }
+  } else if (/^[1-9]\d{0,2}(,\d{3})+$/.test(cleaned) || /^[1-9]\d{0,2}(\.\d{3}){2,}$/.test(cleaned)) {
+    // Thousands separators without decimals: "1,234", "1,234,567" or "1.234.567"
+    numVal = parseFloat(cleaned.replace(/[.,]/g, ""))
   } else if (lastComma > -1) {
     // Only comma present: e.g. "12,50" -> 12.50
     numVal = parseFloat(cleaned.replace(",", "."))
@@ -330,6 +333,13 @@ export function parseUniversalCsv(
   let latestMonth = new Date().getMonth() + 1
   let initialBalance = 0
   let firstBalanceCaptured = false
+  // True once a row states its own direction, through a debit/credit column, an indicator or a sign
+  let hasExplicitSigns = false
+
+  // Some banks write debits as negative numbers. If a file also has positive debits, a negative one is a reversal.
+  const hasPositiveDebits = colMap.debit !== -1 && lines
+    .slice(headerIndex + 1)
+    .some((line) => (parseFlexibleAmount(splitCsvLine(line, delimiter)[colMap.debit]) ?? 0) > 0)
 
   for (let i = headerIndex + 1; i < lines.length; i++) {
     const rawLine = lines[i]
@@ -357,9 +367,10 @@ export function parseUniversalCsv(
 
       if (creditVal !== null && creditVal > 0) {
         finalAmount = Math.abs(creditVal)
-      } else if (debitVal !== null && debitVal > 0) {
-        finalAmount = -Math.abs(debitVal)
+      } else if (debitVal !== null && debitVal !== 0) {
+        finalAmount = hasPositiveDebits ? -debitVal : -Math.abs(debitVal)
       }
+      if (finalAmount !== null) hasExplicitSigns = true
     }
 
     // Case B: Single Amount column (standard signed or unsigned amount with optional indicator)
@@ -367,13 +378,16 @@ export function parseUniversalCsv(
       const amtVal = parseFlexibleAmount(cols[colMap.amount])
       if (amtVal !== null) {
         finalAmount = amtVal
+        if (amtVal < 0 || cols[colMap.amount].includes("+")) hasExplicitSigns = true
 
         if (colMap.indicator !== -1 && cols[colMap.indicator]) {
           const ind = cols[colMap.indicator].toLowerCase().trim()
           if (["af", "debit", "debito", "débito", "dr", "d", "out", "outflow"].some(k => ind === k || ind.startsWith(k))) {
             finalAmount = -Math.abs(finalAmount)
+            hasExplicitSigns = true
           } else if (["bij", "credit", "credito", "crédito", "cr", "c", "in", "inflow"].some(k => ind === k || ind.startsWith(k))) {
             finalAmount = Math.abs(finalAmount)
+            hasExplicitSigns = true
           }
         }
       }
@@ -411,7 +425,7 @@ export function parseUniversalCsv(
 
   if (txList.length === 0) return null
 
-  const reconciled = reconcileParsedTransactions(txList, initialBalance)
+  const reconciled = reconcileParsedTransactions(txList, initialBalance, hasExplicitSigns)
 
   return {
     transactions: reconciled.transactions,
@@ -606,7 +620,8 @@ export function disambiguateSignBySemantics(text: string, rawAmount: number): nu
  */
 export function reconcileParsedTransactions(
   transactions: ParsedCsvTransaction[],
-  providedInitialBalance: number = 0
+  providedInitialBalance: number = 0,
+  hasExplicitSigns: boolean = transactions.some((t) => t.amount < 0)
 ): {
   transactions: ParsedCsvTransaction[]
   initialBalance: number
@@ -667,8 +682,8 @@ export function reconcileParsedTransactions(
           runningDeltasApplied++
         }
       }
-    } else {
-      // No adjacent balance pair: use semantic disambiguation
+    } else if (!hasExplicitSigns) {
+      // No adjacent balance pair and the statement does not sign its amounts: use semantic disambiguation
       const signedAmt = disambiguateSignBySemantics(`${txs[i].merchant} ${txs[i].raw_text}`, txs[i].amount)
       txs[i].amount = signedAmt
       txs[i].isIncome = signedAmt > 0

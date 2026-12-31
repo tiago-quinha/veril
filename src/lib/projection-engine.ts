@@ -12,7 +12,7 @@
  * 5. Background Asynchronous Recalculation Dispatcher.
  */
 
-import { detectRecurringCadence } from "@/lib/cadence-detector"
+import { detectRecurringCadence, normalizeMerchantName } from "@/lib/cadence-detector"
 
 export interface ProjectionSimulationResult {
   cacheKey: string
@@ -117,7 +117,7 @@ export function generateProjectionCacheKey(params: ProjectionSimulationParams): 
   const cycleKey = `${params.currentCycle?.startDate}_${params.currentCycle?.endDate}`
   const todayStr = params.today?.toISOString().slice(0, 10) || ""
 
-  return `proj_v4_${cycleKey}_${todayStr}_cSum${currentSum}_pSum${pastSum}_cCnt${currentCount}_pCnt${pastCount}_${newestCurrentTime}_${newestPastTime}_anom${anomalyCount}_hl${halfLife}_sb${startBal}_fp${currentFingerprint.length}_ov${overridesKey.length}_dis${dismissedKey}`
+  return `proj_v5_${cycleKey}_${todayStr}_cSum${currentSum}_pSum${pastSum}_cCnt${currentCount}_pCnt${pastCount}_${newestCurrentTime}_${newestPastTime}_anom${anomalyCount}_hl${halfLife}_sb${startBal}_fp${currentFingerprint.length}_ov${overridesKey.length}_dis${dismissedKey}`
 }
 
 /**
@@ -223,6 +223,18 @@ function executeEmpiricalComputation(
     dismissedList
   )
   const recurringNames = new Set(cadenceResult.subscriptions.map(s => s.normalizedMerchant))
+  // Match on the same cleaned names the cadence detector groups by, not on the raw bank text
+  const cleanedNames = new Map<string, string>()
+  const cleanedNameOf = (e: any): string => {
+    const raw = e.merchant || e.raw_text || "UNSPECIFIED"
+    let cleaned = cleanedNames.get(raw)
+    if (cleaned === undefined) {
+      cleaned = normalizeMerchantName(raw).toUpperCase()
+      cleanedNames.set(raw, cleaned)
+    }
+    return cleaned
+  }
+  const isRecurring = (e: any) => recurringNames.has(cleanedNameOf(e))
   const recurringMerchants = cadenceResult.subscriptions.map(s => ({
     merchant: s.normalizedMerchant,
     amount: s.latestAmount,
@@ -238,7 +250,7 @@ function executeEmpiricalComputation(
 
   allUserTxs.forEach((e: any) => {
     const amt = parseFloat(e.amount)
-    if (amt < 0 && !recurringNames.has((e.merchant || "").trim().toUpperCase()) && !e.is_anomaly) {
+    if (amt < 0 && !isRecurring(e) && !e.is_anomaly) {
       const absAmt = Math.abs(amt)
       const dow = new Date(e.date).getDay()
       dowSpend[dow] += absAmt
@@ -280,7 +292,7 @@ function executeEmpiricalComputation(
     .reduce((sum: number, e: any) => sum + parseFloat(e.amount), 0)
 
   const currentRecurringSpent = currentExpenses
-    .filter((e: any) => new Date(e.date) <= todayEnd && parseFloat(e.amount) < 0 && recurringNames.has((e.merchant || "").trim().toUpperCase()))
+    .filter((e: any) => new Date(e.date) <= todayEnd && parseFloat(e.amount) < 0 && isRecurring(e))
     .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
 
   const currentAnomaliesSpent = currentExpenses
@@ -298,7 +310,7 @@ function executeEmpiricalComputation(
   
   currentExpenses.forEach((e: any) => {
     const amt = parseFloat(e.amount)
-    if (amt < 0 && new Date(e.date) <= today && !recurringNames.has((e.merchant || "").trim().toUpperCase()) && !e.is_anomaly) {
+    if (amt < 0 && new Date(e.date) <= today && !isRecurring(e) && !e.is_anomaly) {
       const daysAgo = Math.floor(Math.max(0, (todayTime - new Date(e.date).getTime()) / (1000 * 60 * 60 * 24)))
       if (daysAgo <= effectiveElapsed) {
         dailyVariableMap.set(daysAgo, (dailyVariableMap.get(daysAgo) || 0) + Math.abs(amt))
@@ -323,7 +335,7 @@ function executeEmpiricalComputation(
 
   // Historical Baseline Calculation
   const pastVariableTotal = pastExpenses
-    .filter((e: any) => parseFloat(e.amount) < 0 && !recurringNames.has((e.merchant || "").trim().toUpperCase()) && !e.is_anomaly)
+    .filter((e: any) => parseFloat(e.amount) < 0 && !isRecurring(e) && !e.is_anomaly)
     .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
 
   let histDaysCount = Math.max(30, totalDaysInCycle)
@@ -341,7 +353,7 @@ function executeEmpiricalComputation(
   const currentVariableCount = currentExpenses.filter((e: any) => 
     parseFloat(e.amount) < 0 && 
     new Date(e.date) <= today && 
-    !recurringNames.has((e.merchant || "").trim().toUpperCase()) && 
+    !isRecurring(e) && 
     !e.is_anomaly
   ).length
 
@@ -443,7 +455,7 @@ function executeEmpiricalComputation(
       recurringMerchants.forEach(rm => {
         if (rm.expectedDay === currentCalDay) {
           const alreadyPaidInCycle = currentExpenses.some(
-            (e: any) => (e.merchant || "").trim().toUpperCase() === rm.merchant && parseFloat(e.amount) < 0
+            (e: any) => cleanedNameOf(e) === rm.merchant && parseFloat(e.amount) < 0
           )
           if (!alreadyPaidInCycle) {
             billsDueToday += rm.amount
