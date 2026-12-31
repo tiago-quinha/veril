@@ -7,7 +7,8 @@ export const isStripeConfigured = () => {
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "sk_test_placeholder", {
   apiVersion: "2025-03-31.basil" as any,
   appInfo: {
-    name: "Veril — Payday-Cycle Personal Finance",
+    // Sent in the User-Agent header. Plain ASCII only: a "—" here makes Node reject every Stripe request.
+    name: "Veril",
     version: "0.1.0",
   },
 })
