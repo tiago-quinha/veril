@@ -51,6 +51,9 @@ export function useVoiceRecorder({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
+  // Diagnostics: why and when a recording ended, logged by the transcribe route.
+  const stopInfoRef = useRef<{ reason: string; ms: number; track?: string }>({ reason: "", ms: 0 })
+  const startedAtRef = useRef(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const onTranscriptRef = useRef(onTranscript)
   onTranscriptRef.current = onTranscript
@@ -88,7 +91,9 @@ export function useVoiceRecorder({
     }
   }, [cleanupMedia])
 
-  const stopRecording = useCallback(() => {
+  const stopRecording = useCallback((reason: unknown = "tap") => {
+    // Click handlers pass their event here, which also means a tap.
+    stopInfoRef.current.reason = typeof reason === "string" ? reason : "tap"
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       try {
         mediaRecorderRef.current.stop()
@@ -131,7 +136,16 @@ export function useVoiceRecorder({
         }
       }
 
+      stopInfoRef.current = { reason: "", ms: 0 }
+      startedAtRef.current = Date.now()
+
       recorder.onstop = async () => {
+        const track = stream.getAudioTracks()[0]
+        stopInfoRef.current = {
+          reason: stopInfoRef.current.reason || "browser",
+          ms: Date.now() - startedAtRef.current,
+          track: track ? `${track.readyState}${track.muted ? ",muted" : ""}` : "none",
+        }
         setIsRecording(false)
         const recordedChunks = [...chunksRef.current]
         cleanupMedia()
@@ -147,7 +161,11 @@ export function useVoiceRecorder({
         setIsTranscribing(true)
         try {
           // If this device cannot decode its own recording, send it unchanged.
-          const upload = await toWav(audioBlob).catch(() => audioBlob)
+          let wavError = ""
+          const upload = await toWav(audioBlob).catch((err) => {
+            wavError = String(err?.name || err).slice(0, 80)
+            return audioBlob
+          })
           const audioBase64 = await blobToBase64(upload)
           const res = await fetch("/api/voice/transcribe", {
             method: "POST",
@@ -159,6 +177,7 @@ export function useVoiceRecorder({
               audioBase64,
               mimeType: upload.type || resolvedMime,
               mode,
+              debug: { ...stopInfoRef.current, wavError, page: window.location.pathname },
             }),
           })
 
@@ -197,7 +216,7 @@ export function useVoiceRecorder({
         elapsed += 1
         setDurationSec(elapsed)
         if (elapsed >= maxDurationSec) {
-          stopRecording()
+          stopRecording("time-limit")
         }
       }, 1000)
     } catch (err: any) {
