@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Landmark, Lock, User, Mail, ArrowRight, ArrowLeft, ShieldCheck, EyeOff, Smartphone } from "lucide-react"
+import { Landmark, Lock, User, Mail, ArrowRight, ArrowLeft, ShieldCheck, EyeOff, Smartphone, Play } from "lucide-react"
 import { toast } from "sonner"
 import Link from "next/link"
 import { AuthShowcase } from "@/components/AuthShowcase"
@@ -165,6 +165,32 @@ export default function LoginPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
   const router = useRouter()
+
+  const [isDemoStarting, setIsDemoStarting] = useState(false)
+
+  const startDemo = async () => {
+    setIsDemoStarting(true)
+    try {
+      const res = await fetch("/api/demo/start", { method: "POST" })
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || "Could not start the demo.")
+      trackJourneyEvent("demo_start")
+      // Full load so the server and the browser both pick up the new session.
+      window.location.href = "/"
+    } catch (err: any) {
+      toast.error(err?.message || "Could not start the demo.")
+      setIsDemoStarting(false)
+    }
+  }
+
+  // Shareable links: /login?demo=1 opens the demo, /login?signup=1 opens the sign-up form
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get("signup") === "1") setIsSignUp(true)
+    if (params.get("demo") === "1") {
+      window.history.replaceState({}, "", window.location.pathname)
+      startDemo()
+    }
+  }, [])
 
   // Surface OAuth / callback errors passed via ?error= or ?error_description=
   useEffect(() => {
@@ -446,6 +472,19 @@ export default function LoginPage() {
                   <GoogleIcon />
                   <span>{isGoogleLoading ? "Connecting..." : (isSignUp ? "Sign Up with Google" : "Continue with Google")}</span>
                 </Button>
+
+                <Button
+                  type="button"
+                  onClick={startDemo}
+                  disabled={isDemoStarting || isGoogleLoading || isLoading}
+                  className="w-full h-10 mt-2.5 rounded-[8px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.12] text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2.5 transition-all hover:border-white/[0.22] active:scale-[0.99]"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  <span>{isDemoStarting ? "Preparing demo..." : "Try without account"}</span>
+                </Button>
+                <p className="text-[9px] font-mono text-muted-foreground/75 text-center pt-1.5">
+                  Sample data · No sign-up
+                </p>
 
                 {isSignUp && (
                   <p className="text-[9px] font-mono text-muted-foreground/75 text-center leading-tight pt-3">

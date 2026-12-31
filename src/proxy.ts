@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createServerClient, type CookieOptions } from "@supabase/ssr"
+import { DEMO_BLOCKED_MESSAGE, isDemoUser } from "@/lib/demo"
+
+// Demo accounts must not spend money or send anything. AI and voice are refused in server-auth.
+const DEMO_BLOCKED_API = /^\/api\/(stripe\/(?!webhook)|user\/(subscription|sync-token)|feedback|push\/subscribe)/
 
 // In-memory sliding window rate limiter
 interface RateLimitEntry {
@@ -93,6 +97,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // A real visitor starts one demo; this only slows down scripts.
+  if (pathname === "/api/demo/start" && !checkRateLimit(`demo:${ip}`, 5, 60 * 60 * 1000).allowed) {
+    return NextResponse.json({ error: "Too many demo sessions. Please try again later." }, { status: 429 })
+  }
+
   // 3. Webhook & Device Ingestion Throttling
   if (pathname.startsWith("/api/transactions/device-push") || pathname.startsWith("/api/transactions/mobile-sync")) {
     const authHeader = request.headers.get("authorization") || request.nextUrl.searchParams.get("userId") || ip
@@ -139,6 +148,19 @@ export async function proxy(request: NextRequest) {
           },
         }
       )
+    }
+
+    if (DEMO_BLOCKED_API.test(pathname)) {
+      const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+        { cookies: { getAll: () => request.cookies.getAll(), setAll: () => {} } }
+      )
+      const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1]
+      const { data } = await supabase.auth.getUser(bearer)
+      if (isDemoUser(data?.user)) {
+        return NextResponse.json({ error: DEMO_BLOCKED_MESSAGE }, { status: 403 })
+      }
     }
 
     // API routes authenticate themselves via cookies/Bearer tokens.

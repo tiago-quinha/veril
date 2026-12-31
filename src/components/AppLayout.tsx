@@ -9,16 +9,34 @@ import { Toaster } from "@/components/ui/sonner"
 import { useSystem } from "@/lib/SystemContext"
 import { useWebPush } from "@/hooks/useWebPush"
 import { cn } from "@/lib/utils"
+import { isDemoUser } from "@/lib/demo"
+import { supabase } from "@/lib/supabase"
 
 const VerilAIAssistant = dynamic(
   () => import("@/components/VerilAIAssistant").then((m) => m.VerilAIAssistant),
   { ssr: false }
 )
 
+function DemoBanner() {
+  const createAccount = async () => {
+    await supabase.auth.signOut({ scope: "local" })
+    window.location.href = "/login?signup=1"
+  }
+
+  return (
+    <div className="sticky top-0 z-40 flex items-center justify-center gap-3 border-b border-border bg-card/95 backdrop-blur-md px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider">
+      <span className="text-muted-foreground">Demo mode · sample data</span>
+      <button type="button" onClick={createAccount} className="font-bold text-foreground underline cursor-pointer">
+        Create account
+      </button>
+    </div>
+  )
+}
+
 function LayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const { profile, isSidebarCollapsed } = useSystem()
+  const { user, profile, isSidebarCollapsed } = useSystem()
 
   // Initialize global push notification listeners
   useWebPush()
@@ -63,6 +81,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
           isSidebarCollapsed ? "md:pl-16" : "md:pl-64"
         )}
       >
+        {isDemoUser(user) && <DemoBanner />}
         {children}
       </main>
       <Toaster />

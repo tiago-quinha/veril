@@ -1,5 +1,6 @@
 "use client"
 
+import { isDemoUser } from "@/lib/demo"
 import React, { useState, useEffect, useRef, useTransition } from "react"
 import { motion, AnimatePresence, useDragControls } from "framer-motion"
 import { Button } from "@/components/ui/button"
@@ -641,7 +642,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     )}
                   </div>
                   <p className="text-[11px] text-muted-foreground truncate">
-                    {user?.email || ""}
+                    {isDemoUser(user) ? "Demo account" : user?.email || ""}
                   </p>
                 </div>
                 <button

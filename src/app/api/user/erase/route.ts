@@ -2,6 +2,7 @@ import { getAdminClient } from "@/lib/supabase-admin"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
+import { purgeUser } from "@/lib/demo-server"
 
 export async function POST(request: Request) {
   try {
@@ -45,13 +46,8 @@ export async function POST(request: Request) {
       .delete()
       .or(user.email ? `user_id.eq.${user.id},user_email.eq.${user.email}` : `user_id.eq.${user.id}`)
 
-    // 3. Delete user from auth.users (triggers cascading deletes for all remaining user tables)
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(user.id)
-
-    if (error) {
-      console.error("Right to Erasure cascade purge failed:", error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
+    // 3. Delete owned rows (several tables have no cascade), then the auth user
+    await purgeUser(supabaseAdmin, user.id)
 
     return NextResponse.json({ 
       success: true, 

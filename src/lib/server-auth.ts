@@ -1,6 +1,7 @@
 import { createClient as createServerCookieClient } from "./supabase-server";
 import { getAdminClient } from "./supabase-admin";
 import { hasProAccess } from "./pro-access";
+import { DEMO_BLOCKED_MESSAGE, isDemoUser } from "./demo";
 
 export async function isUserPro(req?: Request): Promise<boolean> {
   try {
@@ -66,6 +67,11 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
 
     if (!user) {
       return { allowed: false, isPro: false, reason: "Authentication session expired. Please log in." };
+    }
+
+    // Demo accounts show PRO screens but never call a paid model.
+    if (isDemoUser(user)) {
+      return { allowed: false, isPro: false, reason: DEMO_BLOCKED_MESSAGE };
     }
 
     // 2. Fetch profile quota status using admin client
