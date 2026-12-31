@@ -44,13 +44,12 @@ describe("parseUniversalCsv amounts", () => {
     expect(parseUniversalCsv("hello\nworld")).toBeNull()
   })
 
-  // Known bug: a lone comma is always read as a decimal separator, so 1,234 becomes 1.234.
-  it.fails("reads a comma as a thousands separator when three digits follow", () => {
-    expect(amounts(parse("Date;Description;Amount", "2026-08-01;Rent;-1,234,567"))).toEqual([-1234567])
+  it("reads thousands separators without decimals", () => {
+    const rows = ["-1,234", "-1,234,567", "-1.234.567", "-12,50", "-0,125"].map((a) => `2026-08-01;Rent;${a}`)
+    expect(amounts(parse("Date;Description;Amount", ...rows))).toEqual([-1234, -1234567, -1234567, -12.5, -0.125])
   })
 
-  // Known bug: rows whose debit column already carries a minus sign are dropped without a warning.
-  it.fails("keeps rows whose debit column is negative", () => {
+  it("keeps rows whose debit column is negative", () => {
     const result = parse("Date,Description,Debit,Credit", "2026-08-01,Shop,-20.00,", "2026-08-02,Employer,,100.00")
     expect(amounts(result)).toEqual([-20, 100])
   })
@@ -79,11 +78,21 @@ describe("parseUniversalCsv balances", () => {
     expect(result).toMatchObject({ initialBalance: 1000, closingBalance: 1119.75, parityReconciled: true })
   })
 
-  // Known bug: the oldest row has no earlier balance to compare with, so its sign is guessed from
-  // keywords. Income from a payer without a keyword becomes an expense, and still counts as reconciled.
-  it.fails("keeps the sign of income on the oldest row", () => {
+  it("reads a negative debit as a reversal when other debits are positive", () => {
+    const result = parse("Date,Description,Debit,Credit", "2026-08-01,Shop,20.00,", "2026-08-02,Shop refund,-20.00,")
+    expect(amounts(result)).toEqual([-20, 20])
+  })
+
+  it("keeps income on the oldest row when only the columns give its direction", () => {
+    const result = parse("Date,Description,Debit,Credit,Balance", "2026-08-01,ACME LDA,,1500.00,2000.00", "2026-08-02,Shop,50.00,,1950.00")
+    expect(amounts(result)).toEqual([1500, -50])
+    expect(result.initialBalance).toBe(500)
+  })
+
+  it("keeps the sign of income on the oldest row", () => {
     const result = parse("Date,Description,Amount,Balance", "2026-08-01,ACME LDA,1500.00,2000.00", "2026-08-02,Shop,-50.00,1950.00")
     expect(amounts(result)).toEqual([1500, -50])
+    expect(result).toMatchObject({ initialBalance: 500, closingBalance: 1950, parityReconciled: true })
   })
 })
 

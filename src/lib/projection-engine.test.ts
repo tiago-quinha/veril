@@ -57,12 +57,11 @@ describe("runEmpiricalProjection", () => {
     expect(project({ pastExpenses, currentExpenses }).upcomingBills).toEqual([])
   })
 
-  // Known bug: the paid check compares the raw bank name ("NETFLIX.COM") with the cleaned one ("NETFLIX"),
-  // so a bill that is already paid is projected a second time.
-  it.fails("recognises a paid bill whose bank name differs from the cleaned name", () => {
+  it("recognises a paid bill whose bank name differs from the cleaned name", () => {
     const pastExpenses = ["2026-05-20", "2026-06-20", "2026-07-20"].map((d) => tx(d, -12, "NETFLIX.COM"))
     const currentExpenses = [tx("2026-08-10", -12, "NETFLIX.COM")]
     expect(project({ pastExpenses, currentExpenses }).upcomingBills).toEqual([])
+    expect(project({ pastExpenses, currentExpenses }).currentDailyVariableBurn).toBe(0)
   })
 
   it("leaves anomalies out of the daily rate but counts them as spent", () => {
