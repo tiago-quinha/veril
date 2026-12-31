@@ -42,7 +42,10 @@ function checkRateLimit(key: string, limit: number, windowMs: number): { allowed
 }
 
 export async function proxy(request: NextRequest) {
-  const pathname = request.nextUrl.pathname
+  // The Android app's background requests carry no cookies. It calls
+  // /d/<device token>/api/..., and the token is handed to the route as a header.
+  const device = request.nextUrl.pathname.match(/^\/d\/([a-f0-9]{32})(\/api\/.+)$/)
+  const pathname = device ? device[2] : request.nextUrl.pathname
 
   // 1. Skip static assets, SEO crawlers (sitemap/robots/llms), images, downloads, and internal Next.js requests
   if (
@@ -141,7 +144,14 @@ export async function proxy(request: NextRequest) {
     // API routes authenticate themselves via cookies/Bearer tokens.
     // Skipping proxy-level supabase.auth.getUser() here prevents concurrent
     // refresh-token storms when multiple API calls fire in parallel on page load.
-    const apiResponse = NextResponse.next()
+    let apiResponse = NextResponse.next()
+    if (device) {
+      const url = request.nextUrl.clone()
+      url.pathname = pathname
+      const headers = new Headers(request.headers)
+      headers.set("x-device-secret", device[1])
+      apiResponse = NextResponse.rewrite(url, { request: { headers } })
+    }
     apiResponse.headers.set("X-Frame-Options", "DENY")
     apiResponse.headers.set("X-Content-Type-Options", "nosniff")
     apiResponse.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")

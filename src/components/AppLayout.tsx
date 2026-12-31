@@ -1,5 +1,6 @@
 "use client"
 
+import { syncDeviceContext } from "@/lib/device-context"
 import React, { Suspense } from "react"
 import dynamic from "next/dynamic"
 import { usePathname, useSearchParams } from "next/navigation"
@@ -21,6 +22,12 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
 
   // Initialize global push notification listeners
   useWebPush()
+
+  // Android app: keep the background notification requests signed in
+  const userId = profile?.id
+  React.useEffect(() => {
+    if (userId) syncDeviceContext(userId).catch(() => {})
+  }, [userId])
 
   const isStandalonePage = 
     pathname === '/about' ||

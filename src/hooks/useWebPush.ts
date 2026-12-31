@@ -17,6 +17,32 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray
 }
 
+/** A subscription made with an older server key is rejected by the push service: replace it. */
+async function renewIfKeyChanged(
+  reg: ServiceWorkerRegistration,
+  sub: PushSubscription | null
+): Promise<PushSubscription | null> {
+  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+  const usedKey = sub?.options?.applicationServerKey
+  if (!sub || !vapidPublicKey || !usedKey) return sub
+
+  const key = urlBase64ToUint8Array(vapidPublicKey)
+  const used = new Uint8Array(usedKey)
+  if (used.length === key.length && used.every((byte, i) => byte === key[i])) return sub
+
+  await sub.unsubscribe()
+  const newSub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  await fetch("/api/push/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      subscription: newSub.toJSON(),
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    })
+  })
+  return newSub
+}
+
 export function useWebPush() {
   const [isSupported, setIsSupported] = useState(() => {
     if (typeof window !== "undefined") {
@@ -87,7 +113,7 @@ export function useWebPush() {
       navigator.serviceWorker
         .register("/sw.js")
         .then((reg) => {
-          return reg.pushManager.getSubscription()
+          return reg.pushManager.getSubscription().then((sub) => renewIfKeyChanged(reg, sub))
         })
         .then((sub) => {
           setSubscription(sub)
