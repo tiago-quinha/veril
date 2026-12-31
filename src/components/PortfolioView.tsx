@@ -1,5 +1,6 @@
 "use client";
 
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useState, useEffect, useMemo, useCallback, useTransition, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -37,8 +38,6 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
-  Check,
   Loader2,
   Briefcase,
   CalendarDays,
@@ -647,8 +646,6 @@ export function PortfolioView({
   const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null);
 
   const [sortMode, setSortMode] = useState<"valuation_desc" | "valuation_asc" | "pnl_desc" | "pnl_asc" | "cost_desc" | "name_asc">("valuation_desc");
-  const [isSortOpen, setIsSortOpen] = useState(false);
-  const sortRef = useRef<HTMLDivElement>(null);
 
   const [holdingsView, setHoldingsView] = useState<"broker" | "compact">("broker");
 
@@ -667,20 +664,6 @@ export function PortfolioView({
       }
     } catch {}
   }, []);
-
-  useEffect(() => {
-    const handleClickOutsideToolbar = (e: MouseEvent) => {
-      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
-        setIsSortOpen(false);
-      }
-    };
-    if (isSortOpen) {
-      document.addEventListener("mousedown", handleClickOutsideToolbar);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutsideToolbar);
-    };
-  }, [isSortOpen]);
 
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [isTooltipDismissed, setIsTooltipDismissed] = useState(false);
@@ -1487,8 +1470,6 @@ export function PortfolioView({
 
 
   const [selectedChartMode, setSelectedChartMode] = useState<string>("all");
-  const [isSelectorOpen, setIsSelectorOpen] = useState<boolean>(false);
-  const selectorRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<"graph" | "calendar" | "all-time">("graph");
   const chartSectionRef = useRef<HTMLElement>(null);
 
@@ -1496,20 +1477,6 @@ export function PortfolioView({
   useEffect(() => {
     setYZoomMultiplier(1.0);
   }, [selectedTimeframe, viewMode, selectedCycleId, selectedChartMode]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (selectorRef.current && !selectorRef.current.contains(event.target as Node)) {
-        setIsSelectorOpen(false);
-      }
-    };
-    if (isSelectorOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isSelectorOpen]);
 
   const currentModeLabel = useMemo(() => {
     if (selectedChartMode === "all") return "TOTAL PORTFOLIO VALUATION";
@@ -3331,133 +3298,31 @@ export function PortfolioView({
 
           {/* Full-Width Trigger Button with Compact Floating Popup Menu */}
           {assets.length > 0 && (
-            <div ref={selectorRef} className="relative w-full">
-              <button
-                type="button"
-                onClick={() => setIsSelectorOpen(!isSelectorOpen)}
-                className="w-full h-9 px-3 rounded-[8px] surface-instrument flex items-center justify-between text-foreground font-mono text-[10px] uppercase tracking-wider cursor-pointer hover:border-foreground/25 transition-colors select-none"
-              >
-                <span className="truncate text-left flex items-center gap-2">
-                  <span>{currentModeLabel}</span>
+            <Select value={selectedChartMode} onValueChange={(val) => val && setSelectedChartMode(String(val))}>
+              <SelectTrigger className="w-full h-10 px-3">
+                <SelectValue>
+                  {currentModeLabel}
                   {selectedTimeframe === "1d" && intradaySessionDate && (
-                    <span className="text-[8px] font-mono text-muted-foreground font-normal tracking-wider">
-                      · {intradaySessionDate}
-                    </span>
+                    <span className="text-muted-foreground font-normal">· {intradaySessionDate}</span>
                   )}
-                </span>
-                <ChevronDown className={cn("h-3 w-3 text-muted-foreground transition-transform duration-200 shrink-0 ml-2", isSelectorOpen && "rotate-180")} />
-              </button>
-
-              {/* Compact Floating Popup Menu (Fluid spring unfold) */}
-              <AnimatePresence>
-                {isSelectorOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, scaleY: 0.85, y: -4, transformOrigin: "top" }}
-                    animate={{ opacity: 1, scaleY: 1, y: 0, transformOrigin: "top" }}
-                    exit={{ opacity: 0, scaleY: 0.9, y: -4, transformOrigin: "top" }}
-                    transition={{ type: "spring", stiffness: 420, damping: 28, mass: 0.6 }}
-                    className="absolute top-full left-0 mt-1 w-full max-w-[280px] sm:max-w-[320px] bg-card/95 backdrop-blur-xl border border-border ledger-border shadow-2xl z-50 p-1 font-mono text-[9px] uppercase tracking-wider max-h-[280px] overflow-y-auto space-y-0.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedChartMode("all");
-                        setIsSelectorOpen(false);
-                      }}
-                      className={cn(
-                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
-                        selectedChartMode === "all" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
-                      )}
-                    >
-                      <span>TOTAL PORTFOLIO VALUATION</span>
-                      {selectedChartMode === "all" && <Check className="h-3 w-3 shrink-0 ml-2" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedChartMode("compare");
-                        setIsSelectorOpen(false);
-                      }}
-                      className={cn(
-                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
-                        selectedChartMode === "compare" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
-                      )}
-                    >
-                      <span>MULTI-ASSET COMPARISON (ALL)</span>
-                      {selectedChartMode === "compare" && <Check className="h-3 w-3 shrink-0 ml-2" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedChartMode("stock_etf");
-                        setIsSelectorOpen(false);
-                      }}
-                      className={cn(
-                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
-                        selectedChartMode === "stock_etf" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
-                      )}
-                    >
-                      <span>STOCKS & ETFS</span>
-                      {selectedChartMode === "stock_etf" && <Check className="h-3 w-3 shrink-0 ml-2" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedChartMode("crypto");
-                        setIsSelectorOpen(false);
-                      }}
-                      className={cn(
-                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
-                        selectedChartMode === "crypto" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
-                      )}
-                    >
-                      <span>CRYPTO</span>
-                      {selectedChartMode === "crypto" && <Check className="h-3 w-3 shrink-0 ml-2" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedChartMode("commodity");
-                        setIsSelectorOpen(false);
-                      }}
-                      className={cn(
-                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
-                        selectedChartMode === "commodity" ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
-                      )}
-                    >
-                      <span>COMMODITIES</span>
-                      {selectedChartMode === "commodity" && <Check className="h-3 w-3 shrink-0 ml-2" />}
-                    </button>
-
-                    <div className="pt-1.5 pb-0.5 px-2.5 text-[8px] font-bold text-muted-foreground border-t border-border/40 tracking-widest">
-                      INDIVIDUAL HOLDINGS
-                    </div>
-
-                    {assets.map((a) => {
-                      const isSelected = selectedChartMode === a.id;
-                      const label = a.symbol ? `${a.symbol.toUpperCase()} - ${a.asset_name}` : a.asset_name;
-                      return (
-                        <button
-                          key={a.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedChartMode(a.id);
-                            setIsSelectorOpen(false);
-                          }}
-                          className={cn(
-                            "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer truncate",
-                            isSelected ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
-                          )}
-                        >
-                          <span className="truncate">{label}</span>
-                          {isSelected && <Check className="h-3 w-3 shrink-0 ml-2" />}
-                        </button>
-                      );
-                    })}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">TOTAL PORTFOLIO VALUATION</SelectItem>
+                <SelectItem value="compare">MULTI-ASSET COMPARISON (ALL)</SelectItem>
+                <SelectItem value="stock_etf">STOCKS & ETFS</SelectItem>
+                <SelectItem value="crypto">CRYPTO</SelectItem>
+                <SelectItem value="commodity">COMMODITIES</SelectItem>
+                <SelectGroup>
+                  <SelectLabel>INDIVIDUAL HOLDINGS</SelectLabel>
+                  {assets.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.symbol ? `${a.symbol.toUpperCase()} - ${a.asset_name}` : a.asset_name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           )}
         </div>
 
@@ -4049,56 +3914,29 @@ export function PortfolioView({
         {/* Sort & Change View Toolbar */}
         <div className="flex items-center justify-between pt-1 pb-1">
           {/* Left: Sort */}
-          <div ref={sortRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setIsSortOpen(!isSortOpen)}
-              className="flex items-center gap-1.5 text-xs font-mono font-medium text-muted-foreground hover:text-foreground cursor-pointer select-none transition-colors py-1"
-            >
+          <Select
+            value={sortMode}
+            onValueChange={(val) => {
+              if (!val) return
+              setSortMode(val as typeof sortMode)
+              try {
+                localStorage.setItem("veril_portfolio_sort_mode", String(val))
+              } catch {}
+            }}
+          >
+            <SelectTrigger className="h-8 px-3">
               <ArrowUpDown className="h-3.5 w-3.5" />
-              <span className="uppercase tracking-wider">Sort</span>
-            </button>
-
-            <AnimatePresence>
-              {isSortOpen && (
-                <motion.div
-                  initial={{ opacity: 0, scaleY: 0.85, y: -4, transformOrigin: "top" }}
-                  animate={{ opacity: 1, scaleY: 1, y: 0, transformOrigin: "top" }}
-                  exit={{ opacity: 0, scaleY: 0.9, y: -4, transformOrigin: "top" }}
-                  transition={{ type: "spring", stiffness: 420, damping: 28, mass: 0.6 }}
-                  className="absolute top-full left-0 mt-1 w-60 bg-card/95 backdrop-blur-xl border border-border ledger-border shadow-2xl z-50 p-1 font-mono text-[9px] uppercase tracking-wider space-y-0.5"
-                >
-                  {[
-                    { id: "valuation_desc", label: "Valuation (High to Low)" },
-                    { id: "valuation_asc", label: "Valuation (Low to High)" },
-                    { id: "pnl_desc", label: "Return % (High to Low)" },
-                    { id: "pnl_asc", label: "Return % (Low to High)" },
-                    { id: "cost_desc", label: "Invested Capital (High to Low)" },
-                    { id: "name_asc", label: "Alphabetical (A - Z)" },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setSortMode(opt.id as any);
-                        setIsSortOpen(false);
-                        try {
-                          localStorage.setItem("veril_portfolio_sort_mode", opt.id);
-                        } catch {}
-                      }}
-                      className={cn(
-                        "w-full text-left px-2.5 py-1.5 transition-all duration-150 flex items-center justify-between cursor-pointer",
-                        sortMode === opt.id ? "bg-foreground text-background font-bold" : "text-foreground hover:bg-muted/60 hover:pl-3"
-                      )}
-                    >
-                      <span>{opt.label}</span>
-                      {sortMode === opt.id && <Check className="h-3 w-3 shrink-0 ml-2" />}
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+              Sort
+            </SelectTrigger>
+            <SelectContent className="min-w-[240px]">
+              <SelectItem value="valuation_desc">Valuation (High to Low)</SelectItem>
+              <SelectItem value="valuation_asc">Valuation (Low to High)</SelectItem>
+              <SelectItem value="pnl_desc">Return % (High to Low)</SelectItem>
+              <SelectItem value="pnl_asc">Return % (Low to High)</SelectItem>
+              <SelectItem value="cost_desc">Invested Capital (High to Low)</SelectItem>
+              <SelectItem value="name_asc">Alphabetical (A - Z)</SelectItem>
+            </SelectContent>
+          </Select>
 
           {/* Right: Change View (Direct Togglable) */}
           <button

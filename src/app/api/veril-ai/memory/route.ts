@@ -360,7 +360,8 @@ export async function PUT(request: Request) {
     const existingOverrides: any[] = profile?.projection_overrides || [];
     const updatedOverrides = existingOverrides.map((o: any) => {
       if (o.memoryId === id) {
-        return { ...o, expiresAt: finalExpiresAt !== null ? finalExpiresAt : o.expiresAt };
+        // null means permanent, so it has to overwrite the old date too
+        return { ...o, expiresAt: finalExpiresAt };
       }
       return o;
     });

@@ -530,7 +530,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                               )
                             }}
                           >
-                            <SelectTrigger className="flex-1 h-10 px-3 rounded-lg bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] text-xs font-sans font-medium text-foreground">
+                            <SelectTrigger className="flex-1 h-10 px-3">
                               <SelectValue>
                                 {slice.categoryId
                                   ? categories.find((c) => String(c.id) === slice.categoryId)?.name || "Uncategorized"
@@ -538,11 +538,11 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                               </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="__uncategorized__" className="text-xs font-sans">
+                              <SelectItem value="__uncategorized__">
                                 Uncategorized
                               </SelectItem>
                               {categories.map((c) => (
-                                <SelectItem key={c.id} value={String(c.id)} className="text-xs font-sans">
+                                <SelectItem key={c.id} value={String(c.id)}>
                                   {c.name}
                                 </SelectItem>
                               ))}

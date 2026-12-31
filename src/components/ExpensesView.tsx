@@ -1962,7 +1962,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             }
                           }}
                         >
-                          <SelectTrigger className="h-7 text-[10px] font-mono uppercase tracking-wider bg-secondary/40 border-border/60 hover:bg-secondary/70 rounded-[7px] cursor-pointer px-2 w-[90px] xs:w-[110px] sm:w-[160px]">
+                          <SelectTrigger className="h-7 text-[10px] cursor-pointer px-2 w-[90px] xs:w-[110px] sm:w-[160px]">
                             <SelectValue placeholder="Scope..." />
                           </SelectTrigger>
                           <SelectContent>
@@ -1998,7 +1998,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                     <Select onValueChange={(val: string | null) => {
                       handleBulkCategoryChange(val)
                     }}>
-                      <SelectTrigger className="w-[100px] sm:w-[170px] h-7 sm:h-8 text-[10px] sm:text-xs font-mono bg-secondary/60 border-border hover:bg-secondary transition-colors rounded-[7px] cursor-pointer px-2">
+                      <SelectTrigger className="w-[100px] sm:w-[170px] h-7 sm:h-8 text-[10px] sm:text-xs cursor-pointer px-2">
                         <SelectValue placeholder="Categorize..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -2111,7 +2111,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         value={filterCategory} 
                         onValueChange={(val) => setFilterCategory(val || "ALL")}
                       >
-                        <SelectTrigger className="w-full h-9 px-3 border border-border bg-card rounded-[8px] text-[11px] uppercase text-foreground font-mono">
+                        <SelectTrigger className="w-full h-9 px-3">
                           {(() => {
                             if (filterCategory === "ALL") return <span>All Categories</span>
                             if (filterCategory === "UNCATEGORIZED") return <span>Uncategorized</span>
@@ -2120,12 +2120,12 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             return (
                               <div className="flex items-center gap-2 overflow-hidden">
                                 <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                <span className="truncate uppercase">{cat.name}</span>
+                                <span className="truncate">{cat.name}</span>
                               </div>
                             )
                           })()}
                         </SelectTrigger>
-                        <SelectContent className="bg-popover dark:bg-[#121215] border border-border font-mono text-[11px] uppercase">
+                        <SelectContent>
                           <SelectItem value="ALL">All Categories</SelectItem>
                           <SelectItem value="UNCATEGORIZED">Uncategorized</SelectItem>
                           {categories.map((cat) => (
@@ -2144,17 +2144,16 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                     <div className="space-y-1.5">
                       <label htmlFor="filter-type" className="text-muted-foreground font-bold tracking-wider">Record Type</label>
                       <div className="relative">
-                        <select
-                          id="filter-type"
-                          value={filterType}
-                          onChange={(e) => setFilterType(e.target.value as any)}
-                          className="w-full h-9 px-3 pr-8 border border-border bg-card rounded-[8px] outline-none focus:border-foreground appearance-none text-[11px] uppercase text-foreground"
-                        >
-                          <option value="all" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">All Types</option>
-                          <option value="inflow" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Inflow (Credits)</option>
-                          <option value="outflow" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Outflow (Debits)</option>
-                        </select>
-                        <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+                        <Select value={filterType} onValueChange={(val) => val && setFilterType(String(val) as any)}>
+                          <SelectTrigger id="filter-type" className="w-full h-9 px-3">
+                            <SelectValue>{({ "all": "All Types", "inflow": "Inflow (Credits)", "outflow": "Outflow (Debits)" } as Record<string, string>)[filterType] ?? filterType}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Types</SelectItem>
+                            <SelectItem value="inflow">Inflow (Credits)</SelectItem>
+                            <SelectItem value="outflow">Outflow (Debits)</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
 
@@ -2162,18 +2161,17 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                     <div className="space-y-1.5">
                       <label htmlFor="filter-source" className="text-muted-foreground font-bold tracking-wider">Source</label>
                       <div className="relative">
-                        <select
-                          id="filter-source"
-                          value={filterSource}
-                          onChange={(e) => setFilterSource(e.target.value)}
-                          className="w-full h-9 px-3 pr-8 border border-border bg-card rounded-[8px] outline-none focus:border-foreground appearance-none text-[11px] uppercase text-foreground"
-                        >
-                          <option value="ALL" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">All Sources</option>
-                          {uniqueSources.map(src => (
-                            <option key={src} value={src} className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">{src}</option>
-                          ))}
-                        </select>
-                        <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+                        <Select value={filterSource} onValueChange={(val) => val && setFilterSource(String(val))}>
+                          <SelectTrigger id="filter-source" className="w-full h-9 px-3">
+                            <SelectValue>{({ "ALL": "All Sources" } as Record<string, string>)[filterSource] ?? filterSource}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ALL">All Sources</SelectItem>
+                            {uniqueSources.map(src => (
+                            <SelectItem key={src} value={src}>{src}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                   </div>
@@ -2183,20 +2181,19 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                     <div className="space-y-1.5">
                       <label htmlFor="filter-preset" className="text-muted-foreground font-bold tracking-wider">Temporal Window</label>
                       <div className="relative">
-                        <select
-                          id="filter-preset"
-                          value={filterDatePreset}
-                          onChange={(e) => setFilterDatePreset(e.target.value)}
-                          className="w-full h-9 px-3 pr-8 border border-border bg-card rounded-[8px] outline-none focus:border-foreground appearance-none text-[11px] uppercase text-foreground"
-                        >
-                          <option value="all" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">All Time</option>
-                          {cycles && cycles.length > 0 && <option value="cycle" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Paycheck Cycle</option>}
-                          <option value="30days" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Last 30 Days</option>
-                          <option value="90days" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Last 90 Days</option>
-                          <option value="ytd" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Year to Date (YTD)</option>
-                          <option value="custom" className="bg-popover dark:bg-[#121215] text-foreground font-mono py-1">Custom Range</option>
-                        </select>
-                        <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+                        <Select value={filterDatePreset} onValueChange={(val) => val && setFilterDatePreset(String(val))}>
+                          <SelectTrigger id="filter-preset" className="w-full h-9 px-3">
+                            <SelectValue>{({ "all": "All Time", "cycle": "Paycheck Cycle", "30days": "Last 30 Days", "90days": "Last 90 Days", "ytd": "Year to Date (YTD)", "custom": "Custom Range" } as Record<string, string>)[filterDatePreset] ?? filterDatePreset}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Time</SelectItem>
+                            {cycles && cycles.length > 0 && <SelectItem value="cycle">Paycheck Cycle</SelectItem>}
+                            <SelectItem value="30days">Last 30 Days</SelectItem>
+                            <SelectItem value="90days">Last 90 Days</SelectItem>
+                            <SelectItem value="ytd">Year to Date (YTD)</SelectItem>
+                            <SelectItem value="custom">Custom Range</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
 
@@ -2785,18 +2782,18 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         }}
                         required
                       >
-                        <SelectTrigger className="w-full rounded-[8px] h-10 bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1]">
+                        <SelectTrigger className="w-full h-10">
                           {newRuleCategoryId ? (
                             (() => {
                               const cat = categoryById.get(String(newRuleCategoryId))
                               if (!cat) return <span className="truncate text-muted-foreground">Select category</span>
                               return (
-                                <div className="flex items-center gap-1.5 overflow-hidden w-full text-xs font-mono">
+                                <div className="flex items-center gap-1.5 overflow-hidden w-full text-xs">
                                   <div 
                                     className="h-1.5 w-1.5 rounded-full shrink-0" 
                                     style={{ backgroundColor: cat.color }} 
                                   />
-                                  <span className="truncate uppercase">{cat.name}</span>
+                                  <span className="truncate">{cat.name}</span>
                                 </div>
                               )
                             })()
@@ -3218,13 +3215,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                           setParsedData({ ...parsedData, transactions: updatedTxs })
                                         }}
                                       >
-                                        <SelectTrigger className="h-6 text-[8px] font-mono uppercase bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] rounded-[6px] px-1.5 py-0 w-full">
+                                        <SelectTrigger className="h-6 text-[8px] px-1.5 py-0 w-full">
                                           {tx.category_id ? (
                                             (() => {
                                               const cat = categoryById.get(String(tx.category_id))
                                               if (!cat) return <span className="truncate text-muted-foreground">Categorize</span>
                                               return (
-                                                <div className="flex items-center gap-1 overflow-hidden w-full text-[8px] font-mono">
+                                                <div className="flex items-center gap-1 overflow-hidden w-full text-[8px]">
                                                   <div 
                                                     className="h-1.5 w-1.5 rounded-full shrink-0" 
                                                     style={{ backgroundColor: cat.color }} 

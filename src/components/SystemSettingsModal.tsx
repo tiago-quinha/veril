@@ -817,7 +817,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     >
                       <SelectTrigger
                         id="modalCurrency"
-                        className="w-full h-10 px-3 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] font-sans text-xs font-medium text-foreground"
+                        className="w-full h-10 px-3"
                       >
                         <SelectValue>
                           {SUPPORTED_CURRENCIES[currencyInput]?.name || currencyInput}
@@ -825,7 +825,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       </SelectTrigger>
                       <SelectContent>
                         {Object.entries(SUPPORTED_CURRENCIES).map(([code, info]: [string, { symbol: string; name: string }]) => (
-                          <SelectItem key={code} value={code} className="text-xs font-sans">
+                          <SelectItem key={code} value={code}>
                             {info.name}
                           </SelectItem>
                         ))}
@@ -845,7 +845,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     >
                       <SelectTrigger
                         id="modalLanguage"
-                        className="w-full h-10 px-3 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] font-sans text-xs font-medium text-foreground"
+                        className="w-full h-10 px-3"
                       >
                         <SelectValue>
                           {SUPPORTED_LANGUAGES[languageInput]?.name ||
@@ -855,7 +855,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       </SelectTrigger>
                       <SelectContent>
                         {Object.entries(SUPPORTED_LANGUAGES).map(([code, info]: [string, { name: string }]) => (
-                          <SelectItem key={code} value={code} className="text-xs font-sans">
+                          <SelectItem key={code} value={code}>
                             {info.name}
                           </SelectItem>
                         ))}
@@ -1006,7 +1006,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         >
                           <SelectTrigger
                             id="modalYapLevel"
-                            className="w-full h-10 px-3 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] text-xs font-sans font-medium text-foreground"
+                            className="w-full h-10 px-3"
                           >
                             <SelectValue>
                               {aiYapLevelInput === "concise"
@@ -1017,9 +1017,9 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             </SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="concise" className="text-xs font-sans">Short & Direct</SelectItem>
-                            <SelectItem value="standard" className="text-xs font-sans">Balanced</SelectItem>
-                            <SelectItem value="verbose" className="text-xs font-sans">Detailed & Analytical</SelectItem>
+                            <SelectItem value="concise">Short & Direct</SelectItem>
+                            <SelectItem value="standard">Balanced</SelectItem>
+                            <SelectItem value="verbose">Detailed & Analytical</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -1137,7 +1137,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         >
                           <SelectTrigger
                             id="modalAiProvider"
-                            className="w-full h-10 px-3 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] text-xs font-sans font-medium text-foreground"
+                            className="w-full h-10 px-3"
                           >
                             <SelectValue>
                               {aiProviderInput === "gemini"
@@ -1150,10 +1150,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             </SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="gemini" className="text-xs font-sans">Google Gemini (Default)</SelectItem>
-                            <SelectItem value="openai" className="text-xs font-sans">OpenAI (GPT-4o-mini)</SelectItem>
-                            <SelectItem value="groq" className="text-xs font-sans">Groq (Llama 3.3 Fast)</SelectItem>
-                            <SelectItem value="ollama" className="text-xs font-sans">Ollama (Local / Self-hosted)</SelectItem>
+                            <SelectItem value="gemini">Google Gemini (Default)</SelectItem>
+                            <SelectItem value="openai">OpenAI (GPT-4o-mini)</SelectItem>
+                            <SelectItem value="groq">Groq (Llama 3.3 Fast)</SelectItem>
+                            <SelectItem value="ollama">Ollama (Local / Self-hosted)</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -1247,7 +1247,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     />
                     <div className="w-full sm:w-48">
                       <Select value={newRuleCat || "none"} onValueChange={(val) => setNewRuleCat(val === "none" ? "" : (val || ""))}>
-                        <SelectTrigger className="bg-background/80 border border-border dark:border-white/[0.1] rounded-[8px] px-3 text-xs font-mono h-10 w-full uppercase">
+                        <SelectTrigger className="px-3 h-10 w-full">
                           {newRuleCat ? (
                             (() => {
                               const cat = categories.find(c => c.id.toString() === newRuleCat)
@@ -1255,7 +1255,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               return (
                                 <div className="flex items-center gap-2 overflow-hidden">
                                   <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                  <span className="truncate uppercase">{cat.name}</span>
+                                  <span className="truncate">{cat.name}</span>
                                 </div>
                               )
                             })()
@@ -1263,7 +1263,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             <span className="text-muted-foreground">SELECT CATEGORY...</span>
                           )}
                         </SelectTrigger>
-                        <SelectContent className="bg-popover dark:bg-[#121215] border border-border dark:border-white/[0.12] rounded-[10px] font-mono text-xs uppercase">
+                        <SelectContent>
                           <SelectItem value="none">SELECT CATEGORY...</SelectItem>
                           {categories.map((c) => (
                             <SelectItem key={c.id} value={c.id.toString()}>
@@ -1865,15 +1865,16 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-1.5">
                                     <span className="text-[9px] uppercase font-bold text-muted-foreground">Set Status:</span>
-                                    <select
-                                      value={adminReplyStatus}
-                                      onChange={(e) => setAdminReplyStatus(e.target.value as any)}
-                                      className="h-8 px-2 text-[10px] bg-background/80 border border-border dark:border-white/[0.1] rounded-[7px] text-foreground font-mono uppercase cursor-pointer"
-                                    >
-                                      <option value="resolved">Resolved</option>
-                                      <option value="in_progress">In Progress</option>
-                                      <option value="open">Open</option>
-                                    </select>
+                                    <Select value={adminReplyStatus} onValueChange={(val) => val && setAdminReplyStatus(String(val) as any)}>
+                                      <SelectTrigger className="h-8 px-3">
+                                        <SelectValue>{({ "resolved": "Resolved", "in_progress": "In Progress", "open": "Open" } as Record<string, string>)[adminReplyStatus] ?? adminReplyStatus}</SelectValue>
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="resolved">Resolved</SelectItem>
+                                        <SelectItem value="in_progress">In Progress</SelectItem>
+                                        <SelectItem value="open">Open</SelectItem>
+                                      </SelectContent>
+                                    </Select>
                                   </div>
 
                                   <div className="flex items-center gap-1.5">

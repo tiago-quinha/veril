@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from "react"
+import React, { useState, useEffect, useMemo, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
   RefreshCcw, History, Calendar, 
@@ -22,6 +22,7 @@ import {
   DialogFooter
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select"
+import { createSaveQueue, expiryFromOption } from "@/lib/memory-autosave"
 import { Skeleton } from "@/components/ui/skeleton"
 import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 
@@ -33,6 +34,20 @@ interface Memory {
   createdAt: string
   expiresAt: string | null
   status: "active" | "expired" | string
+}
+
+const EXPIRY_LABELS: Record<string, string> = {
+  "15mins": "Set Active for 15 Minutes",
+  "1hour": "Set Active for 1 Hour",
+  "1day": "Set Active for 1 Day (24 hrs)",
+  "3days": "Set Active for 3 Days",
+  "1week": "Set Active for 1 Week (7 Days)",
+  "14days": "Set Active for 14 Days (2 Weeks)",
+  "30days": "Set Active for 30 Days (1 Month)",
+  "90days": "Set Active for 90 Days (3 Months)",
+  "1year": "Set Active for 1 Year (365 Days)",
+  "permanent": "Make Permanent (No Expiration)",
+  "custom": "Custom Duration (In Days)...",
 }
 
 interface VerilAIPageViewProps {
@@ -81,7 +96,13 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
   const [editCategory, setEditCategory] = useState<Memory["category"]>("other")
   const [editExpiryOption, setEditExpiryOption] = useState<string>("keep")
   const [customDays, setCustomDays] = useState<string>("7")
-  const [isUpdating, setIsUpdating] = useState(false)
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
+  const [enqueueSave] = useState(createSaveQueue)
+  // Last values the server confirmed, for memories with saves still in flight
+  const confirmedRef = useRef(new Map<string, { memory: Memory; pending: number }>())
+  const customDirtyRef = useRef(false)
+  const openMemoryIdRef = useRef<string | null>(null)
+  openMemoryIdRef.current = selectedMemory?.id ?? null
 
   // Fetch all memories on mount/profile change (silent background revalidation if SSR initialMemories exist)
   const fetchMemories = async (silent = false) => {
@@ -165,134 +186,109 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
     await submitMemoryText(newMemoryText)
   }
 
-  // Handle updating an existing memory
-  const handleUpdateMemory = async () => {
-    if (!selectedMemory || isUpdating) return
-    const originalMemories = [...memories]
-    setIsUpdating(true)
+  // Save a change to an existing memory as soon as it is made
+  const saveMemory = async (
+    id: string,
+    changes: Partial<Pick<Memory, "content" | "category" | "expiresAt">>
+  ) => {
+    const current = memories.find(m => m.id === id)
+    if (!current) return false
 
-    // Calculate new expiresAt locally
-    let expiresAt = selectedMemory.expiresAt
-    if (editExpiryOption === "permanent") {
-      expiresAt = null
-    } else if (editExpiryOption === "15mins") {
-      expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "1hour") {
-      expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "1day") {
-      expiresAt = new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "3days") {
-      expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "1week" || editExpiryOption === "7days" || editExpiryOption === "extend7") {
-      expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "14days") {
-      expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "30days" || editExpiryOption === "extend30") {
-      expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "90days") {
-      expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "1year" || editExpiryOption === "365days") {
-      expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
-    } else if (editExpiryOption === "custom") {
-      const days = parseInt(customDays) || 7
-      expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
-    }
+    const entry = confirmedRef.current.get(id) ?? { memory: current, pending: 0 }
+    entry.pending++
+    confirmedRef.current.set(id, entry)
 
-    // Optimistically update local memories state immediately
-    const updatedMemories = memories.map(m => {
-      if (m.id === selectedMemory.id) {
-        return {
-          ...m,
-          content: editContent,
-          category: editCategory,
-          expiresAt,
-          status: (expiresAt && new Date(expiresAt) < new Date()) ? "expired" as const : "active" as const
-        }
-      }
-      return m
+    const withStatus = (m: Memory): Memory => ({
+      ...m,
+      status: m.expiresAt && new Date(m.expiresAt) < new Date() ? "expired" : "active"
     })
-    setMemories(updatedMemories)
+    setMemories(prev => prev.map(m => m.id === id ? withStatus({ ...m, ...changes }) : m))
+    setSaveState("saving")
 
-    // Instantly close dialog & show success feedback
-    setSelectedMemory(null)
-    toast.success("Memory updated", {
-      description: "Veril context updated."
-    })
-
+    let ok = false
+    let reason = "Check your connection and try again."
     try {
-      const response = await fetch("/api/veril-ai/memory", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: selectedMemory.id,
-          content: editContent,
-          category: editCategory,
-          expiresAt
+      ok = await enqueueSave(async () => {
+        const response = await fetch("/api/veril-ai/memory", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, ...changes })
         })
-      })
-
-      if (!response.ok) {
-        const err = await response.json()
-        setMemories(originalMemories) // Rollback
-        toast.error("Update failed", { description: err.error })
-      } else {
-        await refreshProfile()
-        invalidateProjectionCache()
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("veril_overrides_updated"))
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}))
+          reason = err.error || reason
         }
-      }
+        return response.ok
+      })
     } catch (err) {
       console.error(err)
-      setMemories(originalMemories) // Rollback
-      toast.error("Connection error", { description: "Failed to save changes to database." })
-    } finally {
-      setIsUpdating(false)
     }
+
+    if (ok) entry.memory = withStatus({ ...entry.memory, ...changes })
+    entry.pending--
+    if (entry.pending === 0) {
+      confirmedRef.current.delete(id)
+      // Show exactly what is stored, undoing anything that failed
+      setMemories(prev => prev.map(m => m.id === id ? entry.memory : m))
+    }
+
+    if (!ok) {
+      setSaveState("error")
+      toast.error("Change not saved", { description: reason })
+      if (openMemoryIdRef.current === id) {
+        setEditContent(entry.memory.content)
+        setEditCategory(entry.memory.category)
+        setEditExpiryOption("keep")
+      }
+      return false
+    }
+
+    if (entry.pending === 0) setSaveState("saved")
+    await refreshProfile()
+    invalidateProjectionCache()
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("veril_overrides_updated"))
+    }
+    return true
+  }
+
+  const commitContent = () => {
+    if (!selectedMemory) return
+    const current = memories.find(m => m.id === selectedMemory.id)
+    if (!current) return
+    const next = editContent.trim()
+    if (!next) {
+      setEditContent(current.content)
+    } else if (next !== current.content) {
+      saveMemory(current.id, { content: next })
+    }
+  }
+
+  const commitCustomDays = () => {
+    if (!selectedMemory || !customDirtyRef.current) return
+    customDirtyRef.current = false
+    saveMemory(selectedMemory.id, { expiresAt: expiryFromOption("custom", customDays) })
+  }
+
+  const handleExpiryChange = (option: string) => {
+    setEditExpiryOption(option)
+    customDirtyRef.current = option === "custom"
+    if (!selectedMemory || option === "custom" || option === "keep") return
+    saveMemory(selectedMemory.id, { expiresAt: expiryFromOption(option, customDays) })
+  }
+
+  // Closing the window saves whatever is still only typed
+  const closeEditor = () => {
+    commitContent()
+    if (editExpiryOption === "custom") commitCustomDays()
+    setSelectedMemory(null)
   }
 
   // Handle quick-extending a memory by 7 days (no modal needed)
   const handleQuickExtend = async (mem: Memory, event: React.MouseEvent) => {
     event.stopPropagation()
-    
-    const originalMemories = [...memories]
-    const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-
-    // Optimistic update
-    const updatedMemories = memories.map(m => {
-      if (m.id === mem.id) {
-        return { ...m, expiresAt: newExpiresAt, status: "active" as const }
-      }
-      return m
-    })
-    setMemories(updatedMemories)
-    toast.success("Extended +7 days", { description: `"${mem.content}" extended.` })
-
-    try {
-      const response = await fetch("/api/veril-ai/memory", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: mem.id,
-          content: mem.content,
-          category: mem.category,
-          expiresAt: newExpiresAt
-        })
-      })
-
-      if (!response.ok) {
-        setMemories(originalMemories)
-        toast.error("Extend failed", { description: "Could not save new expiry date." })
-      } else {
-        await refreshProfile()
-        invalidateProjectionCache()
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("veril_overrides_updated"))
-        }
-      }
-    } catch {
-      setMemories(originalMemories)
-      toast.error("Connection error", { description: "Failed to extend memory." })
+    if (await saveMemory(mem.id, { expiresAt: expiryFromOption("1week", "") })) {
+      toast.success("Extended +7 days", { description: `"${mem.content}" extended.` })
     }
   }
 
@@ -317,9 +313,10 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
     })
 
     try {
-      const response = await fetch(`/api/veril-ai/memory?id=${id}`, {
+      // Queued, so a save still in flight can't bring the memory back
+      const response = await enqueueSave(() => fetch(`/api/veril-ai/memory?id=${id}`, {
         method: "DELETE"
-      })
+      }))
 
       if (!response.ok) {
         const err = await response.json()
@@ -346,6 +343,8 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
     setEditContent(mem.content)
     setEditCategory(mem.category)
     setEditExpiryOption("keep")
+    setSaveState("idle")
+    customDirtyRef.current = false
   }
 
   // Compute available category tabs dynamically from user categories & registered memories
@@ -543,6 +542,9 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
     const diffMs = new Date(mem.expiresAt).getTime() - Date.now()
     return diffMs > 0 && diffMs <= 24 * 60 * 60 * 1000
   }
+
+  const openMemory = memories.find(m => m.id === selectedMemory?.id)
+  const expiresLabel = openMemory?.expiresAt ? getDurationString(openMemory.expiresAt) : "Permanent"
 
   // Toggle expired group visibility
   const toggleExpiredGroup = (dateKey: string) => {
@@ -905,14 +907,14 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       )}
 
       {/* Edit Memory Modal */}
-      <Dialog open={selectedMemory !== null} onOpenChange={(open) => !open && setSelectedMemory(null)}>
+      <Dialog open={selectedMemory !== null} onOpenChange={(open) => !open && closeEditor()}>
         <DialogContent className="max-w-[440px] bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] p-6 rounded-2xl font-sans shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
           <DialogHeader className="space-y-1.5">
             <DialogTitle className="text-sm font-bold font-mono uppercase tracking-wider text-foreground">
               Configure Memory
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Directly adjust contextual parameter tags or extend duration.
+              Changes are saved automatically.
             </DialogDescription>
           </DialogHeader>
 
@@ -925,6 +927,8 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                   type="text"
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
+                  onBlur={commitContent}
+                  onKeyDown={(e) => e.key === "Enter" && commitContent()}
                   className="w-full h-10 px-3 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-medium"
                 />
               </div>
@@ -932,8 +936,15 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               {/* Category Select */}
               <div className="space-y-1.5">
                 <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">Category Class</label>
-                <Select value={editCategory} onValueChange={(val) => setEditCategory(val || "financial")}>
-                  <SelectTrigger className="w-full h-10 px-3 text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] rounded-[8px] text-foreground font-mono uppercase">
+                <Select
+                  value={editCategory}
+                  onValueChange={(val) => {
+                    const next = String(val || "financial")
+                    setEditCategory(next)
+                    saveMemory(selectedMemory.id, { category: next })
+                  }}
+                >
+                  <SelectTrigger className="w-full h-10 px-3">
                     {(() => {
                       const matchedFinancial = categories?.find((c: any) => c.name.toLowerCase() === editCategory.toLowerCase())
                       if (matchedFinancial) {
@@ -944,13 +955,14 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                           </div>
                         )
                       }
-                      return <span className="truncate">{editCategory}</span>
+                      const tags: Record<string, string> = { goal: "Goal", health: "Health Condition", financial: "Financial", other: "Other" }
+                      return <span className="truncate">{tags[editCategory] ?? editCategory}</span>
                     })()}
                   </SelectTrigger>
-                  <SelectContent className="bg-popover dark:bg-[#121215] border border-border dark:border-white/[0.12] rounded-[10px] font-mono text-xs uppercase">
+                  <SelectContent>
                     {categories && categories.length > 0 && (
                       <SelectGroup>
-                        <SelectLabel className="text-[9px] text-muted-foreground uppercase tracking-widest px-2 py-1">Financial Categories</SelectLabel>
+                        <SelectLabel>Financial Categories</SelectLabel>
                         {categories.map((cat: any) => (
                           <SelectItem key={cat.id} value={cat.name}>
                             <div className="flex items-center gap-2">
@@ -962,7 +974,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                       </SelectGroup>
                     )}
                     <SelectGroup>
-                      <SelectLabel className="text-[9px] text-muted-foreground uppercase tracking-widest px-2 py-1">Context & Lifestyle Tags</SelectLabel>
+                      <SelectLabel>Context & Lifestyle Tags</SelectLabel>
                       <SelectItem value="goal">Goal</SelectItem>
                       <SelectItem value="health">Health Condition</SelectItem>
                       <SelectItem value="financial">Financial</SelectItem>
@@ -975,24 +987,28 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               {/* Expiry Selector */}
               <div className="space-y-1.5">
                 <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">Context Duration / Expiration</label>
-                <select
-                  value={editExpiryOption}
-                  onChange={(e) => setEditExpiryOption(e.target.value)}
-                  className="w-full h-10 px-3 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-mono uppercase cursor-pointer"
-                >
-                  <option value="keep">Keep Current ({selectedMemory.expiresAt ? getDurationString(selectedMemory.expiresAt) : "Permanent"})</option>
-                  <option value="15mins">Set Active for 15 Minutes</option>
-                  <option value="1hour">Set Active for 1 Hour</option>
-                  <option value="1day">Set Active for 1 Day (24 hrs)</option>
-                  <option value="3days">Set Active for 3 Days</option>
-                  <option value="1week">Set Active for 1 Week (7 Days)</option>
-                  <option value="14days">Set Active for 14 Days (2 Weeks)</option>
-                  <option value="30days">Set Active for 30 Days (1 Month)</option>
-                  <option value="90days">Set Active for 90 Days (3 Months)</option>
-                  <option value="1year">Set Active for 1 Year (365 Days)</option>
-                  <option value="permanent">Make Permanent (No Expiration)</option>
-                  <option value="custom">Custom Duration (In Days)...</option>
-                </select>
+                <Select value={editExpiryOption} onValueChange={(val) => val && handleExpiryChange(String(val))}>
+                  <SelectTrigger className="w-full h-10 px-3">
+                    <SelectValue>
+                      {EXPIRY_LABELS[editExpiryOption] ?? `Keep Current (${expiresLabel})`}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="keep">Keep Current ({expiresLabel})</SelectItem>
+                    <SelectItem value="keep">Keep Current ({selectedMemory.expiresAt ? getDurationString(selectedMemory.expiresAt) : "Permanent"})</SelectItem>
+                    <SelectItem value="15mins">Set Active for 15 Minutes</SelectItem>
+                    <SelectItem value="1hour">Set Active for 1 Hour</SelectItem>
+                    <SelectItem value="1day">Set Active for 1 Day (24 hrs)</SelectItem>
+                    <SelectItem value="3days">Set Active for 3 Days</SelectItem>
+                    <SelectItem value="1week">Set Active for 1 Week (7 Days)</SelectItem>
+                    <SelectItem value="14days">Set Active for 14 Days (2 Weeks)</SelectItem>
+                    <SelectItem value="30days">Set Active for 30 Days (1 Month)</SelectItem>
+                    <SelectItem value="90days">Set Active for 90 Days (3 Months)</SelectItem>
+                    <SelectItem value="1year">Set Active for 1 Year (365 Days)</SelectItem>
+                    <SelectItem value="permanent">Make Permanent (No Expiration)</SelectItem>
+                    <SelectItem value="custom">Custom Duration (In Days)...</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Custom Days Input */}
@@ -1004,7 +1020,12 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                     min="1"
                     max="365"
                     value={customDays}
-                    onChange={(e) => setCustomDays(e.target.value)}
+                    onChange={(e) => {
+                      customDirtyRef.current = true
+                      setCustomDays(e.target.value)
+                    }}
+                    onBlur={commitCustomDays}
+                    onKeyDown={(e) => e.key === "Enter" && commitCustomDays()}
                     placeholder="Enter days (e.g. 14)"
                     className="w-full h-10 px-3 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-mono"
                   />
@@ -1022,20 +1043,16 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               <Trash2 className="h-3 w-3 mr-1.5" />
               Forget
             </Button>
+            <span role="status" className="self-center text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+              {saveState === "saving" && "Saving…"}
+              {saveState === "saved" && "✓ Saved"}
+              {saveState === "error" && <span className="text-destructive">Not saved</span>}
+            </span>
             <Button
-              variant="ghost"
-              onClick={() => setSelectedMemory(null)}
-              className="h-9 rounded-[8px] border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] font-mono text-[10px] uppercase font-bold tracking-wider px-4 cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleUpdateMemory}
-              disabled={isUpdating || !editContent.trim()}
+              onClick={closeEditor}
               className="h-9 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] uppercase font-bold tracking-wider px-5 cursor-pointer"
             >
-              {isUpdating && <RefreshCcw className="h-3 w-3 animate-spin mr-1.5" />}
-              Save Changes
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>
