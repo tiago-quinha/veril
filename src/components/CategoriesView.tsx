@@ -840,7 +840,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 value={selectedCategoryId} 
                 onValueChange={(val: string | null) => setSelectedCategoryId(val || "ALL")}
               >
-                <SelectTrigger className="w-full h-10 px-3 border border-border bg-card rounded-[8px] uppercase text-foreground font-mono text-xs">
+                <SelectTrigger className="w-full h-10 px-3">
                   {(() => {
                     if (selectedCategoryId === "ALL") return <span>ALL CATEGORIES</span>
                     const cat = categories.find(c => c.id.toString() === selectedCategoryId)
@@ -848,12 +848,12 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                     return (
                       <div className="flex items-center gap-2 overflow-hidden">
                         <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                        <span className="truncate uppercase">{cat.name}</span>
+                        <span className="truncate">{cat.name}</span>
                       </div>
                     )
                   })()}
                 </SelectTrigger>
-                <SelectContent className="bg-popover dark:bg-[#121215] border border-border font-mono text-xs uppercase">
+                <SelectContent>
                   <SelectItem value="ALL">ALL CATEGORIES</SelectItem>
                   {categories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id.toString()}>
@@ -874,7 +874,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 value={datePreset}
                 onValueChange={(val: string | null) => setDatePreset((val || "cycle") as DatePreset)}
               >
-                <SelectTrigger className="w-full h-10 px-3 border border-border bg-card rounded-[8px] uppercase text-foreground font-mono text-xs">
+                <SelectTrigger className="w-full h-10 px-3">
                   <span className="truncate">
                     {datePreset === "cycle" ? "Paycheck Cycle" :
                      datePreset === "30days" ? "Last 30 Days" :
@@ -883,7 +883,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                      datePreset === "all" ? "All Time" : "Custom Range"}
                   </span>
                 </SelectTrigger>
-                <SelectContent className="bg-popover dark:bg-[#121215] border border-border font-mono text-xs uppercase">
+                <SelectContent>
                   <SelectItem value="cycle">Paycheck Cycle</SelectItem>
                   <SelectItem value="30days">Last 30 Days</SelectItem>
                   <SelectItem value="90days">Last 90 Days</SelectItem>
@@ -902,12 +902,12 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   value={selectedCycleId}
                   onValueChange={(val: string | null) => val && handleCycleSelect(val)}
                 >
-                  <SelectTrigger className="w-full h-10 px-3 border border-border bg-card rounded-[8px] uppercase text-foreground font-mono text-[11px]">
+                  <SelectTrigger className="w-full h-10 px-3">
                     <span className="truncate">
                       {cycles.find(c => c.id === selectedCycleId)?.label || "Select Cycle"}
                     </span>
                   </SelectTrigger>
-                  <SelectContent className="bg-popover dark:bg-[#121215] border border-border font-mono text-xs uppercase">
+                  <SelectContent>
                     {cycles.map((c) => (
                       <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
                     ))}
