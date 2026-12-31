@@ -5,13 +5,16 @@ This Privacy Policy explains how Veril collects, protects, and handles your fina
 
 1. COLLECTED DATA
 To provide cash flow forecasting and tracking, Veril processes:
-- Account authentication identifiers (username, email, hash keys).
-- User preferences (currencies, language, target limits, and AI credentials).
-- Transaction details (merchant names, amounts, categories, and raw bank extract lines).
+- Account authentication identifiers (username, email).
+- User preferences (currencies, language, target limits, and AI settings).
+- Transaction details (merchant names, amounts, categories, and the original statement line or payment notification text).
+- On Android, if you enable it: notifications from the banking apps you select. Alerts that look like security codes or marketing are dropped on your phone; the text of the others is sent to our servers and stored.
+- Page visits and basic device information (Vercel Web Analytics).
 
-2. AI PROFILING & PROCESSING
-Veril integrates with third-party AI providers (Google Gemini, OpenAI, Groq, or local Ollama) for text extraction and cycle velocity assessments.
-If you choose to use personal custom API keys, they are stored securely in the profiles table. If you are on the Free Core tier, your AI requests are metered using shared platform tokens.
+2. AI PROCESSING
+AI runs only when you use an AI feature. Google Gemini (or OpenAI or Groq, if you configure them) receives what the feature needs: your question, profile name, account identifier, targets, categories, budgets, up to 300 recent transactions and saved memories; or your voice recording, receipt image or statement text. Web questions may send search terms to DuckDuckGo. Each provider handles the data under its own terms.
+
+Other processors: Supabase (database and sign-in), Vercel (hosting and analytics), Stripe (payments), Yahoo Finance and CoinGecko (asset symbols only), Google (merchant icons). Some may process data outside the EU.
 
 3. RIGHT TO ERASURE (GDPR / RIGHT TO BE FORGOTTEN)
 Veril strictly respects your Right to Erasure. You can permanently purge your authentication credentials, preferences, transaction logs, and all historical records instantly by selecting "Delete Account" inside System Settings.
@@ -19,4 +22,5 @@ Veril strictly respects your Right to Erasure. You can permanently purge your au
 4. COOKIES & LOCAL STORAGE
 We utilize secure session cookies to handle your auth state, and localStorage to maintain client-side projection overrides.
 
-Your financial data is protected.
+5. CONTACT AND COMPLAINTS
+getverilapp@gmail.com. You can also complain to the Portuguese data protection authority (CNPD, cnpd.pt).

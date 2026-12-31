@@ -7,7 +7,7 @@ Welcome to Veril (the "Application" or "Platform"), a payday-cycle personal fina
 All data ingested, including bank statements, transactions, budgets, and balance checkpoints, remains your own personal information. Veril utilizes local storage, cookies, and Supabase database isolation to partition your data securely.
 
 2. THIRD-PARTY AI SYSTEMS
-Veril implements an AI financial assistant that queries third-party large language models (such as Google Gemini, OpenAI, or Groq) depending on your configuration. When invoking AI features, relevant transaction summaries and telemetry metrics are processed by these third-party systems. No PII other than raw transaction descriptions is sent.
+Veril implements an AI financial assistant that queries third-party large language models (such as Google Gemini, OpenAI, or Groq) depending on your configuration. When invoking AI features, relevant transaction summaries and telemetry metrics are processed by these third-party systems. This can include your profile name, account identifier, targets, transactions, voice recordings and receipt images; see the Privacy Policy.
 
 3. AGE LIMITATIONS
 You must be at least 18 years of age to create an account or use this Application. By registering, you certify that you meet the age requirements.

@@ -49,7 +49,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-[10px] sm:text-xs font-mono text-muted-foreground uppercase tracking-wider">
-            Last Updated: August 2026 · Compliant with EU GDPR (Regulation 2016/679) &amp; CCPA/CPRA
+            Last Updated: December 2026 · EU GDPR (Regulation 2016/679)
           </p>
         </div>
 
@@ -115,9 +115,11 @@ export default function PrivacyPolicyPage() {
               </p>
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
                 <li><strong>Account Identifiers:</strong> Email address, optional profile name, and encrypted authentication tokens managed through Supabase Auth.</li>
-                <li><strong>Ledger &amp; Transaction Data:</strong> Transaction dates, merchant names, signed numerical amounts, category assignments, and optional raw descriptions extracted from your uploaded files (PDF/TXT) or device push webhooks.</li>
+                <li><strong>Ledger &amp; Transaction Data:</strong> Transaction dates, merchant names, signed numerical amounts, category assignments, and the original text of the statement line or payment notification it came from.</li>
                 <li><strong>Portfolio Valuation Data:</strong> Asset symbols, asset classes, quantities, unit buy prices, and historical valuation snapshots for net worth tracking.</li>
                 <li><strong>System Preferences:</strong> Preferred currency (EUR, USD, GBP), language, notification schedules, and custom AI provider configurations.</li>
+                <li><strong>Payment Notifications (Android, optional):</strong> Only from the banking apps you select. Alerts that look like security codes or marketing are dropped on your phone; the text of the others is sent to our servers and stored with the transaction.</li>
+                <li><strong>Usage Analytics:</strong> Page visits and basic device information through Vercel Web Analytics.</li>
               </ul>
             </section>
 
@@ -132,7 +134,7 @@ export default function PrivacyPolicyPage() {
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
                 <li><strong>Contractual Performance (Art. 6(1)(b)):</strong> Processing transactions and calculating paycheck cycle burn rates to deliver the core service you requested.</li>
                 <li><strong>Legitimate Interests (Art. 6(1)(f)):</strong> Maintaining server security, diagnosing crash reports, and preventing brute-force abuse.</li>
-                <li><strong>Consent (Art. 6(1)(a)):</strong> Delivering opt-in push notifications and executing automated AI transaction parsing.</li>
+                <li><strong>Consent (Art. 6(1)(a)):</strong> Reading payment notifications and sending you push notifications, both of which you switch on and can switch off.</li>
               </ul>
             </section>
 
@@ -142,10 +144,15 @@ export default function PrivacyPolicyPage() {
                 <span className="font-mono text-xs text-muted-foreground">03.</span> AI Ingestion &amp; Multi-Provider Architecture
               </h2>
               <p>
-                When you use AI statement extraction or conversational assistant queries, payload snippets (e.g. statement lines) are processed through your selected AI engine (Google Gemini, OpenAI, Groq, or local Ollama).
+                AI runs only when you use an AI feature. Depending on the feature, we send the provider (Google Gemini by default, or OpenAI or Groq if you configure them):
               </p>
+              <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
+                <li><strong>Assistant questions:</strong> your question, your profile name, account identifier, income and spending targets, categories, budgets, recent transactions (up to 300) and saved memories.</li>
+                <li><strong>Voice entry, receipt scan and statement import:</strong> the audio recording, the image or the statement text.</li>
+                <li><strong>Web questions:</strong> search terms may be sent to DuckDuckGo.</li>
+              </ul>
               <p>
-                <strong>Personal API Key Option:</strong> Users configuring a custom API key route queries directly under their personal provider contract. Your prompt data is never used to train global public foundational models without your explicit opt-in.
+                Each provider handles this data under its own terms. If you use your own API key, those are the terms of your account with that provider.
               </p>
             </section>
 
@@ -171,6 +178,7 @@ export default function PrivacyPolicyPage() {
                 <li><strong>Right of Access &amp; Portability (Arts. 15 &amp; 20):</strong> Export your complete financial data in JSON or CSV at any time via <em>Settings &gt; Account &gt; Backup &amp; Export</em>.</li>
                 <li><strong>Right to Erasure (Art. 17):</strong> Permanently delete your account and all associated transactions, portfolios, and balance snapshots via <em>Settings &gt; Account &gt; Delete Account</em>.</li>
                 <li><strong>Right to Rectification (Art. 16):</strong> Edit or correct any logged expense, budget limit, or category assignment directly in the Ledger.</li>
+                <li><strong>Right to Complain:</strong> You can file a complaint with the Portuguese data protection authority (CNPD, cnpd.pt).</li>
               </ul>
             </section>
 
@@ -183,7 +191,10 @@ export default function PrivacyPolicyPage() {
                 Data is hosted in isolated PostgreSQL database instances with Row Level Security (RLS) policies guaranteeing that authenticated tenants can only access records matching their verified <code className="font-mono text-xs bg-secondary px-1 py-0.5">auth.uid()</code>.
               </p>
               <p>
-                When an account is deleted, all records are permanently deleted from database tables immediately.
+                We keep your data while your account exists. Deleting your account removes your records from our live database immediately. Demo accounts are removed after about 24 hours, when the next demo starts.
+              </p>
+              <p>
+                <strong>Services that process data for us:</strong> Supabase (database and sign-in), Vercel (hosting and analytics), Stripe (payments), the AI providers above, and market price services (Yahoo Finance, CoinGecko), which receive asset symbols only. Merchant icons are loaded from Google. Some of these may process data outside the EU, including in the United States.
               </p>
             </section>
           </div>
@@ -221,8 +232,8 @@ export default function PrivacyPolicyPage() {
             </div>
 
             <div className="p-4 sm:p-6 bg-card/20 border border-border space-y-2 text-[10px] sm:text-[11px] font-mono text-muted-foreground">
-              <span className="text-foreground font-bold uppercase text-xs block">Data Protection Officer</span>
-              <p className="leading-relaxed">To exercise your statutory data rights or submit inquiries to our DPO, email getverilapp@gmail.com or use the in-app feedback form.</p>
+              <span className="text-foreground font-bold uppercase text-xs block">Privacy Contact</span>
+              <p className="leading-relaxed">To exercise your statutory data rights or submit inquiries, email getverilapp@gmail.com or use the in-app feedback form.</p>
             </div>
           </div>
         </div>
