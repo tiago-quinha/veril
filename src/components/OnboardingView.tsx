@@ -629,7 +629,7 @@ export function OnboardingView() {
                             </span>
                           ) : (
                             <>
-                              Tap <strong className="text-foreground">Enable Auto-Capture</strong> below, toggle <strong className="text-foreground">Veril</strong> ON, then come right back. Reads alerts locally — zero bank passwords.
+                              Tap <strong className="text-foreground">Enable Auto-Capture</strong> below, toggle <strong className="text-foreground">Veril</strong> ON, then come right back. Veril only reads alerts from the banking apps you select and sends purchase alerts to your account. No bank passwords.
                             </>
                           )}
                         </p>

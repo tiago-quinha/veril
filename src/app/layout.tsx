@@ -79,7 +79,7 @@ export const metadata: Metadata = {
     url: "https://getveril.com",
     title: "Veril — Payday-Cycle Personal Finance (Zero Bank Passwords)",
     description:
-      "Track your real salary cycle instead of Day 1–31 calendar months. Real-time local capture, recency-decay burn forecasting, pockets, and portfolio tracking with zero bank credentials.",
+      "Track your real salary cycle instead of Day 1–31 calendar months. Real-time capture, recency-decay burn forecasting, pockets, and portfolio tracking with zero bank credentials.",
     siteName: "Veril",
     images: [
       {
@@ -129,7 +129,7 @@ const JSON_LD = {
       operatingSystem: "Web, PWA, Android, iOS",
       inLanguage: ["en", "pt-PT"],
       description:
-        "Payday-cycle personal finance app with zero bank password sharing, real-time local notification capture (MB WAY, Revolut, European banks), recency-decay cash flow forecasting, savings pockets, subscription radar, and multi-asset portfolio tracking.",
+        "Payday-cycle personal finance app with zero bank password sharing, real-time notification capture (MB WAY, Revolut, European banks), recency-decay cash flow forecasting, savings pockets, subscription radar, and multi-asset portfolio tracking.",
       offers: {
         "@type": "Offer",
         price: "0",
@@ -138,7 +138,7 @@ const JSON_LD = {
       },
       featureList: [
         "Dynamic Payday-Cycle Budgeting (anchored to actual salary deposit dates)",
-        "Zero-Credential Local Notification Capture on Android & Apple Pay Shortcuts on iOS",
+        "Zero-Credential Notification Capture on Android & Apple Pay Shortcuts on iOS",
         "Exponential Recency-Decay Liquidity Forecasting",
         "Automatic Subscription Radar & Price-Hike Detection",
         "Savings Pockets & Rollover Category Budgets",

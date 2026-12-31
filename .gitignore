@@ -54,6 +54,13 @@ lighthouse-report.json
 !public/llms.txt
 .mcp.json
 *.png
+# App icons the site needs
+!public/apple-touch-icon.png
+!public/favicon-16x16.png
+!public/favicon-32x32.png
+!public/icon-192.png
+!public/icon-512.png
+!public/images/veril-ai-avatar.png
 *.blend
 *.blend1
 
