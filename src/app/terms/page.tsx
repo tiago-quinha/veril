@@ -194,7 +194,7 @@ export default function TermsOfServicePage() {
 
             <div className="p-4 sm:p-6 bg-card/20 border border-border space-y-2 text-[10px] sm:text-[11px] font-mono text-muted-foreground">
               <span className="text-foreground font-bold uppercase text-xs block">Contact Support</span>
-              <p className="leading-relaxed">For legal, compliance, or regulatory inquiries, contact us directly via the in-app feedback form.</p>
+              <p className="leading-relaxed">For legal, compliance, or regulatory inquiries, contact us directly via the in-app feedback form or email getverilapp@gmail.com.</p>
             </div>
           </div>
         </div>

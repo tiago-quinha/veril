@@ -222,7 +222,7 @@ export default function PrivacyPolicyPage() {
 
             <div className="p-4 sm:p-6 bg-card/20 border border-border space-y-2 text-[10px] sm:text-[11px] font-mono text-muted-foreground">
               <span className="text-foreground font-bold uppercase text-xs block">Data Protection Officer</span>
-              <p className="leading-relaxed">To exercise your statutory data rights or submit inquiries to our DPO, contact us via the in-app feedback form.</p>
+              <p className="leading-relaxed">To exercise your statutory data rights or submit inquiries to our DPO, email getverilapp@gmail.com or use the in-app feedback form.</p>
             </div>
           </div>
         </div>
