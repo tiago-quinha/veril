@@ -7,6 +7,7 @@ import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-
 import { getStripe } from "@/lib/stripe-client"
 import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
+import { getProPrice } from "@/lib/format"
 import { toast } from "sonner"
 
 interface StripeManageDrawerProps {
@@ -107,7 +108,8 @@ export function StripeManageDrawer({
   onClose,
   clientSecret,
 }: StripeManageDrawerProps) {
-  const { language, currency, formatCurrency, openStripePortal } = useSystem()
+  const { language, currency, formatDate, isPaidPro, proEndsAt, profile, openStripePortal } = useSystem()
+  const renewsAt = profile?.subscription_status === "active" ? profile.subscription_period_end : null
   const [activeTab, setActiveTab] = useState<"card" | "portal">("card")
 
   if (!isOpen) return null
@@ -230,11 +232,19 @@ export function StripeManageDrawer({
               </div>
               <div>
                 <p className="text-xs font-bold text-foreground">Veril PRO Membership</p>
-                <p className="text-[10px] text-emerald-400 font-mono">Active Subscription</p>
+                <p className={`text-[10px] font-mono ${isPaidPro ? "text-emerald-400" : "text-destructive"}`}>
+                  {!isPaidPro
+                    ? "Payment failed. Update your card to restore PRO"
+                    : proEndsAt
+                      ? `Ends ${formatDate(proEndsAt)}`
+                      : renewsAt
+                        ? `Renews ${formatDate(renewsAt)}`
+                        : "Active"}
+                </p>
               </div>
             </div>
             <div className="text-right">
-              <p className="text-xs font-bold text-foreground">{formatCurrency(4.99)}/mo</p>
+              <p className="text-xs font-bold text-foreground">{getProPrice(currency).formatted}/mo</p>
               <p className="text-[9px] text-muted-foreground uppercase">Tax Inclusive</p>
             </div>
           </div>

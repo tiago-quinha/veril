@@ -26,7 +26,7 @@ import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
 import { CancelProModal } from "@/components/CancelProModal"
 import { DeviceSyncManager } from "@/components/DeviceSyncManager"
-import { SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES } from "@/lib/format"
+import { SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES, getProPrice } from "@/lib/format"
 
 const HABIT_PRESETS = [
   {
@@ -90,6 +90,12 @@ export function SystemConfigView() {
     refreshProfile, 
     currencySymbol, 
     isPro, 
+    isPaidPro,
+    hasSubscription,
+    proEndsAt,
+    resumePro,
+    formatDate,
+    currency,
     isLoading,
     upgradeToPro, 
     cancelPro, 
@@ -1312,7 +1318,7 @@ export function SystemConfigView() {
                 </div>
               </div>
 
-              {!isPro ? (
+              {!isPro && !hasSubscription ? (
                 <div className="pt-2 flex flex-col items-stretch gap-4 p-5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30">
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>
@@ -1323,9 +1329,20 @@ export function SystemConfigView() {
                       onClick={upgradeToPro}
                       className="w-full sm:w-auto px-8 h-11 rounded-[8px] bg-emerald-500 hover:bg-emerald-600 text-black font-mono text-xs uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
                     >
-                      Activate PRO · €4.99/mo
+                      Activate PRO · {getProPrice(currency).formatted}/mo
                     </Button>
                   </div>
+                </div>
+              ) : !isPaidPro && !hasSubscription ? (
+                <p className="p-5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30 text-xs text-muted-foreground font-sans">
+                  PRO is free for your account during the promo. You are not being charged.
+                </p>
+              ) : proEndsAt ? (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-[10px] surface-instrument">
+                  <div className="text-xs text-muted-foreground font-sans">Cancelled. PRO stays on until {formatDate(proEndsAt)}.</div>
+                  <Button onClick={resumePro} variant="outline" className="w-full sm:w-auto px-8 h-11 rounded-[8px] text-xs uppercase font-bold tracking-widest cursor-pointer">
+                    Keep PRO
+                  </Button>
                 </div>
               ) : (
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-[10px] bg-destructive/10 border border-destructive/30">

@@ -29,7 +29,7 @@ const LOST_FEATURES = [
 ]
 
 export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
-  const { cancelPro, claimProDiscount, currency, profile } = useSystem()
+  const { cancelPro, claimProDiscount, currency, profile, formatDate, hasSubscription } = useSystem()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [selectedReason, setSelectedReason] = useState<string>("")
   const [feedbackText, setFeedbackText] = useState<string>("")
@@ -82,7 +82,15 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
     }
   }
 
-  const hasClaimedDiscount = !!profile?.ai_journal?.retention_discount_claimed_at
+  // The discount comes off future renewals, so it needs a subscription that renews
+  const canOfferDiscount =
+    hasSubscription &&
+    profile?.subscription_status === "active" &&
+    !profile?.ai_journal?.retention_discount_claimed_at
+  const paidUntil =
+    hasSubscription && profile?.subscription_status === "active" && profile?.subscription_period_end
+      ? formatDate(profile.subscription_period_end)
+      : null
   const isTechnicalReason = selectedReason === "missing_features" || selectedReason === "technical_issue"
 
   return (
@@ -106,7 +114,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                 {[1, 2, 3].map((s) => (
                   <React.Fragment key={s}>
                     <span className={step === s ? "text-foreground font-bold" : ""}>
-                      {s === 1 ? "1. Lost Access" : s === 2 ? "2. Exit Survey" : "3. Special Offer"}
+                      {s === 1 ? "1. Lost Access" : s === 2 ? "2. Exit Survey" : canOfferDiscount ? "3. Special Offer" : "3. Confirm"}
                     </span>
                     {s < 3 && <Minus className="h-2.5 w-2.5 opacity-30" />}
                   </React.Fragment>
@@ -134,7 +142,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                       We'd hate to see you go
                     </h3>
                     <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                      Downgrading to Free immediately pauses automatic capture and AI forecasts ({fullPriceFormatted}/mo).
+                      Downgrading to Free pauses automatic capture and AI forecasts {paidUntil ? `on ${paidUntil}` : "immediately"} ({fullPriceFormatted}/mo).
                     </p>
                   </div>
 
@@ -240,15 +248,15 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
               {/* ── STEP 3: OFFER & ACTION ── */}
               {step === 3 && (
                 <div className="space-y-6">
-                  {hasClaimedDiscount ? (
-                    /* Returning churner — respectful farewell */
+                  {!canOfferDiscount ? (
+                    /* No offer available — respectful farewell */
                     <>
                       <div className="space-y-1">
                         <h3 className="text-base font-bold uppercase tracking-wide text-foreground">
                           We Understand
                         </h3>
                         <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                          Your PRO membership will end at the current cycle. You're always welcome back anytime.
+                          Your PRO membership will end {paidUntil ? `on ${paidUntil}` : "immediately"}. You're always welcome back anytime.
                         </p>
                       </div>
 

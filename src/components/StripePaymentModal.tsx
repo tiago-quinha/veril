@@ -14,13 +14,12 @@ interface StripePaymentModalProps {
   onClose: () => void
   clientSecret: string
   amountFormatted: string
-  isDiscountClaim?: boolean
 }
 
 function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amountFormatted: string }) {
   const stripe = useStripe()
   const elements = useElements()
-  const { refreshProfile, refreshData } = useSystem()
+  const { syncSubscription } = useSystem()
   const [isProcessing, setIsProcessing] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -47,8 +46,7 @@ function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amoun
       setIsProcessing(false)
     } else if (paymentIntent && paymentIntent.status === "succeeded") {
       toast.success("Payment confirmed! Welcome to Veril PRO.")
-      await refreshProfile()
-      refreshData()
+      await syncSubscription()
       setIsProcessing(false)
       onClose()
     } else {
@@ -80,13 +78,17 @@ function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amoun
         </div>
       )}
 
+      <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
+        {amountFormatted} today, then {amountFormatted} every month until you cancel. Cancel anytime in Settings and keep PRO until the end of the paid month.
+      </p>
+
       <div className="space-y-2.5 pt-2">
         <Button
           type="submit"
           disabled={!stripe || isProcessing}
           className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm disabled:opacity-40"
         >
-          {isProcessing ? "Processing Payment..." : `Pay ${amountFormatted}`}
+          {isProcessing ? "Processing Payment..." : `Subscribe for ${amountFormatted}/mo`}
         </Button>
 
         {/* Official Stripe Standard Compliance Footer */}
@@ -112,7 +114,6 @@ export function StripePaymentModal({
   onClose,
   clientSecret,
   amountFormatted,
-  isDiscountClaim = false,
 }: StripePaymentModalProps) {
   const { language } = useSystem()
 
@@ -232,7 +233,7 @@ export function StripePaymentModal({
                 Veril · Secure Checkout
               </p>
               <p className="text-xs font-bold text-foreground whitespace-nowrap">
-                {isDiscountClaim ? "Claim 50% Special Offer" : "Upgrade to PRO"} — {amountFormatted}
+                Upgrade to PRO — {amountFormatted}/mo
               </p>
             </div>
             <button

@@ -91,6 +91,11 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   const { 
     currencySymbol, 
     isPro, 
+    isPaidPro,
+    hasSubscription,
+    proEndsAt,
+    resumePro,
+    formatDate,
     isLoading,
     upgradeToPro, 
     cancelPro, 
@@ -1347,7 +1352,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       <h4 className="text-base font-bold tracking-tight text-foreground">Veril PRO</h4>
                       {isPro && (
                         <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-                          Active
+                          {isPaidPro ? "Active" : "Free during promo"}
                         </span>
                       )}
                     </div>
@@ -1396,7 +1401,20 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   ))}
                 </div>
 
-                {isPro ? (
+                {proEndsAt && (
+                  <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                    <span>Cancelled. PRO stays on until {formatDate(proEndsAt)}.</span>
+                    <Button type="button" variant="outline" onClick={resumePro} className="h-8 rounded-lg text-xs cursor-pointer">
+                      Keep PRO
+                    </Button>
+                  </div>
+                )}
+
+                {!isPaidPro && !hasSubscription && isPro ? (
+                  <p className="text-xs text-muted-foreground text-center">
+                    PRO is free for your account during the promo. You are not being charged.
+                  </p>
+                ) : isPaidPro || hasSubscription ? (
                   <Button 
                     type="button"
                     onClick={openStripeManageDrawer}
@@ -1427,12 +1445,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 </div>
                 <Button 
                   type="button"
-                  disabled={!isPro} 
+                  disabled={(!isPaidPro && !hasSubscription) || !!proEndsAt} 
                   variant="ghost" 
                   onClick={() => setIsCancelModalOpen(true)}
                   className="w-full rounded-[7px] font-mono text-[9px] uppercase h-8 text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
                 >
-                  {!isPro ? "Current Active Base Plan" : "Cancel PRO Subscription"}
+                  {!isPaidPro && !hasSubscription ? "Current Active Base Plan" : proEndsAt ? "Cancellation Scheduled" : "Cancel PRO Subscription"}
                 </Button>
               </div>
 
