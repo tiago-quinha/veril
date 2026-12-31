@@ -71,12 +71,10 @@ describe("convertCurrency", () => {
     expect((await convertCurrency(100, "PLN", "EUR")).convertedAmount).toBe(25)
   })
 
-  // Known bug: with no quote, the amount comes back unconverted at a rate of 1, so 10,000 yen shows as 10,000 euros.
-  it.fails("does not report a foreign amount as if it were already converted", async () => {
+  it("throws instead of returning an unconverted amount when there is no quote", async () => {
     stubQuotes({})
     const { convertCurrency } = await loadForex()
-    const result = await convertCurrency(10000, "JPY", "EUR").catch(() => null)
-    expect(result?.convertedAmount).not.toBe(10000)
+    await expect(convertCurrency(10000, "JPY", "EUR")).rejects.toThrow("No exchange rate available for JPY/EUR")
   })
 })
 
