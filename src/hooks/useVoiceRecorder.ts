@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from "react"
 import { toast } from "sonner"
 import { getAIHeaders } from "@/lib/ai-client"
+import { toWav } from "@/lib/wav"
 
 interface UseVoiceRecorderOptions {
   mode?: "chat" | "ingest"
@@ -145,7 +146,9 @@ export function useVoiceRecorder({
 
         setIsTranscribing(true)
         try {
-          const audioBase64 = await blobToBase64(audioBlob)
+          // If this device cannot decode its own recording, send it unchanged.
+          const upload = await toWav(audioBlob).catch(() => audioBlob)
+          const audioBase64 = await blobToBase64(upload)
           const res = await fetch("/api/voice/transcribe", {
             method: "POST",
             headers: {
@@ -154,7 +157,7 @@ export function useVoiceRecorder({
             },
             body: JSON.stringify({
               audioBase64,
-              mimeType: resolvedMime,
+              mimeType: upload.type || resolvedMime,
               mode,
             }),
           })

@@ -102,6 +102,8 @@ RULES:
 - Return ONLY the clean transcription text with no markdown, no quotes, and no extra commentary.
 - If the audio is silent or unintelligible, return an empty string.`;
 
+    console.info(`[Voice Transcribe] ${cleanMime}, ${Math.round((audioBase64.length * 3) / 4)} bytes`);
+
     const transcript = await generateAIContent(prompt, {
       provider: "gemini",
       customKey: provider === "gemini" ? customKey : undefined,
