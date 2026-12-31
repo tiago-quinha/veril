@@ -240,11 +240,12 @@ async function handleSync(req: Request) {
       if (!quote) return;
 
       const targetCurrency = (asset.currency || "EUR").toUpperCase();
-      const { convertedAmount: normalizedPrice, fxRate, fxChange24h } = await convertCurrency(
-        quote.rawPrice,
-        quote.rawCurrency,
-        targetCurrency
-      );
+      const converted = await convertCurrency(quote.rawPrice, quote.rawCurrency, targetCurrency).catch((err) => {
+        console.error(`[Cron Market Sync] Keeping the last price for ${sym}:`, err);
+        return null;
+      });
+      if (!converted) return;
+      const { convertedAmount: normalizedPrice, fxRate, fxChange24h } = converted;
 
       const finalPrice = parseFloat(normalizedPrice.toFixed(4));
 

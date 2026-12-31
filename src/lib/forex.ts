@@ -84,7 +84,8 @@ export async function getLiveForexRate(pair: string = "EURUSD=X"): Promise<numbe
 }
 
 /**
- * Convert an asset price from sourceCurrency to targetCurrency
+ * Convert an asset price from sourceCurrency to targetCurrency.
+ * Throws when no rate is available, so callers keep the last known price instead of storing an unconverted one.
  */
 export async function convertCurrency(
   amount: number,
@@ -209,5 +210,5 @@ export async function convertCurrency(
     console.warn(`Universal FX lookup failed for ${normalizedSrc}->${tgt}:`, pairErr);
   }
 
-  return { convertedAmount: baseAmount, rate: 1.0 };
+  throw new Error(`No exchange rate available for ${normalizedSrc}/${tgt}`);
 }
