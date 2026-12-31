@@ -2,12 +2,11 @@
 // subscription from Stripe and copies the result to `profiles`, so repeated or
 // out-of-order webhooks converge on the same state.
 //
-// Clients are passed in, and relative imports carry ".ts", so `npm test` can run this
-// file directly in Node.
+// Clients are passed in so tests can replace them.
 
 import type Stripe from "stripe"
-import { getProPrice } from "./format.ts"
-import { buildSubscriptionUpdatedJournal } from "./journal-utils.ts"
+import { getProPrice } from "./format"
+import { buildSubscriptionUpdatedJournal } from "./journal-utils"
 
 // ASSUMPTION: days PRO keeps working after a renewal is due, to cover webhook delay and card retries.
 export const RENEWAL_GRACE_DAYS = 3

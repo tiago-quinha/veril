@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { test } from "node:test"
+import { test } from "vitest"
 import {
   assertNotSubscribed,
   cancelSubscription,
@@ -11,8 +11,8 @@ import {
   startSubscription,
   syncSubscription,
   applyNewPaymentMethod,
-} from "../src/lib/billing.ts"
-import { hasActivePro } from "../src/lib/pro-access.ts"
+} from "./billing"
+import { hasActivePro } from "./pro-access"
 
 const DAY = 24 * 60 * 60 * 1000
 const JAN = Date.UTC(2027, 0, 1)
