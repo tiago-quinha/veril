@@ -91,11 +91,55 @@ export function PageSkeleton({ variant = "dashboard" }: PageSkeletonProps) {
       {variant === "dashboard" && (
         <>
           <HeaderBone />
-          <ChartBone />
-          <MetricRowBone count={3} />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+          {/* Liquidity/Burn toggle + view switcher */}
+          <div className="flex items-center justify-between gap-2">
+            <Skeleton className="h-10 w-40 rounded-lg" />
+            <Skeleton className="h-10 w-28 rounded-lg" />
+          </div>
+
+          {/* Safe Today / Daily Burn / Proj. Close strip */}
+          <div className="grid grid-cols-3 divide-x divide-border/40 py-2.5 px-1 sm:px-4 rounded-[10px] surface-instrument">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="flex flex-col sm:flex-row items-center justify-center gap-1.5 px-1.5">
+                <Skeleton className="h-2.5 w-14 rounded-full" />
+                <Skeleton className="h-3 w-16 rounded-md" />
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-[10px] surface-instrument p-3 sm:p-6">
+            <Skeleton className="h-[226px] md:h-[292px] w-full rounded-xl" />
+          </div>
+
+          {/* Liquidity position + inflow/outflow */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7 rounded-xl surface-instrument p-4 md:p-5 space-y-3">
+              <Skeleton className="h-3 w-32 rounded-full" />
+              <Skeleton className="h-10 w-48 rounded-lg" />
+              <Skeleton className="h-3 w-full rounded-full" />
+              <Skeleton className="h-1.5 w-full rounded-full" />
+            </div>
+            <div className="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-3.5 sm:gap-4">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={i} className="rounded-xl surface-instrument p-4 md:p-5 space-y-2.5">
+                  <Skeleton className="h-3 w-20 rounded-full" />
+                  <Skeleton className="h-7 w-28 rounded-lg" />
+                  <Skeleton className="h-1 w-full rounded-full" />
+                  <Skeleton className="h-2.5 w-24 rounded-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Budget limits */}
+          <div className="flex items-center justify-between border-b border-foreground/10 pb-3">
+            <Skeleton className="h-3 w-28 rounded-full" />
+            <Skeleton className="h-3 w-14 rounded-full" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="rounded-xl surface-instrument p-4 space-y-2.5">
+              <div key={i} className="rounded-[10px] surface-instrument p-3.5 sm:p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <Skeleton className="h-3.5 w-24 rounded-md" />
                   <Skeleton className="h-3.5 w-16 rounded-md" />
@@ -104,6 +148,7 @@ export function PageSkeleton({ variant = "dashboard" }: PageSkeletonProps) {
               </div>
             ))}
           </div>
+
           <ListRowBones rows={4} />
         </>
       )}

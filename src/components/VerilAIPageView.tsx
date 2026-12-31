@@ -995,7 +995,6 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="keep">Keep Current ({expiresLabel})</SelectItem>
-                    <SelectItem value="keep">Keep Current ({selectedMemory.expiresAt ? getDurationString(selectedMemory.expiresAt) : "Permanent"})</SelectItem>
                     <SelectItem value="15mins">Set Active for 15 Minutes</SelectItem>
                     <SelectItem value="1hour">Set Active for 1 Hour</SelectItem>
                     <SelectItem value="1day">Set Active for 1 Day (24 hrs)</SelectItem>
