@@ -9,7 +9,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.net.Uri;
 import android.widget.RemoteViews;
 
 public class LegerMainGraphSmallWidget extends AppWidgetProvider {
@@ -48,7 +47,7 @@ public class LegerMainGraphSmallWidget extends AppWidgetProvider {
         // Tap opens Dashboard
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(Intent.ACTION_VIEW);
-        intent.setData(Uri.parse("https://getveril.vercel.app/dashboard"));
+        intent.setData(LegerUrls.page("/dashboard"));
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, appWidgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_main_graph_small_container, pendingIntent);
