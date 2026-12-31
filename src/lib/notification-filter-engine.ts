@@ -10,6 +10,7 @@
  */
 
 import { generateAIContent } from "./ai-bridge"
+import { NATIVE_APP_ID } from "@/lib/native-app"
 
 export interface NotificationPayload {
   appName?: string
@@ -417,7 +418,7 @@ export async function evaluateNotificationLayers(
   // LAYER 0: INTERNAL SYSTEM & NON-FINANCIAL MESSAGING APP REJECTION
   // -------------------------------------------------------------------------
   if (
-    incomingApp.includes("legeros") ||
+    incomingApp.includes(NATIVE_APP_ID) ||
     incomingApp.includes("telegram") ||
     incomingApp.includes("whatsapp") ||
     incomingApp.includes("discord") ||

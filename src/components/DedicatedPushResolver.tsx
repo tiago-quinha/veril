@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useMemo } from "react"
+import { NATIVE_BANK_SYNC } from "@/lib/native-app"
 import { motion } from "framer-motion"
 import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
@@ -61,7 +62,7 @@ export function DedicatedPushResolver({
     if (typeof window !== "undefined" && (window as any).Capacitor?.isNativePlatform?.()) {
       try {
         const { Plugins } = (window as any).Capacitor
-        Plugins?.LegerBankSync?.clearPendingResolveTx?.().catch(() => {})
+        Plugins?.[NATIVE_BANK_SYNC]?.clearPendingResolveTx?.().catch(() => {})
       } catch {}
     }
   }, [])
@@ -70,12 +71,12 @@ export function DedicatedPushResolver({
   const handleDismiss = () => {
     if (typeof window !== "undefined") {
       if (transaction?.id) {
-        window.sessionStorage.setItem(`leger_resolved_tx_${transaction.id}`, "true")
+        window.sessionStorage.setItem(`veril_resolved_tx_${transaction.id}`, "true")
       }
       if ((window as any).Capacitor?.isNativePlatform?.()) {
         try {
           const { Plugins } = (window as any).Capacitor
-          Plugins?.LegerBankSync?.clearPendingResolveTx?.().catch(() => {})
+          Plugins?.[NATIVE_BANK_SYNC]?.clearPendingResolveTx?.().catch(() => {})
         } catch {}
       }
     }
@@ -171,16 +172,16 @@ export function DedicatedPushResolver({
 
       if (typeof window !== "undefined") {
         if (transaction?.id) {
-          window.sessionStorage.setItem(`leger_resolved_tx_${transaction.id}`, "true")
-          window.localStorage.setItem(`leger_resolved_tx_${transaction.id}`, Date.now().toString())
+          window.sessionStorage.setItem(`veril_resolved_tx_${transaction.id}`, "true")
+          window.localStorage.setItem(`veril_resolved_tx_${transaction.id}`, Date.now().toString())
         }
         if ((window as any).Capacitor?.isNativePlatform?.()) {
           try {
             const { Plugins } = (window as any).Capacitor
-            Plugins?.LegerBankSync?.clearPendingResolveTx?.().catch(() => {})
+            Plugins?.[NATIVE_BANK_SYNC]?.clearPendingResolveTx?.().catch(() => {})
           } catch {}
         }
-        window.dispatchEvent(new CustomEvent("legerTransactionUpdated", {
+        window.dispatchEvent(new CustomEvent("verilTransactionUpdated", {
           detail: { ...transaction, merchant: cleanMerchant, category_id: cleanCategoryId }
         }))
       }

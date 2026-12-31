@@ -2,7 +2,7 @@ import webpush from "web-push"
 import { SupabaseClient } from "@supabase/supabase-js"
 
 // Default or environment VAPID keys
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:admin@leger-os.com"
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "https://getveril.com"
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "BClc_s98EMDPJeenFi-pIJfHNdUmTlDSbJ1bd-cAZLOIzt0VZq8ubF30RoYJkPAyRrBL9scDp2e7nFqWBOJXl0U"
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "JvYUhBZ_QliWjYN8YwLKssEUrZBAqZzajEtM4eWPsF4"
 

@@ -5,7 +5,7 @@ import { Sparkles } from "lucide-react"
 
 export function ClientTrigger() {
   const activateAssistant = () => {
-    window.dispatchEvent(new Event("open_leger_assistant"))
+    window.dispatchEvent(new Event("open_veril_assistant"))
   }
 
   return (

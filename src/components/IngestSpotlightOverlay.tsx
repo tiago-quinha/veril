@@ -15,7 +15,7 @@ export function IngestSpotlightOverlay() {
   const [currentPhase, setCurrentPhase] = useState<"nav" | "ingest">("nav")
 
   const { user } = useSystem()
-  const storageKey = user ? `leger_spotlight_dismissed_${user.id}` : "leger_spotlight_dismissed"
+  const storageKey = user ? `veril_spotlight_dismissed_${user.id}` : "veril_spotlight_dismissed"
 
   // Check transaction count on mount
   useEffect(() => {

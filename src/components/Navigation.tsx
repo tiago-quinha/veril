@@ -29,7 +29,7 @@ import { useTheme } from "next-themes"
 import { cn } from "@/lib/utils"
 import { useSystem } from "@/lib/SystemContext"
 import { motion, AnimatePresence } from "framer-motion"
-import { LegerLogo } from "@/components/LegerLogo"
+import { VerilLogo } from "@/components/VerilLogo"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
 
@@ -128,7 +128,7 @@ export function Navigation() {
               )}
             >
               <Link href="/" prefetch={false} className="flex items-center gap-3 group min-w-0">
-                <LegerLogo size={30} variant="blade" className="transition-transform group-hover:scale-105" />
+                <VerilLogo size={30} variant="blade" className="transition-transform group-hover:scale-105" />
                 {!isSidebarCollapsed && (
                   <div className="min-w-0">
                     <h1 className="text-base font-black tracking-[-0.04em] uppercase leading-none text-foreground truncate flex items-baseline">

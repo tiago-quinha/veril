@@ -70,8 +70,8 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
   useEffect(() => {
     try {
       const profileRadar = profile?.subscription_radar_preferences
-      const storedDismissed = localStorage.getItem("leger_dismissed_subscriptions")
-      const storedOverrides = localStorage.getItem("leger_subscription_cadence_overrides")
+      const storedDismissed = localStorage.getItem("veril_dismissed_subscriptions")
+      const storedOverrides = localStorage.getItem("veril_subscription_cadence_overrides")
 
       const parsedDismissed: string[] = profileRadar?.dismissed || (storedDismissed ? JSON.parse(storedDismissed) : [])
       const parsedOverrides: Record<string, "monthly" | "annual"> = profileRadar?.overrides || (storedOverrides ? JSON.parse(storedOverrides) : {})
@@ -80,10 +80,10 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
       setCadenceOverrides(parsedOverrides)
 
       if (profileRadar?.dismissed) {
-        localStorage.setItem("leger_dismissed_subscriptions", JSON.stringify(parsedDismissed))
+        localStorage.setItem("veril_dismissed_subscriptions", JSON.stringify(parsedDismissed))
       }
       if (profileRadar?.overrides) {
-        localStorage.setItem("leger_subscription_cadence_overrides", JSON.stringify(parsedOverrides))
+        localStorage.setItem("veril_subscription_cadence_overrides", JSON.stringify(parsedOverrides))
       }
     } catch (e) {}
   }, [profile?.subscription_radar_preferences])
@@ -96,7 +96,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
     }
     setCadenceOverrides(updated)
     try {
-      localStorage.setItem("leger_subscription_cadence_overrides", JSON.stringify(updated))
+      localStorage.setItem("veril_subscription_cadence_overrides", JSON.stringify(updated))
       toast.success(`${merchantName.toUpperCase()} SET TO ${targetCadence.toUpperCase()}`)
     } catch (e) {}
 
@@ -116,7 +116,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
     const updated = Array.from(new Set([...dismissedMerchants, merchantName.toUpperCase()]))
     setDismissedMerchants(updated)
     try {
-      localStorage.setItem("leger_dismissed_subscriptions", JSON.stringify(updated))
+      localStorage.setItem("veril_dismissed_subscriptions", JSON.stringify(updated))
       toast.success(`${merchantName.toUpperCase()} EXCLUDED FROM RADAR`)
     } catch (e) {}
     setSelectedSubForDetails(null)
@@ -126,7 +126,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
   const handleResetDismissed = () => {
     setDismissedMerchants([])
     try {
-      localStorage.removeItem("leger_dismissed_subscriptions")
+      localStorage.removeItem("veril_dismissed_subscriptions")
       toast.success("RESTORED ALL EXCLUDED SUBSCRIPTIONS")
     } catch (e) {}
     syncRadarPreferencesToBackend([], cadenceOverrides)

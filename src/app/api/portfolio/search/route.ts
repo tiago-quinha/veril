@@ -128,7 +128,7 @@ export async function GET(req: Request) {
       (async () => {
         const cgUrl = `https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(query)}`;
         const res = await fetch(cgUrl, {
-          headers: { "User-Agent": "LEGER_OS/1.0" },
+          headers: { "User-Agent": "Veril/1.0" },
           next: { revalidate: 300 },
         });
 

@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils"
 import { useSystem } from "@/lib/SystemContext"
 import { getAIHeaders } from "@/lib/ai-client"
 
-interface LegerAIIntelligenceProps {
+interface VerilAIIntelligenceProps {
   cycleData: any
 }
 
-export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
+export function VerilAIIntelligence({ cycleData }: VerilAIIntelligenceProps) {
   const { profile, aiProvider, customApiKey, isPro, setSettingsActiveTab, setSubscriptionOnly, setSettingsOpen } = useSystem()
   const [analysis, setAnalysis] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -31,7 +31,7 @@ export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
   
   // Cache Key grounded in a stable data fingerprint (v3 forces cache-busting for the new prompt format)
   const fingerprint = `${Math.round(cycleData.currentBalance)}_${cycleData.categories.length}_${profile?.id || 'guest'}`
-  const cacheKey = `leger_insight_v3_${fingerprint}`
+  const cacheKey = `veril_insight_v3_${fingerprint}`
 
   const runAnalysis = async (force = false) => {
     // Check cache first if not forced
@@ -216,7 +216,7 @@ export function LegerAIIntelligence({ cycleData }: LegerAIIntelligenceProps) {
                         <button 
                           onClick={() => {
                             if (typeof window !== "undefined") {
-                              window.dispatchEvent(new CustomEvent("open-leger-ai"));
+                              window.dispatchEvent(new CustomEvent("open-veril-ai"));
                             }
                           }} 
                           className="px-3 py-1.5 border border-border bg-foreground text-background hover:bg-foreground/90 font-sans text-[9px] uppercase font-bold tracking-wider transition-colors cursor-pointer select-none"

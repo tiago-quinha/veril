@@ -44,9 +44,9 @@ export function OfflineSyncBanner() {
 
     window.addEventListener("online", handleOnline)
     window.addEventListener("offline", handleOffline)
-    window.addEventListener("leger_offline_mutation_queued", handleQueued)
-    window.addEventListener("leger_offline_sync_started", handleSyncStart)
-    window.addEventListener("leger_offline_sync_completed", handleSyncComplete)
+    window.addEventListener("veril_offline_mutation_queued", handleQueued)
+    window.addEventListener("veril_offline_sync_started", handleSyncStart)
+    window.addEventListener("veril_offline_sync_completed", handleSyncComplete)
 
     const cleanup = initOfflineSyncListeners(() => {
       refreshData()
@@ -55,9 +55,9 @@ export function OfflineSyncBanner() {
     return () => {
       window.removeEventListener("online", handleOnline)
       window.removeEventListener("offline", handleOffline)
-      window.removeEventListener("leger_offline_mutation_queued", handleQueued)
-      window.removeEventListener("leger_offline_sync_started", handleSyncStart)
-      window.removeEventListener("leger_offline_sync_completed", handleSyncComplete)
+      window.removeEventListener("veril_offline_mutation_queued", handleQueued)
+      window.removeEventListener("veril_offline_sync_started", handleSyncStart)
+      window.removeEventListener("veril_offline_sync_completed", handleSyncComplete)
       cleanup()
     }
   }, [refreshData])

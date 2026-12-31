@@ -856,7 +856,7 @@ function TransactionDraftCard({
   )
 }
 
-export function LegerAIAssistant() {
+export function VerilAIAssistant() {
   const { profile, user, refreshProfile, refreshData, currencySymbol, language, aiProvider, customApiKey, isPro, isLoading: isAuthLoading, isSettingsOpen, isAuditPanelOpen, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly } = useSystem()
   const pathname = usePathname()
   const sheetDragControls = useDragControls()
@@ -869,7 +869,7 @@ export function LegerAIAssistant() {
   const [suggestionsVisible, setSuggestionsVisible] = useState(true)
   const [isMobile, setIsMobile] = useState(false)
 
-  const sessionsStorageKey = `leger_chat_sessions_${profile?.id || "guest"}`
+  const sessionsStorageKey = `veril_chat_sessions_${profile?.id || "guest"}`
   const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 
   const activeSession = useMemo(() => {
@@ -995,7 +995,7 @@ export function LegerAIAssistant() {
     const isUrgentEvent = unclassified > 0 || velocity > 1.25 || budgetPct > 85 || isDeficitSpike
 
     // Check daily frequency cap in localStorage for routine telemetry
-    const lastSeenKey = `leger_pill_last_seen_${profile?.id || "default"}`
+    const lastSeenKey = `veril_pill_last_seen_${profile?.id || "default"}`
     let lastSeenTimestamp = 0
     try {
       lastSeenTimestamp = parseInt(localStorage.getItem(lastSeenKey) || "0", 10)
@@ -1144,8 +1144,8 @@ export function LegerAIAssistant() {
 
   useEffect(() => {
     const handleExpand = () => setIsPillExpanded(true)
-    window.addEventListener("leger_overrides_updated", handleExpand)
-    return () => window.removeEventListener("leger_overrides_updated", handleExpand)
+    window.addEventListener("veril_overrides_updated", handleExpand)
+    return () => window.removeEventListener("veril_overrides_updated", handleExpand)
   }, [])
 
   // Framer Motion animation values for side-edge snapping magnetism
@@ -1189,12 +1189,12 @@ export function LegerAIAssistant() {
   // 1. Initialise reactive global telemetry & open-event listeners
   useEffect(() => {
     if (typeof window !== "undefined") {
-      if ((window as any).__leger_cycle_telemetry) {
-        setTelemetry((window as any).__leger_cycle_telemetry)
+      if ((window as any).__veril_cycle_telemetry) {
+        setTelemetry((window as any).__veril_cycle_telemetry)
       }
 
       const handleTelemetryUpdate = () => {
-        setTelemetry((window as any).__leger_cycle_telemetry)
+        setTelemetry((window as any).__veril_cycle_telemetry)
       }
       const handleOpenAi = (e?: Event) => {
         setIsOpen(true)
@@ -1204,11 +1204,11 @@ export function LegerAIAssistant() {
         }
       }
 
-      window.addEventListener("leger_telemetry_updated", handleTelemetryUpdate)
-      window.addEventListener("open-leger-ai", handleOpenAi)
+      window.addEventListener("veril_telemetry_updated", handleTelemetryUpdate)
+      window.addEventListener("open-veril-ai", handleOpenAi)
       return () => {
-        window.removeEventListener("leger_telemetry_updated", handleTelemetryUpdate)
-        window.removeEventListener("open-leger-ai", handleOpenAi)
+        window.removeEventListener("veril_telemetry_updated", handleTelemetryUpdate)
+        window.removeEventListener("open-veril-ai", handleOpenAi)
       }
     }
   }, [])
@@ -1216,8 +1216,8 @@ export function LegerAIAssistant() {
   // Custom bridge window event listener to open chatbot from anywhere
   useEffect(() => {
     const handleOpen = () => setIsOpen(true)
-    window.addEventListener("open_leger_assistant", handleOpen)
-    return () => window.removeEventListener("open_leger_assistant", handleOpen)
+    window.addEventListener("open_veril_assistant", handleOpen)
+    return () => window.removeEventListener("open_veril_assistant", handleOpen)
   }, [])
 
   // Load chat sessions on user mount with 30-day auto-pruning
@@ -1230,7 +1230,7 @@ export function LegerAIAssistant() {
         parsedSessions = JSON.parse(raw)
       } else {
         // Migration from legacy single chat history
-        const legacyRaw = localStorage.getItem(`leger_chat_history_${profile?.id || "guest"}`)
+        const legacyRaw = localStorage.getItem(`veril_chat_history_${profile?.id || "guest"}`)
         if (legacyRaw) {
           try {
             const legacyMsgs = JSON.parse(legacyRaw)
@@ -1551,7 +1551,7 @@ export function LegerAIAssistant() {
         netDelta: 0
       }
 
-      const response = await fetch("/api/leger-ai/query", {
+      const response = await fetch("/api/veril-ai/query", {
         method: "POST",
         headers: getAIHeaders(aiProvider, customApiKey),
         signal: controller.signal,
@@ -1603,12 +1603,12 @@ export function LegerAIAssistant() {
           try {
             let updatedOverrides: any[] = []
             if (!data.override.reset) {
-              const existing = profile?.projection_overrides || JSON.parse(localStorage.getItem("leger_cycle_overrides") || "[]")
+              const existing = profile?.projection_overrides || JSON.parse(localStorage.getItem("veril_cycle_overrides") || "[]")
               updatedOverrides = existing.filter((o: any) => o.categoryId !== data.override.categoryId)
               updatedOverrides.push(data.override)
             }
             
-            localStorage.setItem("leger_cycle_overrides", JSON.stringify(updatedOverrides))
+            localStorage.setItem("veril_cycle_overrides", JSON.stringify(updatedOverrides))
             
             if (user) {
               await supabase
@@ -1618,7 +1618,7 @@ export function LegerAIAssistant() {
               await refreshProfile()
             }
             
-            window.dispatchEvent(new Event("leger_overrides_updated"))
+            window.dispatchEvent(new Event("veril_overrides_updated"))
             toast.success("AI projection overrides updated successfully!")
           } catch (e) {
              console.error("Failed to commit habit override: ", e)
@@ -2188,7 +2188,7 @@ export function LegerAIAssistant() {
                               status={msg.actionStatus || "pending"}
                               appliedSummary={msg.actionSummary}
                               onConfirm={async () => {
-                                const res = await fetch("/api/leger-ai/action", {
+                                const res = await fetch("/api/veril-ai/action", {
                                   method: "POST",
                                   headers: { "Content-Type": "application/json" },
                                   body: JSON.stringify({ actions: msg.actions }),
@@ -2414,7 +2414,7 @@ export function LegerAIAssistant() {
             ? "bottom-[calc(6.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] sm:bottom-24"
             : "bottom-[calc(4.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] sm:bottom-20"
 
-          if (isOpen || isSettingsOpen || isAuditPanelOpen || pathname === "/leger-ai" || pathname === "/memory") {
+          if (isOpen || isSettingsOpen || isAuditPanelOpen || pathname === "/veril-ai" || pathname === "/memory") {
             return null
           }
 

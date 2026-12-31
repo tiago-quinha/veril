@@ -1,5 +1,5 @@
 /**
- * LEGER_OS Live Financial Web Search Engine
+ * Veril Live Financial Web Search Engine
  * Provides real-time external macro grounding (interest rates, inflation, merchant pricing, earnings).
  */
 

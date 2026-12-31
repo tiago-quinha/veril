@@ -1,6 +1,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react"
+import { NATIVE_APP_ID, NATIVE_BANK_SYNC } from "@/lib/native-app"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
@@ -27,7 +28,7 @@ const FeedbackDrawer = dynamic(
 )
 
 const BankSyncPlugin = typeof window !== "undefined" && Capacitor.isNativePlatform()
-  ? registerPlugin<any>("LegerBankSync")
+  ? registerPlugin<any>(NATIVE_BANK_SYNC)
   : null
 
 interface SystemContextType {
@@ -140,7 +141,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const [chartCurve, setChartCurveState] = useState<ChartCurveType>(() => {
     if (typeof window !== "undefined") {
       try {
-        const saved = localStorage.getItem("leger_chart_curve")
+        const saved = localStorage.getItem("veril_chart_curve")
         if (saved && ["stepAfter", "natural", "monotone", "linear"].includes(saved)) {
           return saved as ChartCurveType
         }
@@ -152,12 +153,12 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   // Load chart curve preference from localStorage / profile (defaults to stepAfter)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("leger_chart_curve")
+      const saved = localStorage.getItem("veril_chart_curve")
       if (saved && ["stepAfter", "natural", "monotone", "linear"].includes(saved)) {
         setChartCurveState(saved as ChartCurveType)
       } else if (profile?.chart_curve && ["stepAfter", "natural", "monotone", "linear"].includes(profile.chart_curve)) {
         setChartCurveState(profile.chart_curve as ChartCurveType)
-        localStorage.setItem("leger_chart_curve", profile.chart_curve)
+        localStorage.setItem("veril_chart_curve", profile.chart_curve)
       } else {
         setChartCurveState("stepAfter")
       }
@@ -167,7 +168,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const setChartCurve = (newCurve: ChartCurveType) => {
     setChartCurveState(newCurve)
     try {
-      localStorage.setItem("leger_chart_curve", newCurve)
+      localStorage.setItem("veril_chart_curve", newCurve)
     } catch {}
     if (user?.id) {
       supabase
@@ -182,7 +183,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     setSidebarCollapsed(prev => {
       const next = !prev
       try {
-        localStorage.setItem("leger_sidebar_collapsed", next ? "true" : "false")
+        localStorage.setItem("veril_sidebar_collapsed", next ? "true" : "false")
       } catch {}
       return next
     })
@@ -227,7 +228,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     const initAuth = async () => {
       try {
         try {
-          const cached = localStorage.getItem("leger_cached_profile")
+          const cached = localStorage.getItem("veril_cached_profile")
           if (cached && isMounted) setProfile(JSON.parse(cached))
         } catch {}
 
@@ -277,7 +278,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           if (isMounted && profile) {
             setProfile(profile)
             try {
-              localStorage.setItem("leger_cached_profile", JSON.stringify(profile))
+              localStorage.setItem("veril_cached_profile", JSON.stringify(profile))
             } catch {}
 
             // Silent native Android device sync
@@ -311,7 +312,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           }
         } else {
           try {
-            localStorage.removeItem("leger_cached_profile")
+            localStorage.removeItem("veril_cached_profile")
           } catch {}
         }
       } catch (err) {
@@ -353,7 +354,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         if (isMounted && profile) {
           setProfile(profile)
           try {
-            localStorage.setItem("leger_cached_profile", JSON.stringify(profile))
+            localStorage.setItem("veril_cached_profile", JSON.stringify(profile))
           } catch {}
 
           // Silent native Android device sync
@@ -386,7 +387,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         if (isMounted) {
           setProfile(null)
           try {
-            localStorage.removeItem("leger_cached_profile")
+            localStorage.removeItem("veril_cached_profile")
           } catch {}
         }
       }
@@ -399,7 +400,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== "undefined" && Capacitor.isNativePlatform()) {
       App.addListener("appUrlOpen", async (event: { url: string }) => {
         try {
-          if (event.url.includes("auth/callback") || event.url.includes("code=") || event.url.includes("access_token=") || event.url.includes("com.legeros.app")) {
+          if (event.url.includes("auth/callback") || event.url.includes("code=") || event.url.includes("access_token=") || event.url.includes(NATIVE_APP_ID)) {
             // Close the Chrome Custom Tab / ASWebAuthenticationSession cleanly
             import("@capacitor/browser").then(({ Browser }) => Browser.close().catch(() => {})).catch(() => {})
 
@@ -479,7 +480,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined") return
 
     try {
-      const saved = localStorage.getItem("leger_sidebar_collapsed")
+      const saved = localStorage.getItem("veril_sidebar_collapsed")
       if (saved !== null) {
         setSidebarCollapsed(saved === "true")
       } else if (window.innerWidth >= 768 && window.innerWidth < 1024) {
@@ -489,7 +490,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
     const handleResize = () => {
       try {
-        const saved = localStorage.getItem("leger_sidebar_collapsed")
+        const saved = localStorage.getItem("veril_sidebar_collapsed")
         if (saved === null) {
           if (window.innerWidth >= 768 && window.innerWidth < 1024) {
             setSidebarCollapsed(true)
@@ -520,14 +521,14 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     if (updatedProfile) {
       setProfile(updatedProfile)
       try {
-        localStorage.setItem("leger_cached_profile", JSON.stringify(updatedProfile))
+        localStorage.setItem("veril_cached_profile", JSON.stringify(updatedProfile))
       } catch {}
     }
   }
 
   const signOut = async () => {
     try {
-      localStorage.removeItem("leger_cached_profile")
+      localStorage.removeItem("veril_cached_profile")
       localStorage.removeItem("veril_native_session_backup")
     } catch {}
     await supabase.auth.signOut()

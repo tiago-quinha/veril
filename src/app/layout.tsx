@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { STORAGE_MIGRATION_SCRIPT } from "@/lib/storage-migration";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SystemProvider } from "@/lib/SystemContext";
@@ -155,7 +156,7 @@ const JSON_LD = {
       logo: "https://getveril.com/icon-512.png",
       sameAs: [
         "https://www.tiktok.com/@getveril",
-        "https://github.com/tiago-quinha/LEGER_OS",
+        "https://github.com/tiago-quinha/veril",
       ],
     },
     {
@@ -181,6 +182,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: STORAGE_MIGRATION_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}

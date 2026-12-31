@@ -1,13 +1,14 @@
 "use client"
 
 import { Capacitor, registerPlugin } from "@capacitor/core"
+import { NATIVE_WIDGET } from "@/lib/native-app"
 
-interface LegerWidgetPluginInterface {
+interface VerilWidgetPluginInterface {
   updateWidgetData: (options: Record<string, string>) => Promise<void>
 }
 
-const LegerWidget = typeof window !== "undefined" && Capacitor.isNativePlatform()
-  ? registerPlugin<LegerWidgetPluginInterface>("LegerWidget")
+const VerilWidget = typeof window !== "undefined" && Capacitor.isNativePlatform()
+  ? registerPlugin<VerilWidgetPluginInterface>(NATIVE_WIDGET)
   : null
 
 export interface WidgetSyncData {
@@ -31,7 +32,7 @@ export interface WidgetSyncData {
  * Pushes live financial telemetry to native Android home screen widgets
  */
 export async function syncWidgetData(data: WidgetSyncData): Promise<void> {
-  if (!LegerWidget) return
+  if (!VerilWidget) return
 
   try {
     const payload: Record<string, string> = {}
@@ -51,7 +52,7 @@ export async function syncWidgetData(data: WidgetSyncData): Promise<void> {
     if (data.mainGraphPoints !== undefined) payload.mainGraphPoints = String(data.mainGraphPoints)
     if (data.portfolioGraphPoints !== undefined) payload.portfolioGraphPoints = String(data.portfolioGraphPoints)
 
-    await LegerWidget.updateWidgetData(payload)
+    await VerilWidget.updateWidgetData(payload)
   } catch (e) {
     console.warn("[Widget Sync Warning]:", e)
   }
@@ -61,7 +62,7 @@ export async function syncWidgetData(data: WidgetSyncData): Promise<void> {
  * Global background sync for 24H portfolio intraday candles
  */
 export async function syncPortfolioWidgetGlobal(currencySymbol = "€"): Promise<void> {
-  if (!LegerWidget) return
+  if (!VerilWidget) return
   try {
     const res = await fetch("/api/portfolio/intraday")
     if (!res.ok) return

@@ -9,8 +9,8 @@ import { useSystem } from "@/lib/SystemContext"
 import { useWebPush } from "@/hooks/useWebPush"
 import { cn } from "@/lib/utils"
 
-const LegerAIAssistant = dynamic(
-  () => import("@/components/LegerAIAssistant").then((m) => m.LegerAIAssistant),
+const VerilAIAssistant = dynamic(
+  () => import("@/components/VerilAIAssistant").then((m) => m.VerilAIAssistant),
   { ssr: false }
 )
 
@@ -59,7 +59,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <Toaster />
-      <LegerAIAssistant />
+      <VerilAIAssistant />
     </div>
   )
 }

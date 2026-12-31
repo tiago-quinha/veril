@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase-server"
 import { fetchAllUserExpenses } from "@/lib/supabase-queries"
-import { LegerAIPageView } from "@/components/LegerAIPageView"
+import { VerilAIPageView } from "@/components/VerilAIPageView"
 import { getCycles } from "@/lib/cycles"
 import { redirect } from "next/navigation"
 
@@ -10,7 +10,7 @@ interface PageProps {
   searchParams: Promise<{ cycleId?: string }>
 }
 
-export default async function LegerAIPage({ searchParams }: PageProps) {
+export default async function VerilAIPage({ searchParams }: PageProps) {
   const params = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -42,7 +42,7 @@ export default async function LegerAIPage({ searchParams }: PageProps) {
   })
 
   return (
-    <LegerAIPageView 
+    <VerilAIPageView 
       cycleData={selectedCycle}
       expenses={expenses || []}
       categories={categoriesRes.data || []}

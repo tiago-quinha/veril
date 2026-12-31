@@ -1,5 +1,5 @@
 /**
- * LEGER_OS EMPIRICAL USER-CALIBRATED PROJECTION ENGINE
+ * Veril EMPIRICAL USER-CALIBRATED PROJECTION ENGINE
  * 
  * An institutional-grade forecasting engine that self-calibrates to each individual
  * user's empirical spending distributions, inter-arrival frequencies, and variance.
@@ -127,8 +127,8 @@ export function invalidateProjectionCache() {
   memoryProjectionCache.clear()
   if (typeof window !== "undefined") {
     try {
-      localStorage.removeItem("leger_cached_projection_v3")
-      localStorage.removeItem("leger_cached_projection_v4")
+      localStorage.removeItem("veril_cached_projection_v3")
+      localStorage.removeItem("veril_cached_projection_v4")
     } catch {}
   }
 }
@@ -147,7 +147,7 @@ export function runEmpiricalProjection(params: ProjectionSimulationParams): Proj
   // 2. Check LocalStorage Cache (Browser Environment)
   if (typeof window !== "undefined") {
     try {
-      const stored = localStorage.getItem("leger_cached_projection_v4")
+      const stored = localStorage.getItem("veril_cached_projection_v4")
       if (stored) {
         const parsed = JSON.parse(stored) as ProjectionSimulationResult
         if (parsed && parsed.cacheKey === cacheKey) {
@@ -167,7 +167,7 @@ export function runEmpiricalProjection(params: ProjectionSimulationParams): Proj
   memoryProjectionCache.set(cacheKey, result)
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem("leger_cached_projection_v4", JSON.stringify(result))
+      localStorage.setItem("veril_cached_projection_v4", JSON.stringify(result))
     } catch {
       // LocalStorage quota full or private browsing
     }
@@ -205,7 +205,7 @@ function executeEmpiricalComputation(
     typeof window !== "undefined"
       ? (() => {
           try {
-            const stored = localStorage.getItem("leger_dismissed_subscriptions")
+            const stored = localStorage.getItem("veril_dismissed_subscriptions")
             return stored ? JSON.parse(stored) : []
           } catch {
             return []

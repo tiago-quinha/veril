@@ -1,12 +1,12 @@
 /**
- * LEGER_OS ENCYCLOPEDIC APPLICATION ARCHITECTURE & UI KNOWLEDGE BASE (GROUND TRUTH)
+ * Veril ENCYCLOPEDIC APPLICATION ARCHITECTURE & UI KNOWLEDGE BASE (GROUND TRUTH)
  * 
- * Deep, comprehensive system grounding injected into the Leger AI synthesis prompt.
+ * Deep, comprehensive system grounding injected into the Veril AI synthesis prompt.
  * Ensures the assistant knows 100% of the application's features, data models,
  * exact UI controls, math formulas, numbers, and operational directives.
  */
 
-export const LEGER_OS_KNOWLEDGE_BASE = `
+export const VERIL_KNOWLEDGE_BASE = `
 ================================================================================
 VERIL PAYDAY-CYCLE PERSONAL FINANCE — ENCYCLOPEDIC KNOWLEDGE BASE (GROUND TRUTH)
 ================================================================================

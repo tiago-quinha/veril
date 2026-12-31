@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from "react"
+import { NATIVE_BANK_SYNC } from "@/lib/native-app"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   CalendarDays,
@@ -18,7 +19,7 @@ import {
   BellRing,
   Wallet,
 } from "lucide-react"
-import { LegerLogo } from "@/components/LegerLogo"
+import { VerilLogo } from "@/components/VerilLogo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -104,7 +105,7 @@ export function OnboardingView() {
   // Passive scan of installed apps on Android — NEVER auto-jumps to Android system settings!
   useEffect(() => {
     if (typeof window !== "undefined" && Capacitor.isNativePlatform()) {
-      const BankSync = registerPlugin<any>("LegerBankSync")
+      const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
       if (!BankSync) return
       setIsLoadingNativeApps(true)
 
@@ -216,10 +217,10 @@ export function OnboardingView() {
       : [...selectedBankApps, target]
     setSelectedBankApps(next)
     if (typeof window !== "undefined") {
-      localStorage.setItem(`leger_monitored_banks_${user?.id || "default"}`, JSON.stringify(next))
+      localStorage.setItem(`veril_monitored_banks_${user?.id || "default"}`, JSON.stringify(next))
     }
     if (Capacitor.isNativePlatform()) {
-      const BankSync = registerPlugin<any>("LegerBankSync")
+      const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
       BankSync?.setSelectedBankPackages({ packages: next }).catch(() => {})
     }
   }
@@ -286,7 +287,7 @@ export function OnboardingView() {
       toast.info("Auto-capture runs natively on the Android app.")
       return
     }
-    const BankSync = registerPlugin<any>("LegerBankSync")
+    const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
     const targetId = await getUserId()
     try {
       await BankSync?.setSelectedBankPackages({ packages: selectedBankApps, userId: targetId })
@@ -309,7 +310,7 @@ export function OnboardingView() {
     const targetId = await getUserId()
     if (targetId) {
       if (Capacitor.isNativePlatform() && selectedBankApps.length > 0) {
-        const BankSync = registerPlugin<any>("LegerBankSync")
+        const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
         BankSync?.setSelectedBankPackages({ packages: selectedBankApps, userId: targetId }).catch(() => {})
         BankSync?.setSyncContext({ userId: targetId, baseUrl: "https://getveril.com" }).catch(() => {})
       }
@@ -358,13 +359,13 @@ export function OnboardingView() {
               </button>
               <div className="h-3.5 w-px bg-border/60" />
               <div className="flex items-center gap-1.5">
-                <LegerLogo size={18} variant="blade" />
+                <VerilLogo size={18} variant="blade" />
                 <span className="font-black text-xs tracking-wider uppercase text-foreground">VERIL</span>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <LegerLogo size={20} variant="blade" />
+              <VerilLogo size={20} variant="blade" />
               <span className="font-black text-xs tracking-wider uppercase text-foreground">VERIL</span>
             </div>
           )}

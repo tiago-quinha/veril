@@ -1,5 +1,5 @@
 /**
- * LEGER_OS // Financial Market Trading Session & Snapshot Date Resolver
+ * Veril // Financial Market Trading Session & Snapshot Date Resolver
  * 
  * In global finance, equity/stock exchanges (NYSE, NASDAQ, Euronext, LSE) trade Monday-Friday.
  * From US market close (21:00 UTC) through overnight post-market and early morning (00:00 - 08:00 UTC),

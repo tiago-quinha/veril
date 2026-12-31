@@ -6,7 +6,7 @@ import {
   Apple, Smartphone, Zap, ShieldCheck, ArrowRight, Copy, Check, 
   Terminal, Sparkles, ExternalLink, Cpu, ChevronRight, Play, RefreshCw
 } from "lucide-react"
-import { LegerLogo } from "@/components/LegerLogo"
+import { VerilLogo } from "@/components/VerilLogo"
 import { Button } from "@/components/ui/button"
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
@@ -45,7 +45,7 @@ export default function ApplePayShortcutsPage() {
       <header className="border-b border-border bg-card/60 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-[1500px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
-            <LegerLogo size={32} variant="blade" className="transition-transform group-hover:scale-105" />
+            <VerilLogo size={32} variant="blade" className="transition-transform group-hover:scale-105" />
             <div>
               <span className="text-sm font-bold uppercase tracking-tighter block leading-none">VERIL</span>
               <span className="text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">Shortcuts Gateway</span>

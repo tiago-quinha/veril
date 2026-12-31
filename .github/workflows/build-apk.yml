@@ -55,7 +55,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LEGER_OS-debug.apk
+          name: veril-debug.apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Create GitHub Release
@@ -63,14 +63,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: android/app/build/outputs/apk/debug/app-debug.apk
-          name: LEGER_OS ${{ github.ref_name }}
+          name: Veril ${{ github.ref_name }}
           body: |
-            ## 📱 LEGER_OS Android Native Build
+            ## 📱 Veril Android Native Build
             
             ### Installation:
             1. Download `app-debug.apk` below to your Android phone.
             2. Open the downloaded file and tap **Install** (allow installation from unknown sources if prompted).
-            3. Launch **LEGER_OS** and grant the **Notification Listener** permission during onboarding.
+            3. Launch **Veril** and grant the **Notification Listener** permission during onboarding.
             
             *Empirical Financial Intelligence & Zero-Credential Bank Ingestion.*
           draft: false

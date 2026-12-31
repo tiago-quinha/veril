@@ -2,7 +2,7 @@ import { Capacitor } from "@capacitor/core"
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics"
 
 /**
- * Unified Haptic Feedback Engine for LEGER_OS
+ * Unified Haptic Feedback Engine for Veril
  * Uses native @capacitor/haptics on Android/iOS Capacitor APK,
  * with graceful fallback to navigator.vibrate on Android Chrome / PWA.
  */

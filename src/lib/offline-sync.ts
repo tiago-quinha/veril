@@ -19,20 +19,62 @@ interface ParsedReceiptItem {
   suggestedCategory?: string
 }
 
-const DB_NAME = "leger_offline_vault"
+const DB_NAME = "veril_offline_vault"
+const PREVIOUS_DB_NAME = "leger_offline_vault"
 const STORE_MUTATIONS = "mutations"
 const STORE_RECEIPTS = "offline_receipts"
 const DB_VERSION = 1
 
+let previousVaultMove: Promise<void> | null = null
+
 /**
  * Opens or initializes the local IndexedDB offline storage
  */
-function openOfflineDB(): Promise<IDBDatabase> {
+async function openOfflineDB(): Promise<IDBDatabase> {
+  const db = await openVault(DB_NAME)
+  previousVaultMove ??= movePreviousVault(db).catch(() => {
+    previousVaultMove = null
+  })
+  await previousVaultMove
+  return db
+}
+
+/**
+ * Moves changes queued offline before the rename, then deletes the previous database.
+ * It is deleted only after its contents are safely stored in the current one.
+ */
+async function movePreviousVault(db: IDBDatabase): Promise<void> {
+  const existing = await window.indexedDB.databases()
+  if (!existing.some((d) => d.name === PREVIOUS_DB_NAME)) return
+
+  const previous = await openVault(PREVIOUS_DB_NAME)
+  try {
+    for (const name of [STORE_MUTATIONS, STORE_RECEIPTS]) {
+      const rows = await new Promise<unknown[]>((resolve, reject) => {
+        const request = previous.transaction(name, "readonly").objectStore(name).getAll()
+        request.onsuccess = () => resolve(request.result || [])
+        request.onerror = () => reject(request.error)
+      })
+      const tx = db.transaction(name, "readwrite")
+      rows.forEach((row) => tx.objectStore(name).put(row))
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+        tx.onabort = () => reject(tx.error)
+      })
+    }
+  } finally {
+    previous.close()
+  }
+  window.indexedDB.deleteDatabase(PREVIOUS_DB_NAME)
+}
+
+function openVault(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof window === "undefined" || !window.indexedDB) {
       return reject(new Error("IndexedDB not available"))
     }
-    const request = window.indexedDB.open(DB_NAME, DB_VERSION)
+    const request = window.indexedDB.open(name, DB_VERSION)
 
     request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
       const target = event.target as IDBOpenDBRequest
@@ -76,16 +118,16 @@ export async function enqueueOfflineMutation(mutation: Omit<OfflineMutation, "id
   } catch {
     // Fallback to localStorage
     try {
-      const raw = localStorage.getItem("leger_offline_mutations") || "[]"
+      const raw = localStorage.getItem("veril_offline_mutations") || "[]"
       const list: OfflineMutation[] = JSON.parse(raw)
       list.push(fullMutation)
-      localStorage.setItem("leger_offline_mutations", JSON.stringify(list))
+      localStorage.setItem("veril_offline_mutations", JSON.stringify(list))
     } catch {}
   }
 
   // Trigger custom event for reactive UI updates
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("leger_offline_mutation_queued", { detail: fullMutation }))
+    window.dispatchEvent(new CustomEvent("veril_offline_mutation_queued", { detail: fullMutation }))
   }
 
   return id
@@ -107,7 +149,7 @@ export async function getPendingMutations(): Promise<OfflineMutation[]> {
     return result
   } catch {
     try {
-      const raw = localStorage.getItem("leger_offline_mutations") || "[]"
+      const raw = localStorage.getItem("veril_offline_mutations") || "[]"
       return JSON.parse(raw)
     } catch {
       return []
@@ -130,15 +172,15 @@ export async function removeMutation(id: string): Promise<void> {
     })
   } catch {
     try {
-      const raw = localStorage.getItem("leger_offline_mutations") || "[]"
+      const raw = localStorage.getItem("veril_offline_mutations") || "[]"
       const list: OfflineMutation[] = JSON.parse(raw)
       const filtered = list.filter(m => m.id !== id)
-      localStorage.setItem("leger_offline_mutations", JSON.stringify(filtered))
+      localStorage.setItem("veril_offline_mutations", JSON.stringify(filtered))
     } catch {}
   }
 
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("leger_offline_mutation_synced", { detail: { id } }))
+    window.dispatchEvent(new CustomEvent("veril_offline_mutation_synced", { detail: { id } }))
   }
 }
 
@@ -160,7 +202,7 @@ export async function flushOfflineQueue(onSuccessCallback?: () => void): Promise
   let failed = 0
 
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("leger_offline_sync_started", { detail: { count: mutations.length } }))
+    window.dispatchEvent(new CustomEvent("veril_offline_sync_started", { detail: { count: mutations.length } }))
   }
 
   for (const mut of mutations) {
@@ -212,7 +254,7 @@ export async function flushOfflineQueue(onSuccessCallback?: () => void): Promise
     toast.success(`⚡ Synced ${processed} offline change${processed > 1 ? "s" : ""} to ledger`)
     if (onSuccessCallback) onSuccessCallback()
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("leger_offline_sync_completed", { detail: { processed, failed } }))
+      window.dispatchEvent(new CustomEvent("veril_offline_sync_completed", { detail: { processed, failed } }))
     }
   }
 

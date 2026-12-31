@@ -1,5 +1,5 @@
 /**
- * LEGER_OS Cadence & Subscription Detection Engine
+ * Veril Cadence & Subscription Detection Engine
  * High-precision algorithm to identify recurring bills, subscriptions, and silent price hikes.
  * 
  * 4-Layer Detection Architecture:

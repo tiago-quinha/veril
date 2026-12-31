@@ -10,7 +10,7 @@ import android.util.Log;
 import java.util.Calendar;
 
 public class LegerScheduler {
-    private static final String TAG = "LEGER_SCHEDULER";
+    private static final String TAG = "VERIL_SCHEDULER";
 
     public static final int REQ_CODE_MORNING = 1001;
     public static final int REQ_CODE_EVENING = 1002;

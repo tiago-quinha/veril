@@ -65,7 +65,7 @@ export async function GET(request: Request) {
       ])
 
       const csvContent = [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\r\n")
-      const filename = `leger_transactions_${new Date().toISOString().split("T")[0]}.csv`
+      const filename = `veril_transactions_${new Date().toISOString().split("T")[0]}.csv`
 
       return new NextResponse(csvContent, {
         headers: {
@@ -90,7 +90,7 @@ export async function GET(request: Request) {
       ])
 
       const csvContent = [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\r\n")
-      const filename = `leger_portfolio_${new Date().toISOString().split("T")[0]}.csv`
+      const filename = `veril_portfolio_${new Date().toISOString().split("T")[0]}.csv`
 
       return new NextResponse(csvContent, {
         headers: {

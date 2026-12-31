@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase-server"
 import { fetchAllUserExpenses } from "@/lib/supabase-queries"
-import { LegerAIPageView } from "@/components/LegerAIPageView"
+import { VerilAIPageView } from "@/components/VerilAIPageView"
 import { getCycles } from "@/lib/cycles"
 import { normalizeJournal } from "@/lib/journal-utils"
 import { redirect } from "next/navigation"
@@ -58,7 +58,7 @@ export default async function MemoryPage({ searchParams }: PageProps) {
   const initialMemories = normalizeJournal(profileRes.data?.ai_journal)
 
   return (
-    <LegerAIPageView 
+    <VerilAIPageView 
       cycleData={selectedCycle}
       expenses={expenses || []}
       categories={categoriesRes.data || []}

@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from "react"
+import { NATIVE_BANK_SYNC } from "@/lib/native-app"
 import { 
   Smartphone, Apple, Check, Copy, ShieldCheck, 
   Terminal, Search, Filter, RotateCcw, Laptop, Layers, Bell, Send, Building2
@@ -124,7 +125,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
   // Load saved bank selections & scan native installed apps on Android device
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(`leger_monitored_banks_${user?.id || "default"}`)
+      const saved = localStorage.getItem(`veril_monitored_banks_${user?.id || "default"}`)
       if (saved) {
         try {
           const parsed = JSON.parse(saved)
@@ -134,7 +135,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
 
       // Check native Capacitor platform
       if (Capacitor.isNativePlatform()) {
-        const BankSync = registerPlugin<any>("LegerBankSync")
+        const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
         if (BankSync) {
           BankSync.isNotificationAccessGranted().then((res: any) => {
             setHasNotificationAccess(!!res.granted)
@@ -179,10 +180,10 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
   const saveSelectedBanks = (newBanks: string[]) => {
     setSelectedBanks(newBanks)
     if (typeof window !== "undefined") {
-      localStorage.setItem(`leger_monitored_banks_${user?.id || "default"}`, JSON.stringify(newBanks))
+      localStorage.setItem(`veril_monitored_banks_${user?.id || "default"}`, JSON.stringify(newBanks))
     }
     if (Capacitor.isNativePlatform()) {
-      const BankSync = registerPlugin<any>("LegerBankSync")
+      const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
       BankSync?.setSelectedBankPackages({ 
         packages: newBanks,
         userId: user?.id,
@@ -193,7 +194,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
 
   const handleOpenNativeSettings = () => {
     if (Capacitor.isNativePlatform()) {
-      const BankSync = registerPlugin<any>("LegerBankSync")
+      const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
       BankSync?.openNotificationAccessSettings().then(() => {
         toast.info("Enable Veril in Device & App Notifications settings.")
       }).catch(() => {
@@ -209,7 +210,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
     }
     setIsSyncingNotifications(true)
     try {
-      const BankSync = registerPlugin<any>("LegerBankSync")
+      const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
       const res = await BankSync?.syncActiveNotifications?.()
       if (res?.success) {
         if (res.processedCount > 0) {

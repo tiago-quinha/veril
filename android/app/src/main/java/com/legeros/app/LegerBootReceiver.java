@@ -6,7 +6,7 @@ import android.content.Intent;
 import android.util.Log;
 
 public class LegerBootReceiver extends BroadcastReceiver {
-    private static final String TAG = "LEGER_BOOT_RECEIVER";
+    private static final String TAG = "VERIL_BOOT_RECEIVER";
 
     @Override
     public void onReceive(Context context, Intent intent) {

@@ -489,9 +489,9 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
       const a = document.createElement("a")
       a.href = url
       a.download = type === "transactions" 
-        ? `leger_transactions_${new Date().toISOString().split("T")[0]}.csv`
+        ? `veril_transactions_${new Date().toISOString().split("T")[0]}.csv`
         : type === "portfolio"
-        ? `leger_portfolio_${new Date().toISOString().split("T")[0]}.csv`
+        ? `veril_portfolio_${new Date().toISOString().split("T")[0]}.csv`
         : `veril_vault_backup_${new Date().toISOString().split("T")[0]}.json`
       document.body.appendChild(a)
       a.click()
