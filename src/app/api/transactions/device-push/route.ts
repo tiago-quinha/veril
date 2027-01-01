@@ -8,7 +8,10 @@ import {
   notifyPaydayCaptured, 
   notifyCategoryBudgetThreshold 
 } from "@/lib/server-notifications"
-import { updateAndCacheUserTelemetry } from "@/lib/server-telemetry"
+import { calculateServerTelemetry, updateAndCacheUserTelemetry } from "@/lib/server-telemetry"
+import { captureMessage } from "@/lib/capture-message"
+import { walletBalance } from "@/lib/wallets"
+import { cache } from "@/lib/cache"
 import { evaluateNotificationLayers } from "@/lib/notification-filter-engine"
 
 const supabaseAdmin = getAdminClient()
@@ -450,6 +453,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Failed to persist transaction to database", details: insertErr.message }, { status: 500 })
     }
 
+    // What this payment leaves: shown in the capture notification
+    let afterPayment: string | null = null
+    if (finalAmount < 0) {
+      try {
+        const symbol = userProfile?.currency === "USD" ? "$" : userProfile?.currency === "GBP" ? "£" : "€"
+        if (walletId) {
+          const [{ data: card }, { data: cardTxs }] = await Promise.all([
+            supabaseAdmin.from("wallets").select("id, name, opening_balance, opening_date").eq("id", walletId).single(),
+            supabaseAdmin.from("tracker_expense").select("amount, date, wallet_id").eq("user_id", userId).eq("wallet_id", walletId),
+          ])
+          if (card) afterPayment = captureMessage(symbol, { card: { name: card.name, balance: walletBalance(card, cardTxs || []) } })
+        } else {
+          cache.delete(`telemetry:${userId}:now`) // must include the row just inserted
+          const telemetry: any = await calculateServerTelemetry(supabaseAdmin, userId)
+          afterPayment = captureMessage(symbol, { safeDaily: telemetry?.safeDailySpend })
+        }
+      } catch (err) {
+        console.error("[Device Push] could not compute the after-payment line:", err)
+      }
+    }
+
     // 8. Trigger Web Push Notification to User Phone / Browser
     try {
       const KNOWN_BANK_NAMES = [
@@ -478,11 +502,11 @@ export async function POST(request: Request) {
       const bankTitle = bank_app ? bank_app.charAt(0).toUpperCase() + bank_app.slice(1) : "Bank Alert"
 
       const isInflow = finalAmount > 0
-      const defaultBody = isInflow 
+      const defaultBody = afterPayment ?? (isInflow 
         ? "Inflow detected · Tap to review & categorize." 
         : isGenericMerchant 
         ? "Tap to identify store & categorize." 
-        : "Transaction logged in Veril · Tap to view."
+        : "Transaction logged in Veril · Tap to view.")
 
       // 8. Trigger Web Push Notification to User Phone / Browser (Skip if source is native_android_listener or offline retry)
       if (source !== "native_android_listener" && !is_retry) {
@@ -535,6 +559,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message: "Transaction logged successfully",
+      capture_message: afterPayment,
       transaction: insertedTx,
       meta: {
         source,

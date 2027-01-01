@@ -477,6 +477,11 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                         displayMsg = isInflow ? "Inflow logged in Veril · Tap to view." : "Transaction logged in Veril · Tap to view.";
                     }
 
+                    // What is left after this payment, when the server can tell
+                    if (!isInflow && !resJson.isNull("capture_message")) {
+                        displayMsg = resJson.optString("capture_message", displayMsg);
+                    }
+
                     showNativeNotificationStatic(context, displayTitle, displayMsg, idempotencyKey, txId);
                 }
                 return true;

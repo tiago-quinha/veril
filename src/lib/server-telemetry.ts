@@ -3,6 +3,8 @@ import { getCycles } from "./cycles"
 import { cache } from "./cache"
 import { runEmpiricalProjection } from "./projection-engine"
 import { fetchAllUserExpenses } from "./supabase-queries"
+import { buildCycleBriefing } from "./briefing-engine"
+import { mainBalance } from "./wallets"
 
 export async function calculateServerTelemetry(supabase: SupabaseClient, userId: string, clientDateStr?: string) {
   const cacheKey = `telemetry:${userId}:${clientDateStr || 'now'}`;
@@ -275,7 +277,19 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
     .slice(0, 10)
     .map(e => ({ date: e.date, merchant: e.merchant, amount: parseFloat(e.amount), category_id: e.category_id, is_anomaly: e.is_anomaly }))
 
+  // The same "safe per day" the dashboard shows
+  const budgetSum = categoriesDetailed.filter(c => c.value > 0).reduce((sum, c) => sum + (c.limit || 0), 0)
+  const safeDailySpend = buildCycleBriefing({
+    expenses, totalOut, totalIn, cleanTotalOut, daysElapsed, totalDaysInCycle, velocity,
+    projectedSurplus, estimatedFinalBalance,
+    effectiveTargetSpend: budgetSum > 0 ? budgetSum : targetMonthlySpend,
+    availableBalance: balances.length > 0 ? mainBalance(balances, allExpenses) : undefined,
+    upcomingBills: (expertProjection.upcomingBills || []).map((b: any) => ({ date: b.dateStr, merchant: b.merchant, amount: b.amount })),
+    currencySymbol: "", isCurrentCycle, startDate: new Date(currentCycle.startDate), today,
+  }).safeDailySpend
+
   const result = {
+    safeDailySpend,
     totalIn,
     totalOut,
     cleanTotalOut,
