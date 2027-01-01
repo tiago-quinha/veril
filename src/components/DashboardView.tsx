@@ -1212,6 +1212,7 @@ export function DashboardView({
       projectedSurplus: projectedTotalIn - projectedTotalOut,
       estimatedFinalBalance,
       effectiveTargetSpend,
+      availableBalance: balances.length > 0 ? cycleEndBalance : undefined,
       upcomingBills: normalizedUpcomingBills,
       topCategoryName: spendingByCategory[0]?.name,
       currencySymbol,
@@ -1222,7 +1223,7 @@ export function DashboardView({
   }, [
     expenses, totalOut, totalIn, cleanTotalOut, daysElapsed, totalDaysInCycle,
     velocity, projectedTotalIn, projectedTotalOut, estimatedFinalBalance,
-    effectiveTargetSpend, normalizedUpcomingBills, spendingByCategory,
+    effectiveTargetSpend, normalizedUpcomingBills, spendingByCategory, balances, cycleEndBalance,
     currencySymbol, isCurrentCycle, startDate, today
   ])
 

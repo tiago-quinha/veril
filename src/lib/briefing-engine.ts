@@ -43,6 +43,8 @@ export interface BriefingInput {
   projectedSurplus: number
   estimatedFinalBalance: number
   effectiveTargetSpend: number
+  /** Money on record right now. Leave undefined when the person never set a balance. */
+  availableBalance?: number
   upcomingBills?: UpcomingBillItem[]
   topCategoryName?: string
   currencySymbol: string
@@ -62,6 +64,7 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
     projectedSurplus,
     estimatedFinalBalance,
     effectiveTargetSpend,
+    availableBalance,
     upcomingBills = [],
     topCategoryName,
     currencySymbol,
@@ -116,7 +119,11 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
   const upcomingBillsTotal = futureBills.reduce((sum, b) => sum + b.amount, 0)
 
   // Remaining discretionary runway: respects budget target, upcoming fixed bills, and excludes marked one-off anomalies
-  const remainingTargetRunway = Math.max(0, effectiveTargetSpend - cleanTotalOut - upcomingBillsTotal)
+  // It can never be more than what is actually in the account once those bills are paid.
+  const remainingTargetRunway = Math.max(0, Math.min(
+    effectiveTargetSpend - cleanTotalOut - upcomingBillsTotal,
+    (availableBalance ?? Infinity) - upcomingBillsTotal,
+  ))
   const safeDailySpend = parseFloat((remainingTargetRunway / daysRemaining).toFixed(2))
   const projectedTomorrowIfClean =
     daysRemaining > 1
