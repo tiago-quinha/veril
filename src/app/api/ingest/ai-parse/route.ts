@@ -1,3 +1,4 @@
+import { findCategory } from "@/lib/default-categories"
 import { NextResponse } from "next/server";
 import { generateAIContent } from "@/lib/ai-bridge";
 import { verifyAndConsumeQuota } from "@/lib/server-auth";
@@ -226,7 +227,7 @@ CRITICAL PARSING RULES:
             
             const fallbackCatName = getLocalCategoryName(tx.merchant);
             if (fallbackCatName) {
-              const matchedCat = categories.find((cat: any) => cat.name.toLowerCase() === fallbackCatName.toLowerCase());
+              const matchedCat = findCategory<any>(categories, fallbackCatName);
               if (matchedCat) {
                 matchedCategoryId = matchedCat.id;
               }

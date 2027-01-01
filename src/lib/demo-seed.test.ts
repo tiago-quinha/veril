@@ -9,7 +9,7 @@ const data = buildDemoData("user-1", ids, now)
 describe("demo data", () => {
   it("never dates a transaction in the future and has five salaries", () => {
     expect(data.expenses.every((e) => e.date <= "2027-01-01")).toBe(true)
-    expect(data.expenses.filter((e) => e.merchant === "SALARY DEPOSIT")).toHaveLength(5)
+    expect(data.expenses.filter((e) => e.merchant === "ORDENADO")).toHaveLength(5)
   })
 
   it("gives every row to the new user and only uses seeded categories", () => {

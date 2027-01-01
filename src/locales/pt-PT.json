@@ -1830,7 +1830,7 @@
   "{label} copied to clipboard!": "{label} copiado!",
   "{length} ACTIVE {HOLDINGS}": "{length} {HOLDINGS} ATIVAS",
   "{length} Transactions": "{length} movimentos",
-  "{length} {Entries} · {cleanDaysCount} Clean {Days}": "{length} {Entries} · {cleanDaysCount} {Days} limpos",
+  "{length} {Entries} · {cleanDaysCount} Clean {Days}": "{length} {Entries} · {cleanDaysCount} {Days} sem gastos",
   "{monthsElapsed} mo tracked": "{monthsElapsed} meses",
   "{toUpperCase} EXCLUDED FROM RADAR": "{toUpperCase} EXCLUÍDO DO RADAR",
   "{toUpperCase} SET TO {toUpperCase1}": "{toUpperCase} DEFINIDO COMO {toUpperCase1}",

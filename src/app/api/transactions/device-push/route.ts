@@ -348,7 +348,7 @@ export async function POST(request: Request) {
       if (categories && categories.length > 0) {
         const fallbackCat = (categories as any[]).find((c: any) => 
           c.name.toLowerCase().includes("outros") || 
-          c.name.toLowerCase().includes("other") || 
+          c.name.toLowerCase().includes("other") || c.name.toLowerCase().includes("outro") || 
           c.name.toLowerCase().includes("geral") ||
           c.name.toLowerCase().includes("general")
         ) || categories[0]

@@ -249,7 +249,7 @@ export function OnboardingView() {
       await supabase
         .from("profiles")
         .update({
-          paycheck_keyword: isCal ? "MONTHLY" : salaryKeyword.trim() || "SALARY",
+          paycheck_keyword: isCal ? "MONTHLY" : salaryKeyword.trim() || "ORDENADO",
           paycheck_frequency: paycheckFrequency,
           ...(parsedSpend > 0 ? { target_monthly_spend: parsedSpend } : {}),
           ai_yap_level: "standard",

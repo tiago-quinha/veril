@@ -1,5 +1,7 @@
 "use client"
 
+import { findCategory } from "@/lib/default-categories"
+
 import { useState, useMemo, useEffect, useTransition, useCallback, memo, useDeferredValue, useRef } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams } from "next/navigation"
@@ -1162,7 +1164,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
 
     if (name.includes("eupago") || name.includes("eu pago")) {
-      return categories.find(c => c.name === "Other")
+      return findCategory(categories, "Other")
     }
 
     if (name.includes("mbway") || name.includes("mb way") || 
@@ -1175,29 +1177,29 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         name.includes("uber eats") || name.includes("bolt food") || name.includes("supermercado") ||
         name.includes("restaurante") || name.includes("padaria") || name.includes("h3") ||
         name.includes("bk ") || name.includes("burger king")) {
-      return categories.find(c => c.name === "Food")
+      return findCategory(categories, "Food")
     }
 
     if (name.includes("uber") || name.includes("bolt") || name.includes("cp -") || 
         name.includes("brisa") || name.includes("viva viagem") || name.includes("carris") || 
         name.includes("metro")) {
-      return categories.find(c => c.name === "Transport")
+      return findCategory(categories, "Transport")
     }
 
     if (name.includes("netflix") || name.includes("spotify") || name.includes("steam") || 
         name.includes("cinema") || name.includes("fnac") || name.includes("paddle.net")) {
-      return categories.find(c => c.name === "Entertainment")
+      return findCategory(categories, "Entertainment")
     }
 
     if (name.includes("edp") || name.includes("endesa") || name.includes("meo") || 
         name.includes("vodafone") || name.includes("nos") || name.includes("ikea") ||
         name.includes("leroy merlin")) {
-      return categories.find(c => c.name === "Housing")
+      return findCategory(categories, "Housing")
     }
 
     if (name.includes("farmacia") || name.includes("cuf") || name.includes("lusiadas") || 
         name.includes("hospital")) {
-      return categories.find(c => c.name === "Health")
+      return findCategory(categories, "Health")
     }
 
     return null

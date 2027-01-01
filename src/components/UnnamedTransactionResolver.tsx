@@ -339,7 +339,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
         lower.includes("lidl") ||
         lower.includes("supermercado")
       ) {
-        return cName.includes("aliment") || cName.includes("food") || cName.includes("grocer")
+        return cName.includes("aliment") || cName.includes("food") || cName.includes("grocer") || cName.includes("supermerc")
       }
       if (
         lower.includes("uber") ||

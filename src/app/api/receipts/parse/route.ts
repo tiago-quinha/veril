@@ -43,14 +43,14 @@ For each item, determine:
 1. Item name (clean, concise)
 2. Item cost (positive number)
 3. Suggested category from standard personal finance categories:
-   - "Groceries & Food"
-   - "Household & Cleaning"
-   - "Personal Care & Health"
-   - "Dining & Coffee"
-   - "Social & Leisure"
-   - "Fuel & Transport"
-   - "Electronics & Office"
-   - "Other"
+   - "Supermercado"
+   - "Casa e limpeza"
+   - "Saúde e higiene"
+   - "Restauração e cafés"
+   - "Lazer"
+   - "Transportes"
+   - "Eletrónica e escritório"
+   - "Outros"
 
 Return ONLY a valid, raw JSON object with NO markdown code fences, NO backticks, and NO conversational text:
 {
@@ -59,8 +59,8 @@ Return ONLY a valid, raw JSON object with NO markdown code fences, NO backticks,
   "total": 12.50,
   "currency": "EUR",
   "items": [
-    { "name": "Milk & Bread", "amount": 3.20, "suggestedCategory": "Groceries & Food" },
-    { "name": "Dish Soap", "amount": 2.50, "suggestedCategory": "Household & Cleaning" }
+    { "name": "Leite e pão", "amount": 3.20, "suggestedCategory": "Supermercado" },
+    { "name": "Detergente da loiça", "amount": 2.50, "suggestedCategory": "Casa e limpeza" }
   ]
 }`
 

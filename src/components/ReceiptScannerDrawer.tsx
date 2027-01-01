@@ -125,7 +125,7 @@ export function ReceiptScannerDrawer({
       const formattedItems: ReceiptItem[] = (data.items || []).map((it: any) => ({
         name: it.name || "Item",
         amount: Math.abs(Number(it.amount) || 0),
-        suggestedCategory: it.suggestedCategory || "Other",
+        suggestedCategory: it.suggestedCategory || "Outros",
         selected: true,
       }))
 

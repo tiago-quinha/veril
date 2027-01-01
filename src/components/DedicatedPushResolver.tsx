@@ -118,7 +118,7 @@ export function DedicatedPushResolver({
     const matchedCategory = categories.find((c) => {
       const cName = c.name.toLowerCase()
       if (lower.includes("continente") || lower.includes("pingo doce") || lower.includes("auchan") || lower.includes("lidl") || lower.includes("supermercado")) {
-        return cName.includes("aliment") || cName.includes("food") || cName.includes("grocer")
+        return cName.includes("aliment") || cName.includes("food") || cName.includes("grocer") || cName.includes("supermerc")
       }
       if (lower.includes("uber") || lower.includes("bolt") || lower.includes("galp") || lower.includes("repsol") || lower.includes("bp") || lower.includes("combust")) {
         return cName.includes("transp") || cName.includes("car") || cName.includes("fuel")

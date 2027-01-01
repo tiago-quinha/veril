@@ -6,86 +6,86 @@ import { DEFAULT_CATEGORIES } from "./default-categories"
 export const DEMO_CATEGORIES = DEFAULT_CATEGORIES
 
 const RULES: [string, string][] = [
-  ["Pingo Doce", "Groceries"], ["Continente", "Groceries"], ["Lidl", "Groceries"],
-  ["Starbucks", "Dining & Coffee"], ["Uber Eats", "Dining & Coffee"], ["McDonald's", "Dining & Coffee"],
-  ["Galp", "Transport & Fuel"], ["Bolt", "Transport & Fuel"], ["Uber", "Transport & Fuel"],
-  ["Spotify", "Subscriptions"], ["Netflix", "Subscriptions"], ["Fitness Hut", "Subscriptions"],
-  ["Amazon", "Shopping"], ["Zara", "Shopping"], ["Steam", "Entertainment"], ["SALARY", "Income"],
+  ["Pingo Doce", "Supermercado"], ["Continente", "Supermercado"], ["Lidl", "Supermercado"],
+  ["Starbucks", "Restauração e cafés"], ["Uber Eats", "Restauração e cafés"], ["McDonald's", "Restauração e cafés"],
+  ["Galp", "Transportes"], ["Bolt", "Transportes"], ["Uber", "Transportes"],
+  ["Spotify", "Subscrições"], ["Netflix", "Subscrições"], ["Fitness Hut", "Subscrições"],
+  ["Amazon", "Compras"], ["Zara", "Compras"], ["Steam", "Lazer"], ["ORDENADO", "Rendimentos"],
 ]
 
 // [day of cycle, amount, merchant, category]
 type Entry = [number, number, string, string | null]
 
 const PAST_CYCLE: Entry[] = [
-  [0, 3200, "SALARY DEPOSIT", "Income"],
-  [1, -1150, "Monthly Rent", "Housing & Bills"],
-  [2, -58.4, "Pingo Doce", "Groceries"],
-  [3, -5.2, "Starbucks", "Dining & Coffee"],
-  [4, -10.99, "Spotify", "Subscriptions"],
-  [5, -62.1, "Galp", "Transport & Fuel"],
-  [6, -18.5, "Uber Eats", "Dining & Coffee"],
-  [7, -11.99, "Netflix", "Subscriptions"],
-  [8, -47.8, "Continente", "Groceries"],
-  [9, -2.99, "Apple iCloud+", "Subscriptions"],
-  [9, -18.5, "Claude", "Subscriptions"],
-  [10, -9.4, "Bolt", "Transport & Fuel"],
-  [11, -34.5, "Amazon", "Shopping"],
-  [12, -16.8, "H3", "Dining & Coffee"],
-  [13, -63.4, "Electricity & Gas", "Housing & Bills"],
-  [14, -52.3, "Lidl", "Groceries"],
-  [15, 22, "Sofia — Dinner split", "Income"],
-  [16, -54, "Galp", "Transport & Fuel"],
-  [17, -14.99, "Steam", "Entertainment"],
-  [18, -21.4, "Uber Eats", "Dining & Coffee"],
-  [19, -49.6, "Pingo Doce", "Groceries"],
-  [21, -38.9, "Fiber Internet", "Housing & Bills"],
-  [22, -45.95, "Zara", "Shopping"],
-  [23, -11.2, "McDonald's", "Dining & Coffee"],
-  [24, -39.9, "Fitness Hut", "Subscriptions"],
-  [25, -56.7, "Continente", "Groceries"],
-  [26, -8.5, "Bolt", "Transport & Fuel"],
-  [27, -26.4, "Decathlon", "Shopping"],
-  [28, -5.6, "Starbucks", "Dining & Coffee"],
+  [0, 3200, "ORDENADO", "Rendimentos"],
+  [1, -1150, "Renda da casa", "Casa e contas"],
+  [2, -58.4, "Pingo Doce", "Supermercado"],
+  [3, -5.2, "Starbucks", "Restauração e cafés"],
+  [4, -10.99, "Spotify", "Subscrições"],
+  [5, -62.1, "Galp", "Transportes"],
+  [6, -18.5, "Uber Eats", "Restauração e cafés"],
+  [7, -11.99, "Netflix", "Subscrições"],
+  [8, -47.8, "Continente", "Supermercado"],
+  [9, -2.99, "Apple iCloud+", "Subscrições"],
+  [9, -18.5, "Claude", "Subscrições"],
+  [10, -9.4, "Bolt", "Transportes"],
+  [11, -34.5, "Amazon", "Compras"],
+  [12, -16.8, "H3", "Restauração e cafés"],
+  [13, -63.4, "Luz e gás", "Casa e contas"],
+  [14, -52.3, "Lidl", "Supermercado"],
+  [15, 22, "Sofia — metade do jantar", "Rendimentos"],
+  [16, -54, "Galp", "Transportes"],
+  [17, -14.99, "Steam", "Lazer"],
+  [18, -21.4, "Uber Eats", "Restauração e cafés"],
+  [19, -49.6, "Pingo Doce", "Supermercado"],
+  [21, -38.9, "Internet fibra", "Casa e contas"],
+  [22, -45.95, "Zara", "Compras"],
+  [23, -11.2, "McDonald's", "Restauração e cafés"],
+  [24, -39.9, "Fitness Hut", "Subscrições"],
+  [25, -56.7, "Continente", "Supermercado"],
+  [26, -8.5, "Bolt", "Transportes"],
+  [27, -26.4, "Decathlon", "Compras"],
+  [28, -5.6, "Starbucks", "Restauração e cafés"],
 ]
 
 const CURRENT_CYCLE: Entry[] = [
-  [0, 3200, "SALARY DEPOSIT", "Income"],
-  [1, -1150, "Monthly Rent", "Housing & Bills"],
-  [2, -61.2, "Pingo Doce", "Groceries"],
-  [3, -5.4, "Starbucks", "Dining & Coffee"],
-  [4, -11.99, "Spotify", "Subscriptions"],
-  [5, -42, "Galp", "Transport & Fuel"],
-  [6, -14.5, "H3", "Dining & Coffee"],
-  [7, -11.99, "Netflix", "Subscriptions"],
-  [8, -53.4, "Continente", "Groceries"],
-  [8, 24.5, "Sofia — Dinner split", "Income"],
-  [9, -2.99, "Apple iCloud+", "Subscriptions"],
-  [9, -18.5, "Claude", "Subscriptions"],
-  [10, -8.6, "Bolt", "Transport & Fuel"],
-  [11, -59.95, "Zara", "Shopping"],
-  [12, -13.6, "Uber", "Transport & Fuel"],
-  [12, -11.45, "McDonald's", "Dining & Coffee"],
-  [13, -18.9, "Uber Eats", "Dining & Coffee"],
-  [13, -64.2, "Electricity & Gas", "Housing & Bills"],
-  [14, -42.15, "Pingo Doce", "Groceries"],
-  [14, 38, "Marta — Concert tickets", "Income"],
-  [15, -34.9, "Amazon", "Shopping"],
+  [0, 3200, "ORDENADO", "Rendimentos"],
+  [1, -1150, "Renda da casa", "Casa e contas"],
+  [2, -61.2, "Pingo Doce", "Supermercado"],
+  [3, -5.4, "Starbucks", "Restauração e cafés"],
+  [4, -11.99, "Spotify", "Subscrições"],
+  [5, -42, "Galp", "Transportes"],
+  [6, -14.5, "H3", "Restauração e cafés"],
+  [7, -11.99, "Netflix", "Subscrições"],
+  [8, -53.4, "Continente", "Supermercado"],
+  [8, 24.5, "Sofia — metade do jantar", "Rendimentos"],
+  [9, -2.99, "Apple iCloud+", "Subscrições"],
+  [9, -18.5, "Claude", "Subscrições"],
+  [10, -8.6, "Bolt", "Transportes"],
+  [11, -59.95, "Zara", "Compras"],
+  [12, -13.6, "Uber", "Transportes"],
+  [12, -11.45, "McDonald's", "Restauração e cafés"],
+  [13, -18.9, "Uber Eats", "Restauração e cafés"],
+  [13, -64.2, "Luz e gás", "Casa e contas"],
+  [14, -42.15, "Pingo Doce", "Supermercado"],
+  [14, 38, "Marta — bilhetes do concerto", "Rendimentos"],
+  [15, -34.9, "Amazon", "Compras"],
   [15, -4.6, "COMPRA CARTAO", null],
   [16, -12, "PAGAMENTO SERVICOS", null],
-  [16, 7.5, "Bruno — Padel court", "Income"],
-  [16, -28, "Decathlon", "Shopping"],
-  [16, -19.99, "Steam", "Entertainment"],
-  [17, -4.9, "A Padaria Portuguesa", "Dining & Coffee"],
-  [17, -14.8, "Lidl", "Groceries"],
+  [16, 7.5, "Bruno — campo de padel", "Rendimentos"],
+  [16, -28, "Decathlon", "Compras"],
+  [16, -19.99, "Steam", "Lazer"],
+  [17, -4.9, "A Padaria Portuguesa", "Restauração e cafés"],
+  [17, -14.8, "Lidl", "Supermercado"],
 ]
 
 const HOLDINGS = [
   ["Vanguard FTSE All-World UCITS ETF", "VWCE.DE", "stock_etf", 64.5, 117.4, 130.54, "Interactive Brokers", 125, 0.84],
   ["Apple Inc.", "AAPL", "stock_etf", 14.8, 191.2, 212.84, "Interactive Brokers", 98, 1.42],
   ["NVIDIA Corporation", "NVDA", "stock_etf", 19.2, 112.5, 129.17, "Interactive Brokers", 74, 2.95],
-  ["Bitcoin", "BTC", "crypto", 0.0255, 68400, 76078.43, "Cold Storage", 62, -1.65],
-  ["Physical Gold ETC", "XAU", "commodity", 0.45, 2310, 2555.56, "Xetra-Gold", 50, 0.48],
-  ["High-Yield Cash Reserve", "EUR", "cash_equivalent", 1500, 1, 1, "Money Market", 110, 0.01],
+  ["Bitcoin", "BTC", "crypto", 0.0255, 68400, 76078.43, "Carteira offline", 62, -1.65],
+  ["Ouro físico ETC", "XAU", "commodity", 0.45, 2310, 2555.56, "Xetra-Gold", 50, 0.48],
+  ["Depósito de reserva", "EUR", "cash_equivalent", 1500, 1, 1, "Depósito a prazo", 110, 0.01],
 ] as const
 
 const LIVE_BALANCE = 2482.4
@@ -109,17 +109,17 @@ export function buildDemoData(userId: string, categoryIds: Record<string, number
     })
   }
 
-  add(-85, -49.9, "Amazon Prime", "Subscriptions", "Android Sync")
+  add(-85, -49.9, "Amazon Prime", "Subscrições", "Android Sync")
 
   // Four completed cycles, then the active one (started 17 days ago).
   ;[138, 108, 77, 47].forEach((startAgo, cycle) => {
     const jitter = (cycle - 1.5) * 1.4
     for (const [offset, amount, merchant, category] of PAST_CYCLE) {
-      const fixed = category === "Subscriptions" || category === "Housing & Bills" || category === "Income"
+      const fixed = category === "Subscrições" || category === "Casa e contas" || category === "Rendimentos"
       add(offset - startAgo, fixed ? amount : amount - jitter * (Math.abs(amount) < 20 ? 0.35 : 0.8), merchant, category, "Statement")
     }
-    add(3 - startAgo, -1050, "Portfolio DCA Transfer", "Shopping", "Bank Transfer")
-    if (cycle === 2) add(14 - startAgo, -165, "Booking.com", "Entertainment", "Statement")
+    add(3 - startAgo, -1050, "Transferência XTB", "Compras", "Bank Transfer")
+    if (cycle === 2) add(14 - startAgo, -165, "Booking.com", "Lazer", "Statement")
   })
   for (const [offset, amount, merchant, category] of CURRENT_CYCLE) {
     add(offset - 17, amount, merchant, category, "Android Sync")
@@ -130,8 +130,8 @@ export function buildDemoData(userId: string, categoryIds: Record<string, number
     .map(([offset, amount]) => ({ user_id: userId, date: day(offset), amount }))
 
   const limits: [string, number][] = [
-    ["Groceries", 340], ["Dining & Coffee", 190], ["Housing & Bills", 1300],
-    ["Transport & Fuel", 120], ["Subscriptions", 110], ["Shopping", 160],
+    ["Supermercado", 340], ["Restauração e cafés", 190], ["Casa e contas", 1300],
+    ["Transportes", 120], ["Subscrições", 110], ["Compras", 160],
   ]
   // Calendar arithmetic: "30 days ago" can land in the same month and collide.
   const budgets = [0, 1].flatMap((back) => {
@@ -184,7 +184,7 @@ export function buildDemoData(userId: string, categoryIds: Record<string, number
     language: "pt-PT",
     subscription_tier: "PRO",
     onboarding_completed: true,
-    paycheck_keyword: "SALARY",
+    paycheck_keyword: "ORDENADO",
     paycheck_frequency: "monthly",
     target_monthly_income: 3200,
     target_monthly_spend: 1850,
@@ -193,26 +193,26 @@ export function buildDemoData(userId: string, categoryIds: Record<string, number
     ai_yap_level: "concise",
     ai_journal: {
       memories: [
-        memory("Working hybrid 3 days/week — cut fuel & transit spend by 30%", "Transport & Fuel", 5, 12),
-        memory("Cooking Mon-Thu before Porto weekend trip", "Dining & Coffee", 3, 8),
-        memory("Friend's wedding gift & hotel deposit next Friday", "Entertainment", 2, 5),
-        memory("No late-night food delivery this cycle", "Dining & Coffee", 16, -4),
+        memory("Trabalho híbrido 3 dias por semana — menos 30% em transportes", "Transportes", 5, 12),
+        memory("Cozinhar de segunda a quinta antes do fim de semana no Porto", "Restauração e cafés", 3, 8),
+        memory("Prenda de casamento e sinal do hotel na próxima sexta", "Lazer", 2, 5),
+        memory("Sem entregas de comida à noite neste ciclo", "Restauração e cafés", 16, -4),
       ],
       pockets: [
-        pocket("pocket-emergency", "Emergency Reserve", 5000, 2400, 250, 310, "#10B981"),
-        pocket("pocket-porto", "Porto Weekend", 850, 640, 150, 35, "#38BDF8"),
-        pocket("pocket-display", "Studio Display (Cash)", 1599, 480, 180, 190, "#A855F7"),
-        pocket("pocket-car", "Car Inspection & Insurance", 420, 290, 45, 95, "#F59E0B"),
+        pocket("pocket-emergency", "Fundo de emergência", 5000, 2400, 250, 310, "#10B981"),
+        pocket("pocket-porto", "Fim de semana no Porto", 850, 640, 150, 35, "#38BDF8"),
+        pocket("pocket-display", "Monitor novo", 1599, 480, 180, 190, "#A855F7"),
+        pocket("pocket-car", "Inspeção e seguro do carro", 420, 290, 45, 95, "#F59E0B"),
       ],
-      liabilities: [{ id: "liab-auto-loan", name: "Auto Loan", type: "loan", balance: 4200, apr: 4.9, monthlyPayment: 195 }],
-      budget_rollovers: { [categoryIds["Groceries"]]: true, [categoryIds["Transport & Fuel"]]: true },
+      liabilities: [{ id: "liab-auto-loan", name: "Crédito automóvel", type: "loan", balance: 4200, apr: 4.9, monthlyPayment: 195 }],
+      budget_rollovers: { [categoryIds["Supermercado"]]: true, [categoryIds["Transportes"]]: true },
     },
     projection_overrides: [
-      { categoryId: categoryIds["Transport & Fuel"], categoryName: "Transport & Fuel", multiplier: 0.7, reason: "Working hybrid 3 days/week" },
-      { categoryId: categoryIds["Dining & Coffee"], categoryName: "Dining & Coffee", multiplier: 0.8, reason: "Cooking Mon-Thu before Porto weekend" },
+      { categoryId: categoryIds["Transportes"], categoryName: "Transportes", multiplier: 0.7, reason: "Trabalho híbrido 3 dias por semana" },
+      { categoryId: categoryIds["Restauração e cafés"], categoryName: "Restauração e cafés", multiplier: 0.8, reason: "Cozinhar antes do fim de semana no Porto" },
     ],
     subscription_radar_preferences: {
-      pinned: [{ id: "pin-domain", merchant: "DOMAIN RENEWAL", amount: 14.4, cadence: "annual", category: "Subscriptions", lastDate: day(-42) }],
+      pinned: [{ id: "pin-domain", merchant: "DOMÍNIO", amount: 14.4, cadence: "annual", category: "Subscrições", lastDate: day(-42) }],
       dismissed: [],
       overrides: {},
     },
