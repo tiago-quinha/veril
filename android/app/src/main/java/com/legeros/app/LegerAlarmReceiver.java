@@ -97,8 +97,8 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
     }
 
     private void fetchAndShowMorningBriefRecursive(Context context, String baseUrl, String userId, int depth, int maxDepth) {
-        String title = "🌅 Morning Financial Outlook";
-        String body = "Safe variable burn active. Tap to view today's financial forecast.";
+        String title = "🌅 Resumo da manhã";
+        String body = "Toca para veres quanto podes gastar hoje.";
         boolean success = false;
 
         try {
@@ -158,10 +158,10 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 try {
                     java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("EEE, d MMM", java.util.Locale.getDefault());
                     String fullDate = sdf.format(new java.util.Date());
-                    title = "🌅 Morning Outlook · " + fullDate;
-                    body = "Daily cycle tracking active · Tap to view today's financial forecast.";
+                    title = "🌅 Resumo da manhã · " + fullDate;
+                    body = "Toca para veres a previsão de hoje.";
                 } catch (Exception dateEx) {
-                    title = "🌅 Morning Outlook";
+                    title = "🌅 Resumo da manhã";
                 }
             }
         }
@@ -191,8 +191,8 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
     }
 
     private void fetchAndShowEveningWrapRecursive(Context context, String baseUrl, String userId, int depth, int maxDepth) {
-        String title = "📈 Portfolio Wrap";
-        String body = "Daily market session closed. Tap to view today's portfolio performance.";
+        String title = "📈 Fecho do portefólio";
+        String body = "O mercado fechou. Toca para veres como correu o portefólio.";
         boolean success = false;
 
         try {
@@ -260,10 +260,10 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 try {
                     java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("EEE, d MMM", java.util.Locale.getDefault());
                     String fullDate = sdf.format(new java.util.Date());
-                    title = "📈 Portfolio Wrap · " + fullDate;
-                    body = "Session closed · Tap to view portfolio performance.";
+                    title = "📈 Fecho do portefólio · " + fullDate;
+                    body = "Mercado fechado · toca para veres o portefólio.";
                 } catch (Exception dateEx) {
-                    title = "📈 Portfolio Wrap";
+                    title = "📈 Fecho do portefólio";
                 }
             }
         }
@@ -272,8 +272,8 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
     }
 
     private void fetchAndShowMiddayPulseRecursive(Context context, String baseUrl, String userId, int depth, int maxDepth) {
-        String title = "📈 Midday Market Pulse";
-        String body = "Active market trading session · Tap to view live portfolio quotes.";
+        String title = "📈 Mercado a meio do dia";
+        String body = "Mercado aberto · toca para veres as cotações.";
         boolean success = false;
 
         try {
@@ -341,10 +341,10 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 try {
                     java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("EEE, d MMM", java.util.Locale.getDefault());
                     String fullDate = sdf.format(new java.util.Date());
-                    title = "📈 Midday Pulse · " + fullDate;
-                    body = "US & European markets open · Tap to view live portfolio movers.";
+                    title = "📈 Meio do dia · " + fullDate;
+                    body = "Mercados abertos · toca para veres o que está a mexer.";
                 } catch (Exception dateEx) {
-                    title = "📈 Midday Pulse";
+                    title = "📈 Meio do dia";
                 }
             }
         }
@@ -417,7 +417,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                             }
                         }
                     }
-                    String sTitle = "📈 Market Movers · " + surgeArray.length() + " Holdings Active";
+                    String sTitle = "📈 O que mexeu · " + surgeArray.length() + " posições";
                     String sBody = summary.toString() + " · Tap to view portfolio.";
                     showSystemNotification(context, 104, sTitle, sBody, "/portfolio");
                 }
@@ -450,10 +450,10 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationChannel channel = new NotificationChannel(
                     channelId,
-                    "Veril Daily Briefs",
+                    "Resumos diários da Veril",
                     NotificationManager.IMPORTANCE_HIGH
                 );
-                channel.setDescription("Morning financial outlook and evening market wrap notifications");
+                channel.setDescription("Resumo da manhã e fecho do mercado");
                 notificationManager.createNotificationChannel(channel);
             }
 

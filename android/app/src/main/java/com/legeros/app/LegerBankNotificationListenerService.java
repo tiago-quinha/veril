@@ -262,8 +262,8 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                                    combinedLower.contains("transferência recebida") || combinedLower.contains("reembolso") ||
                                    combinedLower.contains("salary") || combinedLower.contains("vencimento");
                 String formattedAmt = String.format("%.2f", localAmt);
-                String displayTitle = (isInflow ? "Inflow Captured" : "Card Purchase") + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
-                String displayMsg = isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.";
+                String displayTitle = (isInflow ? "Entrada registada" : "Compra com cartão") + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
+                String displayMsg = isInflow ? "Entrada recebida · toca para dizer de quem é." : "Toca para dizer a loja e a categoria.";
                 showNativeNotificationStatic(this, displayTitle, displayMsg, idempotencyKey);
             }
         }
@@ -501,11 +501,11 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
                     String displayMsg;
 
                     if (merchant.isEmpty() || merchant.equalsIgnoreCase("UNKNOWN MERCHANT") || merchant.startsWith("Compra") || merchant.startsWith("Transaction via")) {
-                        displayTitle = (isInflow ? "Inflow Captured" : "Card Purchase") + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
-                        displayMsg = isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.";
+                        displayTitle = (isInflow ? "Entrada registada" : "Compra com cartão") + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
+                        displayMsg = isInflow ? "Entrada recebida · toca para dizer de quem é." : "Toca para dizer a loja e a categoria.";
                     } else {
                         displayTitle = merchant + " · " + (isInflow ? "+" : "-") + "€" + formattedAmt;
-                        displayMsg = isInflow ? "Inflow logged in Veril · Tap to view." : "Transaction logged in Veril · Tap to view.";
+                        displayMsg = isInflow ? "Entrada registada na Veril · toca para ver." : "Movimento registado na Veril · toca para ver.";
                     }
 
                     // What is left after this payment, when the server can tell
@@ -543,7 +543,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationChannel channel = new NotificationChannel(
                     channelId,
-                    "Veril Transactions",
+                    "Movimentos da Veril",
                     NotificationManager.IMPORTANCE_HIGH
                 );
                 channel.setDescription("Real-time transaction capture alerts");

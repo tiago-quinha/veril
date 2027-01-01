@@ -69,13 +69,13 @@ final class VerilWidgetRenderer {
         r.card();
         try {
             JSONObject data = signedIn && summary != null ? new JSONObject(summary) : null;
-            if (data == null) r.message(signedIn ? "Loading your numbers" : "Open Veril to sign in", result);
+            if (data == null) r.message(signedIn ? "A carregar os teus números" : "Abre a Veril para entrar", result);
             else if (kind == Kind.PORTFOLIO) r.portfolio(data, result);
-            else if (!data.optBoolean("hasData")) r.message("Add your first transaction", result);
+            else if (!data.optBoolean("hasData")) r.message("Regista o primeiro movimento", result);
             else if (kind == Kind.TODAY) r.today(data, result);
             else r.cycle(data, result);
         } catch (JSONException e) {
-            r.message("Open Veril to refresh", result);
+            r.message("Abre a Veril para atualizar", result);
         }
         return result;
     }
@@ -84,26 +84,26 @@ final class VerilWidgetRenderer {
         String currency = data.getString("currency");
         double safe = data.getDouble("safeToday");
         int days = data.getInt("daysLeft");
-        String until = days == 1 ? "1 day to payday" : days + " days to payday";
+        String until = days == 1 ? "falta 1 dia para o ordenado" : "faltam " + days + " dias para o ordenado";
 
-        header("SAFE TODAY", data);
+        header("PODES HOJE", data);
         float numberY = Math.min(height * 0.5f + 8, 78);
         money(currency, safe, false, PAD, numberY, 34, width - 2 * PAD);
         text(until, PAD, numberY + 20, 12, sans, MUTED);
         if (height >= 140) {
-            text("BALANCE", PAD, height - PAD - 15, 9, mono, FAINT);
+            text("SALDO", PAD, height - PAD - 15, 9, mono, FAINT);
             text(amount(currency, data.getDouble("balance"), false), PAD, height - PAD, 13, monoBold, TEXT);
         }
         if (height >= 180) addButton(result);
         else if (width >= 150) addTopButton(result);
-        result.description = "Safe to spend today " + amount(currency, safe, false) + ", " + until;
+        result.description = "Podes gastar hoje " + amount(currency, safe, false) + ", " + until;
     }
 
     private void cycle(JSONObject data, Result result) throws JSONException {
         String currency = data.getString("currency");
         double balance = data.getDouble("balance");
 
-        header("BALANCE", data, 42);
+        header("SALDO", data, 42);
         money(currency, balance, false, PAD, PAD + 40, 30, width - 2 * PAD - 44);
         addTopButton(result);
 
@@ -114,8 +114,8 @@ final class VerilWidgetRenderer {
         round(strip, 10, WELL, BORDER);
         float column = strip.width() / 3;
         double close = data.getDouble("projectedClose");
-        stat("SAFE TODAY", amount(currency, data.getDouble("safeToday"), false), strip.left, column, top, TEXT);
-        stat("DAILY BURN", amount(currency, data.getDouble("dailyBurn"), false), strip.left + column, column, top, TEXT);
+        stat("PODES HOJE", amount(currency, data.getDouble("safeToday"), false), strip.left, column, top, TEXT);
+        stat("GASTO/DIA", amount(currency, data.getDouble("dailyBurn"), false), strip.left + column, column, top, TEXT);
         stat("PROJ. CLOSE", amount(currency, close, true), strip.left + 2 * column, column, top, close >= 0 ? GAIN : LOSS);
 
         float chartTop = top + 46;
@@ -125,20 +125,20 @@ final class VerilWidgetRenderer {
             text(day(data.getLong("cycleStart")), PAD, height - PAD + 3, 9, mono, FAINT);
             right(day(data.getLong("cycleEnd")), width - PAD, height - PAD + 3, 9, mono, FAINT);
         }
-        result.description = "Balance " + amount(currency, balance, false) + ", projected close " + amount(currency, close, true);
+        result.description = "Saldo " + amount(currency, balance, false) + ", fecho previsto " + amount(currency, close, true);
     }
 
     private void portfolio(JSONObject data, Result result) throws JSONException {
         JSONObject p = data.optJSONObject("portfolio");
         if (p == null) {
-            message("No positions yet", result);
+            message("Ainda sem posições", result);
             return;
         }
         String currency = data.getString("currency");
         double total = p.getDouble("total");
         double change = p.getDouble("change");
 
-        header("PORTFOLIO", data);
+        header("PORTEFÓLIO", data);
         money(currency, total, false, PAD, PAD + 42, 30, width - 2 * PAD);
         String delta = amount(currency, change, true) + " (" + String.format(Locale.UK, "%+.2f%%", p.getDouble("changePct")) + ") 24h";
         text(delta, PAD, PAD + 60, 11, monoBold, change >= 0 ? GAIN : LOSS);
@@ -147,7 +147,7 @@ final class VerilWidgetRenderer {
         if (height - PAD - chartTop >= 24) {
             chart(p.getJSONArray("points"), null, new RectF(PAD, chartTop, width - PAD, height - PAD));
         }
-        result.description = "Portfolio " + amount(currency, total, false) + ", " + delta;
+        result.description = "Portefólio " + amount(currency, total, false) + ", " + delta;
     }
 
     private void card() {
@@ -175,8 +175,8 @@ final class VerilWidgetRenderer {
     private void header(String label, JSONObject data, float rightGap) {
         float end = text(label, PAD, PAD + 8, 10, mono, MUTED, 0.14f);
         int pending = data.optInt("pending");
-        if (pending > 0 && width >= 260 && label.equals("BALANCE")) {
-            text(pending + " UNNAMED", end + 10, PAD + 8, 9, monoBold, PENDING, 0.06f);
+        if (pending > 0 && width >= 260 && label.equals("SALDO")) {
+            text(pending + " SEM NOME", end + 10, PAD + 8, 9, monoBold, PENDING, 0.06f);
         }
         if (width >= 260) {
             String time = new SimpleDateFormat("HH:mm", Locale.UK).format(new Date(data.optLong("updatedAt")));

@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest"
 import { captureMessage } from "./capture-message"
+import { setLocale } from "./i18n"
+
+setLocale("en-GB")
 
 describe("captureMessage", () => {
   it("says what is left on a separate card", () => {
