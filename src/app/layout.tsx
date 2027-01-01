@@ -71,29 +71,27 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "en_US",
-    alternateLocale: ["pt_PT"],
+    locale: "pt_PT",
+    alternateLocale: ["en_US"],
     url: "https://getveril.com",
-    title: "Veril — Payday-Cycle Personal Finance (Zero Bank Passwords)",
-    description:
-      "Track your real salary cycle instead of Day 1–31 calendar months. Real-time capture, recency-decay burn forecasting, pockets, and portfolio tracking with zero bank credentials.",
+    title: "Veril: quanto posso gastar até receber?",
+    description: "Faz as contas de um ordenado ao outro e diz-te um valor por dia. Sem dares a password do banco.",
     siteName: "Veril",
     images: [
       {
-        url: "/icon-512.png",
-        width: 512,
-        height: 512,
-        alt: "Veril Personal Finance App",
+        url: "/link-preview.jpg",
+        width: 1200,
+        height: 630,
+        alt: "O ecrã inicial da Veril, com a pergunta: quanto posso gastar até receber?",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Veril — Payday-Cycle Personal Finance",
-    description:
-      "Personal finance anchored to your real payday cycle. Zero bank passwords, instant capture, and mathematical burn forecasting.",
+    title: "Veril: quanto posso gastar até receber?",
+    description: "Faz as contas de um ordenado ao outro e diz-te um valor por dia. Sem dares a password do banco.",
     creator: "@getveril",
-    images: ["/icon-512.png"],
+    images: ["/link-preview.jpg"],
   },
   verification: {
     google: "wI5Q6JmT6qI670OSc49lBAloDVlhXX3-YVDCEQKQffo",
