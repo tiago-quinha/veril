@@ -30,6 +30,7 @@ describe("resolveLocale", () => {
   it("treats the untouched account default as Portuguese", () => {
     expect(resolveLocale("en-US")).toBe("pt-PT")
     expect(resolveLocale(null)).toBe("pt-PT")
+    expect(resolveLocale("en")).toBe("pt-PT")
     expect(resolveLocale("en-GB")).toBe("en-GB")
   })
 })

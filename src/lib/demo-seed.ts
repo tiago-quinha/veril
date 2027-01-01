@@ -181,7 +181,7 @@ export function buildDemoData(userId: string, categoryIds: Record<string, number
     username: demoUsername(userId),
     full_name: "Alex Costa",
     currency: "EUR",
-    language: "en",
+    language: "pt-PT",
     subscription_tier: "PRO",
     onboarding_completed: true,
     paycheck_keyword: "SALARY",

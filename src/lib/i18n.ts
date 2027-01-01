@@ -9,9 +9,9 @@ export function getLocale() {
   return current
 }
 
-/** Every account was created with "en-US" before there was anything to choose, so it means nothing was chosen. */
+/** Accounts were created with "en-US" and demos with "en" before there was anything to choose, so it means nothing was chosen. */
 export function resolveLocale(saved: string | null | undefined) {
-  return !saved || saved === "en-US" ? DEFAULT_LOCALE : saved
+  return !saved || saved === "en-US" || saved === "en" ? DEFAULT_LOCALE : saved
 }
 
 export function setLocale(locale: string | null | undefined) {
