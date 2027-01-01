@@ -274,6 +274,10 @@ export function parseUniversalCsv(
     "kontostand", "saldo na trn", "saldo po transakcji", "saldis"
   ]
 
+  const STATE_HEADERS = ["state", "status", "estado"]
+  const FEE_HEADERS = ["fee", "fees", "comissão", "comissao"]
+  const NOT_DONE = /revert|declin|pend|fail|cancel|anulad|recusad/i
+
   const INDICATOR_HEADERS = [
     "af bij", "af/bij", "d/c", "debit/credit", "cr/dr", "sign", "direction", "mutatiesoort"
   ]
@@ -346,6 +350,10 @@ export function parseUniversalCsv(
   // If no recognizable CSV header was matched, abort to allow fallback to standard text parser
   if (headerIndex === -1) return null
 
+  const headerCols = splitCsvLine(lines[headerIndex], delimiter).map(c => c.toLowerCase().replace(/["']/g, "").trim())
+  const stateCol = headerCols.findIndex(c => STATE_HEADERS.includes(c))
+  const feeCol = headerCols.findIndex(c => FEE_HEADERS.includes(c))
+
   const txList: ParsedCsvTransaction[] = []
   let latestYear = new Date().getFullYear()
   let latestMonth = new Date().getMonth() + 1
@@ -412,6 +420,10 @@ export function parseUniversalCsv(
     }
 
     if (finalAmount === null || isNaN(finalAmount)) continue
+    // Revolut lists purchases that never went through, and its fee apart from the amount
+    if (stateCol !== -1 && NOT_DONE.test(cols[stateCol] ?? "")) continue
+    const fee = feeCol !== -1 ? Math.abs(parseFlexibleAmount(cols[feeCol] ?? "") ?? 0) : 0
+    if (fee > 0) finalAmount = Math.round((finalAmount - fee) * 100) / 100
 
     // Balance extraction
     let lineBalance: number | null = null
@@ -676,7 +688,12 @@ export function reconcileParsedTransactions(
     if (hasExplicitSigns) break
 
     const currentBal = txs[i].balance
-    if (currentBal === null || currentBal === undefined || isNaN(currentBal)) continue
+    if (currentBal === null || currentBal === undefined || isNaN(currentBal)) {
+      // No sign and no balance: the words are all there is
+      txs[i].amount = disambiguateSignBySemantics(`${txs[i].merchant} ${txs[i].raw_text}`, txs[i].amount)
+      txs[i].isIncome = txs[i].amount > 0
+      continue
+    }
 
     let prevBal: number | null = null
     if (isDescending) {
@@ -746,7 +763,7 @@ export function reconcileParsedTransactions(
   }
 
   // Step 4: Boundary Row Reconciliation against Initial Balance
-  if (resolvedInitialBalance !== 0) {
+  if (resolvedInitialBalance !== 0 && !hasExplicitSigns) {
     const boundaryIdx = isDescending ? txs.length - 1 : 0
     const bRow = txs[boundaryIdx]
     if (bRow.balance !== null && bRow.balance !== undefined) {
@@ -773,7 +790,7 @@ export function reconcileParsedTransactions(
 
     if (Math.abs(discrepancy) < 0.02) {
       parityReconciled = true
-    } else {
+    } else if (!hasExplicitSigns) {
       // Pass A: Single flipped item solver: 2 * |T_k| == |discrepancy|
       for (let k = 0; k < txs.length; k++) {
         const doubleAmt = Math.round(2 * Math.abs(txs[k].amount) * 100) / 100

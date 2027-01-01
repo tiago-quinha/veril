@@ -386,3 +386,14 @@ export async function grantOneOffPayment(db: any, paymentIntent: Stripe.PaymentI
     pro_expires_at: iso(paymentIntent.created * 1000 + ONE_OFF_ACCESS_DAYS * DAY_MS),
   })
 }
+
+/** A full refund or a dispute ends the subscription now, not at the end of a period nobody paid for. */
+export async function endAccessAfterRefund(stripe: Stripe, db: any, customerId: string | undefined): Promise<void> {
+  if (!customerId) return
+  const { data: subscriptions } = await stripe.subscriptions.list({ customer: customerId, status: "all" })
+  for (const sub of subscriptions) {
+    if (["canceled", "incomplete_expired"].includes(sub.status)) continue
+    await stripe.subscriptions.cancel(sub.id)
+    await syncSubscription(stripe, db, sub.id)
+  }
+}

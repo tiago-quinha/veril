@@ -19,7 +19,7 @@ Last reviewed: 2026-12-31. Statements marked "Unconfirmed" are inferences, not c
 - Manual entry.
 - Statement import: PDF, CSV, TXT or JSON files, or pasted text, with duplicate detection.
 - Voice: dictated expenses are transcribed by an AI provider.
-- Android: with the user's permission, the app reads notifications only from the banking apps the user selects. The list of selectable apps includes MB WAY, Revolut, Wise, N26 and many Portuguese and other European banks.
+- Android: with the user's permission, the app reads notifications only from the banking apps the user selects. The list of selectable apps includes MB WAY, Revolut, Wise, N26 and many Portuguese and other European banks. Only Santander alerts have been proven in daily use; the others are still to be confirmed.
 - iPhone: an Apple Shortcuts automation can send Apple Pay transactions to Veril. The user sets it up once.
 
 ## Privacy

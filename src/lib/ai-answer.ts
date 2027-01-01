@@ -1,3 +1,5 @@
+import type { Voice } from "./voice"
+
 /** What the assistant is given about the past, and what is let through from its answer. */
 
 type Row = { date: string; amount: number | string; category_id?: number | string | null }
@@ -74,4 +76,46 @@ export function usableActions<T>(actions: T[] | null | undefined): T[] | null {
     return needs.every(k => given(payload[k]))
   })
   return kept.length ? kept : null
+}
+
+interface ActionContext {
+  categories: { id: number | string; name: string }[]
+  limits: Map<string, number>
+  transactions: Row[] & { id?: number | string; merchant?: string }[]
+  money: string
+  voice: Voice
+}
+
+/** The card shows what will really run. Whatever the model wrote about it is thrown away. */
+export function describeActions<T>(actions: T[] | null, { categories, limits, transactions, money, voice: { t, dec } }: ActionContext): T[] | null {
+  const show = (v: unknown) => `${Number(v) < 0 ? "-" : ""}${money}${dec(Math.abs(Number(v) || 0))}`
+  const categoryOf = (id: unknown) => categories.find((c) => String(c.id) === String(id))?.name ?? t("No category")
+  return usableActions((actions ?? []).map((action: any) => {
+    const p = action?.payload ?? {}
+    const tx = transactions.find((row: any) => String(row.id) === String(p.transactionId)) as any
+    const which = tx ? `${tx.merchant} · ${show(tx.amount)} · ${String(tx.date).slice(0, 10)}` : t("A transaction that was not found")
+    const card: Record<string, () => { title: string; description?: string; before?: string; after?: string }> = {
+      recategorize_merchant: () => ({ title: t("Change the category of every purchase at {0}", { "0": p.merchant }), after: categoryOf(p.categoryId) }),
+      recategorize_transaction: () => ({ title: t("Change the category"), description: which, before: categoryOf(tx?.category_id), after: categoryOf(p.categoryId) }),
+      toggle_anomaly: () => ({ title: p.isAnomaly === false ? t("Count it as everyday spending") : t("Mark as a one-off"), description: which }),
+      edit_transaction: () => ({
+        title: t("Edit the transaction"), description: which,
+        after: [p.merchant, p.amount !== undefined && p.amount !== null ? show(p.amount) : null, p.date].filter(Boolean).join(" · "),
+      }),
+      delete_transaction: () => ({ title: t("Delete the transaction"), description: which }),
+      set_budget: () => ({ title: t("Limit for {0}", { "0": categoryOf(p.categoryId) }), before: limits.get(String(p.categoryId)) ? show(limits.get(String(p.categoryId))) : undefined, after: show(p.amount) }),
+      create_category: () => ({ title: t("Create the category {0}", { "0": p.name }) }),
+      manage_pocket: () => ({
+        title: t("Savings goal {0}", { "0": p.name }),
+        after: [p.addAmount ? `+${show(p.addAmount)}` : null, p.savedAmount ? show(p.savedAmount) : null, p.targetAmount ? t("goal {0}", { "0": show(p.targetAmount) }) : null].filter(Boolean).join(" · ") || undefined,
+      }),
+      save_memory_override: () => ({ title: t("Save to memory"), description: String(p.content ?? "") }),
+      update_targets: () => ({
+        title: t("Change your monthly targets"),
+        after: [p.targetMonthlySpend ? t("spend {0}", { "0": show(p.targetMonthlySpend) }) : null, p.targetMonthlyIncome ? t("income {0}", { "0": show(p.targetMonthlyIncome) }) : null, p.halfLifeDays ? t("{0} days", { "0": p.halfLifeDays }) : null].filter(Boolean).join(" · "),
+      }),
+    }
+    const text = card[action?.type]?.() ?? { title: "" }
+    return { ...action, title: text.title, description: text.description, before: text.before, after: text.after }
+  }) as T[])
 }

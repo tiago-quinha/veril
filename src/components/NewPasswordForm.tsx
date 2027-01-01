@@ -36,6 +36,8 @@ export function NewPasswordForm({ link }: { link: Extract<RecoveryLink, { kind: 
       setSaving(false)
       return
     }
+    // Whoever had the old password may also have the link that sends purchases to this account
+    await fetch("/api/user/sync-token", { method: "POST" }).catch(() => {})
     toast.success(tr("Password changed."))
     window.location.href = "/"
   }

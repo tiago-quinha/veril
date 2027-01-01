@@ -4,7 +4,7 @@ import { detectRecurringCadence } from "@/lib/cadence-detector"
 import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/supabase-admin"
-import { verifyDeviceWebhookToken } from "@/lib/device-auth"
+import { isDeviceTokenValid } from "@/lib/device-auth"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { getUserCachedTelemetry } from "@/lib/server-telemetry"
 import { morningOutlook } from "@/lib/outlook-message"
@@ -140,7 +140,7 @@ async function handleDispatch(request: NextRequest) {
 
     if (!isAuthorized && isNativeAndroid && queryUserId) {
       const deviceSecret = request.headers.get("x-device-secret") || searchParams.get("secret")
-      if (verifyDeviceWebhookToken(queryUserId, deviceSecret)) {
+      if (await isDeviceTokenValid(getAdminClient(), queryUserId, deviceSecret)) {
         const { data: androidProfile } = await supabaseAdmin
           .from("profiles")
           .select("id")

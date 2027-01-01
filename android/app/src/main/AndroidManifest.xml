@@ -123,22 +123,34 @@
 
     <!-- Explicit package visibility for supported banking apps (Google Play compliant — no QUERY_ALL_PACKAGES) -->
     <queries>
-        <package android:name="pt.santander.android" />
-        <package android:name="com.santander.app" />
-        <package android:name="pt.cgd.caixadirecta" />
-        <package android:name="pt.millenniumbcp.mbcp" />
-        <package android:name="pt.activobank.ab" />
-        <package android:name="pt.novobanco.nb" />
-        <package android:name="pt.bancobpi.bpiapp" />
-        <package android:name="pt.moey.app" />
+        <package android:name="pt.santander.oneappparticulares" />
+        <package android:name="pt.santandertotta.mobileempresas" />
         <package android:name="pt.sibs.android.mbway" />
+        <package android:name="cgd.pt.caixadirectaparticulares" />
+        <package android:name="wit.android.bcpBankingApp.millennium" />
+        <package android:name="wit.android.bcpBankingApp.activoBank" />
+        <package android:name="pt.novobanco.nbsmarter" />
+        <package android:name="pt.bctt.appbctt" />
+        <package android:name="pt.bancobpi.mobile.fiabilizacao" />
+        <package android:name="com.bankinter.portugal.bmb" />
+        <package android:name="caixaeconomica.androidmobile" />
+        <package android:name="pt.moey.app" />
+        <package android:name="ca.mobile.explorer" />
+        <package android:name="com.abanca.bm.pt" />
+        <package android:name="com.universo.app" />
+        <package android:name="app.wizink.pt" />
+        <package android:name="pt.cofidis.mobile.CofidisPayClient" />
+        <package android:name="pt.bancobest.android.mobilebanking" />
+        <package android:name="de.traderepublic.app" />
+        <package android:name="com.xtb.xmobile2" />
+        <package android:name="pt.cemg.BancoMontepio" />
+        <package android:name="pt.bancobpi.AppParticulares" />
         <package android:name="com.revolut.revolut" />
         <package android:name="de.number26.android" />
         <package android:name="com.transferwise.android" />
         <package android:name="com.paypal.android.p2pmobile" />
         <package android:name="com.imaginecurve.curve.prd" />
-        <package android:name="com.traderepublic.app" />
-        <package android:name="com.xtb.xstation5" />
+        <package android:name="com.avuscapital.trading212" />
     </queries>
 
     <!-- Permissions (Google Play compliant: removed USE_EXACT_ALARM, READ_MEDIA_IMAGES, QUERY_ALL_PACKAGES) -->

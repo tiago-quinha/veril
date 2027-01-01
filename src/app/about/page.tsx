@@ -19,7 +19,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Does Veril require my bank login or Open Banking credentials?",
-    a: "No. Veril never asks for banking passwords or third-party Open Banking aggregators (Plaid, Salt Edge, GoCardless). On Android, with your permission, Veril reads alerts only from the banking apps you select (such as MB WAY, Revolut, Santander, CGD, ActivoBank, Millennium and Wise). Alerts that match security-code or marketing patterns are dropped on your phone. The text of other alerts is sent to Veril's servers and stored with the transaction. On iOS and Web, you can use Apple Pay Shortcuts, voice capture, or drag-and-drop PDF/CSV bank statement imports.",
+    a: "No. Veril never asks for banking passwords or third-party Open Banking aggregators (Plaid, Salt Edge, GoCardless). On Android, with your permission, Veril reads alerts only from the banking apps you select (such as MB WAY, Revolut, Santander, CGD, ActivoBank, Millennium and Wise). Santander is proven in daily use; the others are still to be confirmed. Alerts that match security-code or marketing patterns are dropped on your phone. The text of other alerts is sent to Veril's servers and stored with the transaction. On iOS and Web, you can use Apple Pay Shortcuts, voice capture, or drag-and-drop PDF/CSV bank statement imports.",
   },
   {
     q: "Como funciona o Veril em Portugal?",
@@ -27,7 +27,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Is Veril free? How does it compare to YNAB or Wallet by BudgetBakers?",
-    a: "Yes, there is a free plan with statement imports, budgets, pockets, subscription radar, and calendar-month tracking. Payday cycles, automatic capture, balance forecasts, and Veril AI are part of PRO (€4.99/month), and the first 100 accounts get PRO free for 6 months. There is no $100/year aggregator tax and no broken 90-day PSD2 re-authentications.",
+    a: "Yes, there is a free plan with statement imports, budgets, pockets, subscription radar, and calendar-month tracking. Payday cycles, automatic capture, balance forecasts, and Veril AI are part of PRO (€4.99/month), and the first 100 accounts get PRO free for 6 months. There is no $100/year aggregator tax and no bank connection to renew.",
   },
 ]
 
@@ -105,7 +105,7 @@ export default function AboutVerilPage() {
             {
               icon: ShieldCheck,
               title: "Zero Bank Passwords",
-              desc: "No Plaid, Salt Edge, or broken 90-day Open Banking re-logins. Android bank alert capture, Apple Pay Shortcuts, or PDF/CSV import.",
+              desc: "No connection to the bank, so there is none to renew. Android bank alert capture, Apple Pay Shortcuts, or PDF/CSV import.",
             },
             {
               icon: PiggyBank,

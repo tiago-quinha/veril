@@ -24,14 +24,14 @@ export function computeCyclesFromExpenses(
 
   const paychecks = !isCalendarMode
     ? expenses
-        .filter((e) => (e.merchant || "").toLowerCase().includes(kwLower))
+        .filter((e) => (e.merchant || "").toLowerCase().includes(kwLower) && parseFloat(e.amount) > 0)
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     : []
 
   let baseCycles: Cycle[] = []
 
   if (!isCalendarMode && paychecks.length > 0) {
-    const clusterDaysThreshold = frequency === "weekly" ? 2 : frequency === "biweekly" ? 5 : 12
+    const clusterDaysThreshold = frequency === "weekly" ? 2 : frequency === "biweekly" ? 5 : 19 // a Christmas or holiday allowance falls inside the month it is paid in
     const clusters: { startDate: string; paycheckAmount: number }[] = []
 
     for (const pc of paychecks) {
@@ -174,8 +174,8 @@ export async function getCycles(
       // Dynamic clustering threshold based on user's selected payroll cadence
       // Weekly: <= 2d (keeps 7d cycles distinct, merges same-day/weekend splits)
       // Bi-Weekly: <= 5d (keeps 14d cycles distinct, merges same-week bonuses)
-      // Monthly: <= 12d (merges mid-month allowances / 14th month salary)
-      const clusterDaysThreshold = frequency === "weekly" ? 2 : frequency === "biweekly" ? 5 : 12
+      // Monthly: <= 19d (merges mid-month allowances / 14th month salary)
+      const clusterDaysThreshold = frequency === "weekly" ? 2 : frequency === "biweekly" ? 5 : 19
 
       const clusters: {
         startDate: string
@@ -185,6 +185,7 @@ export async function getCycles(
       for (const pc of paychecks) {
         const pcDate = new Date(pc.date)
         const amt = parseFloat(pc.amount) || 0
+        if (amt <= 0) continue
 
         if (clusters.length === 0) {
           clusters.push({ startDate: pc.date, paycheckAmount: amt })

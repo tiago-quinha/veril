@@ -4,6 +4,7 @@
  * so the same question always gets the same answer.
  */
 
+import { limitFor } from "./budget-limits"
 import { buildCycleBriefing } from "./briefing-engine"
 import { runEmpiricalProjection } from "./projection-engine"
 import { mainBalance } from "./wallets"
@@ -99,7 +100,8 @@ export function computeCycleNumbers(input: CycleNumbersInput) {
     const start = new Date(currentCycle.startDate)
     const expected = completed.length > 0
       ? Math.round(completed.reduce((total, c) => total + lengthOf(c), 0) / completed.length)
-      : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate()
+      : ({ weekly: 7, biweekly: 14 } as Record<string, number>)[String(profile?.paycheck_frequency)]
+        ?? new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate()
     totalDaysInCycle = Math.max(daysElapsed, expected)
   }
 
@@ -112,14 +114,12 @@ export function computeCycleNumbers(input: CycleNumbersInput) {
       const mine = expenses.filter((tx) => tx.category_id === cat.id)
       // Money paid back into a category takes off what was spent there
       const value = Math.max(0, -sum(mine))
-      const same = (b: any) => b.category_id?.toString() === cat.id.toString()
-      const budget = budgets.find((b) => same(b) && b.month === month && b.year === year) || budgets.find(same)
       return {
         id: cat.id,
         name: cat.name,
         value,
         netBalance: sum(mine),
-        limit: budget ? parseFloat(budget.amount) : 0,
+        limit: limitFor(budgets, cat.id, month, year),
         color: cat.color || "#09090B",
         prevValue: Math.max(0, -sum(previousExpenses.filter((tx) => tx.category_id === cat.id))),
       }
@@ -151,7 +151,8 @@ export function computeCycleNumbers(input: CycleNumbersInput) {
   const projectedSurplus = projectedTotalIn - projectedTotalOut
   const projectedEndBalance = isCurrentCycle ? injectedStartBalance + projectedSurplus : cycleEndBalance
 
-  const paycheck = currentCycle?.paycheckAmount > 0 ? currentCycle.paycheckAmount : 500
+  // Without a salary on record, the pace is against the spending limit, never against an invented one
+  const paycheck = currentCycle?.paycheckAmount > 0 ? currentCycle.paycheckAmount : Math.max(1, spendLimit)
   const velocity = totalOut / paycheck / Math.min(1, daysElapsed / totalDaysInCycle)
 
   // Everyday spending per day: no rent, no subscriptions, no one-offs. Nothing spent, nothing to report.

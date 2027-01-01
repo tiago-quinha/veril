@@ -390,27 +390,11 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
             // Close the Chrome Custom Tab / ASWebAuthenticationSession cleanly
             import("@capacitor/browser").then(({ Browser }) => Browser.close().catch(() => {})).catch(() => {})
 
-            // 1. Hydrate WebView session directly from hash fragment tokens handed off by /auth/callback?source=capacitor
+            // Only a ?code= started on this phone is accepted. Tokens inside the link are ignored: anyone could
+            // send one with their own session, and this phone's bank alerts would go to their account
             const hashIdx = event.url.indexOf("#")
-            if (hashIdx !== -1) {
-              const hashParams = new URLSearchParams(event.url.slice(hashIdx + 1))
-              const accessToken = hashParams.get("access_token")
-              const refreshToken = hashParams.get("refresh_token")
-              if (accessToken && refreshToken) {
-                const { data, error } = await supabase.auth.setSession({
-                  access_token: accessToken,
-                  refresh_token: refreshToken,
-                })
-                if (!error && data.session) {
-                  setSession(data.session)
-                  setUser(data.session.user)
-                  window.location.href = "/"
-                  return
-                }
-              }
-            }
 
-            // 2. Fallback: exchange PKCE ?code= if returned directly
+            // Exchange the PKCE ?code=
             const queryIdx = event.url.indexOf("?")
             if (queryIdx !== -1) {
               const queryEnd = hashIdx !== -1 && hashIdx > queryIdx ? hashIdx : event.url.length

@@ -91,7 +91,7 @@ export default function TermsOfServicePage() {
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">04.</span>{tr(" Paid Subscriptions, Billing & Cancellation")}</h2>
-              <p>{tr("Veril provides a free ")}<strong>{tr("Core Base Tier")}</strong>{tr(" (unlimited manual expense tracking, CSV exports, paycheck cycle tracking) and an optional ")}<strong>{tr("PRO Tier")}</strong>{tr(" offering real-time AI ingestion, automated device webhooks, and multi-cycle predictive simulations.")}</p>
+              <p>{tr("Veril provides a free ")}<strong>{tr("Core Base Tier")}</strong>{tr(" (manual entries, statement import, budgets, calendar months, CSV exports) and an optional ")}<strong>{tr("PRO Tier")}</strong>{tr(" offering real-time AI ingestion, automated device webhooks, and multi-cycle predictive simulations.")}</p>
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
                 <li><strong>{tr("Transparent Inclusive Pricing:")}</strong>{tr(" All advertised subscription fees include applicable VAT and sales taxes. No surprise fees are added at checkout.")}</li>
                 <li><strong>{tr("Billing Processing:")}</strong>{tr(" All subscription payments are processed securely via Stripe. Veril does not store or process raw credit card numbers.")}</li>

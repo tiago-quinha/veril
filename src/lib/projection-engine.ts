@@ -117,7 +117,7 @@ export function generateProjectionCacheKey(params: ProjectionSimulationParams): 
   const cycleKey = `${params.currentCycle?.startDate}_${params.currentCycle?.endDate}`
   const todayStr = params.today?.toISOString().slice(0, 10) || ""
 
-  return `proj_v5_${cycleKey}_${todayStr}_cSum${currentSum}_pSum${pastSum}_cCnt${currentCount}_pCnt${pastCount}_${newestCurrentTime}_${newestPastTime}_anom${anomalyCount}_hl${halfLife}_sb${startBal}_fp${currentFingerprint.length}_ov${overridesKey.length}_dis${dismissedKey}`
+  return `proj_v5_${cycleKey}_${todayStr}_cSum${currentSum}_pSum${pastSum}_cCnt${currentCount}_pCnt${pastCount}_${newestCurrentTime}_${newestPastTime}_anom${anomalyCount}_hl${halfLife}_sb${startBal}_fp${currentFingerprint}_ov${overridesKey}_dis${dismissedKey}`
 }
 
 /**
@@ -238,7 +238,8 @@ function executeEmpiricalComputation(
   const recurringMerchants = cadenceResult.subscriptions.map(s => ({
     merchant: s.normalizedMerchant,
     amount: s.latestAmount,
-    expectedDay: s.expectedDayOfMonth || 15
+    expectedDay: s.expectedDayOfMonth || 15,
+    annualDate: s.cadence === "annual" ? s.nextExpectedDate.slice(0, 10) : null
   }))
 
   // 2. Empirical Day of Week (DoW) Distribution from User's Actual Past Transactions
@@ -422,6 +423,29 @@ function executeEmpiricalComputation(
   const dailyInflow: number[] = []
   const upcomingBills: { merchant: string; amount: number; dayIndex: number; dateStr: string }[] = []
 
+  const paidNames = new Set(currentExpenses.filter((e: any) => parseFloat(e.amount) < 0).map(cleanedNameOf))
+  // The 31st is the last day of shorter months
+  const isDueOn = (rm: (typeof recurringMerchants)[number], d: Date) =>
+    rm.annualDate
+      ? d.toISOString().slice(0, 10) === rm.annualDate
+      : d.getDate() === Math.min(rm.expectedDay, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())
+
+  // Charged a few days early, in the cycle before
+  const paidJustBefore = (merchant: string, due: Date) =>
+    pastExpenses.some((e: any) => parseFloat(e.amount) < 0 && cleanedNameOf(e) === merchant && due.getTime() - new Date(e.date).getTime() < 10 * 86_400_000)
+
+  // Due in the last week and not charged yet (weekends, holidays): the money is still spoken for
+  let overdue = 0
+  for (let back = 0; back <= 7 && back < daysElapsed; back++) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - back)
+    for (const rm of recurringMerchants) {
+      if (!isDueOn(rm, d) || paidNames.has(rm.merchant) || paidJustBefore(rm.merchant, d) || upcomingBills.some((b) => b.merchant === rm.merchant)) continue
+      overdue += rm.amount
+      upcomingBills.push({ merchant: rm.merchant, amount: rm.amount, dayIndex: daysElapsed - 1, dateStr: today.toISOString().slice(0, 10) })
+    }
+  }
+
   // 9. Day-by-Day Forward Simulation Loop
   for (let i = 0; i <= totalDaysInCycle; i++) {
     const d = new Date(currentCycle.startDate)
@@ -450,14 +474,12 @@ function executeEmpiricalComputation(
       const prevInflow = i > 0 ? dailyInflow[i - 1] : currentActualIn
 
       let billsDueToday = 0
-      const currentCalDay = d.getDate()
-      
+      billsDueToday += overdue
+      overdue = 0
+
       recurringMerchants.forEach(rm => {
-        if (rm.expectedDay === currentCalDay) {
-          const alreadyPaidInCycle = currentExpenses.some(
-            (e: any) => cleanedNameOf(e) === rm.merchant && parseFloat(e.amount) < 0
-          )
-          if (!alreadyPaidInCycle) {
+        if (isDueOn(rm, d)) {
+          if (!paidNames.has(rm.merchant) && !upcomingBills.some((b) => b.merchant === rm.merchant)) {
             billsDueToday += rm.amount
             upcomingBills.push({
               merchant: rm.merchant,

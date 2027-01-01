@@ -12,7 +12,8 @@ import { searchFinancialWeb } from "@/lib/web-search";
 import { detectRecurringCadence } from "@/lib/cadence-detector";
 import { VERIL_KNOWLEDGE_BASE } from "@/lib/veril-knowledge";
 import { buildTemporalContext, detectDeterministicWebSearch } from "@/lib/ai-temporal";
-import { historyBlock, usableActions } from "@/lib/ai-answer";
+import { describeActions, historyBlock } from "@/lib/ai-answer";
+import { voiceOf } from "@/lib/voice";
 
 export async function POST(request: Request) {
   try {
@@ -552,7 +553,7 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         ...parsedRes,
-        actions: usableActions(parsedRes.actions),
+        actions: describeActions(parsedRes.actions, { categories: activeCategories, limits: budgetMap, transactions: recentTxRows, money, voice: voiceOf(resolveLocale(profileData?.language)) }),
         ...(hasActivePro(profileData) && profileData?.ai_yap_level === "concise" ? { metrics: null } : {}),
         webSearched: webSourcesList.length > 0,
         webSearchQuery: webSearchQuery || null,

@@ -21,7 +21,7 @@ export default function ApplePayShortcutsPage() {
   const [simStep, setSimStep] = useState<0 | 1 | 2>(0)
   const [isSimulating, setIsSimulating] = useState(false)
 
-  const sampleEndpoint = "https://getveril.vercel.app/api/transactions/device-push?userId=YOUR_USER_ID"
+  const sampleEndpoint = "https://getveril.com/api/transactions/device-push?userId=YOUR_USER_ID"
 
   const copyEndpoint = () => {
     navigator.clipboard.writeText(sampleEndpoint)
@@ -274,7 +274,7 @@ export default function ApplePayShortcutsPage() {
               </div>
 
               <div className="p-4 bg-background border border-border overflow-x-auto text-[11px] text-muted-foreground leading-relaxed">
-                <pre>{`// HTTP POST: https://getveril.vercel.app/api/transactions/device-push?userId=YOUR_USER_ID
+                <pre>{`// HTTP POST: https://getveril.com/api/transactions/device-push?userId=YOUR_USER_ID
 // Headers: Content-Type: application/json
 
 {

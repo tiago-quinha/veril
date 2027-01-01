@@ -40,6 +40,8 @@ export const PRO_PRICING: Record<string, { amount: string }> = {
 };
 
 export function getProPrice(currencyCode: string = "EUR"): { amount: string; symbol: string; formatted: string } {
+  // Any other currency pays in euros: 4.99 of a weaker one would be next to nothing
+  if (!PRO_PRICING[currencyCode]) return getProPrice("EUR");
   const symbol = getCurrencySymbol(currencyCode);
   const info = PRO_PRICING[currencyCode];
   if (info) {

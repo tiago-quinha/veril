@@ -113,10 +113,11 @@ export default function PrivacyPolicyPage() {
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">03.</span>{tr(" AI Ingestion & Multi-Provider Architecture")}</h2>
-              <p>{tr("AI runs only when you use an AI feature. Depending on the feature, we send the provider (Google Gemini by default, or OpenAI or Groq if you configure them):")}</p>
+              <p>{tr("AI runs when you use an AI feature. On PRO it also runs on its own for bank alerts that our rules cannot read with certainty. Depending on the case, we send the provider (Google Gemini by default, or OpenAI or Groq if you configure them):")}</p>
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
-                <li><strong>{tr("Assistant questions:")}</strong>{tr(" your question, your profile name, account identifier, income and spending targets, categories, budgets, recent transactions (up to 300) and saved memories.")}</li>
+                <li><strong>{tr("Assistant questions:")}</strong>{tr(" your question, your profile name, account identifier, income and spending targets, categories, budgets, recent transactions (up to 300), monthly totals of your whole history, cards, investments and saved memories.")}</li>
                 <li><strong>{tr("Voice entry, receipt scan and statement import:")}</strong>{tr(" the audio recording, the image or the statement text.")}</li>
+                <li><strong>{tr("Unclear bank alerts (PRO):")}</strong>{tr(" the text of the alert, up to 600 characters.")}</li>
                 <li><strong>{tr("Web questions:")}</strong>{tr(" search terms may be sent to DuckDuckGo.")}</li>
               </ul>
               <p>{tr("Each provider handles this data under its own terms. If you use your own API key, those are the terms of your account with that provider.")}</p>

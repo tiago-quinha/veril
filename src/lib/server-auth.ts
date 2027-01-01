@@ -2,7 +2,7 @@ import { createClient as createServerCookieClient } from "./supabase-server";
 import { getAdminClient } from "./supabase-admin";
 import { hasProAccess } from "./pro-access";
 import { monthKey, usageThisMonth } from "./ai-quota";
-import { allowDaily, ownKeyCovers } from "./ai-access";
+import { allowDaily, cleanApiKey, ownKeyCovers } from "./ai-access";
 import { DEMO_BLOCKED_MESSAGE, isDemoUser } from "./demo";
 
 export async function isUserPro(req?: Request): Promise<boolean> {
@@ -98,7 +98,7 @@ export async function verifyAndConsumeQuota(req?: Request, opts: { ownKeyProvide
       };
     }
 
-    const customKey = (profile?.custom_api_key || "").trim();
+    const customKey = cleanApiKey(profile?.custom_api_key);
     const aiProvider = (profile?.ai_provider || "").trim();
 
     // 3. Bypass quotas if using a personal key (unmetered by host)

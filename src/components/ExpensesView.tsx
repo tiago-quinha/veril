@@ -43,6 +43,7 @@ import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 import { SwipeableLedgerCard } from "@/components/ui/swipeable-ledger-card"
 import { cardStyle } from "@/components/WalletCard"
 import { guessCategory, matchRule } from "@/lib/categorize"
+import { findAlreadySaved, openingBalance } from "@/lib/statement-import"
 import { parseStatementLines } from "@/lib/statement-lines"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { SegmentedControl } from "@/components/ui/segmented-control"
@@ -521,12 +522,21 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       isIncome: boolean
       category_id: number | null
       checked: boolean
+      known?: boolean
+      balance?: number | null
     }[]
   } | null>(null)
   const [isIngesting, setIsIngesting] = useState(false)
   const [isAiParsing, setIsAiParsing] = useState(false)
   const [aiThinkingStage, setAiThinkingStage] = useState<number>(0)
   const [aiThinkingProgress, setAiThinkingProgress] = useState<number>(0)
+
+  /** Lines that are already in the account start unticked, so importing never counts a purchase twice. */
+  const showParsed = (data: NonNullable<typeof parsedData>) => {
+    const saved = findAlreadySaved(data.transactions, expenses)
+    setParsedData({ ...data, transactions: data.transactions.map((t, i) => (saved.has(i) ? { ...t, checked: false, known: true } : t)) })
+    if (saved.size > 0) toast.info(tr("{0} of these were already saved, so they are not ticked.", { "0": saved.size }))
+  }
 
   const matchCategory = (merchantStr: string, rulesList: Rule[], categoriesList: Category[]) => {
     const matchedRule = matchRule(merchantStr, rulesList)
@@ -619,7 +629,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
       const reconciled = reconcileParsedTransactions(rawTxs, data.startBalance || 0, true)
 
-      setParsedData({
+      showParsed({
         startDate: data.startDate || `${data.year}-${String(data.month).padStart(2, '0')}-01`,
         startBalance: reconciled.initialBalance,
         month: data.month || new Date().getMonth() + 1,
@@ -703,7 +713,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       // 1. Universal Multi-Bank CSV Parser (Revolut, Wise, N26, Millennium BCP, ActivoBank, Santander, Chase, etc.)
       const csvResult = parseUniversalCsv(textToParse, (merchant) => matchCategory(merchant, rules, categories))
       if (csvResult && csvResult.transactions.length > 0) {
-        setParsedData({
+        showParsed({
           startDate: csvResult.startDate,
           startBalance: csvResult.initialBalance,
           month: csvResult.month,
@@ -717,7 +727,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       // 2. Multi-Line Statement Block Parser (Santander PDF, CaixaBank PDF, Millennium PDF extracts)
       const blockResult = parseMultiLineStatement(textToParse, (merchant) => matchCategory(merchant, rules, categories))
       if (blockResult && blockResult.transactions.length > 0) {
-        setParsedData({
+        showParsed({
           startDate: blockResult.startDate,
           startBalance: blockResult.initialBalance,
           month: blockResult.month,
@@ -731,7 +741,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       // 2.5. One movement per line: novobanco, ActivoBank, Millennium, Santander, BPI, Montepio, CGD, Crédito Agrícola
       const lineResult = parseStatementLines(textToParse, (merchant) => matchCategory(merchant, rules, categories))
       if (lineResult) {
-        setParsedData({
+        showParsed({
           startDate: lineResult.startDate,
           startBalance: lineResult.initialBalance,
           month: lineResult.month,
@@ -845,7 +855,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       const reconciled = reconcileParsedTransactions(txList, initialBalance)
       const balanceDate = `${detectedYear}-${String(detectedMonth).padStart(2, '0')}-01`
 
-      setParsedData({
+      showParsed({
         startDate: balanceDate,
         startBalance: reconciled.initialBalance,
         month: detectedMonth,
@@ -891,16 +901,12 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         return
       }
 
-      // 1. Ingest account balance snapshot
-      if (parsedData.startBalance > 0) {
+      // 1. The balance the statement opens with, on the day of its first movement
+      const opening = openingBalance(parsedData.transactions, parsedData.startBalance)
+      if (opening) {
         const { error: balError } = await supabase
           .from("account_balance")
-          .upsert({
-            amount: parsedData.startBalance.toString(),
-            date: parsedData.startDate,
-            user_id: user?.id
-          }, { onConflict: 'user_id,date' })
-        
+          .upsert({ ...opening, user_id: user?.id }, { onConflict: 'user_id,date' })
         if (balError) throw balError
       }
 
@@ -2986,6 +2992,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                     </td>
                                     <td className="font-mono text-[9px] p-1.5 uppercase truncate" title={tx.merchant}>
                                       {tx.merchant}
+                                      {tx.known && <span className="block normal-case text-amber-500">{tr("Already saved")}</span>}
                                     </td>
                                     <td className="p-1.5">
                                       <Select

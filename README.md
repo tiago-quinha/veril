@@ -25,8 +25,8 @@
 ## Why Veril Exists
 
 Most personal finance apps (YNAB, Wallet, Monarch, Copilot) charge **$70–$120/year** while relying on third-party Open Banking aggregators (Plaid, Salt Edge, GoCardless):
-1. **Fragile Bank Syncs:** Connections break every 90 days under European PSD2 re-authentication rules and miss instant local payments like **MB WAY**.
-2. **Bank Password Sharing:** Users are forced to hand banking credentials to external intermediaries.
+1. **Fragile Bank Syncs:** Connections have to be renewed again and again, and often miss instant local payments like **MB WAY**.
+2. **Another Company in the Middle:** A third party gets access to the bank account.
 3. **The Calendar Month Lie:** Rigid Day 1–31 budgets ignore that real life runs from **payday to payday**.
 
 **Veril (`getveril.com`)** fixes all three with zero-credential ingestion, true payday-cycle budgeting, and empirical cash flow math.
@@ -39,7 +39,7 @@ Most personal finance apps (YNAB, Wallet, Monarch, Copilot) charge **$70–$120/
 * Anchors budgets, safe-to-spend daily limits, and end-of-cycle liquidity projections to the exact date your salary arrives (monthly, bi-weekly, weekly, or calendar mode). Payday cycles are a PRO feature; the first 100 accounts get PRO free for 6 months.
 
 ### 2. Zero-Credential Real-Time Capture
-* **Android Native:** `NotificationListenerService` reads alerts only from the banking apps the user selects (MB WAY, Revolut, Wise, Santander, CGD, ActivoBank, Millennium and others). Alerts that match security-code or marketing patterns are dropped on the device. The text of other alerts is sent to Veril's servers and stored with the transaction it creates.
+* **Android Native:** `NotificationListenerService` reads alerts only from the banking apps the user selects (MB WAY, Revolut, Wise, Santander, CGD, ActivoBank, Millennium and others). Only Santander has been proven in daily use so far; alerts from the others are still to be confirmed. Alerts that match security-code or marketing patterns are dropped on the device. The text of other alerts is sent to Veril's servers and stored with the transaction it creates.
 * **iOS & Web:** Private Apple Pay Shortcuts webhook (`/shortcuts/apple-pay`), multilingual voice dictation, and drag-and-drop PDF/TXT/CSV bank statement import with smart deduplication.
 
 ### 3. Recency-Decay Liquidity Engine

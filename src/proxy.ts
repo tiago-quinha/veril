@@ -157,8 +157,9 @@ export async function proxy(request: NextRequest) {
         { cookies: { getAll: () => request.cookies.getAll(), setAll: () => {} } }
       )
       const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1]
-      const { data } = await supabase.auth.getUser(bearer)
-      if (isDemoUser(data?.user)) {
+      // The route may use either the header or the cookie, so a demo in any of them is refused
+      const found = await Promise.all([supabase.auth.getUser(), ...(bearer ? [supabase.auth.getUser(bearer)] : [])])
+      if (found.some(({ data }) => isDemoUser(data?.user))) {
         return NextResponse.json({ error: DEMO_BLOCKED_MESSAGE }, { status: 403 })
       }
     }

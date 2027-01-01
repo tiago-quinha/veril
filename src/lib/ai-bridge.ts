@@ -1,3 +1,4 @@
+import { cleanApiKey } from "@/lib/ai-access";
 import { assertPublicUrl } from "@/lib/public-url";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
@@ -99,7 +100,9 @@ function validateAndSanitizeOllamaEndpoint(endpointStr: string): string {
 
 export async function generateAIContent(prompt: string, options: AIBridgeOptions = {}): Promise<string> {
   const provider = (options.provider || "gemini").toLowerCase();
-  const customKey = (options.customKey || "").trim();
+  const customKey = cleanApiKey(options.customKey);
+  // Quotes alone were sent as a key: refuse, rather than paying for it with ours
+  if (options.customKey?.trim() && !customKey) throw new Error("The saved API key is empty. Check it in Settings.");
   let rawContent = "";
 
   // 1. GOOGLE GEMINI (Default & Free Tier Pro)

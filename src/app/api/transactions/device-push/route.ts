@@ -3,7 +3,7 @@ import { voiceOf } from "@/lib/voice"
 import { getAdminClient } from "@/lib/supabase-admin"
 import { mayClassifyNotification } from "@/lib/server-auth"
 import { hasActivePro } from "@/lib/pro-access"
-import { verifyDeviceWebhookToken } from "@/lib/device-auth"
+import { isDeviceTokenValid } from "@/lib/device-auth"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { NextResponse } from "next/server"
 import { sendPushToUser } from "@/lib/web-push"
@@ -147,6 +147,12 @@ export async function POST(request: Request) {
     } catch {
       rawBodyText = ""
     }
+    // A bank alert is a line or two. Anything longer only keeps the server busy
+    if (rawBodyText.length > 8192) {
+      return NextResponse.json({ error: "Alert too long" }, { status: 413 })
+    }
+    // Long runs of spaces make the text patterns below very slow
+    rawBodyText = rawBodyText.replace(/[^\S\r\n]{2,}/g, " ")
 
     const body: any = parseLenientPayload(rawBodyText)
 
@@ -177,19 +183,6 @@ export async function POST(request: Request) {
       rawTextCombined.toLowerCase().includes("apple pay")
 
     const resolvedBankApp = bank_app || (isAppleSource ? "Apple Pay" : undefined)
-
-    // Parse direct amount and merchant with robust fallbacks
-    let directParsedAmount = cleanAndParseAmount(amount)
-    let directParsedMerchant = merchant && !/v_merchant/i.test(String(merchant)) ? String(merchant).trim() : null
-
-    // Fallback extraction from raw_text
-    const rawFallback = extractFromRawTextFallback(rawTextCombined)
-    if (directParsedAmount === null && rawFallback.extractedAmount !== undefined && rawFallback.extractedAmount !== null) {
-      directParsedAmount = rawFallback.extractedAmount
-    }
-    if (!directParsedMerchant && rawFallback.extractedMerchant) {
-      directParsedMerchant = rawFallback.extractedMerchant
-    }
 
     // 1. Resolve & Authenticate User ID
     let userId: string | null = null
@@ -223,7 +216,7 @@ export async function POST(request: Request) {
       authHeader
 
     if (!userId && targetUserId && providedSecret) {
-      if (verifyDeviceWebhookToken(targetUserId, providedSecret)) {
+      if (await isDeviceTokenValid(supabaseAdmin, targetUserId, providedSecret)) {
         const { data: targetProfile } = await supabaseAdmin
           .from("profiles")
           .select("id")
@@ -249,6 +242,19 @@ export async function POST(request: Request) {
       if (!adminProf?.is_admin && adminProf?.role !== "super_user" && adminProf?.role !== "admin") {
         return NextResponse.json({ error: "Forbidden: Cannot push transactions for other users" }, { status: 403 })
       }
+    }
+
+    // Parse direct amount and merchant with robust fallbacks
+    let directParsedAmount = cleanAndParseAmount(amount)
+    let directParsedMerchant = merchant && !/v_merchant/i.test(String(merchant)) ? String(merchant).trim() : null
+
+    // Fallback extraction from raw_text
+    const rawFallback = extractFromRawTextFallback(rawTextCombined)
+    if (directParsedAmount === null && rawFallback.extractedAmount !== undefined && rawFallback.extractedAmount !== null) {
+      directParsedAmount = rawFallback.extractedAmount
+    }
+    if (!directParsedMerchant && rawFallback.extractedMerchant) {
+      directParsedMerchant = rawFallback.extractedMerchant
     }
 
     // 2. Verify Profile & Tier

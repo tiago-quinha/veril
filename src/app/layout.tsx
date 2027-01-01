@@ -25,14 +25,14 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL("https://getveril.com"),
   alternates: {
-    canonical: "https://getveril.com",
+    canonical: "./",
   },
   title: {
-    default: "Veril — Payday-Cycle Personal Finance App (Zero Bank Passwords)",
+    default: "Veril: quanto posso gastar até receber?",
     template: "%s | Veril",
   },
   description:
-    "Veril (getveril.com) is the personal finance app built around your real payday cycle — without sharing your bank password. Track spending, MB WAY & Revolut alerts, subscriptions, savings pockets, and portfolio in one place.",
+    "App de finanças pessoais que faz as contas de um ordenado ao outro e diz-te um valor por dia. Sem dares a password do banco. Experimenta sem criar conta.",
   keywords: [
     "Veril",
     "Veril app",

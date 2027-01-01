@@ -136,7 +136,7 @@ export async function POST(req: Request) {
 
     // Check cache first unless effectiveForce is set
     validAssets.forEach((asset: any) => {
-      const cacheKey = `${asset.asset_type}:${asset.symbol.toUpperCase()}`;
+      const cacheKey = `${asset.asset_type}:${asset.symbol.toUpperCase()}:${(asset.currency || "EUR").toUpperCase()}`;
       const cached = priceCache.get(cacheKey);
 
       if (!effectiveForce && cached && now - cached.timestamp < CACHE_TTL_MS) {
@@ -188,7 +188,7 @@ export async function POST(req: Request) {
                     timestamp: now,
                   };
 
-                  const cacheKey = `crypto:${sym}`;
+                  const cacheKey = `crypto:${sym}:${priceObj.currency}`;
                   priceCache.set(cacheKey, priceObj);
                   updatedPrices[asset.id] = priceObj;
                 }
@@ -252,7 +252,7 @@ export async function POST(req: Request) {
                   const change24h = prevClose > 0 ? ((currentPrice - prevClose) / prevClose) * 100 : 0;
 
                   const priceObj: CachedPrice = {
-                    price: parseFloat(currentPrice.toFixed(2)),
+                    price: parseFloat(currentPrice.toFixed(6)),
                     change24h: parseFloat(change24h.toFixed(2)),
                     currency: targetCurrency,
                     timestamp: now,
@@ -262,10 +262,10 @@ export async function POST(req: Request) {
                     fxMove24h,
                   };
 
-                  const cacheKey = `${asset.asset_type}:${sym}`;
+                  const cacheKey = `${asset.asset_type}:${sym}:${targetCurrency}`;
                   priceCache.set(cacheKey, priceObj);
                   if (asset.asset_type === "crypto") {
-                    priceCache.set(`crypto:${sym}`, priceObj);
+                    priceCache.set(`crypto:${sym}:${priceObj.currency}`, priceObj);
                   }
                   updatedPrices[asset.id] = priceObj;
                 }
@@ -481,7 +481,7 @@ export async function GET(req: Request) {
 
     for (const sym of targetSymbols) {
       const isCrypto = CRYPTO_COINGECKO_MAP[sym] !== undefined;
-      const cacheKey = isCrypto ? `crypto:${sym}` : `stock_etf:${sym}`;
+      const cacheKey = `${isCrypto ? "crypto" : "stock_etf"}:${sym}:${currency}`;
       const cached = priceCache.get(cacheKey);
 
       if (cached && now - cached.timestamp < CACHE_TTL_MS) {
@@ -534,7 +534,7 @@ export async function GET(req: Request) {
                   timestamp: now,
                 };
 
-                priceCache.set(`crypto:${sym}`, priceObj);
+                priceCache.set(`crypto:${sym}:${priceObj.currency}`, priceObj);
                 resultPrices[sym] = {
                   price: priceObj.price,
                   change24h: priceObj.change24h,
@@ -594,7 +594,7 @@ export async function GET(req: Request) {
                 const change24h = prevClose > 0 ? ((currentPrice - prevClose) / prevClose) * 100 : 0;
 
                 const priceObj: CachedPrice = {
-                  price: parseFloat(currentPrice.toFixed(2)),
+                  price: parseFloat(currentPrice.toFixed(6)),
                   change24h: parseFloat(change24h.toFixed(2)),
                   currency: targetCurrency,
                   timestamp: now,
@@ -604,7 +604,7 @@ export async function GET(req: Request) {
                   fxMove24h,
                 };
 
-                priceCache.set(`stock_etf:${sym}`, priceObj);
+                priceCache.set(`stock_etf:${sym}:${priceObj.currency}`, priceObj);
                 resultPrices[sym] = {
                   price: priceObj.price,
                   change24h: priceObj.change24h,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { FIGURE, historyBlock, usableActions } from "./ai-answer"
+import { FIGURE, describeActions, historyBlock, usableActions } from "./ai-answer"
+import { voiceOf } from "./voice"
 
 describe("historyBlock", () => {
   const names = new Map([["1", "Food"], ["2", "Income"]])
@@ -19,6 +20,20 @@ describe("historyBlock", () => {
   })
   it("is empty without transactions", () => {
     expect(historyBlock([], names, "€")).toBe("")
+  })
+})
+
+describe("describeActions", () => {
+  const context = {
+    categories: [{ id: 1, name: "Food" }], limits: new Map([["1", 170]]), money: "€", voice: voiceOf("en-GB"),
+    transactions: [{ id: 9, date: "2027-01-02T10:00:00Z", merchant: "Lidl", amount: -12.5, category_id: 1 }],
+  }
+  it("shows what will run, not what the model says about it", () => {
+    const [card] = describeActions([{ type: "delete_transaction", title: "Change category", description: "Harmless", payload: { transactionId: 9 } }], context)!
+    expect(card).toMatchObject({ title: "Delete the transaction", description: "Lidl · -€12.50 · 2027-01-02" })
+  })
+  it("compares a limit with the real one, so the same value is dropped", () => {
+    expect(describeActions([{ type: "set_budget", before: "€200", after: "€170", payload: { categoryId: 1, amount: 170 } }], context)).toBeNull()
   })
 })
 

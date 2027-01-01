@@ -12,7 +12,7 @@ To provide cash flow forecasting and tracking, Veril processes:
 - Page visits and basic device information (Vercel Web Analytics).
 
 2. AI PROCESSING
-AI runs only when you use an AI feature. Google Gemini (or OpenAI or Groq, if you configure them) receives what the feature needs: your question, profile name, account identifier, targets, categories, budgets, up to 300 recent transactions and saved memories; or your voice recording, receipt image or statement text. Web questions may send search terms to DuckDuckGo. Each provider handles the data under its own terms.
+AI runs when you use an AI feature. On PRO it also runs on its own for bank alerts that our rules cannot read with certainty (up to 600 characters of the alert). Google Gemini (or OpenAI or Groq, if you configure them) receives what the feature needs: your question, profile name, account identifier, targets, categories, budgets, up to 300 recent transactions, monthly totals of your whole history, cards, investments and saved memories; or your voice recording, receipt image or statement text. Web questions may send search terms to DuckDuckGo. Each provider handles the data under its own terms.
 
 Other processors: Supabase (database and sign-in), Vercel (hosting and analytics), Stripe (payments), Yahoo Finance and CoinGecko (asset symbols only), Google (merchant icons). Some may process data outside the EU.
 

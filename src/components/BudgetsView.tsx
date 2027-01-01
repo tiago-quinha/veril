@@ -51,6 +51,10 @@ interface BudgetsViewProps {
   currencySymbol?: string
 }
 
+/** As moments, not as text: dates reach here in two formats ("...Z" and "...+00:00"). */
+const isInCycle = (date: string, cycle: { startDate: string; endDate?: string | null }) =>
+  Date.parse(date) >= Date.parse(cycle.startDate) && (!cycle.endDate || Date.parse(date) < Date.parse(cycle.endDate))
+
 export function BudgetsView({
   categories: initialCategories,
   budgets: initialBudgets,
@@ -270,19 +274,13 @@ export function BudgetsView({
   
   // Calculate month and year for budget savings
   const startDate = currentCycle ? new Date(currentCycle.startDate) : new Date()
-  const cycleMonth = startDate.getMonth() // 0-indexed
-  const cycleYear = startDate.getFullYear()
+  const cycleMonth = startDate.getUTCMonth() // 0-indexed
+  const cycleYear = startDate.getUTCFullYear()
 
   // Dynamic cycle expenses filter
   const cycleExpenses = useMemo(() => {
     if (!currentCycle) return expenses
-    const startStr = currentCycle.startDate
-    const endStr = currentCycle.endDate
-    return expenses.filter(exp => {
-      if (exp.date < startStr) return false
-      if (endStr && exp.date >= endStr) return false
-      return true
-    })
+    return expenses.filter(exp => isInCycle(exp.date, currentCycle))
   }, [expenses, currentCycle])
 
   // Previous cycle expenses for Rollover carry-over calculation
@@ -293,11 +291,7 @@ export function BudgetsView({
 
   const prevCycleExpenses = useMemo(() => {
     if (!prevCycle) return []
-    return expenses.filter(exp => {
-      if (exp.date < prevCycle.startDate) return false
-      if (prevCycle.endDate && exp.date >= prevCycle.endDate) return false
-      return true
-    })
+    return expenses.filter(exp => isInCycle(exp.date, prevCycle))
   }, [expenses, prevCycle])
 
   const pocketsSummary = useMemo(() => {
@@ -632,20 +626,15 @@ export function BudgetsView({
         </button>
 
         {withLimit.map((cat) => {
-          const cycleBudget = budgets.find(b => b.category_id === cat.id && b.month === cycleMonth + 1 && b.year === cycleYear)
-          const fallbackBudget = budgets.find(b => b.category_id === cat.id)
-          const budget = cycleBudget || fallbackBudget
-          const budgetAmount = budget ? parseFloat(budget.amount) : 0
+          const budgetAmount = limitFor(budgets, cat.id, cycleMonth + 1, cycleYear)
 
           // Budget Rollover calculation from previous cycle's unused remainder (ON by default)
           const isRolloverEnabled = rolloverMap[String(cat.id)] !== false
           let rolloverCarry = 0
-          if (isRolloverEnabled && prevCycle && budgetAmount > 0) {
+          // Nothing is carried from a period the person was not here for
+          if (isRolloverEnabled && prevCycle && budgetAmount > 0 && prevCycleExpenses.length > 0) {
             const prevStart = new Date(prevCycle.startDate)
-            const prevBud =
-              budgets.find(b => b.category_id === cat.id && b.month === prevStart.getMonth() + 1 && b.year === prevStart.getFullYear()) ||
-              fallbackBudget
-            const prevLimit = prevBud ? parseFloat(prevBud.amount) : budgetAmount
+            const prevLimit = limitFor(budgets, cat.id, prevStart.getUTCMonth() + 1, prevStart.getUTCFullYear())
             const prevNet = prevCycleExpenses
               .filter(exp => exp.category_id === cat.id)
               .reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase-admin";
 import { createClient as createServerClient } from "@/lib/supabase-server";
-import { verifyDeviceWebhookToken } from "@/lib/device-auth";
+import { isDeviceTokenValid } from "@/lib/device-auth";
 import { convertCurrency, normalizeQuote } from "@/lib/forex";
 import { hasMarketHoldings } from "@/lib/market-holdings";
 import { 
@@ -72,7 +72,7 @@ async function handleSync(req: Request) {
 
     if (!isCronAuthorized && !authenticatedUserId && queryUserId) {
       const deviceSecret = req.headers.get("x-device-secret") || url.searchParams.get("secret");
-      if (verifyDeviceWebhookToken(queryUserId, deviceSecret)) {
+      if (await isDeviceTokenValid(getAdminClient(), queryUserId, deviceSecret)) {
         authenticatedUserId = queryUserId;
       }
     }

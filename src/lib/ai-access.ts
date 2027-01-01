@@ -1,8 +1,12 @@
 const PROVIDERS = ["gemini", "openai", "groq", "ollama"]
 
 /** True only when the person's own key, not the server's, pays for the call. */
+/** A key as the provider will get it: a pair of quotes is not a key, and must not count as one. */
+export const cleanApiKey = (key: string | null | undefined) =>
+  (key ?? "").replace(/^\ufeff/, "").trim().replace(/^['"]+|['"]+$/g, "").trim()
+
 export function ownKeyCovers(customKey: string, provider: string, providers: string[] = PROVIDERS): boolean {
-  return customKey.trim() !== "" && providers.includes((provider || "gemini").toLowerCase())
+  return cleanApiKey(customKey) !== "" && providers.includes((provider || "gemini").toLowerCase())
 }
 
 const used = new Map<string, { day: string; count: number }>()

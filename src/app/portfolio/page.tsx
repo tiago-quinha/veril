@@ -91,7 +91,7 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
   const endDateStr = selectedCycle.endDate || "9999-12-31";
 
   // Cycle expenses
-  const selectedCycleExpenses = allTxs.filter((tx) => tx.date >= startDateStr && tx.date < endDateStr);
+  const selectedCycleExpenses = allTxs.filter((tx) => Date.parse(tx.date) >= Date.parse(startDateStr) && Date.parse(tx.date) < Date.parse(endDateStr));
   const previousTx = allTxs.filter((tx) => tx.date < startDateStr);
 
   // Helper to calculate starting balance for the cycle

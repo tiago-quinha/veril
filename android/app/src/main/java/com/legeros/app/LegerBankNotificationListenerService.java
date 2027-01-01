@@ -239,7 +239,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         // Layer 2: Fast multi-lingual rejection of marketing, rewards, loans, scratchcards, and OTP codes
         for (String pattern : MARKETING_AND_REWARD_PATTERNS) {
             if (combinedLower.contains(pattern)) {
-                Log.d(TAG, "Locally filtered non-transaction alert [" + pattern + "]: " + title + " - " + text);
+                Log.d(TAG, "Locally filtered non-transaction alert [" + pattern + "]");
                 return false;
             }
         }
@@ -258,7 +258,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
 
         markHashProcessed(idempotencyKey);
 
-        Log.d(TAG, "Bank Notification Captured (" + (isRescan ? "Rescan" : "Live") + ") from: " + packageName + " | Title: " + title + " | Text: " + text);
+        Log.d(TAG, "Bank Notification Captured (" + (isRescan ? "Rescan" : "Live") + ") from: " + packageName);
 
         // INSTANT 0MS NATIVE NOTIFICATION on live intercept (Zero reliance on network socket state)
         if (!isRescan) {

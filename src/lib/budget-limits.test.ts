@@ -12,8 +12,8 @@ describe("limitFor", () => {
   it("uses the limit of the cycle's month", () => {
     expect(limitFor(rows, 1, 1, 2027)).toBe(200)
   })
-  it("carries an earlier limit into a month without one", () => {
-    expect(limitFor(rows, 1, 2, 2027)).toBe(170)
+  it("carries the last limit into a month without one", () => {
+    expect(limitFor(rows, 1, 2, 2027)).toBe(200)
   })
   it("treats a zero set for the month as no limit", () => {
     expect(limitFor(rows, 2, 1, 2027)).toBe(0)

@@ -2,7 +2,7 @@ import { getAdminClient } from "@/lib/supabase-admin"
 import { stripe } from "@/lib/stripe"
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
-import { grantOneOffPayment, syncSubscription, applyNewPaymentMethod } from "@/lib/billing"
+import { grantOneOffPayment, syncSubscription, applyNewPaymentMethod, endAccessAfterRefund } from "@/lib/billing"
 
 const getId = (ref: string | { id: string } | null | undefined) => (typeof ref === "string" ? ref : ref?.id)
 
@@ -57,6 +57,16 @@ export async function POST(request: Request) {
           invoice.parent?.subscription_details?.subscription ?? (invoice as any).subscription
         )
         if (subscriptionId) await syncSubscription(stripe, supabaseAdmin, subscriptionId)
+        break
+      }
+
+      // Money given back: the access it paid for ends with it
+      case "charge.refunded":
+      case "charge.dispute.created": {
+        const object = event.data.object as Stripe.Charge | Stripe.Dispute
+        const charge = object.object === "charge" ? object : await stripe.charges.retrieve(getId(object.charge)!)
+        if (object.object === "charge" && !object.refunded) break // part of it only
+        await endAccessAfterRefund(stripe, supabaseAdmin, getId(charge.customer))
         break
       }
 

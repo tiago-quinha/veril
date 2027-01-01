@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { verifyDeviceWebhookToken } from "@/lib/device-auth"
+import { isDeviceTokenValid } from "@/lib/device-auth"
 import { resolveLocale } from "@/lib/i18n"
 import { buildIntraday } from "@/lib/portfolio-intraday"
 import { loadCycleNumbers } from "@/lib/server-telemetry"
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic"
 /** The phone's widgets carry no cookies: they sign with the device token (see proxy.ts). */
 async function signedInUser(req: Request): Promise<string | null> {
   const userId = new URL(req.url).searchParams.get("userId")
-  if (userId && verifyDeviceWebhookToken(userId, req.headers.get("x-device-secret"))) return userId
+  if (userId && await isDeviceTokenValid(getAdminClient(), userId, req.headers.get("x-device-secret"))) return userId
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   return user?.id ?? null

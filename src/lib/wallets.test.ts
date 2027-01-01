@@ -25,7 +25,7 @@ describe("wallets", () => {
     )).toEqual(["a"])
   })
   it("names a known bank app and falls back to the package's last word", () => {
-    expect(appLabel("com.sibs.mbway")).toBe("MB WAY")
+    expect(appLabel("pt.sibs.android.mbway")).toBe("MB WAY")
     expect(appLabel("com.example.mybank")).toBe("mybank")
   })
 })

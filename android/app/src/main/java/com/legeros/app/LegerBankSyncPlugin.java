@@ -239,7 +239,8 @@ public class LegerBankSyncPlugin extends Plugin {
         String n = name.toLowerCase();
         String p = pkg.toLowerCase();
 
-        return n.contains("bank") || n.contains("banco") || n.contains("mb way") || n.contains("mbway") ||
+        return p.startsWith("caixaeconomica.") || p.equals("ca.mobile.explorer") || p.startsWith("pt.cemg.") || p.equals("cgd.pt.caixadirectaparticulares") ||
+                n.contains("bank") || n.contains("banco") || n.contains("mb way") || n.contains("mbway") ||
                 n.contains("santander") || n.contains("revolut") || n.contains("caixa") || n.contains("cgd") ||
                 n.contains("millennium") || n.contains("bcp") || n.contains("activo") || n.contains("novobanco") ||
                 n.contains("novo banco") || n.contains("banco ctt") || n.contains("bpi") || n.contains("bankinter") ||

@@ -1,4 +1,5 @@
 import webpush from "web-push"
+import { isPushEndpoint, MAX_DEVICES } from "@/lib/push-hosts"
 import { SupabaseClient } from "@supabase/supabase-js"
 
 // VAPID keys come from the environment only: this repository is public
@@ -69,6 +70,7 @@ async function dispatchPush(
   supabaseAdmin: SupabaseClient,
   userId: string
 ) {
+  subscriptions = subscriptions.filter((sub) => isPushEndpoint(sub?.endpoint)).slice(0, MAX_DEVICES)
   const jsonPayload = JSON.stringify({
     title: payload.title,
     body: payload.body,

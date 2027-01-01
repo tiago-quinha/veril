@@ -404,15 +404,8 @@ export function DashboardView({
 
   const inflowPercent = (totalIn / Math.max(1, targetMonthlyIncome)) * 100
   const outflowPercent = (totalOut / Math.max(1, effectiveTargetSpend)) * 100
-  const previousCycleEndBalance = useMemo(() => {
-    if (cycles.length <= 1 || currentIndex >= cycles.length - 1) {
-      return injectedStartBalance
-    }
-    const prevNetChange = previousExpenses.reduce((sum, tx) => sum + (parseFloat(tx.amount) || 0), 0)
-    return previousStartBalance + prevNetChange
-  }, [cycles, currentIndex, injectedStartBalance, previousStartBalance, previousExpenses])
-
-  const delta = cycleEndBalance - previousCycleEndBalance
+  // What came in minus what went out. A corrected balance is not money earned
+  const delta = netChange
 
 
 
