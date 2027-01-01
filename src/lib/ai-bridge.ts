@@ -1,3 +1,4 @@
+import { assertPublicUrl } from "@/lib/public-url";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export interface AIBridgeOptions {
@@ -245,8 +246,11 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
   else if (provider === "ollama") {
     const rawEndpoint = customKey || "http://localhost:11434";
     const safeEndpoint = validateAndSanitizeOllamaEndpoint(rawEndpoint);
+    await assertPublicUrl(safeEndpoint);
     const res = await fetch(`${safeEndpoint}/api/generate`, {
       method: "POST",
+      // A redirect could point back inside the network
+      redirect: "error",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "llama3.1",
@@ -256,8 +260,8 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
       })
     });
     if (!res.ok) {
-      const err = await res.text();
-      throw new Error(`Ollama server error (${safeEndpoint}): ${res.status} ${err}`);
+      // The reply body is not passed on: the endpoint is whatever the person typed
+      throw new Error(`Ollama server error: ${res.status}`);
     }
     const data = await res.json();
     rawContent = data.response || "";

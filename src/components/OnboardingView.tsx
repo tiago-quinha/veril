@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useSystem } from "@/lib/SystemContext"
+import { askToNotify } from "@/lib/ask-to-notify"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
@@ -86,6 +87,7 @@ export function OnboardingView() {
   const [installedApps, setInstalledApps] = useState<{ name: string; packageName: string; isFinance: boolean }[]>([])
   const [isLoadingNativeApps, setIsLoadingNativeApps] = useState(false)
   const [notifGranted, setNotifGranted] = useState(false)
+  useEffect(() => { if (notifGranted) askToNotify() }, [notifGranted])
   const [searchQuery, setSearchQuery] = useState("")
   const [copiedWebhook, setCopiedWebhook] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)

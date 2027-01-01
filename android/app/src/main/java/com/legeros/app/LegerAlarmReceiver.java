@@ -48,7 +48,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 } else if ("midday_pulse".equals(finalAction)) {
                     // Reschedule for tomorrow
                     LegerScheduler.scheduleAlarm(context, 14, 30, LegerScheduler.REQ_CODE_MIDDAY, "midday_pulse");
-                    fetchAndShowMiddayPulseRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
+                    if (!savedUserId.isEmpty()) fetchAndShowMiddayPulseRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
                 } else if ("market_check".equals(finalAction)) {
                     // Reschedule for tomorrow
                     LegerScheduler.scheduleAlarm(context, 17, 30, LegerScheduler.REQ_CODE_MARKET_CHECK, "market_check");
@@ -56,7 +56,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 } else if ("evening_wrap".equals(finalAction)) {
                     // Reschedule for tomorrow
                     LegerScheduler.scheduleAlarm(context, 21, 30, LegerScheduler.REQ_CODE_EVENING, "evening_wrap");
-                    fetchAndShowEveningWrapRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
+                    if (!savedUserId.isEmpty()) fetchAndShowEveningWrapRecursive(context, savedBaseUrl, savedUserId, 1, MAX_RECURSION_DEPTH);
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Error processing alarm: " + e.getMessage());
@@ -220,6 +220,12 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 while ((line = br.readLine()) != null) sb.append(line);
                 JSONObject res = new JSONObject(sb.toString());
 
+                // Nothing invested: a market notification would only be noise
+                if (!res.optBoolean("hasPortfolio", true)) {
+                    conn.disconnect();
+                    return;
+                }
+
                 String fetchedTitle = res.optString("wrapTitle", "").trim();
                 String fetchedBody = res.optString("wrapSummary", "").trim();
 
@@ -294,6 +300,12 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                 String line;
                 while ((line = br.readLine()) != null) sb.append(line);
                 JSONObject res = new JSONObject(sb.toString());
+
+                // Nothing invested: a market notification would only be noise
+                if (!res.optBoolean("hasPortfolio", true)) {
+                    conn.disconnect();
+                    return;
+                }
 
                 String fetchedTitle = res.optString("wrapTitle", "").trim();
                 String fetchedBody = res.optString("wrapSummary", "").trim();

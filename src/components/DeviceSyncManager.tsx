@@ -14,6 +14,7 @@ import { toast } from "sonner"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSystem } from "@/lib/SystemContext"
+import { askToNotify } from "@/lib/ask-to-notify"
 import { useWebPush } from "@/hooks/useWebPush"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { cn } from "@/lib/utils"
@@ -120,6 +121,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
   const [customBanks, setCustomBanks] = useState<string[]>([])
   const [installedApps, setInstalledApps] = useState<{ name: string; packageName: string; isFinance: boolean }[]>([])
   const [hasNotificationAccess, setHasNotificationAccess] = useState<boolean>(false)
+  useEffect(() => { if (hasNotificationAccess) askToNotify() }, [hasNotificationAccess])
   const [isLoadingNativeApps, setIsLoadingNativeApps] = useState<boolean>(false)
   const [isSyncingNotifications, setIsSyncingNotifications] = useState<boolean>(false)
 

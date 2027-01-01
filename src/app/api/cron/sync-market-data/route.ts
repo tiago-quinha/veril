@@ -3,6 +3,7 @@ import { getAdminClient } from "@/lib/supabase-admin";
 import { createClient as createServerClient } from "@/lib/supabase-server";
 import { verifyDeviceWebhookToken } from "@/lib/device-auth";
 import { convertCurrency, normalizeQuote } from "@/lib/forex";
+import { hasMarketHoldings } from "@/lib/market-holdings";
 import { 
   notifyAssetSurge, 
   notifyPortfolioATH, 
@@ -110,6 +111,7 @@ async function handleSync(req: Request) {
       return NextResponse.json({
         success: true,
         message: "No assets found to sync",
+        hasPortfolio: false,
         updatedAssets: 0,
         distinctSymbols: 0,
         durationMs: Date.now() - startTime,
@@ -655,6 +657,7 @@ async function handleSync(req: Request) {
       message: `Server-side sync completed in ${durationMs}ms`,
       wrapTitle,
       wrapSummary,
+      hasPortfolio: hasMarketHoldings(allAssets.filter((a: any) => !targetUserId || a.user_id === targetUserId)),
       surgeAlerts: userSurges,
       newsAlerts: userNews,
       updatedAssets: updatedCount,
