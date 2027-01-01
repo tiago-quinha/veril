@@ -1236,7 +1236,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     <p className="text-xs text-muted-foreground">{tr("One daily Safe Today number across all your accounts — no bank logins required.")}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="text-xl font-bold font-mono num-tabular text-foreground">
+                    <span className="text-xl font-bold num-tabular text-foreground">
                       {getProPrice(currencyInput).formatted}
                       <span className="text-xs text-muted-foreground font-sans font-normal">/mo</span>
                     </span>

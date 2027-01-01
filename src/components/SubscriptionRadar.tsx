@@ -179,8 +179,8 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={300} />
           <div className="space-y-1 z-10">
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("MONTHLY RECURRING")}</span>
-            <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
-              <PrivacyValue>{currencySymbol}{dec(totalMonthly, 2)}</PrivacyValue>
+            <div className="text-2xl md:text-3xl font-bold tracking-tighter text-foreground z-10">
+              <PrivacyValue><CurrencyFigure amount={totalMonthly} symbol={currencySymbol} size="lg" /></PrivacyValue>
               <span className="text-xs font-normal text-muted-foreground ml-1">{tr("/MO")}</span>
             </div>
           </div>
@@ -193,8 +193,8 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={300} />
           <div className="space-y-1 z-10">
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("ANNUAL PROJECTED")}</span>
-            <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
-              <PrivacyValue>{currencySymbol}{dec(totalAnnual, 2)}</PrivacyValue>
+            <div className="text-2xl md:text-3xl font-bold tracking-tighter text-foreground z-10">
+              <PrivacyValue><CurrencyFigure amount={totalAnnual} symbol={currencySymbol} size="lg" /></PrivacyValue>
               <span className="text-xs font-normal text-muted-foreground ml-1">{tr("/YR")}</span>
             </div>
           </div>
@@ -206,7 +206,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={300} />
           <div className="space-y-1 z-10">
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("DETECTED SERVICES")}</span>
-            <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
+            <div className="text-2xl md:text-3xl font-bold tracking-tighter text-foreground z-10">
               {radarData.subscriptions.length}
             </div>
           </div>
@@ -219,7 +219,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
           <div className="space-y-1 z-10">
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("PRICE HIKES FLAGGED")}</span>
             <div className={cn(
-              "text-2xl md:text-3xl font-mono font-bold tracking-tighter z-10",
+              "text-2xl md:text-3xl font-bold tracking-tighter z-10",
               hikeCount > 0 ? "text-amber-500" : "text-foreground"
             )}>
               {hikeCount}

@@ -101,7 +101,7 @@ export function TactileAmountKeypad({
           </div>
 
           {/* Center column: dead-center rolling digits */}
-          <div className="flex items-center justify-center font-mono font-bold tracking-tighter num-tabular text-4xl leading-none py-1">
+          <div className="flex items-center justify-center font-bold tracking-tighter num-tabular text-4xl leading-none py-1">
             <AnimatePresence mode="popLayout" initial={false}>
               {chars.map((ch, idx) => (
                 <motion.span

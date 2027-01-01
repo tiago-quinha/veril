@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useState, useEffect, useMemo, useCallback, useTransition, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -3768,8 +3769,8 @@ export function PortfolioView({
         <div className="col-span-2 md:col-span-1 min-w-0">
           <Tilt rotationFactor={6} className="p-4 sm:p-5 relative group overflow-hidden flex flex-col justify-start gap-2 glow-card h-full min-w-0">
             <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">{tr("PORTFOLIO VALUATION")}</span>
-            <div className="text-2xl sm:text-3xl md:text-5xl font-mono font-bold tracking-tighter truncate tabular-nums z-10">
-              <PrivacyValue>{formatCurrency(metrics.displayValuation)}</PrivacyValue>
+            <div className="text-2xl sm:text-3xl md:text-5xl font-bold tracking-tighter truncate tabular-nums z-10">
+              <PrivacyValue><CurrencyFigure amount={metrics.displayValuation} symbol={currencySymbol} size="lg" /></PrivacyValue>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5 min-w-0 z-10 mt-auto">
               <span className={cn(
@@ -3808,8 +3809,8 @@ export function PortfolioView({
                 <span className="text-[8px] sm:text-[9px] text-muted-foreground/70 uppercase font-mono tracking-widest font-semibold shrink-0">{tr("MANUAL")}</span>
               )}
             </div>
-            <div className="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-mono font-bold tracking-tighter truncate tabular-nums z-10 my-1 sm:my-2">
-              <PrivacyValue>{formatCurrency(metrics.totalInvested)}</PrivacyValue>
+            <div className="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tighter truncate tabular-nums z-10 my-1 sm:my-2">
+              <PrivacyValue><CurrencyFigure amount={metrics.totalInvested} symbol={currencySymbol} size="lg" /></PrivacyValue>
             </div>
             <div className="flex items-center pt-0.5 min-w-0 z-10 mt-auto">
               <span className="px-2 py-0.5 rounded-[6px] border border-border text-[7.5px] sm:text-[9px] font-mono font-bold uppercase bg-secondary/50 text-muted-foreground truncate max-w-full inline-block">
@@ -3830,12 +3831,11 @@ export function PortfolioView({
               {metrics.isCurrentCycle ? tr("ALL-TIME RETURN") : tr("CYCLE RETURN")}
             </span>
             <div className={cn(
-              "text-xl sm:text-3xl md:text-4xl lg:text-5xl font-mono font-bold tracking-tighter truncate tabular-nums z-10 my-1 sm:my-2",
+              "text-xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tighter truncate tabular-nums z-10 my-1 sm:my-2",
               (metrics.isCurrentCycle ? metrics.totalPnL : metrics.displayChange) >= 0 ? "text-emerald-500" : "text-rose-500"
             )}>
               <PrivacyValue>
-                {(metrics.isCurrentCycle ? metrics.totalPnL : metrics.displayChange) >= 0 ? "+" : ""}
-                {formatCurrency(metrics.isCurrentCycle ? metrics.totalPnL : metrics.displayChange)}
+                <CurrencyFigure amount={metrics.isCurrentCycle ? metrics.totalPnL : metrics.displayChange} symbol={currencySymbol} size="lg" signed />
               </PrivacyValue>
             </div>
             <div className="flex items-center pt-0.5 min-w-0 z-10 mt-auto">

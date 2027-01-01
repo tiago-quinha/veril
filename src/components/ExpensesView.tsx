@@ -1843,7 +1843,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5">
           <Tilt rotationFactor={6} className="col-span-2 sm:col-span-1 p-4 sm:p-6 space-y-1.5 relative group overflow-hidden flex flex-col justify-between glow-card">
             <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Total Ledger Entries")}</span>
-            <div className="text-2xl sm:text-4xl font-mono font-bold tracking-tighter z-10 num-tabular">
+            <div className="text-2xl sm:text-4xl font-bold tracking-tighter z-10 num-tabular">
               {summaryStats.total.toLocaleString(getLocale())} <span className="text-[10px] font-normal text-muted-foreground">{tr("ENTRIES")}</span>
             </div>
             <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
@@ -2003,7 +2003,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             )}
             <Card className="rounded-[10px] surface-instrument max-md:[--card-spacing:--spacing(3)] max-md:gap-0 max-md:pb-0">
               <CardHeader className="flex flex-row items-center justify-between pb-3.5 border-b border-border/40 gap-2 flex-wrap sm:flex-nowrap">
-                <CardTitle className="text-base sm:text-lg font-mono tracking-tight flex items-center gap-2 shrink-0">{tr("Transactions")}</CardTitle>
+                <CardTitle className="text-base sm:text-lg tracking-tight flex items-center gap-2 shrink-0">{tr("Transactions")}</CardTitle>
                 <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 max-w-full">
                   {hasActiveFilters && (
                     <Button
@@ -2899,26 +2899,26 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           <div className="grid grid-cols-2 sm:grid-cols-4 rounded-[10px] overflow-hidden border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] divide-y sm:divide-y-0 sm:divide-x divide-border dark:divide-white/[0.08]">
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">{tr("Starting Balance")}</span>
-                              <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-foreground">{currencySymbol}{dec(parsedData.startBalance, 2)}</p>
+                              <p className="text-xl sm:text-2xl font-bold tracking-tight text-foreground"><CurrencyFigure amount={parsedData.startBalance} symbol={currencySymbol} size="lg" /></p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-emerald-500 uppercase tracking-wider">{tr("Total Income")}</span>
-                              <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-emerald-500">
-                                +{currencySymbol}{dec(totalInflow, 2)}
+                              <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-500">
+                                <CurrencyFigure amount={totalInflow} symbol={currencySymbol} size="lg" signed />
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">{inflows.length} items</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-destructive uppercase tracking-wider">{tr("Total Expenses")}</span>
-                              <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-destructive">
-                                -{currencySymbol}{dec(totalOutflow, 2)}
+                              <p className="text-xl sm:text-2xl font-bold tracking-tight text-destructive">
+                                <CurrencyFigure amount={-totalOutflow} symbol={currencySymbol} size="lg" />
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">{outflows.length} items</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">{tr("Net Cash Flow")}</span>
-                              <p className={cn("text-xl sm:text-2xl font-mono font-bold tracking-tight", netFlow >= 0 ? "text-emerald-500" : "text-destructive")}>
-                                {netFlow >= 0 ? "+" : "-"}{currencySymbol}{dec(Math.abs(netFlow), 2)}
+                              <p className={cn("text-xl sm:text-2xl font-bold tracking-tight", netFlow >= 0 ? "text-emerald-500" : "text-destructive")}>
+                                <CurrencyFigure amount={netFlow} symbol={currencySymbol} size="lg" signed />
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">
                                 {checkedTxs.length}/{parsedData.transactions.length} selected

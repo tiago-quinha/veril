@@ -238,7 +238,7 @@ export function PocketsView() {
       <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
           <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">{tr("Saved")}</span>
-          <div className="text-lg sm:text-2xl font-mono font-bold text-foreground tabular-nums truncate">
+          <div className="text-lg sm:text-2xl font-bold text-foreground tabular-nums truncate">
             <PrivacyValue>
               <CurrencyFigure amount={pocketsSummary.totalSaved} symbol={currencySymbol} size="md" animate />
             </PrivacyValue>
@@ -246,7 +246,7 @@ export function PocketsView() {
         </div>
         <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
           <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">{tr("Targets")}</span>
-          <div className="text-lg sm:text-2xl font-mono font-bold text-foreground tabular-nums truncate">
+          <div className="text-lg sm:text-2xl font-bold text-foreground tabular-nums truncate">
             <PrivacyValue>
               <CurrencyFigure amount={pocketsSummary.totalTarget} symbol={currencySymbol} size="md" animate />
             </PrivacyValue>
@@ -254,7 +254,7 @@ export function PocketsView() {
         </div>
         <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
           <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">{tr("Per Cycle")}</span>
-          <div className="text-lg sm:text-2xl font-mono font-bold text-emerald-400 tabular-nums truncate">
+          <div className="text-lg sm:text-2xl font-bold text-emerald-400 tabular-nums truncate">
             <PrivacyValue>
               <CurrencyFigure amount={pocketsSummary.totalMonthly} symbol={currencySymbol} size="md" animate />
             </PrivacyValue>

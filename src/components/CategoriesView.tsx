@@ -1,5 +1,6 @@
 "use client"
 
+import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { useState, useMemo, useEffect, useTransition, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRouter } from "next/navigation"
@@ -37,7 +38,6 @@ import { cn } from "@/lib/utils"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { PrivacyValue } from "@/components/ui/privacy-value"
-import { NumberTicker } from "@/components/ui/number-ticker"
 import { useSystem } from "@/lib/SystemContext"
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
@@ -806,9 +806,9 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         {/* Net Profit/Loss Card */}
         <Tilt rotationFactor={6} className="col-span-2 md:col-span-1 p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
           <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Net Position")}</span>
-          <div className={cn("text-2xl sm:text-4xl font-mono font-bold tracking-tighter z-10", metrics.net >= 0 ? "text-emerald-500" : "text-destructive")}>
+          <div className={cn("text-2xl sm:text-4xl font-bold tracking-tighter z-10", metrics.net >= 0 ? "text-emerald-500" : "text-destructive")}>
             <PrivacyValue>
-              <NumberTicker value={Math.abs(metrics.net)} prefix={`${metrics.net >= 0 ? "+" : "-"}${currencySymbol}`} />
+              <CurrencyFigure amount={metrics.net} symbol={currencySymbol} size="lg" signed animate />
             </PrivacyValue>
           </div>
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
@@ -817,9 +817,9 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         {/* Inflow Card */}
         <Tilt rotationFactor={6} className="p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
           <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Total Inflow")}</span>
-          <div className="text-2xl sm:text-4xl font-mono font-bold tracking-tighter text-foreground z-10">
+          <div className="text-2xl sm:text-4xl font-bold tracking-tighter text-foreground z-10">
             <PrivacyValue>
-              <NumberTicker value={metrics.inflow} prefix={currencySymbol} />
+              <CurrencyFigure amount={metrics.inflow} symbol={currencySymbol} size="lg" animate />
             </PrivacyValue>
           </div>
           {(() => {
@@ -836,9 +836,9 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         {/* Outflow Card */}
         <Tilt rotationFactor={6} className="p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
           <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Total Spending")}</span>
-          <div className="text-2xl sm:text-4xl font-mono font-bold tracking-tighter text-foreground z-10">
+          <div className="text-2xl sm:text-4xl font-bold tracking-tighter text-foreground z-10">
             <PrivacyValue>
-              <NumberTicker value={metrics.outflow} prefix={currencySymbol} />
+              <CurrencyFigure amount={metrics.outflow} symbol={currencySymbol} size="lg" animate />
             </PrivacyValue>
           </div>
           {(() => {
@@ -1115,7 +1115,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
         <Card className="rounded-[12px] surface-instrument border-border ledger-border">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
-            <CardTitle className="text-base sm:text-lg font-mono tracking-tight">{tr("Audit Trail")}</CardTitle>
+            <CardTitle className="text-base sm:text-lg tracking-tight">{tr("Audit Trail")}</CardTitle>
             <span className="text-[10px] font-mono text-muted-foreground uppercase border border-border rounded-[6px] px-2 py-0.5">{tr("Page ")}{currentPage} of {Math.max(1, totalPages)}
             </span>
           </CardHeader>

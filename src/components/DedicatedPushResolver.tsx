@@ -240,7 +240,7 @@ export function DedicatedPushResolver({
                   <span className={cn("text-[9px] uppercase tracking-wider font-bold", isInflow ? "text-emerald-500" : "text-muted-foreground")}>
                     {isInflow ? tr("Captured Inflow / Income") : tr("Captured Outflow / Expense")}
                   </span>
-                  <div className={cn("text-2xl sm:text-3xl font-bold tracking-tight font-mono", isInflow ? "text-emerald-500" : "text-foreground")}>
+                  <div className={cn("text-2xl sm:text-3xl font-bold tracking-tight", isInflow ? "text-emerald-500" : "text-foreground")}>
                     {isInflow ? "+" : "-"}{currencySymbol}{dec(Math.abs(rawAmt), 2)}
                   </div>
                 </div>
