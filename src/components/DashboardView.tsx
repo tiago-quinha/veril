@@ -1067,7 +1067,7 @@ export function DashboardView({
                         ? tr("+{currencySymbol}{v1} net surplus", { currencySymbol: currencySymbol, v1: netBalance.toFixed(0) }) 
                         : isOver 
                           ? tr("{currencySymbol}{v1} over limit", { currencySymbol: currencySymbol, v1: (netSpent - cat.limit).toFixed(0) }) 
-                          : `${currencySymbol}${(cat.limit - netSpent).toFixed(0)} left`
+                          : tr("{amount} left", { amount: `${currencySymbol}${(cat.limit - netSpent).toFixed(0)}` })
                       }
                     </span>
                   </div>
@@ -1727,7 +1727,7 @@ export function DashboardView({
                   <button type="button" onClick={() => setIsSettingBalance(true)} className="mr-auto text-[9px] font-mono uppercase text-muted-foreground underline decoration-dotted hover:text-foreground cursor-pointer">{tr("Correct")}</button>
                 )}
                 <span className="text-[9px] font-mono text-muted-foreground/70 uppercase">
-                  {viewMode === 'all-time' ? tr("{length} Transactions", { length: dataset.length }) : tr("{length} {Entries} · {cleanDaysCount} Clean {Days}", { length: expenses.length, Entries: expenses.length === 1 ? "Entry" : "Entries", cleanDaysCount: cycleBriefing.cleanDaysCount, Days: cycleBriefing.cleanDaysCount === 1 ? "Day" : "Days" })}
+                  {viewMode === 'all-time' ? tr("{length} Transactions", { length: dataset.length }) : tr("{length} {Entries} · {cleanDaysCount} Clean {Days}", { length: expenses.length, Entries: expenses.length === 1 ? tr("Entry") : tr("Entries"), cleanDaysCount: cycleBriefing.cleanDaysCount, Days: cycleBriefing.cleanDaysCount === 1 ? tr("Day") : tr("Days") })}
                 </span>
               </div>
 

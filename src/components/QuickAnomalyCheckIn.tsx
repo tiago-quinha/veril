@@ -38,8 +38,8 @@ function formatRelativeDay(dateStr: string): string {
       new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
       (1000 * 60 * 60 * 24)
   )
-  if (diffDays <= 0) return "Today"
-  if (diffDays === 1) return "Yesterday"
+  if (diffDays <= 0) return tr("Today")
+  if (diffDays === 1) return tr("Yesterday")
   return `${diffDays}d ago`
 }
 

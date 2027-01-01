@@ -1,3 +1,4 @@
+import { getLocale, t as tr } from "@/lib/i18n"
 /**
  * Lightweight merchant visual enrichment & human-readable display formatter.
  * Strips noisy bank/POS prefixes while preserving raw_text in the database.
@@ -214,7 +215,7 @@ function getInitials(name: string): string {
 }
 
 /**
- * Formats a date string into clean chronological day group headers ("Today", "Yesterday", "Mon, 14 Dec")
+ * Formats a date string into clean chronological day group headers (tr("Today"), tr("Yesterday"), "Mon, 14 Dec")
  */
 export function formatDayGroupLabel(dateStr: string): string {
   const d = new Date(dateStr)
@@ -227,10 +228,10 @@ export function formatDayGroupLabel(dateStr: string): string {
   const yesterday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1))
   const yesterdayKey = `${yesterday.getUTCFullYear()}-${yesterday.getUTCMonth()}-${yesterday.getUTCDate()}`
 
-  if (dayKey === todayKey) return "Today"
-  if (dayKey === yesterdayKey) return "Yesterday"
+  if (dayKey === todayKey) return tr("Today")
+  if (dayKey === yesterdayKey) return tr("Yesterday")
 
-  return d.toLocaleDateString("en-GB", {
+  return d.toLocaleDateString(getLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",

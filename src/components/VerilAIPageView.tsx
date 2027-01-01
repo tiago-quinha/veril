@@ -416,9 +416,9 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
 
       let key = ""
       if (date.toDateString() === today.toDateString()) {
-        key = "TODAY"
+        key = tr("TODAY")
       } else if (date.toDateString() === yesterday.toDateString()) {
-        key = "YESTERDAY"
+        key = tr("YESTERDAY")
       } else {
         key = date.toLocaleDateString(getLocale(), {
           weekday: "short",

@@ -1974,5 +1974,9 @@
   "ACTIVE SERVICES": "SERVIÇOS ATIVOS",
   "{0}: {1}{2}{3} left.": "{0}: sobram {1}{2}{3}.",
   "Nothing left to spend safely until payday.": "Já não há margem para gastar até ao ordenado.",
-  "You can spend {0}{1} a day until payday.": "Podes gastar {0}{1} por dia até ao ordenado."
+  "You can spend {0}{1} a day until payday.": "Podes gastar {0}{1} por dia até ao ordenado.",
+  "Yesterday": "Ontem",
+  "{amount} left": "sobram {amount}",
+  "TODAY": "HOJE",
+  "YESTERDAY": "ONTEM"
 }

@@ -256,7 +256,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
               {upcomingSorted.map(({ sub, daysUntil }) => {
                 const badge =
                   daysUntil <= 0
-                    ? "TODAY"
+                    ? tr("TODAY")
                     : daysUntil === 1
                       ? "TOMORROW"
                       : `IN ${daysUntil}D`
