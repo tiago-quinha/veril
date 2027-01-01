@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { morningOutlook } from "./outlook-message"
+import { setLocale } from "./i18n"
+
+setLocale("en-GB")
 
 const now = new Date("2027-01-01T08:30:00Z")
 

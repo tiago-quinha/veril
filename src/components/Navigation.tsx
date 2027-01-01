@@ -215,7 +215,7 @@ export function Navigation() {
                   onMouseEnter={() => router.prefetch(targetHref)}
                   data-tour={item.name === "Ledger" ? "nav-ledger" : undefined}
                   title={isSidebarCollapsed ? item.name : undefined}
-                  aria-label={item.name}
+                  aria-label={tr(item.name)}
                   className={cn(
                     "group relative isolate flex items-center w-full rounded-[8px] transition-colors duration-150 select-none",
                     isSidebarCollapsed ? "justify-center py-2.5 px-0" : "justify-between px-3 py-2.5",
@@ -413,14 +413,14 @@ export function Navigation() {
                             setPendingHref(targetHref)
                           }}
                           data-tour={item.name === "Ledger" ? "nav-ledger-mobile" : undefined}
-                          aria-label={item.name}
+                          aria-label={tr(item.name)}
                           className={cn(
                             "relative z-10 flex flex-col items-center justify-center gap-0.5 h-11 rounded-xl transition-colors select-none active:scale-95",
                             isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                           )}
                         >
                           <item.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={isActive ? 2.2 : 1.75} />
-                          <span className="text-[10px] font-medium leading-none tracking-tight">{item.name}</span>
+                          <span className="text-[10px] font-medium leading-none tracking-tight">{tr(item.name)}</span>
                         </Link>
                       )
                     })}
@@ -516,7 +516,7 @@ export function Navigation() {
                     >
                       <item.icon className="h-4 w-4 text-foreground shrink-0" />
                       <div className="min-w-0 w-full">
-                        <p className="text-xs font-semibold text-foreground leading-tight truncate">{item.name}</p>
+                        <p className="text-xs font-semibold text-foreground leading-tight truncate">{tr(item.name)}</p>
                         <p className="text-[9px] text-muted-foreground mt-0.5 leading-tight truncate">{tr(item.desc)}</p>
                       </div>
                     </Link>

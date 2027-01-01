@@ -1,3 +1,4 @@
+import { t as tr } from "@/lib/i18n"
 import { SupabaseClient } from "@supabase/supabase-js"
 
 export interface Cycle {
@@ -60,7 +61,7 @@ export function computeCyclesFromExpenses(
       const endMonthStr = endDateForLabel.toLocaleDateString("en-GB", { month: "short" }).replace(/Sept/g, "Sep")
       return {
         id: `pc-${index + 1}`,
-        label: `Cycle: ${startDate.getUTCDate().toString().padStart(2, "0")} ${startMonthStr} - ${nextCluster ? endDateForLabel.getUTCDate().toString().padStart(2, "0") + " " + endMonthStr : "Present"}`,
+        label: `Cycle: ${startDate.getUTCDate().toString().padStart(2, "0")} ${startMonthStr} - ${nextCluster ? endDateForLabel.getUTCDate().toString().padStart(2, "0") + " " + endMonthStr : tr("Present")}`,
         startDate: c.startDate,
         endDate: nextCluster ? nextCluster.startDate : null,
         paycheckAmount: c.paycheckAmount,
@@ -124,7 +125,7 @@ export function computeCyclesFromExpenses(
       baseCycles.push({
         id: `mo-${current.getFullYear()}-${current.getMonth() + 1}`,
         label: isCurrentMonth
-          ? `Cycle: 01 ${startMonth} - Present`
+          ? `Cycle: 01 ${startMonth} - ${tr("Present")}`
           : `Cycle: 01 ${startMonth} - ${endDay} ${endMonth}`,
         startDate: monthStart.toISOString(),
         endDate: isCurrentMonth ? null : monthEnd.toISOString(),
@@ -214,7 +215,7 @@ export async function getCycles(
 
         return {
           id: `pc-${index + 1}`,
-          label: `Cycle: ${startDate.getUTCDate().toString().padStart(2, '0')} ${startMonthStr} - ${nextCluster ? endDateForLabel.getUTCDate().toString().padStart(2, '0') + ' ' + endMonthStr : 'Present'}`,
+          label: `Cycle: ${startDate.getUTCDate().toString().padStart(2, '0')} ${startMonthStr} - ${nextCluster ? endDateForLabel.getUTCDate().toString().padStart(2, '0') + ' ' + endMonthStr : tr('Present')}`,
           startDate: c.startDate,
           endDate: nextCluster ? nextCluster.startDate : null,
           paycheckAmount: c.paycheckAmount
@@ -290,7 +291,7 @@ export async function getCycles(
       baseCycles.push({
         id: `mo-${current.getFullYear()}-${current.getMonth() + 1}`,
         label: isCurrentMonth
-          ? `Cycle: ${startDay} ${startMonth} - Present`
+          ? `Cycle: ${startDay} ${startMonth} - ${tr("Present")}`
           : `Cycle: ${startDay} ${startMonth} - ${endDay} ${endMonth}`,
         startDate: monthStart.toISOString(),
         endDate: isCurrentMonth ? null : monthEnd.toISOString(),

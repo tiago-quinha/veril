@@ -1,3 +1,4 @@
+import { t as tr } from "@/lib/i18n"
 /**
  * Deterministic Editorial Daily Briefing Engine (<1ms, 0 API tokens).
  * Turns raw cycle math into one calm, factual, context-aware sentence
@@ -138,9 +139,9 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
     const netSign = estimatedFinalBalance >= 0 ? "+" : "-"
     return {
       tone: "calm",
-      badgeLabel: "Closed Cycle",
-      headline: `Closed with ${netSign}${fmt(estimatedFinalBalance)} liquidity · ${cleanDaysCount} zero-spend days.`,
-      subline: `Average daily burn was ${fmt(cleanTotalOut / Math.max(1, daysElapsed))}/d across ${totalDaysInCycle} days.`,
+      badgeLabel: tr("Closed Cycle"),
+      headline: tr("Closed with {0}{1} liquidity · {2} zero-spend days.", { "0": netSign, "1": fmt(estimatedFinalBalance), "2": cleanDaysCount }),
+      subline: tr("Average daily burn was {0}/d across {1} days.", { "0": fmt(cleanTotalOut / Math.max(1, daysElapsed)), "1": totalDaysInCycle }),
       safeDailySpend: 0,
       projectedTomorrowIfClean: 0,
       todaySpend: 0,
@@ -155,9 +156,9 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
     const surplusSign = projectedSurplus >= 0 ? "+" : "-"
     return {
       tone: "closing",
-      badgeLabel: "Cycle Closing",
-      headline: `${daysRemaining === 1 ? "Final day" : `${daysRemaining} days left`} in cycle · projected close ${surplusSign}${fmtInt(projectedSurplus)}.`,
-      subline: `${cleanDaysCount} zero-spend days logged so far · avg burn ${fmt(cleanTotalOut / Math.max(1, daysElapsed))}/d.`,
+      badgeLabel: tr("Cycle Closing"),
+      headline: tr("{0} in cycle · projected close {1}{2}.", { "0": daysRemaining === 1 ? tr("Final day") : tr("{0} days left", { "0": daysRemaining }), "1": surplusSign, "2": fmtInt(projectedSurplus) }),
+      subline: tr("{0} zero-spend days logged so far · avg burn {1}/d.", { "0": cleanDaysCount, "1": fmt(cleanTotalOut / Math.max(1, daysElapsed)) }),
       safeDailySpend,
       projectedTomorrowIfClean,
       todaySpend,
@@ -169,12 +170,12 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
 
   // State 2: Bill due within 48 hours
   if (nextBill && nextBill.daysUntil <= 2) {
-    const when = nextBill.daysUntil === 0 ? "today" : nextBill.daysUntil === 1 ? "tomorrow" : "in 2 days"
+    const when = nextBill.daysUntil === 0 ? tr("today") : nextBill.daysUntil === 1 ? tr("tomorrow") : tr("in 2 days")
     return {
       tone: "heads_up",
-      badgeLabel: "Upcoming Debit",
-      headline: `${nextBill.merchant} (${fmt(nextBill.amount)}) lands ${when} — already reserved in your runway.`,
-      subline: `${daysRemaining}d to payday · ${fmt(safeDailySpend)}/d safe discretionary margin remaining.`,
+      badgeLabel: tr("Upcoming Debit"),
+      headline: tr("{0} ({1}) lands {2} — already reserved in your runway.", { "0": nextBill.merchant, "1": fmt(nextBill.amount), "2": when }),
+      subline: tr("{0}d to payday · {1}/d safe discretionary margin remaining.", { "0": daysRemaining, "1": fmt(safeDailySpend) }),
       safeDailySpend,
       projectedTomorrowIfClean,
       todaySpend,
@@ -186,12 +187,12 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
 
   // State 3: Velocity spike (> 1.18x)
   if (velocity > 1.18 && daysElapsed >= 3) {
-    const driver = topCategoryName ? `, led by ${topCategoryName}` : ""
+    const driver = topCategoryName ? tr(", led by {0}", { "0": topCategoryName }) : ""
     return {
       tone: "drift",
-      badgeLabel: `Pace ${velocity.toFixed(2)}x`,
-      headline: `Spending pace is running ahead (${velocity.toFixed(2)}x)${driver}.`,
-      subline: `Holding near ${fmt(safeDailySpend)}/d over the next ${daysRemaining} days restores your target close.`,
+      badgeLabel: tr("Pace {0}x", { "0": velocity.toFixed(2) }),
+      headline: tr("Spending pace is running ahead ({0}x){1}.", { "0": velocity.toFixed(2), "1": driver }),
+      subline: tr("Holding near {0}/d over the next {1} days restores your target close.", { "0": fmt(safeDailySpend), "1": daysRemaining }),
       safeDailySpend,
       projectedTomorrowIfClean,
       todaySpend,
@@ -205,11 +206,11 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
   if (daysElapsed <= 3) {
     return {
       tone: "fresh",
-      badgeLabel: `Day ${daysElapsed} of ${totalDaysInCycle}`,
+      badgeLabel: tr("Day {0} of {1}", { "0": daysElapsed, "1": totalDaysInCycle }),
       headline: upcomingBillsTotal > 0
-        ? `Fresh cycle · ${fmtInt(upcomingBillsTotal)} in scheduled bills reserved ahead.`
-        : `Fresh paycheck cycle calibrated across ${totalDaysInCycle} days.`,
-      subline: `Safe variable margin starts at ${fmt(safeDailySpend)}/d to stay inside your ${fmtInt(effectiveTargetSpend)} budget.`,
+        ? tr("Fresh cycle · {0} in scheduled bills reserved ahead.", { "0": fmtInt(upcomingBillsTotal) })
+        : tr("Fresh paycheck cycle calibrated across {0} days.", { "0": totalDaysInCycle }),
+      subline: tr("Safe variable margin starts at {0}/d to stay inside your {1} budget.", { "0": fmt(safeDailySpend), "1": fmtInt(effectiveTargetSpend) }),
       safeDailySpend,
       projectedTomorrowIfClean,
       todaySpend,
@@ -223,11 +224,11 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
   if (todaySpend === 0) {
     return {
       tone: "clean",
-      badgeLabel: "Clean Day",
-      headline: `Zero outflows today so far — closing at ${currencySymbol}0 lifts tomorrow's margin to ${fmt(projectedTomorrowIfClean)}/d.`,
+      badgeLabel: tr("Clean Day"),
+      headline: tr("Zero outflows today so far — closing at {0}0 lifts tomorrow's margin to {1}/d.", { "0": currencySymbol, "1": fmt(projectedTomorrowIfClean) }),
       subline: nextBill
-        ? `Next scheduled debit: ${nextBill.merchant} (${fmt(nextBill.amount)}) in ${nextBill.daysUntil}d.`
-        : `Day ${daysElapsed} of ${totalDaysInCycle} · ${cleanDaysCount} zero-spend days this cycle.`,
+        ? tr("Next scheduled debit: {0} ({1}) in {2}d.", { "0": nextBill.merchant, "1": fmt(nextBill.amount), "2": nextBill.daysUntil })
+        : tr("Day {0} of {1} · {2} zero-spend days this cycle.", { "0": daysElapsed, "1": totalDaysInCycle, "2": cleanDaysCount }),
       safeDailySpend,
       projectedTomorrowIfClean,
       todaySpend,
@@ -240,11 +241,11 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
   // Default: Calm steady state
   return {
     tone: "calm",
-    badgeLabel: `Pace ${velocity.toFixed(2)}x`,
-    headline: `Day ${daysElapsed} of ${totalDaysInCycle} · steady pace with ${fmt(safeDailySpend)}/d safe through payday.`,
+    badgeLabel: tr("Pace {0}x", { "0": velocity.toFixed(2) }),
+    headline: tr("Day {0} of {1} · steady pace with {2}/d safe through payday.", { "0": daysElapsed, "1": totalDaysInCycle, "2": fmt(safeDailySpend) }),
     subline: nextBill
-      ? `Next recurring debit: ${nextBill.merchant} (${fmt(nextBill.amount)}) in ${nextBill.daysUntil}d · ${fmt(todaySpend)} spent today.`
-      : `${fmt(todaySpend)} spent today · ${cleanDaysCount} zero-spend days so far this cycle.`,
+      ? tr("Next recurring debit: {0} ({1}) in {2}d · {3} spent today.", { "0": nextBill.merchant, "1": fmt(nextBill.amount), "2": nextBill.daysUntil, "3": fmt(todaySpend) })
+      : tr("{0} spent today · {1} zero-spend days so far this cycle.", { "0": fmt(todaySpend), "1": cleanDaysCount }),
     safeDailySpend,
     projectedTomorrowIfClean,
     todaySpend,

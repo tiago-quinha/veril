@@ -486,7 +486,7 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
   // No figures yet, no banner about figures
   const needsFigures = ["/", "/expenses", "/categories", "/budgets"].includes(pathname)
   if (needsFigures && !telemetry) {
-    return [{ banner: "Analyzing your current cycle...", query: "How is my paycheck cycle progressing?" }]
+    return [{ banner: tr("Analyzing your current cycle..."), query: tr("How is my paycheck cycle progressing?") }]
   }
   const money = telemetry?.currency || "€"
   const unclassified = telemetry?.unclassifiedCount || 0
@@ -511,31 +511,31 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
       // DASHBOARD ONLY: the same figures as the strip above the chart
       return [
         {
-          banner: closing >= 0 ? `Projected close +${money}${closing} at payday...` : `Projected close -${money}${Math.abs(closing)} — short before payday...`,
-          query: closing >= 0 ? `How should I use my projected cycle close of ${money}${closing}?` : `What can I cut so I do not close this cycle at -${money}${Math.abs(closing)}?`
+          banner: closing >= 0 ? tr("Projected close +{0}{1} at payday...", { "0": money, "1": closing }) : tr("Projected close -{0}{1} — short before payday...", { "0": money, "1": Math.abs(closing) }),
+          query: closing >= 0 ? tr("How should I use my projected cycle close of {0}{1}?", { "0": money, "1": closing }) : tr("What can I cut so I do not close this cycle at -{0}{1}?", { "0": money, "1": Math.abs(closing) })
         },
         ...(dailyBurn > 0 ? [{
-          banner: `Everyday spending is running at ${money}${dailyBurn.toFixed(2)}/day...`,
-          query: `Analyze my everyday daily spending of ${money}${dailyBurn.toFixed(2)}/day.`
+          banner: tr("Everyday spending is running at {0}{1}/day...", { "0": money, "1": dailyBurn.toFixed(2) }),
+          query: tr("Analyze my everyday daily spending of {0}{1}/day.", { "0": money, "1": dailyBurn.toFixed(2) })
         }] : []),
         ...(velocity > 1.15 ? [{
-          banner: `Spending velocity elevated at ${velocity.toFixed(2)}x baseline for day ${daysElapsed}...`,
-          query: `Why is my spending velocity elevated at ${velocity.toFixed(2)}x baseline for day ${daysElapsed} of this cycle?`
+          banner: tr("Spending velocity elevated at {0}x baseline for day {1}...", { "0": velocity.toFixed(2), "1": daysElapsed }),
+          query: tr("Why is my spending velocity elevated at {0}x baseline for day {1} of this cycle?", { "0": velocity.toFixed(2), "1": daysElapsed })
         }] : []),
         ...(safeDaily >= 1.0 ? [{
-          banner: `Safe to spend today: ${money}${safeDaily.toFixed(2)} · ${daysLeft}d left...`,
-          query: `Why is my safe to spend ${money}${safeDaily.toFixed(2)} a day for the remaining ${daysLeft} days?`
+          banner: tr("Safe to spend today: {0}{1} · {2}d left...", { "0": money, "1": safeDaily.toFixed(2), "2": daysLeft }),
+          query: tr("Why is my safe to spend {0}{1} a day for the remaining {2} days?", { "0": money, "1": safeDaily.toFixed(2), "2": daysLeft })
         }] : totalOut > 0 ? [{
-          banner: `Nothing left to spend safely · ${daysLeft}d to payday...`,
-          query: `My safe to spend is zero with ${daysLeft} days left. What should I adjust?`
+          banner: tr("Nothing left to spend safely · {0}d to payday...", { "0": daysLeft }),
+          query: tr("My safe to spend is zero with {0} days left. What should I adjust?", { "0": daysLeft })
         }] : []),
         {
-          banner: `Net cash flow is ${netDelta >= 0 ? '+' : '-'}${money}${Math.abs(netDelta)} (${money}${Math.round(totalIn)} in / ${money}${Math.round(totalOut)} out)...`,
-          query: `Break down my total income (${money}${Math.round(totalIn)}) vs total expenses (${money}${Math.round(totalOut)}) so far this cycle.`
+          banner: tr("Net cash flow is {0}{1}{2} ({3}{4} in / {5}{6} out)...", { "0": netDelta >= 0 ? '+' : '-', "1": money, "2": Math.abs(netDelta), "3": money, "4": Math.round(totalIn), "5": money, "6": Math.round(totalOut) }),
+          query: tr("Break down my total income ({0}{1}) vs total expenses ({2}{3}) so far this cycle.", { "0": money, "1": Math.round(totalIn), "2": money, "3": Math.round(totalOut) })
         },
         ...(overrides.length > 0 ? [{
-          banner: `Active routine override: ${overrides[0].reason || overrides[0].categoryName}...`,
-          query: `How is my active ${overrides[0].categoryName || 'spending'} override modifying my projected cycle end balance?`
+          banner: tr("Active routine override: {0}...", { "0": overrides[0].reason || overrides[0].categoryName }),
+          query: tr("How is my active {0} override modifying my projected cycle end balance?", { "0": overrides[0].categoryName || 'spending' })
         }] : [])
       ]
 
@@ -543,20 +543,20 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
       // LEDGER ONLY: Uncategorized Items, Top Spend Category Breakdown & Large Expense Audits
       return [
         ...(unclassified > 0 ? [{
-          banner: `${unclassified} uncategorized ${unclassified === 1 ? 'transaction needs' : 'transactions need'} classification...`,
-          query: `Review and help me categorize my ${unclassified} uncategorized transactions in my ledger.`
+          banner: tr("{0} uncategorized {1} classification...", { "0": unclassified, "1": unclassified === 1 ? 'transaction needs' : 'transactions need' }),
+          query: tr("Review and help me categorize my {0} uncategorized transactions in my ledger.", { "0": unclassified })
         }] : []),
         ...(topCat ? [{
-          banner: `${topCat.name} is your #1 expense category (${money}${Math.round(topCat.value)} spent)...`,
-          query: `Break down all transactions in category ${topCat.name} this cycle and check if it exceeds normal baseline.`
+          banner: tr("{0} is your #1 expense category ({1}{2} spent)...", { "0": topCat.name, "1": money, "2": Math.round(topCat.value) }),
+          query: tr("Break down all transactions in category {0} this cycle and check if it exceeds normal baseline.", { "0": topCat.name })
         }] : []),
         {
-          banner: `Audit top single expenses and check for duplicate recurring charges...`,
-          query: `Audit my largest transactions this cycle and check for duplicate subscriptions or unusual charges.`
+          banner: tr("Audit top single expenses and check for duplicate recurring charges..."),
+          query: tr("Audit my largest transactions this cycle and check for duplicate subscriptions or unusual charges.")
         },
         {
-          banner: `Total ledger outflow registered this cycle: ${money}${totalOut.toFixed(2)}...`,
-          query: `Summarize my total ledger outflow of ${money}${totalOut.toFixed(2)} and list my top 5 largest expenses.`
+          banner: tr("Total ledger outflow registered this cycle: {0}{1}...", { "0": money, "1": totalOut.toFixed(2) }),
+          query: tr("Summarize my total ledger outflow of {0}{1} and list my top 5 largest expenses.", { "0": money, "1": totalOut.toFixed(2) })
         }
       ]
 
@@ -564,16 +564,16 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
       // CATEGORIES ONLY: Category Spend Allocation, Pareto Concentration & Optimization
       return [
         ...(topCat && totalOut > 0 ? [{
-          banner: `${topCat.name} represents ${Math.round((topCat.value / totalOut) * 100)}% of total cycle expenses...`,
-          query: `Analyze my category spending concentration and suggest the highest impact areas to optimize.`
+          banner: tr("{0} represents {1}% of total cycle expenses...", { "0": topCat.name, "1": Math.round((topCat.value / totalOut) * 100) }),
+          query: tr("Analyze my category spending concentration and suggest the highest impact areas to optimize.")
         }] : []),
         ...(lowestCat ? [{
-          banner: `Lowest burn category: ${lowestCat.name} (${money}${Math.round(lowestCat.value)}) — headroom available...`,
-          query: `Can I reallocate unspent budget from lower-spend categories to cover higher-velocity areas?`
+          banner: tr("Lowest burn category: {0} ({1}{2}) — headroom available...", { "0": lowestCat.name, "1": money, "2": Math.round(lowestCat.value) }),
+          query: tr("Can I reallocate unspent budget from lower-spend categories to cover higher-velocity areas?")
         }] : []),
         {
-          banner: `Total category spend allocation across categories: ${money}${Math.round(totalOut)}...`,
-          query: `Summarize my user-defined expense categories and budget allocations.`
+          banner: tr("Total category spend allocation across categories: {0}{1}...", { "0": money, "1": Math.round(totalOut) }),
+          query: tr("Summarize my user-defined expense categories and budget allocations.")
         }
       ]
 
@@ -581,19 +581,19 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
       // BUDGETS ONLY: Monthly Target Spend Limits & Capacity Planning
       return [
         {
-          banner: `Target monthly budget is ${budgetPct}% consumed (${daysLeft}d left)...`,
-          query: `Which budget categories are at risk of exceeding limits before this cycle ends?`
+          banner: tr("Target monthly budget is {0}% consumed ({1}d left)...", { "0": budgetPct, "1": daysLeft }),
+          query: tr("Which budget categories are at risk of exceeding limits before this cycle ends?")
         },
         ...(remainingBudget > 0 ? [{
-          banner: `Remaining unallocated budget buffer: ${money}${remainingBudget.toFixed(2)} for ${daysLeft}d left...`,
-          query: `Calculate my remaining unallocated budget buffer for the rest of this cycle.`
+          banner: tr("Remaining unallocated budget buffer: {0}{1} for {2}d left...", { "0": money, "1": remainingBudget.toFixed(2), "2": daysLeft }),
+          query: tr("Calculate my remaining unallocated budget buffer for the rest of this cycle.")
         }] : [{
-          banner: `Monthly budget cap exceeded by ${money}${Math.abs(Math.round(remainingBudget))} with ${daysLeft}d left...`,
-          query: `My total outflow has exceeded my monthly budget target by ${money}${Math.abs(Math.round(remainingBudget))}. How should I adjust my categories?`
+          banner: tr("Monthly budget cap exceeded by {0}{1} with {2}d left...", { "0": money, "1": Math.abs(Math.round(remainingBudget)), "2": daysLeft }),
+          query: tr("My total outflow has exceeded my monthly budget target by {0}{1}. How should I adjust my categories?", { "0": money, "1": Math.abs(Math.round(remainingBudget)) })
         }]),
         {
-          banner: `Monthly target spending limit set to ${money}${spendingLimit}...`,
-          query: `Is my monthly spending limit of ${money}${spendingLimit} realistic based on current velocity?`
+          banner: tr("Monthly target spending limit set to {0}{1}...", { "0": money, "1": spendingLimit }),
+          query: tr("Is my monthly spending limit of {0}{1} realistic based on current velocity?", { "0": money, "1": spendingLimit })
         }
       ]
 
@@ -601,12 +601,12 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
       // RADAR ONLY: Fixed Subscriptions & Silent Price Hike Detection
       return [
         {
-          banner: `Recurring subscription radar monitoring active commitments...`,
-          query: `Analyze my recurring subscriptions and highlight any potential savings or silent price hikes.`
+          banner: tr("Recurring subscription radar monitoring active commitments..."),
+          query: tr("Analyze my recurring subscriptions and highlight any potential savings or silent price hikes.")
         },
         {
-          banner: `Tracking annual vs monthly recurring overhead...`,
-          query: `Break down my fixed subscription commitments vs variable spending in this cycle.`
+          banner: tr("Tracking annual vs monthly recurring overhead..."),
+          query: tr("Break down my fixed subscription commitments vs variable spending in this cycle.")
         }
       ]
 
@@ -614,16 +614,16 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
       // MEMORY JOURNAL ONLY: Routine Overrides & Conversational Memories
       return [
         ...(journalMemories.length > 0 ? [{
-          banner: `${journalMemories.length} active lifestyle context ${journalMemories.length === 1 ? 'memory' : 'memories'} adjusting forecast...`,
-          query: `Summarize how my active lifestyle context memories are modifying my financial projection.`
+          banner: tr("{0} active lifestyle context {1} adjusting forecast...", { "0": journalMemories.length, "1": journalMemories.length === 1 ? 'memory' : 'memories' }),
+          query: tr("Summarize how my active lifestyle context memories are modifying my financial projection.")
         }] : []),
         ...(overrides.length > 0 ? [{
-          banner: `Active routine override: ${overrides[0].reason || overrides[0].categoryName}...`,
-          query: `How is my active ${overrides[0].categoryName || 'spending'} override modifying my projected cycle end balance?`
+          banner: tr("Active routine override: {0}...", { "0": overrides[0].reason || overrides[0].categoryName }),
+          query: tr("How is my active {0} override modifying my projected cycle end balance?", { "0": overrides[0].categoryName || 'spending' })
         }] : []),
         ...(journalMemories.length === 0 ? [{
-          banner: `0 active routine memories stored in profile journal...`,
-          query: `How do conversational context memories and routine updates modify my cycle projections?`
+          banner: tr("0 active routine memories stored in profile journal..."),
+          query: tr("How do conversational context memories and routine updates modify my cycle projections?")
         }] : [])
       ]
 
@@ -631,16 +631,16 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
       // SYSTEM CONFIG ONLY: Infrastructure, API Key Status & Health
       return [
         {
-          banner: `AI engine provider active: ${aiProvider || 'Gemini'}...`,
-          query: `Check my AI engine provider status and telemetry integration.`
+          banner: tr("AI engine provider active: {0}...", { "0": aiProvider || 'Gemini' }),
+          query: tr("Check my AI engine provider status and telemetry integration.")
         },
         {
-          banner: `Custom API key status: ${hasCustomKey ? 'Custom Key Active' : 'System Default Key'}...`,
-          query: `Verify my AI API key quotas and response performance.`
+          banner: tr("Custom API key status: {0}...", { "0": hasCustomKey ? tr("Custom Key Active") : tr("System Default Key") }),
+          query: tr("Verify my AI API key quotas and response performance.")
         },
         {
-          banner: `Account subscription tier: ${profile?.subscription_tier || 'PRO'}...`,
-          query: `What features are unlocked with my Veril PRO subscription?`
+          banner: tr("Account subscription tier: {0}...", { "0": profile?.subscription_tier || 'PRO' }),
+          query: tr("What features are unlocked with my Veril PRO subscription?")
         }
       ]
 
@@ -648,24 +648,24 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
       // PORTFOLIO ONLY: Net Worth, Asset Allocations & Position Telemetry
       return [
         {
-          banner: `Total Net Worth tracked across bank cash & portfolio holdings...`,
-          query: `Analyze my total net worth breakdown across my bank account cash and investment portfolio holdings.`
+          banner: tr("Total Net Worth tracked across bank cash & portfolio holdings..."),
+          query: tr("Analyze my total net worth breakdown across my bank account cash and investment portfolio holdings.")
         },
         {
-          banner: `Multi-asset class holdings tracked across Stocks, ETFs, Crypto & Cash...`,
-          query: `Summarize my asset allocation strategy across stocks, ETFs, crypto, and cash positions.`
+          banner: tr("Multi-asset class holdings tracked across Stocks, ETFs, Crypto & Cash..."),
+          query: tr("Summarize my asset allocation strategy across stocks, ETFs, crypto, and cash positions.")
         },
         {
-          banner: `Live market quotes syncing across portfolio asset positions...`,
-          query: `Check my investment portfolio return (unrealized PnL) and list my top performing asset.`
+          banner: tr("Live market quotes syncing across portfolio asset positions..."),
+          query: tr("Check my investment portfolio return (unrealized PnL) and list my top performing asset.")
         }
       ]
 
     default:
       return [
         {
-          banner: `Analyzing your current cycle...`,
-          query: `How is my paycheck cycle progressing?`
+          banner: tr("Analyzing your current cycle..."),
+          query: tr("How is my paycheck cycle progressing?")
         }
       ]
   }

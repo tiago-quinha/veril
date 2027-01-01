@@ -1,3 +1,4 @@
+import { t as tr } from "@/lib/i18n"
 import { morningOutlook } from "./outlook-message"
 import { SupabaseClient } from "@supabase/supabase-js"
 import { sendPushToUser, PushNotificationPayload } from "@/lib/web-push"
@@ -124,11 +125,11 @@ export async function notifyPaydayCaptured(
 
   const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
   const safeDailySpend = telemetry?.safeDailySpend
-  const perDay = typeof safeDailySpend === "number" ? ` You can spend ${currencySymbol}${safeDailySpend.toFixed(2)} a day until the next one.` : ""
+  const perDay = typeof safeDailySpend === "number" ? tr(" You can spend {0}{1} a day until the next one.", { "0": currencySymbol, "1": safeDailySpend.toFixed(2) }) : ""
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: `Payday Logged · Cycle Reset`,
-    body: `+${currencySymbol}${Math.abs(amount).toFixed(2)} captured.${perDay}`,
+    title: tr("Payday Logged · Cycle Reset"),
+    body: tr("+{0}{1} captured.{2}", { "0": currencySymbol, "1": Math.abs(amount).toFixed(2), "2": perDay }),
     url: `/dashboard`,
     data: {
       type: "payday",
@@ -174,8 +175,8 @@ export async function notifyCategoryBudgetThreshold(
     if (!allowed) return
 
     return await sendPushToUser(supabaseAdmin, userId, {
-      title: isOver ? `Budget Exceeded · ${catName} at ${pct}%` : `Budget Alert · ${catName} at ${pct}%`,
-      body: `${currencySymbol}${totalSpent.toFixed(2)} spent of ${currencySymbol}${budgetLimit.toFixed(2)} limit. Tap to review.`,
+      title: isOver ? tr("Budget Exceeded · {0} at {1}%", { "0": catName, "1": pct }) : tr("Budget Alert · {0} at {1}%", { "0": catName, "1": pct }),
+      body: tr("{0}{1} spent of {2}{3} limit. Tap to review.", { "0": currencySymbol, "1": totalSpent.toFixed(2), "2": currencySymbol, "3": budgetLimit.toFixed(2) }),
       url: `/budgets`,
       data: {
         type: "budget_alert",
@@ -207,8 +208,8 @@ export async function notifySubscriptionDue(
   if (!allowed) return
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: `Radar Alert · ${cleanMerchant} Due in ${daysUntilDue}d`,
-    body: `Upcoming charge of ${currencySymbol}${Math.abs(amount).toFixed(2)} detected on your active cycle timeline.`,
+    title: tr("Radar Alert · {0} Due in {1}d", { "0": cleanMerchant, "1": daysUntilDue }),
+    body: tr("Upcoming charge of {0}{1} detected on your active cycle timeline.", { "0": currencySymbol, "1": Math.abs(amount).toFixed(2) }),
     url: `/radar`,
     data: {
       type: "subscription_radar",
@@ -236,8 +237,8 @@ export async function notifyVelocitySpike(
   const pctAbove = Math.round((velocity - 1.0) * 100)
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: `Velocity Alert · ${velocity.toFixed(2)}x Burn Rate`,
-    body: `Current cycle spending burn rate is trending +${pctAbove}% above normal baseline.`,
+    title: tr("Velocity Alert · {0}x Burn Rate", { "0": velocity.toFixed(2) }),
+    body: tr("Current cycle spending burn rate is trending +{0}% above normal baseline.", { "0": pctAbove }),
     url: `/dashboard`,
     data: {
       type: "velocity_spike",
@@ -304,10 +305,10 @@ export async function notifyCycleClosing(
   const isSurplus = projectedSurplus > 0
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: isSurplus ? `Cycle Closing · +${currencySymbol}${projectedSurplus.toFixed(2)} Surplus` : `Cycle Closing · Final Pace Review`,
+    title: isSurplus ? tr("Cycle Closing · +{0}{1} Surplus", { "0": currencySymbol, "1": projectedSurplus.toFixed(2) }) : tr("Cycle Closing · Final Pace Review"),
     body: isSurplus 
-      ? `You finished this cycle under budget. Tap to review savings & transfer surplus to investments.`
-      : `Cycle is closing soon. Tap to review final numbers before next payday.`,
+      ? tr("You finished this cycle under budget. Tap to review savings & transfer surplus to investments.")
+      : tr("Cycle is closing soon. Tap to review final numbers before next payday."),
     url: `/dashboard`,
     data: {
       type: "cycle_closing",
@@ -397,8 +398,8 @@ export async function notifyPortfolioATH(
   if (!allowed) return
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: `📈 Portfolio Milestone · ${currencySymbol}${Math.round(newTotalValuation).toLocaleString()} ATH`,
-    body: `Your total investment portfolio reached a new all-time high of ${currencySymbol}${Math.round(newTotalValuation).toLocaleString()}.`,
+    title: tr("📈 Portfolio Milestone · {0}{1} ATH", { "0": currencySymbol, "1": Math.round(newTotalValuation).toLocaleString() }),
+    body: tr("Your total investment portfolio reached a new all-time high of {0}{1}.", { "0": currencySymbol, "1": Math.round(newTotalValuation).toLocaleString() }),
     url: `/portfolio`,
     data: {
       type: "portfolio_ath",

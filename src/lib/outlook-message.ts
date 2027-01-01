@@ -1,14 +1,15 @@
+import { getLocale, t as tr } from "@/lib/i18n"
 /** The 08:30 notification, worded from the same figures the dashboard shows. */
 export function morningOutlook(telemetry: any, symbol: string, timeZone: string, now: Date = new Date()) {
-  const date = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone }).format(now)
+  const date = new Intl.DateTimeFormat(getLocale().startsWith("pt") ? getLocale() : "en-US", { weekday: "short", day: "numeric", month: "short", timeZone }).format(now)
   if (!telemetry || typeof telemetry.safeDailySpend !== "number") {
-    return { title: `🌅 Morning Outlook · ${date}`, body: "Open Veril to see today's figures.", safeDailySpend: null, projectedClose: null, fullDate: date }
+    return { title: tr("🌅 Morning Outlook · {0}", { "0": date }), body: tr("Open Veril to see today's figures."), safeDailySpend: null, projectedClose: null, fullDate: date }
   }
   const money = (n: number) => `${n < 0 ? "-" : ""}${telemetry.currency || symbol}${Math.abs(n).toFixed(2)}`
   const projectedClose = Number(telemetry.projectedEndBalance) || 0
   return {
-    title: `🌅 Morning Outlook · Day ${telemetry.daysElapsed} of cycle · ${date}`,
-    body: `Projected Close: ${money(projectedClose)} · Safe to spend: ${money(telemetry.safeDailySpend)}/day`,
+    title: tr("🌅 Morning Outlook · Day {0} of cycle · {1}", { "0": telemetry.daysElapsed, "1": date }),
+    body: tr("Projected Close: {0} · Safe to spend: {1}/day", { "0": money(projectedClose), "1": money(telemetry.safeDailySpend) }),
     safeDailySpend: telemetry.safeDailySpend as number,
     projectedClose,
     fullDate: date,

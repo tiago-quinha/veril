@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest"
 import { buildCycleBriefing } from "./briefing-engine"
+import { setLocale } from "./i18n"
+
+setLocale("en-GB")
 
 const base = {
   expenses: [], totalOut: 0, totalIn: 0, cleanTotalOut: 0,
