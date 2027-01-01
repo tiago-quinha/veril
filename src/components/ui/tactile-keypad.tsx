@@ -4,7 +4,8 @@ import * as React from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Delete } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { t as tr } from "@/lib/i18n"
+import { getLocale, t as tr } from "@/lib/i18n"
+import { showDecimal } from "@/lib/decimal-input"
 
 interface TactileAmountKeypadProps {
   value: string
@@ -52,7 +53,7 @@ export function TactileAmountKeypad({
     [value, onChange]
   )
 
-  const displayStr = value === "" ? "0.00" : value
+  const displayStr = showDecimal(value === "" ? "0.00" : value, getLocale())
   const chars = displayStr.split("")
 
   return (
@@ -138,7 +139,7 @@ export function TactileAmountKeypad({
                 isBackspace && "text-muted-foreground hover:text-foreground"
               )}
             >
-              {isBackspace ? <Delete className="h-4 w-4" /> : key}
+              {isBackspace ? <Delete className="h-4 w-4" /> : key === "." ? showDecimal(".", getLocale()) : key}
             </button>
           )
         })}

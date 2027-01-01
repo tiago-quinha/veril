@@ -4,7 +4,7 @@ import { isDemoUser } from "@/lib/demo"
 import React, { useState, useEffect, useRef, useTransition } from "react"
 import { motion, AnimatePresence, useDragControls } from "framer-motion"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { DecimalField, Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -1069,7 +1069,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           -
                         </button>
                         <div className="relative flex-1">
-                          <input
+                          <DecimalField
                             type="number"
                             min="1"
                             max="90"

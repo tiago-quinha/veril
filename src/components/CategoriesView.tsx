@@ -1116,7 +1116,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         <Card className="rounded-[12px] surface-instrument border-border ledger-border">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
             <CardTitle className="text-base sm:text-lg tracking-tight">{tr("Audit Trail")}</CardTitle>
-            <span className="text-[10px] font-mono text-muted-foreground uppercase border border-border rounded-[6px] px-2 py-0.5">{tr("Page ")}{currentPage} of {Math.max(1, totalPages)}
+            <span className="text-[10px] font-mono text-muted-foreground uppercase border border-border rounded-[6px] px-2 py-0.5">{tr("Page ")}{currentPage} / {Math.max(1, totalPages)}
             </span>
           </CardHeader>
           

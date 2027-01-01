@@ -1,5 +1,6 @@
 "use client"
 
+import { DecimalField } from "@/components/ui/input"
 import React, { useState, useEffect, useMemo, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
@@ -299,6 +300,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       event.stopPropagation() // Prevent opening modal
     }
     
+    if (!confirm(tr("Delete this memory?"))) return
     const originalMemories = [...memories]
 
     // Optimistically remove the memory card locally immediately
@@ -1007,7 +1009,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               {editExpiryOption === "custom" && (
                 <div className="space-y-1.5 animate-fade-in">
                   <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">{tr("Active Duration (Number of Days)")}</label>
-                  <input
+                  <DecimalField
                     type="number"
                     min="1"
                     max="365"

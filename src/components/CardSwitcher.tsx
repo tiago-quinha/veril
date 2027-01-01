@@ -17,7 +17,7 @@ const swatch = (style: string) => ({ background: cardStyle(style).face })
  */
 export function CardSwitcher({ cards, activeId }: { cards: { id: string; name: string; style: string }[]; activeId: string | null }) {
   const [open, setOpen] = useState(false)
-  const all = [{ id: "", name: "Main", style: "graphite" }, ...cards]
+  const all = [{ id: "", name: tr("Main"), style: "graphite" }, ...cards]
   const active = all.find((c) => c.id === (activeId || "")) || all[0]
 
   return (

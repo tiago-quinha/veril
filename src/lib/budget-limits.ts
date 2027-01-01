@@ -8,3 +8,9 @@ export function limitFor(budgets: BudgetRow[], categoryId: number | string, mont
     ?? own.reduce<BudgetRow | undefined>((a, b) => (!a || b.year * 12 + b.month > a.year * 12 + a.month ? b : a), undefined)
   return row ? Number(row.amount) || 0 : 0
 }
+
+/** The limit that was really in force then: one set later says nothing about an earlier month. */
+export function limitInForce(budgets: BudgetRow[], categoryId: number | string, month: number, year: number): number {
+  const until = budgets.filter(b => b.year * 12 + b.month <= year * 12 + month)
+  return limitFor(until, categoryId, month, year)
+}

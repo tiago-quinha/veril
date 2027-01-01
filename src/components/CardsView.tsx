@@ -55,7 +55,7 @@ export function CardsView() {
   useEffect(() => { load() }, [load])
 
   const cards = [
-    { id: MAIN, name: "Main", last4: null as string | null, style: "graphite", since: undefined as string | undefined, balance: mainBalance(snapshots, txs) },
+    { id: MAIN, name: tr("Main"), last4: null as string | null, style: "graphite", since: undefined as string | undefined, balance: mainBalance(snapshots, txs) },
     ...wallets.map((w) => ({ id: w.id, name: w.name, last4: w.last4, style: w.style, since: new Date(w.opening_date).toLocaleDateString(getLocale(), { day: "2-digit", month: "short" }), balance: walletBalance(w, txs) })),
   ]
   const active = cards[Math.min(index, cards.length - 1)]
@@ -264,7 +264,7 @@ export function CardsView() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="card-balance" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Balance now")}</Label>
-                  <Input id="card-balance" inputMode="decimal" placeholder="0.00" value={form.balance} onChange={(e) => setForm({ ...form, balance: e.target.value })} />
+                  <Input id="card-balance" inputMode="decimal" placeholder={dec(0, 2)} value={form.balance} onChange={(e) => setForm({ ...form, balance: e.target.value })} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="card-last4" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("4 digits (optional)")}</Label>

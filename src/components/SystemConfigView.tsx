@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react"
 import { motion } from "framer-motion"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { DecimalField, Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -974,7 +974,7 @@ export function SystemConfigView() {
                             -
                           </button>
                           <div className="relative flex-1">
-                            <input
+                            <DecimalField
                               type="number"
                               min="1"
                               max="90"

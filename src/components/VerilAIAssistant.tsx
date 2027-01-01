@@ -1,5 +1,6 @@
 "use client"
 
+import { isDemoUser } from "@/lib/demo"
 import { FIGURE } from "@/lib/ai-answer"
 import React, { useState, useEffect, useRef, useMemo } from "react"
 import { motion, AnimatePresence, useAnimation, useMotionValue, useDragControls } from "framer-motion"
@@ -856,7 +857,7 @@ function TransactionDraftCard({
 }
 
 export function VerilAIAssistant() {
-  const { profile, user, refreshProfile, refreshData, currencySymbol, language, aiProvider, customApiKey, isPro, isLoading: isAuthLoading, isSettingsOpen, isAuditPanelOpen, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly } = useSystem()
+  const { profile, user, refreshProfile, refreshData, currencySymbol, language, aiProvider, customApiKey, isPro, isLoading: isAuthLoading, isSettingsOpen, isAuditPanelOpen, isPrivacyMode, setSettingsOpen, setSettingsActiveTab, setSubscriptionOnly } = useSystem()
   const pathname = usePathname()
   const sheetDragControls = useDragControls()
   
@@ -1631,14 +1632,16 @@ export function VerilAIAssistant() {
         const isQuotaErr = data.isQuota || data.error?.includes("429") || data.error?.toLowerCase()?.includes("limit") || data.error?.toLowerCase()?.includes("quota")
         
         let displayError = ""
-        if (isSuperUser) {
+        if (isDemoUser(user)) {
+          displayError = tr("In the demo I only show what I can do. Create a free account and I answer with your own numbers.")
+        } else if (isSuperUser) {
           displayError = isQuotaErr 
             ? `⚠️ Rate Limit Exceeded (429)\nTo bypass shared limits, configure an API key in System Settings.\n\n[Admin Debug: ${data.error}]`
             : `⚠️ Engine Error\n\n[Admin Debug: ${data.error || "Neural query failed to execute."}]`
         } else {
-          displayError = data.userFriendlyMessage || (isQuotaErr 
-            ? "The AI assistant is temporarily experiencing high request traffic. Please try asking again in a moment."
-            : "I'm currently unable to complete this analysis. Please try asking again in a moment.")
+          displayError = tr(data.userFriendlyMessage) || (isQuotaErr 
+            ? tr("Too many questions at the same time. Try again in a moment.")
+            : tr("I could not answer this one. Try again in a moment."))
         }
 
         const errVal: Message = {
@@ -1658,8 +1661,8 @@ export function VerilAIAssistant() {
           : `Connection lost. [Super User Debug: ${err?.message || "Unable to reach AI engine"}]`
       } else {
         displayError = err?.name === "AbortError"
-          ? "The request took a little too long to respond. Please try asking again."
-          : "I'm having trouble connecting to the analysis engine right now. Please try again in a moment."
+          ? tr("It took too long to answer. Try again.")
+          : tr("I could not connect. Check your connection and try again.")
       }
 
       const errVal: Message = {
@@ -2503,7 +2506,7 @@ export function VerilAIAssistant() {
                         className="flex-1 min-w-0 cursor-pointer pr-1"
                       >
                         <p className="text-xs font-semibold tracking-tight text-foreground truncate w-full">
-                          {pillScenario.banner}
+                          {isPrivacyMode ? pillScenario.banner.replace(new RegExp(FIGURE, "g"), "•••") : pillScenario.banner}
                         </p>
                       </div>
 

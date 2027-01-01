@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { motion, AnimatePresence, useDragControls } from "framer-motion"
 import { supabase } from "@/lib/supabase"
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { DecimalField, Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
@@ -188,6 +188,7 @@ export function PocketsView() {
   }
 
   const handleDeletePocket = async (pocketId: string, name: string) => {
+    if (!confirm(tr("Delete \"{name}\"? What you saved there is no longer tracked.", { name }))) return
     const prevPockets = [...pockets]
     const nextPockets = pockets.filter((p) => p.id !== pocketId)
     setPockets(nextPockets)
@@ -404,7 +405,7 @@ export function PocketsView() {
                     }}
                     className="flex items-center gap-1.5 pt-1 border-t border-border dark:border-white/[0.06]"
                   >
-                    <input
+                    <DecimalField
                       type="number"
                       step="any"
                       placeholder={tr("+50 or -25")}

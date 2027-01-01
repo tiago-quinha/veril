@@ -1,5 +1,7 @@
 "use client"
 
+import { enqueueOfflineMutation } from "@/lib/offline-sync"
+import { isDemoUser } from "@/lib/demo"
 import { RulesManager } from "@/components/RulesManager"
 import { ScanAlertsButton } from "@/components/ScanAlertsButton"
 import { findCategory } from "@/lib/default-categories"
@@ -640,7 +642,9 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       toast.success(tr("Veril AI processed {length} transactions with verified parity!", { length: reconciled.transactions.length }))
     } catch (err: any) {
       console.error(err)
-      toast.error(tr("Import error: {message}", { message: err.message }))
+      // The AI is not the only reader: most Portuguese statements are read without it
+      if (handleParseExtractRef.current(textToProcess)) return
+      toast.error(tr("Import error: {message}", { message: tr(err.message) }))
     } finally {
       setIsAiParsing(false)
       setAiThinkingStage(0)
@@ -702,6 +706,11 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
   }
 
+  const handleParseExtractRef = useRef<(text: string) => boolean>(() => false)
+  useEffect(() => {
+    handleParseExtractRef.current = (text) => handleParseExtract(text) === true
+  })
+
   const handleParseExtract = (inputText?: string | React.MouseEvent) => {
     const textToParse = typeof inputText === "string" ? inputText : extractText
     if (!textToParse.trim()) {
@@ -721,7 +730,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           transactions: csvResult.transactions,
         })
         toast.success(tr("Parsed {length} transactions from bank CSV extract.", { length: csvResult.transactions.length }))
-        return
+        return true
       }
 
       // 2. Multi-Line Statement Block Parser (Santander PDF, CaixaBank PDF, Millennium PDF extracts)
@@ -735,7 +744,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           transactions: blockResult.transactions,
         })
         toast.success(tr("Parsed {length} transactions from bank PDF statement.", { length: blockResult.transactions.length }))
-        return
+        return true
       }
 
       // 2.5. One movement per line: novobanco, ActivoBank, Millennium, Santander, BPI, Montepio, CGD, Crédito Agrícola
@@ -749,7 +758,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           transactions: lineResult.transactions,
         })
         toast.success(tr("Parsed {length} transactions from bank PDF statement.", { length: lineResult.transactions.length }))
-        return
+        return true
       }
 
       // 3. Fallback to Standard Single-Line Statement Ingestion with Mathematical Delta Solver
@@ -864,6 +873,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       })
 
       toast.success(tr("Parsed {length} transactions successfully across universal statement formats.", { length: reconciled.transactions.length }))
+      return true
     } catch (err: any) {
       console.error(err)
       toast.error(tr("Statement import failed: {message}", { message: err.message }))
@@ -990,6 +1000,9 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
   }
 
+  // Ids come from the database as numbers and from the page as text
+  const isPicked = (id: string | number) => selectedIds.has(id as string) || selectedIds.has(String(id)) || selectedIds.has(Number(id) as unknown as string)
+
   const handleBulkCategoryChange = async (categoryId: string | null) => {
     if (!categoryId || selectedIds.size === 0) return
     const catId = categoryId === "none" ? null : parseInt(categoryId)
@@ -999,7 +1012,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     const previousExpenses = [...expenses]
     setExpenses(prev =>
       prev.map(exp =>
-        selectedIds.has(exp.id.toString()) ? { ...exp, category_id: catId } : exp
+        isPicked(exp.id) ? { ...exp, category_id: catId } : exp
       )
     )
     const selectedCopy = new Set(selectedIds)
@@ -1028,7 +1041,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     const selectedCopy = new Set(selectedIds)
 
     // Optimistically update state instantly
-    setExpenses(prev => prev.filter(exp => !selectedIds.has(exp.id.toString())))
+    setExpenses(prev => prev.filter(exp => !isPicked(exp.id)))
     setSelectedIds(new Set())
     toast.success(tr("Deleted {size} transactions", { size: selectedCopy.size }))
 
@@ -1347,16 +1360,19 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     const remainingForAI: any[] = []
 
     uncategorized.forEach(expense => {
-      const localCat = getLocalCategory(expense.merchant)
-      if (localCat) {
-        localUpdates.push({ id: expense.id, category_id: localCat.id })
+      const categoryId = matchCategory(expense.merchant, rules, categories)
+      if (categoryId) {
+        localUpdates.push({ id: expense.id, category_id: categoryId })
       } else {
         remainingForAI.push(expense)
       }
     })
 
     if (localUpdates.length > 0 && !categorizeAbortRef.current.aborted) {
-      const { error: localError } = await supabase.from("tracker_expense").upsert(localUpdates)
+      const results = await Promise.all([...new Set(localUpdates.map((u) => u.category_id))].map((category_id) =>
+        supabase.from("tracker_expense").update({ category_id }).in("id", localUpdates.filter((u) => u.category_id === category_id).map((u) => u.id))))
+      const localError = results.find((r) => r.error)?.error
+      if (localError) toast.error(tr("The rules could not be applied: {0}", { "0": localError.message }))
       if (!localError) {
         setExpenses(prev => prev.map(exp => {
           const update = localUpdates.find(u => u.id === exp.id)
@@ -1366,7 +1382,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         processedCount += localUpdates.length
         renderProgressToast({
           status: "running",
-          subtitle: `${rulesCount} matched via rules · queuing ${remainingForAI.length} for AI...`,
+          subtitle: tr("{0} by rules · {1} left for the AI", { "0": rulesCount, "1": remainingForAI.length }),
         })
       }
     }
@@ -1385,7 +1401,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       const batch = remainingForAI.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE)
       renderProgressToast({
         status: "running",
-        subtitle: `Batch ${b + 1}/${totalBatches} · ${rulesCount} rules · ${aiCount} AI`,
+        subtitle: tr("Part {0} of {1} · {2} by rules · {3} by AI", { "0": b + 1, "1": totalBatches, "2": rulesCount, "3": aiCount }),
       })
 
       const controller = new AbortController()
@@ -1440,7 +1456,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         processedCount += batch.length
         renderProgressToast({
           status: "running",
-          subtitle: `${rulesCount} via rules · ${aiCount} via AI`,
+          subtitle: tr("{0} by rules · {1} by AI", { "0": rulesCount, "1": aiCount }),
         })
 
         // Gentle pacing between batches for Google Free Tier RPM limits
@@ -1463,12 +1479,12 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
     const summarySubtitle =
       finalStatus === "rate_limited"
-        ? `${rulesCount} rules · ${aiCount} AI · Free API limit hit, retry shortly`
+        ? tr("{0} by rules · {1} by AI. The AI limit was reached, try again shortly.", { "0": rulesCount, "1": aiCount })
         : finalStatus === "stopped"
-          ? `Kept ${rulesCount} rules + ${aiCount} AI categorized so far`
+          ? tr("Stopped: {0} by rules · {1} by AI", { "0": rulesCount, "1": aiCount })
           : finalStatus === "error"
-            ? `${rulesCount} rules · ${aiCount} AI saved before error`
-            : `${rulesCount} via local rules · ${aiCount} via Veril AI`
+            ? (isDemoUser(user) ? tr("{0} by rules. In the demo the AI is off.", { "0": rulesCount }) : tr("{0} by rules · {1} by AI. The AI failed on the rest.", { "0": rulesCount, "1": aiCount }))
+            : tr("{0} by rules · {1} by AI", { "0": rulesCount, "1": aiCount })
 
     renderProgressToast({ status: finalStatus, subtitle: summarySubtitle })
 
@@ -1760,6 +1776,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       else toast.success(tr("Added to {name}.", { name: entry.wallet_name }))
       return
     }
+    // The person's rules hold for what they type too
+    if (!entry.category_id) entry = { ...entry, category_id: (matchCategory(entry.merchant, rules, categories) as number | null) ?? null }
     const tempId = `temp-${Date.now()}`
     
     const newTx: Expense = {
@@ -1797,6 +1815,15 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       }
     } catch (err: any) {
       console.error(err)
+      if (!navigator.onLine || /failed to fetch|network|load failed/i.test(err?.message || "")) {
+        // Kept on this phone and sent when there is a connection again
+        await enqueueOfflineMutation({ type: "CREATE_TRANSACTION", payload: {
+          amount: entry.amount.toString(), merchant: entry.merchant, date: entry.date, source: "Manual UI Ingest",
+          raw_text: newTx.raw_text, category_id: entry.category_id,
+        } })
+        toast.info(tr("No connection: it is saved on this device and goes up by itself."))
+        return
+      }
       toast.error(tr("Manual insert failure: {message}", { message: err.message }))
       setExpenses(prev => prev.filter(exp => exp.id.toString() !== tempId.toString()))
     }
@@ -1834,7 +1861,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           <div className="hidden sm:flex items-center gap-3 w-auto">
               <Button
                 onClick={() => setIsAddOpen(true)}
-                className="inline-flex rounded-[8px] px-5 font-mono text-[10px] uppercase tracking-widest h-10 border border-border bg-card hover:bg-secondary items-center justify-center cursor-pointer select-none transition-all whitespace-nowrap outline-none"
+                className="inline-flex rounded-[8px] px-5 font-mono text-[10px] uppercase tracking-widest h-10 border border-border bg-card text-foreground hover:bg-secondary items-center justify-center cursor-pointer select-none transition-all whitespace-nowrap outline-none"
               >
                 <Plus className="mr-2 h-4 w-4" />{tr(" Add Entry")}</Button>
 
@@ -2129,7 +2156,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       <div className="relative">
                         <Select value={filterType} onValueChange={(val) => val && setFilterType(String(val) as any)}>
                           <SelectTrigger id="filter-type" className="w-full h-9 px-3">
-                            <SelectValue>{({ "all": "All Types", "inflow": "Inflow (Credits)", "outflow": "Outflow (Debits)" } as Record<string, string>)[filterType] ?? filterType}</SelectValue>
+                            <SelectValue>{tr(({ "all": "All Types", "inflow": "Inflow (Credits)", "outflow": "Outflow (Debits)" } as Record<string, string>)[filterType] ?? filterType)}</SelectValue>
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{tr("All Types")}</SelectItem>
@@ -2146,7 +2173,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       <div className="relative">
                         <Select value={filterSource} onValueChange={(val) => val && setFilterSource(String(val))}>
                           <SelectTrigger id="filter-source" className="w-full h-9 px-3">
-                            <SelectValue>{({ "ALL": "All Sources" } as Record<string, string>)[filterSource] ?? filterSource}</SelectValue>
+                            <SelectValue>{tr(({ "ALL": "All Sources" } as Record<string, string>)[filterSource] ?? filterSource)}</SelectValue>
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="ALL">{tr("All Sources")}</SelectItem>
@@ -2166,7 +2193,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       <div className="relative">
                         <Select value={filterDatePreset} onValueChange={(val) => val && setFilterDatePreset(String(val))}>
                           <SelectTrigger id="filter-preset" className="w-full h-9 px-3">
-                            <SelectValue>{({ "all": "All Time", "cycle": "Paycheck Cycle", "30days": "Last 30 Days", "90days": "Last 90 Days", "ytd": "Year to Date (YTD)", "custom": "Custom Range" } as Record<string, string>)[filterDatePreset] ?? filterDatePreset}</SelectValue>
+                            <SelectValue>{tr(({ "all": "All Time", "cycle": "Paycheck Cycle", "30days": "Last 30 Days", "90days": "Last 90 Days", "ytd": "Year to Date (YTD)", "custom": "Custom Range" } as Record<string, string>)[filterDatePreset] ?? filterDatePreset)}</SelectValue>
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">{tr("All Time")}</SelectItem>
@@ -3477,7 +3504,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
             <form onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-3.5 font-mono text-xs overscroll-contain">
               {wallets.length > 0 && (
                 <div role="radiogroup" aria-label={tr("Card")} className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-                  {[{ id: "", name: "Main", style: "graphite" }, ...wallets].map((w) => (
+                  {[{ id: "", name: tr("Main"), style: "graphite" }, ...wallets].map((w) => (
                     <button
                       key={w.id}
                       type="button"

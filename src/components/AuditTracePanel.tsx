@@ -1,5 +1,6 @@
 "use client"
 
+import { DecimalField } from "@/components/ui/input"
 import React, { useState, useEffect, useMemo } from "react"
 import { createPortal } from "react-dom"
 import { useSystem } from "@/lib/SystemContext"
@@ -513,7 +514,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                   <div className="space-y-2">
                     {splitSlices.map((slice) => (
                       <div key={slice.id} className="flex items-center gap-2">
-                        <input
+                        <DecimalField
                           type="number"
                           step="0.01"
                           min="0.01"
@@ -622,7 +623,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
                   <label className="block space-y-1">
                     <span className="text-xs text-muted-foreground">{tr("Or type the amount (")}{currencySymbol})</span>
-                    <input
+                    <DecimalField
                       type="number"
                       step="0.01"
                       min="0"

@@ -242,7 +242,7 @@ export function Navigation() {
                     />
                     {!isSidebarCollapsed && (
                       <span className="text-[12px] font-medium tracking-tight truncate">
-                        {item.name}
+                        {tr(item.name)}
                       </span>
                     )}
                   </div>

@@ -30,7 +30,7 @@ export default function ForbiddenPage() {
           <p className="text-xs uppercase tracking-wider text-muted-foreground font-bold">{tr("Access Restricted to Authorized Nodes")}</p>
         </div>
 
-        <p className="text-xs text-muted-foreground font-sans leading-relaxed text-left bg-secondary/20 p-4 border border-border">{tr("The resource you are trying to access requires elevated **Veril PRO** permissions or an active session key. If you were attempting to use automated bank push sync, simulations, or statement parsing, please upgrade your subscription tier below.")}</p>
+        <p className="text-xs text-muted-foreground font-sans leading-relaxed text-left bg-secondary/20 p-4 border border-border">{tr("The resource you are trying to access requires elevated Veril PRO permissions or an active session key. If you were attempting to use automated bank push sync, simulations, or statement parsing, please upgrade your subscription tier below.")}</p>
 
         <div className="space-y-3 pt-2">
           <Link href="/system?tab=pro" className="block">

@@ -1,5 +1,6 @@
 "use client"
 
+import { DecimalField } from "@/components/ui/input"
 import React, { useState, useMemo, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
@@ -779,10 +780,10 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr("BILLING AMOUNT (")}{currencySymbol})</label>
-                        <input
+                        <DecimalField
                           type="number"
                           step="0.01"
-                          placeholder="0.00"
+                          placeholder={dec(0, 2)}
                           value={customAmount}
                           onChange={(e) => setCustomAmount(e.target.value)}
                           className="w-full h-10 px-3 rounded-[8px] bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] text-base sm:text-xs font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"

@@ -1,6 +1,6 @@
 "use client"
 
-import { limitFor } from "@/lib/budget-limits"
+import { limitFor, limitInForce } from "@/lib/budget-limits"
 import { useState, useEffect, useTransition, useMemo } from "react"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence, useDragControls } from "framer-motion"
@@ -634,7 +634,7 @@ export function BudgetsView({
           // Nothing is carried from a period the person was not here for
           if (isRolloverEnabled && prevCycle && budgetAmount > 0 && prevCycleExpenses.length > 0) {
             const prevStart = new Date(prevCycle.startDate)
-            const prevLimit = limitFor(budgets, cat.id, prevStart.getUTCMonth() + 1, prevStart.getUTCFullYear())
+            const prevLimit = limitInForce(budgets, cat.id, prevStart.getUTCMonth() + 1, prevStart.getUTCFullYear())
             const prevNet = prevCycleExpenses
               .filter(exp => exp.category_id === cat.id)
               .reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
@@ -748,7 +748,7 @@ export function BudgetsView({
                       </span>
                       {rolloverCarry > 0 && (
                         <span className="block text-[9px] text-emerald-400 font-mono">
-                          +{currencySymbol}{dec(rolloverCarry, 0)} {tr("carried over")}
+                          +<PrivacyValue>{currencySymbol}{dec(rolloverCarry, 0)}</PrivacyValue> {tr("carried over")}
                         </span>
                       )}
                     </div>

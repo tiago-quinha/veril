@@ -1431,7 +1431,11 @@ export function PortfolioView({
     let total24hChange = 0;
     if (yesterdaySnap && !isNaN(Number(yesterdaySnap.closing_valuation)) && Number(yesterdaySnap.closing_valuation) > 0) {
       const yesterdayClose = Number(yesterdaySnap.closing_valuation);
-      total24hChange = parseFloat((totalValuation - yesterdayClose).toFixed(2));
+      // Money put in today is not a gain
+      const boughtToday = assets
+        .filter((asset) => asset.created_at && new Date(asset.created_at).toDateString() === new Date().toDateString())
+        .reduce((sum, asset) => sum + Number(asset.quantity || 0) * Number(asset.buy_price || 0), 0);
+      total24hChange = parseFloat((totalValuation - yesterdayClose - boughtToday).toFixed(2));
     } else {
       total24hChange = parseFloat(fallback24hChange.toFixed(2));
     }
@@ -3345,7 +3349,7 @@ export function PortfolioView({
               <div className="w-full grid grid-cols-7 border-t border-l border-border ledger-border bg-card/20">
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
                   <div key={day} className="p-2 border-r border-b border-border text-center bg-secondary/20 font-mono font-bold text-[9px] uppercase tracking-wider text-muted-foreground">
-                    {day}
+                    {tr(day)}
                   </div>
                 ))}
                 {Array.from({ length: chartData.length }, (_, i) => {
@@ -3374,7 +3378,7 @@ export function PortfolioView({
                     <div
                       key={pt.date}
                       className={cn(
-                        "border-r border-b border-border h-20 md:h-24 p-2 relative group hover:bg-secondary/30 transition-all duration-300 select-none flex flex-col justify-between",
+                        "border-r border-b border-border h-20 md:h-24 p-1 md:p-2 min-w-0 overflow-hidden relative group hover:bg-secondary/30 transition-all duration-300 select-none flex flex-col justify-between",
                         isToday ? "bg-foreground/5 shadow-inner" : "bg-card/40",
                         hasVal && pt.dayReturn && pt.dayReturn > 0 && "bg-emerald-500/[0.03]",
                         hasVal && pt.dayReturn && pt.dayReturn < 0 && "bg-destructive/[0.03]"
@@ -3394,11 +3398,11 @@ export function PortfolioView({
                       {hasVal ? (
                         <div className="space-y-0.5">
                           <div className="text-[9px] md:text-[10px] font-mono font-bold text-foreground">
-                            <PrivacyValue>{currencySymbol}{format2Decimals(pt.actualValuation ?? 0)}</PrivacyValue>
+                            <PrivacyValue><span className="md:hidden tracking-tighter">{dec(pt.actualValuation ?? 0, 0)}</span><span className="hidden md:inline">{currencySymbol}{format2Decimals(pt.actualValuation ?? 0)}</span></PrivacyValue>
                           </div>
                           {pt.dayReturn != null && pt.dayReturn !== 0 && (
                             <div className={cn("text-[8px] font-mono font-semibold", returnSign ? "text-emerald-500" : "text-destructive")}>
-                              <PrivacyValue>{returnSign ? "+" : ""}{currencySymbol}{format2Decimals(pt.dayReturn)}</PrivacyValue>
+                              <PrivacyValue><span className="md:hidden">{returnSign ? "+" : ""}{dec(pt.dayReturn, 0)}</span><span className="hidden md:inline">{returnSign ? "+" : ""}{currencySymbol}{format2Decimals(pt.dayReturn)}</span></PrivacyValue>
                             </div>
                           )}
                         </div>
@@ -4000,7 +4004,7 @@ export function PortfolioView({
                               {asset.symbol || asset.asset_name}
                             </span>
                             <span className="inline-flex items-center justify-center text-[8.5px] font-mono leading-none px-2 py-0.5 rounded-[5px] bg-secondary/60 border border-border/80 text-muted-foreground uppercase shrink-0 font-bold tracking-wider">
-                              {asset.asset_type === "stock_etf" ? tr("STOCKS") : asset.asset_type.toUpperCase()}
+                              {asset.asset_type === "stock_etf" ? tr("STOCKS") : tr(asset.asset_type.toUpperCase().replace("_", " "))}
                             </span>
                           </div>
                           <p className="text-[10.5px] font-mono text-muted-foreground mt-0.5 truncate">

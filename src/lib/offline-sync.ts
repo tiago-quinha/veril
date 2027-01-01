@@ -1,5 +1,6 @@
 "use client"
 
+import { t as tr } from "@/lib/i18n"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { triggerHapticNotification } from "@/lib/haptics"
@@ -251,7 +252,7 @@ export async function flushOfflineQueue(onSuccessCallback?: () => void): Promise
 
   if (processed > 0) {
     triggerHapticNotification(NotificationType.Success)
-    toast.success(`⚡ Synced ${processed} offline change${processed > 1 ? "s" : ""} to ledger`)
+    toast.success(tr(processed > 1 ? "{0} changes sent" : "{0} change sent", { "0": processed }))
     if (onSuccessCallback) onSuccessCallback()
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("veril_offline_sync_completed", { detail: { processed, failed } }))

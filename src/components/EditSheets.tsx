@@ -73,7 +73,7 @@ export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTra
       .eq("id", tx.id)
     setBusy(false)
     if (error) return toast.error(tr("Could not save the change."))
-    done("Saved.")
+    done(tr("Saved."))
   }
 
   const remove = async () => {
@@ -82,7 +82,7 @@ export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTra
     const { error } = await supabase.from("tracker_expense").delete().eq("id", tx.id)
     setBusy(false)
     if (error) return toast.error(tr("Could not delete it."))
-    done("Deleted.")
+    done(tr("Deleted."))
   }
 
   return (

@@ -1,5 +1,6 @@
 "use client"
 
+import { PrivacyValue } from "@/components/ui/privacy-value"
 import React, { useState, useEffect, useMemo } from "react"
 import { NATIVE_BANK_SYNC } from "@/lib/native-app"
 import { createPortal } from "react-dom"
@@ -513,8 +514,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                 <p className="text-[11px] font-mono text-muted-foreground truncate">{tr("Next:")}{" "}
                   <span className="font-bold text-foreground">
                     {!isUnnamedTransaction(reviewQueue[0]) && `${enrichMerchant(reviewQueue[0].merchant).displayName} `}
-                    -{currencySymbol}
-                    {dec(Math.abs(parseFloat(reviewQueue[0].amount)), 2)}
+                    <PrivacyValue>-{currencySymbol}{dec(Math.abs(parseFloat(reviewQueue[0].amount)), 2)}</PrivacyValue>
                     {" · "}
                     {new Date(reviewQueue[0].date).toLocaleDateString(getLocale(), { day: "2-digit", month: "short" })}
                   </span>

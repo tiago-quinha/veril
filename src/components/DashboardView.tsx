@@ -1629,7 +1629,7 @@ export function DashboardView({
                           >
                             <div className="w-full grid grid-cols-7 rounded-[8px] overflow-hidden border border-border/60 bg-card/20">
                               {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-                                <div key={day} className="p-1.5 sm:p-2 border-r last:border-r-0 border-b border-border/60 text-center bg-secondary/25 font-mono font-bold text-[8.5px] sm:text-[9px] uppercase tracking-wider text-muted-foreground">{day}</div>
+                                <div key={day} className="p-1.5 sm:p-2 border-r last:border-r-0 border-b border-border/60 text-center bg-secondary/25 font-mono font-bold text-[8.5px] sm:text-[9px] uppercase tracking-wider text-muted-foreground">{tr(day)}</div>
                               ))}
                               {Array.from({ length: totalDaysInCycle + 1 }, (_, i) => {
                                 const date = new Date(startDate)

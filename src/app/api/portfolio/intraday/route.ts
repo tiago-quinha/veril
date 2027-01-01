@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createServerCookieClient } from "@/lib/supabase-server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getAdminClient } from "@/lib/supabase-admin";
+import { isDemoUser } from "@/lib/demo";
 import { buildIntraday } from "@/lib/portfolio-intraday";
 
 async function getAuthUser(req: Request) {
@@ -32,6 +33,9 @@ export async function GET(req: Request) {
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    // Sample prices beside today's real ones would draw a fall that never happened
+    if (isDemoUser(user)) return NextResponse.json({ success: true, intradayTicks: [], totalValuation: 0 });
 
     return NextResponse.json(await buildIntraday(getAdminClient(), user.id));
   } catch (error: any) {
