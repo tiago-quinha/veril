@@ -2,7 +2,11 @@
 
 type Row = { date: string; amount: number | string; category_id?: number | string | null }
 
-export function historyBlock(rows: Row[], categoryNames: Map<string, string>, money: string): string {
+/** Amounts and percentages to emphasise, with either decimal separator. */
+const NUMBER = String.raw`\d+(?:[.,\u00a0\u202f]\d+)*`
+export const FIGURE = String.raw`(?:[+-]?(?:€|\$|£)${NUMBER}(?:\s*/\s*(?:day|month|mo|yr|dia|mês|d)\b)?|[+-]?\b${NUMBER}%)`
+
+export function historyBlock(rows: Row[], categoryNames: Map<string, string>, money: string, runningMonth?: string): string {
   const months = new Map<string, { in: number; out: number; cats: Map<string, number> }>()
   for (const row of rows) {
     const amount = Number(row.amount) || 0
@@ -23,6 +27,15 @@ export function historyBlock(rows: Row[], categoryNames: Map<string, string>, mo
   const ordered = [...months.entries()].sort(([a], [b]) => a.localeCompare(b))
   const total = ordered.reduce((t, [, m]) => ({ in: t.in + m.in, out: t.out + m.out }), { in: 0, out: 0 })
 
+  // The month still running would drag the recent average down
+  const complete = ordered.filter(([key]) => key !== runningMonth)
+  const half = Math.floor(complete.length / 2)
+  const average = (part: typeof complete) =>
+    line(`AVERAGE PER MONTH, ${part[0][0]} to ${part[part.length - 1][0]}`,
+      part.reduce((s, [, m]) => s + m.in, 0) / part.length,
+      part.reduce((s, [, m]) => s + m.out, 0) / part.length)
+  const trend = half > 0 ? [average(complete.slice(0, half)), average(complete.slice(-half))] : []
+
   return [
     "FULL HISTORY BY MONTH (every transaction on the main account; money in includes repayments from friends):",
     ...ordered.map(([key, m]) => {
@@ -30,6 +43,7 @@ export function historyBlock(rows: Row[], categoryNames: Map<string, string>, mo
       return `- ${line(key, m.in, m.out)} | ${top.join(", ")}`
     }),
     line(`${ordered.length} months`, total.in, total.out),
+    ...trend,
   ].join("\n")
 }
 

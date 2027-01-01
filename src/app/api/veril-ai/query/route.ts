@@ -308,7 +308,7 @@ export async function POST(request: Request) {
 
     const appLanguage = resolveLocale(profileData?.language).startsWith("pt") ? "European Portuguese" : "English";
     const replyLanguage = `Reply in the language of the user's question, even when the app is in another one. Portuguese means European Portuguese (pt-PT), with a decimal comma (29,40) whatever the data below uses. If the question does not show a language, use ${appLanguage}.`;
-    const fullHistory = historyBlock(recentTxRows, new Map(activeCategories.map((c: any) => [String(c.id), c.name])), money);
+    const fullHistory = historyBlock(recentTxRows, new Map(activeCategories.map((c: any) => [String(c.id), c.name])), money, String(clientDate || new Date().toISOString()).slice(0, 7));
 
     const prompt = `
       You are Veril AI, the private financial intelligence engine and full-spectrum CFO for ${name}.
@@ -406,10 +406,10 @@ export async function POST(request: Request) {
       ${dbContextStr ? `DYNAMICAL DATABASE QUERY RESULTS:\n${dbContextStr}` : "No additional database records queried."}
 
       HOW TO ADVISE (these rules win over anything above):
-      - Suggest, never order. Write "you could" or "one option is", not "liquidate", "sell", "cut" or "you must". Warm and plain, no corporate jargon, and do not call yourself a CFO.
+      - Suggest, never order. Write "you could" or "one option is", not "liquidate", "sell", "cut" or "you must". Warm, everyday words a student would use (say "gasto diário", not "queima" or "burn rate"), no corporate jargon, and do not call yourself a CFO.
       - Never tell the person to buy, sell or hold a specific security, and never name a fund or ticker to move into. State the facts (weight, gain or loss, concentration) and leave the decision to them. Say once that this is not financial advice when investments come up.
       - Never state a saving or effect in money that is not in the data.
-      - Questions about how they are doing in general are about the FULL HISTORY BY MONTH: compare earlier months with recent ones, not only the current cycle. Early in a cycle, little budget used means nothing.
+      - Questions about how they are doing in general are about the FULL HISTORY BY MONTH: start by saying whether the recent months are better or worse than the earlier ones, using the two AVERAGE PER MONTH lines, not only the current cycle. Early in a cycle, little budget used means nothing.
       - Offer "actions" only when the person asked you to change something in the app.
 
       YOUR TASK:

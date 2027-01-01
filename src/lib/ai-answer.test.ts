@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { historyBlock, usableActions } from "./ai-answer"
+import { FIGURE, historyBlock, usableActions } from "./ai-answer"
 
 describe("historyBlock", () => {
   const names = new Map([["1", "Food"], ["2", "Income"]])
@@ -19,6 +19,27 @@ describe("historyBlock", () => {
   })
   it("is empty without transactions", () => {
     expect(historyBlock([], names, "€")).toBe("")
+  })
+})
+
+describe("recent against earlier", () => {
+  const rows = [1, 2, 3, 4].map(m => ({ date: `2026-0${m}-01`, amount: m < 3 ? -100 : -40, category_id: 1 }))
+
+  it("compares the average month of the two halves, leaving out the month still running", () => {
+    const block = historyBlock([...rows, { date: "2026-05-01", amount: -999 }], new Map(), "€", "2026-05")
+    expect(block).toContain("AVERAGE PER MONTH, 2026-01 to 2026-02: in €0.00, out €100.00, net -€100.00")
+    expect(block).toContain("AVERAGE PER MONTH, 2026-03 to 2026-04: in €0.00, out €40.00, net -€40.00")
+  })
+})
+
+describe("FIGURE", () => {
+  const found = (text: string) => text.match(new RegExp(FIGURE, "g"))
+
+  it("takes a Portuguese amount whole", () => {
+    expect(found("tens €2.046,25, +€655,00 e -37,8%.")).toEqual(["€2.046,25", "+€655,00", "-37,8%"])
+  })
+  it("takes an English amount whole and leaves the punctuation", () => {
+    expect(found("€1,559.99, then €10/day.")).toEqual(["€1,559.99", "€10/day"])
   })
 })
 

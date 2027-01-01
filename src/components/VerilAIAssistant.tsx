@@ -1,5 +1,6 @@
 "use client"
 
+import { FIGURE } from "@/lib/ai-answer"
 import React, { useState, useEffect, useRef, useMemo } from "react"
 import { motion, AnimatePresence, useAnimation, useMotionValue, useDragControls } from "framer-motion"
 import { Brain, Cpu, MessageSquare, Mic, MicOff, Send, X, RefreshCcw, Lock, ChevronUp, ChevronDown, Globe, ArrowUpRight, History, Plus, Trash2, Clock, MessageSquarePlus, MessagesSquare, ChevronRight, Check, PieChart, TrendingUp, Activity, Radio, Command, Search, Copy, Loader2, Square } from "lucide-react"
@@ -223,26 +224,26 @@ export const renderFormattedText = (text: string) => {
 
   function highlightFinancialTokens(text: string, keyPrefix: string): React.ReactNode {
     // Highlight signed currency (+€1,234.56 / -€14.80), unsigned currency (€1,234.56), and signed/unsigned percentages (+31.8% / -12%)
-    const tokenRegex = /([+-](?:€|\$|£)\d[\d,]*(?:\.\d+)?|[+-]\d+(?:\.\d+)?%|(?:€|\$|£)\d[\d,]*(?:\.\d+)?(?:\s*\/\s*(?:day|mo|month|yr|d))?|\b\d+(?:\.\d+)?%)/g;
+    const tokenRegex = new RegExp(`(${FIGURE})`, "g");
     const segments = text.split(tokenRegex);
     if (segments.length === 1) return text;
     return segments.map((seg, idx) => {
       if (!seg) return null;
-      if (/^\+(?:€|\$|£)\d|^\+\d+(?:\.\d+)?%/.test(seg)) {
+      if (/^\+(?:€|\$|£)\d|^\+\d+(?:[.,]\d+)?%/.test(seg)) {
         return (
           <span key={`${keyPrefix}-${idx}`} className="font-mono font-semibold text-emerald-500 dark:text-emerald-400 num-tabular">
             {seg}
           </span>
         );
       }
-      if (/^-(?:€|\$|£)\d|^-\d+(?:\.\d+)?%/.test(seg)) {
+      if (/^-(?:€|\$|£)\d|^-\d+(?:[.,]\d+)?%/.test(seg)) {
         return (
           <span key={`${keyPrefix}-${idx}`} className="font-mono font-semibold text-rose-500 dark:text-rose-400 num-tabular">
             {seg}
           </span>
         );
       }
-      if (/^(?:€|\$|£)\d|^\d+(?:\.\d+)?%$/.test(seg)) {
+      if (/^(?:€|\$|£)\d|^\d+(?:[.,]\d+)?%$/.test(seg)) {
         return (
           <span key={`${keyPrefix}-${idx}`} className="font-mono font-semibold text-foreground num-tabular">
             {seg}
