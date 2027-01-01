@@ -7,6 +7,7 @@ import { Camera, Upload, X, Check, Loader2, Sparkles, AlertCircle, RefreshCw } f
 import { Capacitor } from "@capacitor/core"
 import { Camera as CapCamera, CameraResultType, CameraSource } from "@capacitor/camera"
 import { useSystem } from "@/lib/SystemContext"
+import { receiptAmount, receiptGap } from "@/lib/receipt"
 import { enqueueOfflineMutation } from "@/lib/offline-sync"
 import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { ImpactStyle, NotificationType } from "@capacitor/haptics"
@@ -175,11 +176,10 @@ export function ReceiptScannerDrawer({
           source: "camera_receipt"
         }))
       } else {
-        const sum = selectedItems.reduce((acc, curr) => acc + curr.amount, 0)
         const summaryText = selectedItems.map(i => `${i.name}: ${currencySymbol}${i.amount.toFixed(2)}`).join(", ")
         entriesToInsert = [{
           user_id: user.id,
-          amount: -Math.abs(sum > 0 ? sum : parsedResult.total),
+          amount: -receiptAmount(parsedResult.total, parsedResult.items),
           merchant: parsedResult.merchant,
           date: parsedResult.date ? new Date(parsedResult.date).toISOString() : new Date().toISOString(),
           raw_text: `Camera Receipt (${parsedResult.merchant}) [${summaryText}]`,
@@ -230,9 +230,8 @@ export function ReceiptScannerDrawer({
 
   if (!isOpen || typeof document === "undefined") return null
 
-  const selectedTotal = parsedResult?.items
-    .filter(i => i.selected)
-    .reduce((acc, curr) => acc + curr.amount, 0) || 0
+  const selectedTotal = parsedResult ? receiptAmount(parsedResult.total, parsedResult.items) : 0
+  const gap = parsedResult ? receiptGap(parsedResult.total, parsedResult.items) : 0
 
   return createPortal(
     <AnimatePresence>
@@ -354,6 +353,12 @@ export function ReceiptScannerDrawer({
                     </span>
                   </div>
                 </div>
+
+                {gap !== 0 && (
+                  <p role="alert" className="text-[11px] text-amber-500 px-1 leading-snug">
+                    The lines read add up to {currencySymbol}{(parsedResult.total - gap).toFixed(2)}, but the receipt total is {currencySymbol}{parsedResult.total.toFixed(2)}. Check them before saving. &quot;Log Single Sum&quot; uses the receipt total.
+                  </p>
+                )}
 
                 {/* Line Items Checklist */}
                 <div className="space-y-2">

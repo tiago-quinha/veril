@@ -34,8 +34,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { MerchantTile } from "@/components/ui/merchant-tile"
 import { ImpulseSimulatorStrip } from "@/components/dashboard/ImpulseSimulatorStrip"
-import { buildCycleBriefing } from "@/lib/briefing-engine"
-import { mainBalance } from "@/lib/wallets"
+import { computeCycleNumbers, startBalance } from "@/lib/cycle-numbers"
 import { SplitPrompt } from "@/components/SplitPrompt"
 import { enrichMerchant, formatDayGroupLabel } from "@/lib/merchant-enrichment"
 
@@ -44,74 +43,8 @@ interface CurvePoint {
   outflow: number
 }
 
-import { runEmpiricalProjection, triggerBackgroundProjectionRecalc, invalidateProjectionCache } from "@/lib/projection-engine"
+import { triggerBackgroundProjectionRecalc, invalidateProjectionCache } from "@/lib/projection-engine"
 
-function simulateExpertDailyProjection(
-  pastExpenses: any[],
-  currentExpenses: any[],
-  currentCycle: any,
-  today: Date,
-  daysElapsed: number,
-  totalDaysInCycle: number,
-  overrides: any[] = [],
-  decayRate: number = 0.12,
-  targetMonthlySpend: number = 1500,
-  startingBalance: number = 0,
-  dismissedMerchants: string[] = []
-) {
-  // Convert decayRate (lambda) to halfLifeDays: halfLifeDays = ln(2) / decayRate
-  const halfLifeDays = Math.log(2) / (decayRate || 0.12)
-  
-  const result = runEmpiricalProjection({
-    pastExpenses,
-    currentExpenses,
-    currentCycle,
-    today,
-    daysElapsed,
-    totalDaysInCycle,
-    overrides,
-    halfLifeDays,
-    targetMonthlySpend,
-    startingBalance,
-    dismissedMerchants
-  })
-
-  return {
-    dailySpend: result.dailySpend,
-    dailySpendOptimistic: result.dailySpendOptimistic,
-    dailySpendPessimistic: result.dailySpendPessimistic,
-    dailyInflow: result.dailyInflow,
-    projectedTotalOut: result.projectedTotalSpend,
-    projectedTotalIn: result.projectedTotalInflow,
-    projectedEndingBalance: result.projectedEndingBalance,
-    currentDailyVariableBurn: result.currentDailyVariableBurn,
-    blendedDailyBurn: result.blendedDailyBurn,
-    daysRemaining: result.daysRemaining,
-    empiricalMetrics: result.empiricalMetrics,
-    upcomingBills: result.upcomingBills
-  }
-}
-
-const calculateStartBalance = (cycleStartDateStr: string, allBalances: any[], txs: any[]) => {
-  const cycleStartDate = new Date(cycleStartDateStr)
-  const snapshot = allBalances
-    .filter(b => new Date(b.date) <= cycleStartDate)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
-
-  if (!snapshot) return 0
-
-  const snapDate = new Date(snapshot.date)
-  const snapAmount = parseFloat(snapshot.amount) || 0
-
-  const transitionTxSum = txs
-    .filter(tx => {
-      const txDate = new Date(tx.date)
-      return txDate >= snapDate && txDate < cycleStartDate
-    })
-    .reduce((sum, tx) => sum + (parseFloat(tx.amount) || 0), 0)
-
-  return snapAmount + transitionTxSum
-}
 
 interface DashboardViewProps {
   expenses?: any[]
@@ -252,74 +185,6 @@ export function DashboardView({
     return liveAllExpenses
   }, [liveAllExpenses])
 
-  // In-memory instant cycle expenses
-  const expenses = useMemo(() => {
-    if (!currentCycle) return dataset
-    const start = new Date(currentCycle.startDate).getTime()
-    const end = currentCycle.endDate ? new Date(currentCycle.endDate).getTime() : Infinity
-    return dataset.filter(tx => {
-      const t = new Date(tx.date).getTime()
-      return t >= start && t < end
-    })
-  }, [dataset, currentCycle])
-
-  // In-memory past expenses before current cycle start
-  const allPastExpenses = useMemo(() => {
-    if (!currentCycle) return []
-    const start = new Date(currentCycle.startDate).getTime()
-    return dataset.filter(tx => new Date(tx.date).getTime() < start)
-  }, [dataset, currentCycle])
-
-  const previousCycle = useMemo(() => {
-    return (currentIndex !== -1 && currentIndex < cycles.length - 1) ? cycles[currentIndex + 1] : null
-  }, [cycles, currentIndex])
-
-  const previousExpenses = useMemo(() => {
-    if (!previousCycle) return []
-    const pStart = new Date(previousCycle.startDate).getTime()
-    const pEnd = previousCycle.endDate ? new Date(previousCycle.endDate).getTime() : Infinity
-    return dataset.filter(tx => {
-      const t = new Date(tx.date).getTime()
-      return t >= pStart && t < pEnd
-    })
-  }, [dataset, previousCycle])
-
-  const injectedStartBalance = useMemo(() => {
-    if (!currentCycle) return initialStartBalance || 0
-    return calculateStartBalance(currentCycle.startDate, balances, allPastExpenses)
-  }, [currentCycle, balances, allPastExpenses, initialStartBalance])
-
-  const previousStartBalance = useMemo(() => {
-    if (!previousCycle) return initialPreviousStartBalance || 0
-    const pastBeforePrev = dataset.filter(tx => new Date(tx.date).getTime() < new Date(previousCycle.startDate).getTime())
-    return calculateStartBalance(previousCycle.startDate, balances, pastBeforePrev)
-  }, [previousCycle, balances, dataset, initialPreviousStartBalance])
-
-  // DATA CALCULATIONS (memoized to avoid re-iterating expenses on every render)
-  const { totalOut, totalAnomalies, cleanTotalOut, totalIn, netChange, cycleEndBalance, netFlow } = useMemo(() => {
-    let _totalOut = 0, _totalAnomalies = 0, _totalIn = 0, _netChange = 0
-    for (const exp of expenses) {
-      const amt = parseFloat(exp.amount) || 0
-      _netChange += amt
-      if (amt < 0) {
-        const absAmt = Math.abs(amt)
-        _totalOut += absAmt
-        if (exp.is_anomaly) _totalAnomalies += absAmt
-      } else if (amt > 0) {
-        _totalIn += amt
-      }
-    }
-    return {
-      totalOut: _totalOut,
-      totalAnomalies: _totalAnomalies,
-      cleanTotalOut: _totalOut - _totalAnomalies,
-      totalIn: _totalIn,
-      netChange: _netChange,
-      cycleEndBalance: injectedStartBalance + _netChange,
-      netFlow: _totalIn - _totalOut,
-    }
-  }, [expenses, injectedStartBalance])
-
   // Memoized all-time aggregate totals (cached across viewMode toggles for 0ms switching)
   const allTimeTotals = useMemo(() => {
     let _allOut = 0, _allIn = 0, _allAnomalies = 0, _allNet = 0
@@ -376,49 +241,12 @@ export function DashboardView({
     }
   }, [dataset, balances])
 
-  const daysElapsed = useMemo(() => {
-    if (!currentCycle) return 1
-    const start = new Date(currentCycle.startDate)
-    const end = currentCycle.endDate ? new Date(currentCycle.endDate) : new Date()
-    const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
-    const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
-    const diffDays = Math.floor((endUtc - startUtc) / (1000 * 60 * 60 * 24))
-    return Math.max(1, diffDays + 1)
-  }, [currentCycle])
-
-  const totalDaysInCycle = useMemo(() => {
-    if (!currentCycle) return 30
-    if (currentCycle.endDate) {
-      const start = new Date(currentCycle.startDate)
-      const end = new Date(currentCycle.endDate)
-      const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
-      const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
-      return Math.max(1, Math.round((endUtc - startUtc) / (1000 * 60 * 60 * 24)))
-    }
-    // Active cycle: compute average from historical completed cycles
-    const completedCycles = (cycles || []).filter((c: any) => c.endDate && c.startDate)
-    if (completedCycles.length > 0) {
-      const lengths = completedCycles.map((c: any) => {
-        const s = new Date(c.startDate)
-        const e = new Date(c.endDate)
-        return Math.max(1, Math.round((Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate()) - Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate())) / 86400000))
-      })
-      const avgLen = Math.round(lengths.reduce((a: number, b: number) => a + b, 0) / lengths.length)
-      return Math.max(daysElapsed, avgLen)
-    }
-    // Fallback: actual days in start month
-    const start = new Date(currentCycle.startDate)
-    const daysInMonth = new Date(start.getUTCFullYear(), start.getUTCMonth() + 1, 0).getUTCDate()
-    return Math.max(daysElapsed, daysInMonth)
-  }, [currentCycle, daysElapsed, cycles])
   const startDate = useMemo(
     () => (currentCycle?.startDate ? new Date(currentCycle.startDate) : new Date()),
     [currentCycle?.startDate]
   )
   const todayDayKey = new Date().toISOString().slice(0, 10)
   const today = useMemo(() => new Date(), [todayDayKey])
-
-  const isCurrentCycle = currentIndex === 0 || !currentCycle?.endDate
 
   const [overrides, setOverrides] = useState<any[]>([])
   useEffect(() => {
@@ -523,85 +351,39 @@ export function DashboardView({
     }
   }, [router, user?.id])
 
-  // Active cycle dates for dynamic budget resolution
-  const cycleDate = currentCycle ? new Date(currentCycle.startDate) : new Date()
-  const cycleMonth = cycleDate.getMonth() + 1
-  const cycleYear = cycleDate.getFullYear()
+  // Every number on this screen comes from the same calculation the assistant and notifications use
+  const numbers = useMemo(() => computeCycleNumbers({
+    allExpenses: dataset,
+    cycles,
+    cycleId: currentCycle?.id,
+    balances,
+    budgets: liveBudgets,
+    categories,
+    profile: { ...profile, target_monthly_spend: profile?.target_monthly_spend || targetMonthlySpend },
+    today,
+    spendLimitOverride,
+    overrides,
+    dismissedMerchants: radarDismissed,
+    currencySymbol,
+  }), [dataset, cycles, currentCycle, balances, liveBudgets, categories, profile, targetMonthlySpend, today, spendLimitOverride, overrides, radarDismissed, currencySymbol])
 
-  // Dynamic Spending by Category Calculation (sync'ed with active cycle budgets)
-  const spendingByCategory = useMemo(() => categories.map(cat => {
-    const spent = expenses
-      .filter(exp => exp.category_id === cat.id && parseFloat(exp.amount) < 0)
-      .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount) || 0), 0)
-    
-    // Net pocket balance for bidirectional pocket (inflows > 0, outflows < 0)
-    const netBalance = expenses
-      .filter(exp => exp.category_id === cat.id)
-      .reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
-    
-    // Find budget for this category for the active cycle's month/year, with fallback
-    const cycleBudget = liveBudgets.find(b => b.category_id?.toString() === cat.id.toString() && b.month === cycleMonth && b.year === cycleYear)
-    const fallbackBudget = liveBudgets.find(b => b.category_id?.toString() === cat.id.toString())
-    const budget = cycleBudget || fallbackBudget
-    const limit = budget ? parseFloat(budget.amount) : 0
+  const {
+    expenses, allPastExpenses, previousCycle, previousExpenses, injectedStartBalance,
+    totalOut, totalIn, cleanTotalOut, netChange, cycleEndBalance, netFlow,
+    daysElapsed, totalDaysInCycle, isCurrentCycle, spendingByCategory,
+    projectedTotalOut, projectedTotalIn, velocity, dailyBurn,
+  } = numbers
+  const totalAnomalies = numbers.totalAnomalies
+  const effectiveTargetSpend = numbers.spendLimit
+  const expertProjection = numbers.projection
+  const estimatedFinalBalance = numbers.projectedEndBalance
+  const cycleBriefing = numbers.briefing
+  const normalizedUpcomingBills = numbers.upcomingBills
 
-    // Previous spend simulation
-    const prevSpentAtPoint = previousExpenses
-        .filter(e => e.category_id === cat.id && parseFloat(e.amount) < 0)
-        .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount) || 0), 0)
-    
-    return { 
-        id: cat.id,
-        name: cat.name, 
-        value: spent,
-        netBalance,
-        limit, 
-        color: cat.color || "#09090B",
-        prevValue: prevSpentAtPoint 
-    }
-  }).filter(c => c.value > 0 || c.limit > 0 || c.netBalance !== 0).sort((a, b) => b.value - a.value), [categories, expenses, liveBudgets, cycleMonth, cycleYear, previousExpenses])
-
-  // Total sum of category budgets configured for the cycle
-  const totalCategoryBudgets = useMemo(() => {
-    return spendingByCategory.reduce((sum, cat) => sum + (cat.limit || 0), 0)
-  }, [spendingByCategory])
-
-  // Dynamic Effective Monthly Spend Limit (matches category budget sum or profile fallback)
-  const effectiveTargetSpend = useMemo(() => {
-    if (spendLimitOverride !== undefined) return spendLimitOverride
-    if (totalCategoryBudgets > 0) {
-      return totalCategoryBudgets
-    }
-    return (profile?.target_monthly_spend ? parseFloat(profile.target_monthly_spend) : null) || targetMonthlySpend || 1500
-  }, [spendLimitOverride, totalCategoryBudgets, profile?.target_monthly_spend, targetMonthlySpend])
-
-  // Predictive Expert Data Analyst Daily Simulation
-  const expertProjection = useMemo(() => {
-    const past = allPastExpenses || previousExpenses || []
-    return simulateExpertDailyProjection(
-      past, 
-      expenses, 
-      currentCycle, 
-      today, 
-      daysElapsed, 
-      totalDaysInCycle, 
-      overrides, 
-      decayWeight || 0.0462, 
-      effectiveTargetSpend, 
-      injectedStartBalance,
-      radarDismissed
-    )
-  }, [allPastExpenses, previousExpenses, expenses, currentCycle, today, daysElapsed, totalDaysInCycle, overrides, decayWeight, effectiveTargetSpend, injectedStartBalance, radarDismissed])
-
-  const projectedTotalOut = useMemo(() => {
-    if (!isCurrentCycle) return totalOut
-    return expertProjection.projectedTotalOut
-  }, [expertProjection, totalOut, isCurrentCycle])
-
-  const projectedTotalIn = useMemo(() => {
-    if (!isCurrentCycle) return totalIn
-    return expertProjection.projectedTotalIn
-  }, [expertProjection, totalIn, isCurrentCycle])
+  const previousStartBalance = useMemo(
+    () => (previousCycle ? startBalance(previousCycle, balances, dataset) : initialPreviousStartBalance || 0),
+    [previousCycle, balances, dataset, initialPreviousStartBalance],
+  )
 
   const halfLifeDays = useMemo(() => {
     const lambda = decayWeight || 0.0462
@@ -616,15 +398,6 @@ export function DashboardView({
     const currentBurn = expertProjection.currentDailyVariableBurn || expertProjection.blendedDailyBurn || 0
     return currentBurn <= safeDaily * 1.15
   }, [totalIn, projectedTotalOut, effectiveTargetSpend, totalDaysInCycle, expertProjection])
-
-  // Velocity Calculation
-  const timeProgress = Math.min(1, daysElapsed / totalDaysInCycle)
-  const baseIncome = (currentCycle?.paycheckAmount && currentCycle.paycheckAmount > 0) ? currentCycle.paycheckAmount : 500
-  const spendProgress = baseIncome > 0 ? totalOut / baseIncome : 0
-  const velocity = timeProgress > 0 ? spendProgress / timeProgress : 0
-  const estimatedFinalBalance = isCurrentCycle 
-    ? (injectedStartBalance + projectedTotalIn - projectedTotalOut) 
-    : cycleEndBalance
 
   const inflowPercent = (totalIn / Math.max(1, targetMonthlyIncome)) * 100
   const outflowPercent = (totalOut / Math.max(1, effectiveTargetSpend)) * 100
@@ -949,8 +722,10 @@ export function DashboardView({
 
   // Real-time Android Native Home Screen Widget Sync (deferred 650ms so native bridge never competes with 120fps view transitions)
   useEffect(() => {
+    // The widgets show the main account, never a single card
+    if (cardId) return
     const timer = setTimeout(() => {
-      const safeBurn = expertProjection.currentDailyVariableBurn || (daysElapsed > 0 ? (totalOut / daysElapsed) : 0)
+      const safeBurn = cycleBriefing.safeDailySpend
       const surplus = (projectedTotalIn || totalIn) - projectedTotalOut
       
       // Extract trajectory points for native Canvas graph widgets
@@ -1076,47 +851,6 @@ export function DashboardView({
     return points
   }, [viewMode, dataset, balances, today])
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const topExpenses = expenses
-        .filter(e => parseFloat(e.amount) < 0)
-        .sort((a, b) => parseFloat(a.amount) - parseFloat(b.amount))
-        .slice(0, 10)
-        .map(e => ({ date: e.date, merchant: e.merchant, amount: e.amount, category_id: e.category_id }));
-
-      const recentExpenses = [...expenses]
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        .slice(0, 10)
-        .map(e => ({ date: e.date, merchant: e.merchant, amount: e.amount, category_id: e.category_id }));
-
-      const unclassifiedCount = expenses.filter(e => !e.category_id || e.category_id === null).length;
-      const daysRemaining = Math.max(1, totalDaysInCycle - daysElapsed);
-
-      (window as any).__veril_cycle_telemetry = {
-        totalIn,
-        totalOut,
-        currentBalance: cycleEndBalance,
-        velocity,
-        daysElapsed,
-        daysRemaining,
-        daysLeft: daysRemaining,
-        totalDaysInCycle,
-        spendingLimit: effectiveTargetSpend,
-        categories: spendingByCategory.filter(c => c.value > 0).map(c => ({ name: c.name, value: c.value })),
-        netDelta: totalIn - totalOut,
-        unclassifiedCount,
-        topExpenses,
-        recentExpenses,
-        projectedSurplus: projectedTotalIn - projectedTotalOut,
-        projectedEndBalance: estimatedFinalBalance,
-        dailyVariableBurn: daysElapsed > 0 ? parseFloat((cleanTotalOut / daysElapsed).toFixed(2)) : 0,
-        actualDailyBurn: daysElapsed > 0 ? parseFloat((cleanTotalOut / daysElapsed).toFixed(2)) : 0,
-        currentDailyVariableBurn: daysElapsed > 0 ? parseFloat((cleanTotalOut / daysElapsed).toFixed(2)) : 0,
-        blendedDailyBurn: expertProjection.blendedDailyBurn || (daysElapsed > 0 ? parseFloat((cleanTotalOut / daysElapsed).toFixed(2)) : 0)
-      };
-      window.dispatchEvent(new Event("veril_telemetry_updated"));
-    }
-  }, [totalIn, totalOut, cleanTotalOut, cycleEndBalance, velocity, daysElapsed, totalDaysInCycle, effectiveTargetSpend, spendingByCategory, expenses, projectedTotalIn, projectedTotalOut, estimatedFinalBalance, expertProjection])
 
   const systemLogs = useMemo(() => {
     const logs = []
@@ -1191,14 +925,6 @@ export function DashboardView({
   const [isSimulating, setIsSimulating] = useState(false)
   const [simulatedImpulse, setSimulatedImpulse] = useState(0)
 
-  const normalizedUpcomingBills = useMemo(() => {
-    return (expertProjection.upcomingBills || []).map((b: any) => ({
-      date: b.dateStr || b.date,
-      merchant: b.merchant,
-      amount: b.amount,
-    }))
-  }, [expertProjection.upcomingBills])
-
   const upcomingBillsByDateKey = useMemo(() => {
     const map: Record<string, { merchant: string; amount: number }[]> = {}
     for (const b of normalizedUpcomingBills) {
@@ -1210,33 +936,6 @@ export function DashboardView({
     return map
   }, [normalizedUpcomingBills])
 
-  const cycleBriefing = useMemo(() => {
-    return buildCycleBriefing({
-      expenses,
-      totalOut,
-      totalIn,
-      cleanTotalOut,
-      daysElapsed,
-      totalDaysInCycle,
-      velocity,
-      projectedSurplus: projectedTotalIn - projectedTotalOut,
-      estimatedFinalBalance,
-      effectiveTargetSpend,
-      // What is on record today. The cycle-start balance is zero for anyone who joined mid-cycle.
-      availableBalance: balances.length > 0 ? mainBalance(balances, dataset) : undefined,
-      upcomingBills: normalizedUpcomingBills,
-      topCategoryName: spendingByCategory[0]?.name,
-      currencySymbol,
-      isCurrentCycle,
-      startDate,
-      today,
-    })
-  }, [
-    expenses, totalOut, totalIn, cleanTotalOut, daysElapsed, totalDaysInCycle,
-    velocity, projectedTotalIn, projectedTotalOut, estimatedFinalBalance,
-    effectiveTargetSpend, normalizedUpcomingBills, spendingByCategory, balances, dataset,
-    currencySymbol, isCurrentCycle, startDate, today
-  ])
 
   const categoryById = useMemo(() => {
     const map = new Map<string, any>()
@@ -1744,7 +1443,7 @@ export function DashboardView({
                         ? "—"
                         : viewMode === 'all-time'
                           ? `${currencySymbol}${Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB")}/mo`
-                          : `${currencySymbol}${(cleanTotalOut / Math.max(1, daysElapsed)).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/d`}
+                          : `${currencySymbol}${dailyBurn.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/d`}
                     </PrivacyValue>
                   </span>
                </div>

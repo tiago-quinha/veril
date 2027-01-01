@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { useSearchParams } from "next/navigation"
 import { motion, AnimatePresence, useDragControls, useMotionValue, useTransform } from "framer-motion"
 import { supabase } from "@/lib/supabase"
+import { MAX_STATEMENT_CHARS, STATEMENT_TOO_LONG } from "@/lib/import-limits"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -264,59 +265,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   const spendingLimit = profile?.target_monthly_spend || 1500
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const unclassifiedCount = expenses.filter(e => !e.category_id).length;
-      
-      const spendingByCategory: { name: string; value: number }[] = categories.map(cat => {
-        const spent = cycleExpenses
-          .filter(exp => exp.category_id === cat.id && parseFloat(exp.amount as string) < 0)
-          .reduce((sum, exp) => sum + Math.abs(parseFloat(exp.amount as string) || 0), 0)
-        return { name: cat.name, value: spent }
-      }).filter(c => c.value > 0).sort((a, b) => b.value - a.value);
-
-      const topExpenses = cycleExpenses
-        .filter(e => parseFloat(e.amount as string) < 0)
-        .sort((a, b) => parseFloat(a.amount as string) - parseFloat(b.amount as string))
-        .slice(0, 10)
-        .map(e => ({ date: e.date, merchant: e.merchant, amount: e.amount, category_id: e.category_id }));
-
-      const recentExpenses = [...cycleExpenses]
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        .slice(0, 10)
-        .map(e => ({ date: e.date, merchant: e.merchant, amount: e.amount, category_id: e.category_id }));
-
-      const variableOut = cycleExpenses
-        .filter(e => parseFloat(e.amount as string) < 0 && !e.is_anomaly)
-        .reduce((sum, e) => sum + Math.abs(parseFloat(e.amount as string)), 0);
-      const effectiveDays = Math.max(1, daysElapsed);
-      const dailyVariableBurn = parseFloat((variableOut / effectiveDays).toFixed(2));
-      const daysRemaining = Math.max(1, 30 - Math.min(30, daysElapsed));
-
-      (window as any).__veril_cycle_telemetry = {
-        totalIn,
-        totalOut,
-        currentBalance: totalIn - totalOut, // net delta
-        velocity: 1.0,
-        daysElapsed,
-        daysRemaining,
-        daysLeft: daysRemaining,
-        dailyVariableBurn,
-        currentDailyVariableBurn: dailyVariableBurn,
-        blendedDailyBurn: dailyVariableBurn,
-        spendingLimit,
-        categories: spendingByCategory,
-        netDelta: totalIn - totalOut,
-        totalExpenses: expenses.length,
-        unclassifiedCount,
-        recentExpense: expenses[0] || null,
-        categoriesCount: categories.length,
-        topExpenses,
-        recentExpenses
-      };
-      window.dispatchEvent(new Event("veril_telemetry_updated"));
-    }
-  }, [expenses, categories, cycleExpenses, totalIn, totalOut, daysElapsed, spendingLimit, profile])
 
   // --- Filtering States ---
   const [isFiltersVisible, setIsFiltersVisible] = useState(false)
@@ -610,6 +558,9 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       await new Promise(r => setTimeout(r, 450))
       setAiThinkingStage(3)
       setAiThinkingProgress(70)
+
+      // Checked here too, so an over-long file does not cost an AI request
+      if (textToProcess.length > MAX_STATEMENT_CHARS) throw new Error(STATEMENT_TOO_LONG)
 
       // Stage 3 & 4: Neural Disambiguation & Parity Check while waiting for AI API
       const aiPromise = fetch("/api/ingest/ai-parse", {

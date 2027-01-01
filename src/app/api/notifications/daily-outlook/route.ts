@@ -4,6 +4,7 @@ import { getAdminClient } from "@/lib/supabase-admin"
 import { verifyDeviceWebhookToken } from "@/lib/device-auth"
 import { createClient as createServerClient } from "@/lib/supabase-server"
 import { getUserCachedTelemetry } from "@/lib/server-telemetry"
+import { morningOutlook } from "@/lib/outlook-message"
 import { 
   notifyDailyMorningOutlook, 
   notifySubscriptionDue, 
@@ -30,127 +31,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   return handleDispatch(request)
-}
-
-/**
- * Detects if a notification title/summary payload is a generic placeholder.
- */
-function isMorningPlaceholder(title?: string | null, summary?: string | null): boolean {
-  if (!title || !summary) return true
-  const lowerTitle = title.toLowerCase().trim()
-  const lowerSummary = summary.toLowerCase().trim()
-
-  if (
-    lowerTitle === "🌅 morning financial outlook" ||
-    lowerTitle === "morning financial outlook" ||
-    lowerTitle === "morning outlook"
-  ) {
-    if (!lowerTitle.includes("day ") && !lowerTitle.includes("€") && !lowerTitle.includes("$") && !lowerTitle.includes("£")) {
-      return true
-    }
-  }
-
-  if (
-    lowerSummary.includes("safe variable burn active. tap to view today's financial forecast") ||
-    lowerSummary === "safe variable burn active" ||
-    lowerSummary === "daily morning brief processed"
-  ) {
-    return true
-  }
-
-  const hasNumbers = /\d+\.\d{2}/.test(lowerSummary) || lowerSummary.includes("€") || lowerSummary.includes("$") || lowerSummary.includes("£")
-  if (!hasNumbers && !lowerTitle.includes("day ")) {
-    return true
-  }
-
-  return false
-}
-
-/**
- * Recursively resolves complete user telemetry and generates full notification payload with fulldate.
- * Limits recursion depth to prevent infinite loops.
- */
-async function resolveCompleteUserOutlook(
-  supabaseAdmin: any,
-  userId: string,
-  userProfile: any,
-  currencySymbol: string,
-  depth: number = 1,
-  maxDepth: number = 3
-): Promise<{ title: string; summary: string; telemetry: any }> {
-  try {
-    let telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: depth > 1 })
-
-    const isComplete =
-      telemetry &&
-      telemetry.daysElapsed !== undefined &&
-      (telemetry.dailyVariableBurn !== undefined || telemetry.currentDailyVariableBurn !== undefined) &&
-      (telemetry.projectedEndBalance !== undefined || telemetry.currentBalance !== undefined)
-
-    if (!isComplete) {
-      if (depth < maxDepth) {
-        console.warn(`[Daily Outlook] Incomplete telemetry for ${userId} on attempt ${depth}. Executing recursive resolution (depth ${depth + 1}/${maxDepth})...`)
-        await new Promise((r) => setTimeout(r, 400 * depth))
-        return await resolveCompleteUserOutlook(supabaseAdmin, userId, userProfile, currencySymbol, depth + 1, maxDepth)
-      } else {
-        console.warn(`[Daily Outlook] Max recursion depth (${maxDepth}) reached for ${userId}. Falling back to direct database calculation...`)
-        const now = new Date()
-        const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
-        const [{ data: expenses }, { data: balances }] = await Promise.all([
-          supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).is("wallet_id", null).gte("date", startOfMonth),
-          supabaseAdmin.from("account_balance").select("amount, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
-        ])
-
-        const totalSpent = (expenses || [])
-          .filter((e: any) => parseFloat(e.amount) < 0)
-          .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
-        const daysElapsed = Math.max(1, now.getUTCDate())
-        const safeBurn = daysElapsed > 0 ? parseFloat((totalSpent / daysElapsed).toFixed(2)) : 35.0
-        const curBal = balances && balances.length > 0 ? parseFloat(balances[0].amount ?? 1000.0) : 1000.0
-        const projectedClose = Math.max(0, curBal - (safeBurn * (30 - daysElapsed)))
-
-        telemetry = {
-          daysElapsed,
-          dailyVariableBurn: safeBurn,
-          currentDailyVariableBurn: safeBurn,
-          currentBalance: curBal,
-          projectedEndBalance: projectedClose,
-          totalDaysInCycle: 30
-        }
-      }
-    }
-
-    const userTz = userProfile?.timezone || "Europe/Lisbon"
-    const now = new Date()
-    const fullDateStr = new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      timeZone: userTz
-    }).format(now)
-
-    const daysElapsed = telemetry.daysElapsed || 1
-    const safeDailyBurn = parseFloat(telemetry.dailyVariableBurn || telemetry.currentDailyVariableBurn || 35.0)
-    const projectedClose = parseFloat(telemetry.projectedEndBalance !== undefined ? telemetry.projectedEndBalance : (telemetry.currentBalance || 0))
-
-    const title = `🌅 Morning Outlook · Day ${daysElapsed} of cycle · ${fullDateStr}`
-    const summary = `Projected Close: ${currencySymbol}${projectedClose.toFixed(2)} · Safe daily burn: ${currencySymbol}${safeDailyBurn.toFixed(2)}/day`
-
-    return { title, summary, telemetry }
-  } catch (err) {
-    if (depth < maxDepth) {
-      console.warn(`[Daily Outlook] Error on attempt ${depth} for ${userId}. Retrying recursively:`, err)
-      await new Promise((r) => setTimeout(r, 400 * depth))
-      return await resolveCompleteUserOutlook(supabaseAdmin, userId, userProfile, currencySymbol, depth + 1, maxDepth)
-    }
-    const now = new Date()
-    const fullDateStr = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short" }).format(now)
-    return {
-      title: `🌅 Morning Outlook · ${fullDateStr}`,
-      summary: `Cycle tracking active · Safe daily burn calibrated for active cycle.`,
-      telemetry: null
-    }
-  }
 }
 
 // Process a single user's daily notifications
@@ -399,19 +279,10 @@ async function handleDispatch(request: NextRequest) {
       const currency = userProfile?.currency || "EUR"
       const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
 
-      // Execute recursive resolution with limit to guarantee complete data with fulldate
-      const resolved = await resolveCompleteUserOutlook(supabaseAdmin, targetUserId, userProfile, currencySymbol, 1, 3)
-      titleText = resolved.title
-      summaryText = resolved.summary
-
-      // Safety check: if placeholder is still detected, enrich with date and prevent loop
-      if (isMorningPlaceholder(titleText, summaryText)) {
-        const userTz = userProfile?.timezone || "Europe/Lisbon"
-        const now = new Date()
-        const fullDateStr = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: userTz }).format(now)
-        titleText = `🌅 Morning Outlook · ${fullDateStr}`
-        summaryText = `Daily cycle active · Safe burn tracking active in Veril.`
-      }
+      const telemetry = await getUserCachedTelemetry(supabaseAdmin, targetUserId, { forceFresh: true })
+      const outlook = morningOutlook(telemetry, currencySymbol, userProfile?.timezone || "Europe/Lisbon")
+      titleText = outlook.title
+      summaryText = outlook.body
     }
 
     return NextResponse.json({

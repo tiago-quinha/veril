@@ -1,3 +1,4 @@
+import { morningOutlook } from "./outlook-message"
 import { SupabaseClient } from "@supabase/supabase-js"
 import { sendPushToUser, PushNotificationPayload } from "@/lib/web-push"
 import { calculateServerTelemetry, getUserCachedTelemetry } from "@/lib/server-telemetry"
@@ -122,16 +123,17 @@ export async function notifyPaydayCaptured(
   if (!allowed) return
 
   const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
-  const safeDailyBurn = telemetry?.currentDailyVariableBurn || telemetry?.dailyVariableBurn || 45.0
+  const safeDailySpend = telemetry?.safeDailySpend
+  const perDay = typeof safeDailySpend === "number" ? ` You can spend ${currencySymbol}${safeDailySpend.toFixed(2)} a day until the next one.` : ""
 
   return await sendPushToUser(supabaseAdmin, userId, {
     title: `Payday Logged · Cycle Reset`,
-    body: `+${currencySymbol}${Math.abs(amount).toFixed(2)} captured. New cycle initialized with ${currencySymbol}${safeDailyBurn.toFixed(2)}/day spending budget.`,
+    body: `+${currencySymbol}${Math.abs(amount).toFixed(2)} captured.${perDay}`,
     url: `/dashboard`,
     data: {
       type: "payday",
       amount,
-      safeDailyBurn
+      safeDailySpend
     }
   })
 }
@@ -251,67 +253,19 @@ export async function notifyVelocitySpike(
 export async function notifyDailyMorningOutlook(
   supabaseAdmin: SupabaseClient,
   userId: string,
-  currencySymbol: string = "€",
-  depth: number = 1,
-  maxDepth: number = 3
+  currencySymbol: string = "€"
 ) {
   const alertKey = `morning_outlook_${new Date().toISOString().slice(0, 10)}`
   const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
 
-  let telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: depth > 1 })
-  const isComplete =
-    telemetry &&
-    telemetry.daysElapsed !== undefined &&
-    (telemetry.dailyVariableBurn !== undefined || telemetry.currentDailyVariableBurn !== undefined) &&
-    (telemetry.projectedEndBalance !== undefined || telemetry.currentBalance !== undefined)
-
-  if (!isComplete) {
-    if (depth < maxDepth) {
-      console.warn(`[notifyDailyMorningOutlook] Telemetry incomplete for ${userId} on attempt ${depth}. Retrying recursively (${depth + 1}/${maxDepth})...`)
-      await new Promise(r => setTimeout(r, 400 * depth))
-      return await notifyDailyMorningOutlook(supabaseAdmin, userId, currencySymbol, depth + 1, maxDepth)
-    } else {
-      console.warn(`[notifyDailyMorningOutlook] Max recursion limit (${maxDepth}) reached for ${userId}. Computing deterministic database fallback...`)
-      const now = new Date()
-      const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
-      const [{ data: expenses }, { data: balances }] = await Promise.all([
-        supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).is("wallet_id", null).gte("date", startOfMonth),
-        supabaseAdmin.from("account_balance").select("amount, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
-      ])
-
-      const totalSpent = (expenses || [])
-        .filter((e: any) => parseFloat(e.amount) < 0)
-        .reduce((sum: number, e: any) => sum + Math.abs(parseFloat(e.amount)), 0)
-      const daysElapsed = Math.max(1, now.getUTCDate())
-      const safeBurn = daysElapsed > 0 ? parseFloat((totalSpent / daysElapsed).toFixed(2)) : 35.0
-      const curBal = balances && balances.length > 0 ? parseFloat(balances[0].amount ?? 1000.0) : 1000.0
-      const projectedClose = Math.max(0, curBal - (safeBurn * (30 - daysElapsed)))
-
-      telemetry = {
-        daysElapsed,
-        dailyVariableBurn: safeBurn,
-        currentDailyVariableBurn: safeBurn,
-        currentBalance: curBal,
-        projectedEndBalance: projectedClose,
-        velocity: 1.0,
-        totalDaysInCycle: 30
-      }
-    }
-  }
-
+  const telemetry: any = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
   const { data: userProfile } = await supabaseAdmin.from("profiles").select("timezone").eq("id", userId).maybeSingle()
-  const userTz = userProfile?.timezone || "Europe/Lisbon"
-  const now = new Date()
-  const fullDateStr = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: userTz }).format(now)
+  const outlook = morningOutlook(telemetry, currencySymbol, userProfile?.timezone || "Europe/Lisbon")
+  // Nothing to say yet: better silent than a made-up figure
+  if (outlook.safeDailySpend === null) return
 
-  const safeDailyBurn = parseFloat(telemetry.dailyVariableBurn || telemetry.currentDailyVariableBurn || 35.0)
-  const projectedClose = parseFloat(telemetry.projectedEndBalance !== undefined ? telemetry.projectedEndBalance : (telemetry.currentBalance || 0))
-  const velocity = parseFloat(telemetry.velocity || 1.0)
-  const daysElapsed = telemetry.daysElapsed || 1
-
-  const title = `🌅 Morning Outlook · Day ${daysElapsed} of cycle · ${fullDateStr}`
-  const body = `Projected Close: ${currencySymbol}${projectedClose.toFixed(2)} · Safe daily burn: ${currencySymbol}${safeDailyBurn.toFixed(2)}/day`
+  const { title, body, safeDailySpend, projectedClose, fullDate } = outlook
 
   const pushRes = await sendPushToUser(supabaseAdmin, userId, {
     title,
@@ -319,11 +273,11 @@ export async function notifyDailyMorningOutlook(
     url: `/dashboard`,
     data: {
       type: "morning_outlook",
-      safeDailyBurn,
+      safeDailySpend,
       projectedClose,
-      velocity,
-      daysElapsed,
-      fullDate: fullDateStr
+      velocity: telemetry.velocity,
+      daysElapsed: telemetry.daysElapsed,
+      fullDate
     }
   })
 

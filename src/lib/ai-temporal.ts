@@ -149,6 +149,8 @@ export function buildTemporalContext(params: {
   telemetryCycleStart?: string | null;
   telemetryCycleEnd?: string | null;
   currencySymbol?: string;
+  /** The dashboard's day count for the active cycle, so the two never disagree. */
+  cycleDays?: { elapsed: number; total: number; remaining: number };
 }): TemporalContextResult {
   const {
     query,
@@ -217,15 +219,16 @@ export function buildTemporalContext(params: {
     : addDaysUTC(activeCycleStart, -1);
 
   const msPerDay = 86400000;
-  const daysElapsed = Math.max(
+  let daysElapsed = Math.max(
     1,
     Math.floor((new Date(`${todayISO}T12:00:00Z`).getTime() - new Date(`${activeCycleStart}T12:00:00Z`).getTime()) / msPerDay) + 1
   );
   const freq = (profile?.paycheck_frequency || "monthly").toLowerCase();
   const [csY, csM] = activeCycleStart.split("-").map(Number);
   const actualMonthDays = csY && csM ? new Date(Date.UTC(csY, csM, 0)).getUTCDate() : 30;
-  const totalDaysInCycle = freq === "weekly" ? 7 : freq === "biweekly" ? 14 : actualMonthDays;
-  const daysRemaining = Math.max(0, totalDaysInCycle - daysElapsed);
+  let totalDaysInCycle = freq === "weekly" ? 7 : freq === "biweekly" ? 14 : actualMonthDays;
+  let daysRemaining = Math.max(0, totalDaysInCycle - daysElapsed);
+  if (params.cycleDays) ({ elapsed: daysElapsed, total: totalDaysInCycle, remaining: daysRemaining } = params.cycleDays);
 
   // Pre-compute all 9 windows deterministically
   const windows: TemporalWindowSummary[] = [

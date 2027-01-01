@@ -480,51 +480,57 @@ function ThinkingIndicator({ query = "" }: { query?: string }) {
 
 // Empirical Real-Data Telemetry Detector Generator (Strictly Per-Route, Zero Speculative Suggestions, Zero Emojis)
 function getPagePillVariations(pathname: string, telemetry: any, profile: any, aiProvider: string) {
-  const unclassified = telemetry?.unclassifiedCount || 0
   const overrides = profile?.projection_overrides || []
   const journalMemories = (profile?.ai_journal?.memories || []).filter((m: any) => m.status === "active")
-  const topCat = telemetry?.categories && telemetry.categories.length > 0 ? telemetry.categories[0] : null
-  const lowestCat = telemetry?.categories && telemetry.categories.length > 1 ? telemetry.categories[telemetry.categories.length - 1] : null
+  // No figures yet, no banner about figures
+  const needsFigures = ["/", "/expenses", "/categories", "/budgets"].includes(pathname)
+  if (needsFigures && !telemetry) {
+    return [{ banner: "Analyzing your current cycle...", query: "How is my paycheck cycle progressing?" }]
+  }
+  const money = telemetry?.currency || "€"
+  const unclassified = telemetry?.unclassifiedCount || 0
+  const topCat = telemetry?.categories?.[0] || null
+  const lowestCat = telemetry?.categories?.length > 1 ? telemetry.categories[telemetry.categories.length - 1] : null
   const daysElapsed = telemetry?.daysElapsed || 1
-  const daysLeft = telemetry?.daysRemaining || telemetry?.daysLeft || Math.max(1, (telemetry?.totalDaysInCycle || 30) - daysElapsed)
-  const surplus = telemetry?.projectedSurplus !== undefined ? Math.round(telemetry.projectedSurplus) : 0
-  const netDelta = telemetry?.netDelta !== undefined ? Math.round(telemetry.netDelta) : 0
+  const daysLeft = telemetry?.daysRemaining || 1
+  const closing = Math.round(telemetry?.projectedEndBalance || 0)
+  const netDelta = Math.round(telemetry?.netDelta || 0)
   const velocity = telemetry?.velocity || 1.0
   const totalIn = telemetry?.totalIn || 0
   const totalOut = telemetry?.totalOut || 0
-  const spendingLimit = telemetry?.spendingLimit || profile?.target_monthly_spend || 1500
+  const spendingLimit = telemetry?.spendingLimit || 0
   const remainingBudget = spendingLimit - totalOut
   const budgetPct = spendingLimit > 0 ? Math.round((totalOut / spendingLimit) * 100) : 0
-  const safeDaily = remainingBudget > 0 ? (remainingBudget / daysLeft) : 0
-  const actualDailyBurn = Number(telemetry?.actualDailyBurn ?? telemetry?.dailyVariableBurn ?? (daysElapsed > 0 ? (telemetry?.cleanTotalOut ?? totalOut) / daysElapsed : 0))
+  const safeDaily = telemetry?.safeDailySpend || 0
+  const dailyBurn = telemetry?.dailyVariableBurn || 0
   const hasCustomKey = !!(profile?.custom_api_key)
 
   switch (pathname) {
     case "/":
-      // DASHBOARD ONLY: Projection Engine, Spending Velocity, Cash Runway & Surplus Deployment
+      // DASHBOARD ONLY: the same figures as the strip above the chart
       return [
         {
-          banner: surplus >= 0 ? `Projected surplus +€${surplus} — ready for savings or investments...` : `Projected deficit of €${Math.abs(surplus)} — expense cuts required...`,
-          query: surplus >= 0 ? `How should I allocate my projected cycle surplus of €${surplus} toward savings or investments?` : `What specific variable expenses can I cut to eliminate my €${Math.abs(surplus)} projected deficit?`
+          banner: closing >= 0 ? `Projected close +${money}${closing} at payday...` : `Projected close -${money}${Math.abs(closing)} — short before payday...`,
+          query: closing >= 0 ? `How should I use my projected cycle close of ${money}${closing}?` : `What can I cut so I do not close this cycle at -${money}${Math.abs(closing)}?`
         },
-        {
-          banner: `€${actualDailyBurn.toFixed(2)}/day average burn — runway lasts through cycle end...`,
-          query: `Analyze my daily spending burn rate of €${actualDailyBurn.toFixed(2)}/day and projected cash runway.`
-        },
+        ...(dailyBurn > 0 ? [{
+          banner: `Everyday spending is running at ${money}${dailyBurn.toFixed(2)}/day...`,
+          query: `Analyze my everyday daily spending of ${money}${dailyBurn.toFixed(2)}/day.`
+        }] : []),
         ...(velocity > 1.15 ? [{
           banner: `Spending velocity elevated at ${velocity.toFixed(2)}x baseline for day ${daysElapsed}...`,
           query: `Why is my spending velocity elevated at ${velocity.toFixed(2)}x baseline for day ${daysElapsed} of this cycle?`
         }] : []),
         ...(safeDaily >= 1.0 ? [{
-          banner: `Safe daily variable spend limit is €${safeDaily.toFixed(2)} for ${daysLeft}d left...`,
-          query: `What is my recommended daily spending cap to stay on budget for the remaining ${daysLeft} days?`
-        }] : remainingBudget <= 0 && totalOut > 0 ? [{
-          banner: `Monthly budget target reached (€${Math.round(totalOut)} spent) — ${daysLeft}d remaining...`,
-          query: `My target monthly budget of €${spendingLimit} has been reached. Analyze my spending and recommend adjustments for the remaining ${daysLeft} days.`
+          banner: `Safe to spend today: ${money}${safeDaily.toFixed(2)} · ${daysLeft}d left...`,
+          query: `Why is my safe to spend ${money}${safeDaily.toFixed(2)} a day for the remaining ${daysLeft} days?`
+        }] : totalOut > 0 ? [{
+          banner: `Nothing left to spend safely · ${daysLeft}d to payday...`,
+          query: `My safe to spend is zero with ${daysLeft} days left. What should I adjust?`
         }] : []),
         {
-          banner: `Net cash flow is €${netDelta > 0 ? '+' : ''}${netDelta} (€${Math.round(totalIn)} in / €${Math.round(totalOut)} out)...`,
-          query: `Break down my total income (€${Math.round(totalIn)}) vs total expenses (€${Math.round(totalOut)}) so far this cycle.`
+          banner: `Net cash flow is ${netDelta >= 0 ? '+' : '-'}${money}${Math.abs(netDelta)} (${money}${Math.round(totalIn)} in / ${money}${Math.round(totalOut)} out)...`,
+          query: `Break down my total income (${money}${Math.round(totalIn)}) vs total expenses (${money}${Math.round(totalOut)}) so far this cycle.`
         },
         ...(overrides.length > 0 ? [{
           banner: `Active routine override: ${overrides[0].reason || overrides[0].categoryName}...`,
@@ -540,7 +546,7 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
           query: `Review and help me categorize my ${unclassified} uncategorized transactions in my ledger.`
         }] : []),
         ...(topCat ? [{
-          banner: `${topCat.name} is your #1 expense category (€${Math.round(topCat.value)} spent)...`,
+          banner: `${topCat.name} is your #1 expense category (${money}${Math.round(topCat.value)} spent)...`,
           query: `Break down all transactions in category ${topCat.name} this cycle and check if it exceeds normal baseline.`
         }] : []),
         {
@@ -548,8 +554,8 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
           query: `Audit my largest transactions this cycle and check for duplicate subscriptions or unusual charges.`
         },
         {
-          banner: `Total ledger outflow registered this cycle: €${totalOut.toFixed(2)}...`,
-          query: `Summarize my total ledger outflow of €${totalOut.toFixed(2)} and list my top 5 largest expenses.`
+          banner: `Total ledger outflow registered this cycle: ${money}${totalOut.toFixed(2)}...`,
+          query: `Summarize my total ledger outflow of ${money}${totalOut.toFixed(2)} and list my top 5 largest expenses.`
         }
       ]
 
@@ -561,11 +567,11 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
           query: `Analyze my category spending concentration and suggest the highest impact areas to optimize.`
         }] : []),
         ...(lowestCat ? [{
-          banner: `Lowest burn category: ${lowestCat.name} (€${Math.round(lowestCat.value)}) — headroom available...`,
+          banner: `Lowest burn category: ${lowestCat.name} (${money}${Math.round(lowestCat.value)}) — headroom available...`,
           query: `Can I reallocate unspent budget from lower-spend categories to cover higher-velocity areas?`
         }] : []),
         {
-          banner: `Total category spend allocation across categories: €${Math.round(totalOut)}...`,
+          banner: `Total category spend allocation across categories: ${money}${Math.round(totalOut)}...`,
           query: `Summarize my user-defined expense categories and budget allocations.`
         }
       ]
@@ -578,15 +584,15 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
           query: `Which budget categories are at risk of exceeding limits before this cycle ends?`
         },
         ...(remainingBudget > 0 ? [{
-          banner: `Remaining unallocated budget buffer: €${remainingBudget.toFixed(2)} for ${daysLeft}d left...`,
+          banner: `Remaining unallocated budget buffer: ${money}${remainingBudget.toFixed(2)} for ${daysLeft}d left...`,
           query: `Calculate my remaining unallocated budget buffer for the rest of this cycle.`
         }] : [{
-          banner: `Monthly budget cap exceeded by €${Math.abs(Math.round(remainingBudget))} with ${daysLeft}d left...`,
-          query: `My total outflow has exceeded my monthly budget target by €${Math.abs(Math.round(remainingBudget))}. How should I adjust my categories?`
+          banner: `Monthly budget cap exceeded by ${money}${Math.abs(Math.round(remainingBudget))} with ${daysLeft}d left...`,
+          query: `My total outflow has exceeded my monthly budget target by ${money}${Math.abs(Math.round(remainingBudget))}. How should I adjust my categories?`
         }]),
         {
-          banner: `Monthly target spending limit set to €${spendingLimit}...`,
-          query: `Is my monthly spending limit of €${spendingLimit} realistic based on current velocity?`
+          banner: `Monthly target spending limit set to ${money}${spendingLimit}...`,
+          query: `Is my monthly spending limit of ${money}${spendingLimit} realistic based on current velocity?`
         }
       ]
 
@@ -986,8 +992,12 @@ export function VerilAIAssistant() {
     // Evaluate urgent high-priority financial telemetry conditions
     const unclassified = telemetry?.unclassifiedCount || 0
     const velocity = telemetry?.velocity || 1.0
-    const totalOut = telemetry?.totalOut || 0
-    const limit = telemetry?.spendingLimit || profile?.target_monthly_spend || 1500
+    if (!telemetry) return
+    // A single card has its own figures on screen; these are the main account's
+    if (new URLSearchParams(window.location.search).has("card")) return
+
+    const totalOut = telemetry.totalOut || 0
+    const limit = telemetry.spendingLimit || 0
     const budgetPct = limit > 0 ? (totalOut / limit) * 100 : 0
     const isDeficitSpike = telemetry?.projectedSurplus !== undefined && telemetry.projectedSurplus < -50
 
@@ -1186,16 +1196,27 @@ export function VerilAIAssistant() {
 
   const userName = profile?.username || profile?.full_name || "User"
 
-  // 1. Initialise reactive global telemetry & open-event listeners
+  // Figures for banners and the snapshot, refreshed on navigation and when money changes
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      try {
+        const res = await fetch("/api/cycle-numbers", { cache: "no-store" })
+        if (res.ok && alive) setTelemetry(await res.json())
+      } catch {}
+    }
+    load()
+    const events = ["veril_transaction_added", "veril_transaction_updated", "veril_transaction_deleted", "veril_expenses_updated", "veril_budget_updated", "veril_overrides_updated"]
+    events.forEach((name) => window.addEventListener(name, load))
+    return () => {
+      alive = false
+      events.forEach((name) => window.removeEventListener(name, load))
+    }
+  }, [pathname])
+
+  // 1. Open-event listeners
   useEffect(() => {
     if (typeof window !== "undefined") {
-      if ((window as any).__veril_cycle_telemetry) {
-        setTelemetry((window as any).__veril_cycle_telemetry)
-      }
-
-      const handleTelemetryUpdate = () => {
-        setTelemetry((window as any).__veril_cycle_telemetry)
-      }
       const handleOpenAi = (e?: Event) => {
         setIsOpen(true)
         const customPrompt = (e as CustomEvent<{ prompt?: string }> | undefined)?.detail?.prompt
@@ -1204,10 +1225,8 @@ export function VerilAIAssistant() {
         }
       }
 
-      window.addEventListener("veril_telemetry_updated", handleTelemetryUpdate)
       window.addEventListener("open-veril-ai", handleOpenAi)
       return () => {
-        window.removeEventListener("veril_telemetry_updated", handleTelemetryUpdate)
         window.removeEventListener("open-veril-ai", handleOpenAi)
       }
     }
@@ -1542,22 +1561,12 @@ export function VerilAIAssistant() {
         .from("categories")
         .select("*")
 
-      const statsPayload = telemetry || {
-        currentBalance: 0,
-        velocity: 1.0,
-        daysElapsed: 1,
-        spendingLimit: profile?.target_monthly_spend || 1500,
-        categories: [],
-        netDelta: 0
-      }
-
       const response = await fetch("/api/veril-ai/query", {
         method: "POST",
         headers: getAIHeaders(aiProvider, customApiKey),
         signal: controller.signal,
         body: JSON.stringify({
           query: queryText,
-          telemetry: statsPayload,
           categories: categoriesData || [],
           userName,
           clientDate: new Date().toISOString(),

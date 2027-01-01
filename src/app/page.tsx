@@ -104,7 +104,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   let cardSpendLimit: number | undefined
   if (card) {
     const { data } = await fetchAllUserExpenses(supabase, user.id, {
-      select: "id, amount, merchant, date, category_id, is_anomaly, source",
+      select: "id, amount, merchant, date, category_id, is_anomaly, source, wallet_id",
       ascending: false,
       walletId: card.id,
     })

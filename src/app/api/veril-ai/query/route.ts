@@ -4,6 +4,8 @@ import { generateAIContent } from "@/lib/ai-bridge";
 import { verifyAndConsumeQuota } from "@/lib/server-auth";
 import { getAdminClient } from "@/lib/supabase-admin";
 import { calculateServerTelemetry } from "@/lib/server-telemetry";
+import { fetchAllUserExpenses } from "@/lib/supabase-queries";
+import { walletBalance } from "@/lib/wallets";
 import { normalizeJournal, buildUpdatedJournal } from "@/lib/journal-utils";
 import { searchFinancialWeb } from "@/lib/web-search";
 import { detectRecurringCadence } from "@/lib/cadence-detector";
@@ -20,7 +22,8 @@ export async function POST(request: Request) {
 
     const supabaseAdmin = getAdminClient();
     const body = await request.json();
-    const { query, telemetry, categories, userName, clientDate, history } = body;
+    // Figures are never taken from the browser: they come from the same calculation as the dashboard
+    const { query, userName, clientDate, history } = body;
 
     const name = userName || "User";
 
@@ -33,8 +36,9 @@ export async function POST(request: Request) {
     }
 
     // --- STEP 0.5: Server-side Telemetry & Profile Context Retrieval ---
-    let finalTelemetry = telemetry;
-    let finalCategories = categories;
+    let finalTelemetry: any = null;
+    let finalCategories: any[] = [];
+    let cardsContext = "";
     let profileData: any = null;
     let allUserCategories: any[] = [];
     let allUserBudgets: any[] = [];
@@ -44,7 +48,7 @@ export async function POST(request: Request) {
 
     if (userId) {
       try {
-        const [serverDataRes, profileRes, catsRes, budgetsRes, portfolioRes, txRes] = await Promise.all([
+        const [serverDataRes, profileRes, catsRes, budgetsRes, portfolioRes, txRes, walletsRes, cardTxRes] = await Promise.all([
           calculateServerTelemetry(supabaseAdmin, userId, clientDate).catch(telErr => {
             console.error("Failed to calculate server-side telemetry:", telErr);
             return null;
@@ -53,14 +57,20 @@ export async function POST(request: Request) {
           supabaseAdmin.from("categories").select("*").eq("user_id", userId),
           supabaseAdmin.from("budgets").select("*").eq("user_id", userId),
           supabaseAdmin.from("portfolio_assets").select("*").eq("user_id", userId),
-          supabaseAdmin.from("tracker_expense").select("id, date, merchant, amount, category_id, is_anomaly, raw_text").eq("user_id", userId).is("wallet_id", null).order("date", { ascending: false }).limit(300)
+          // The whole history: window totals are only right if nothing is cut off
+          fetchAllUserExpenses(supabaseAdmin, userId, { select: "id, date, merchant, amount, category_id, is_anomaly, raw_text", ascending: false }),
+          supabaseAdmin.from("wallets").select("id, name, opening_balance, opening_date").eq("user_id", userId),
+          fetchAllUserExpenses(supabaseAdmin, userId, { select: "amount, date, wallet_id", scope: "all" })
         ]);
 
-        if (telemetry && Object.keys(telemetry).length > 0) {
-          finalTelemetry = telemetry;
-        } else if (serverDataRes) {
+        if (serverDataRes) {
           finalTelemetry = serverDataRes;
           finalCategories = serverDataRes.categoriesDetailed;
+        }
+        if (walletsRes.data?.length) {
+          cardsContext = "SEPARATE CARDS (money apart from the main account; never add it to the figures above):\n" + walletsRes.data
+            .map((w: any) => `- ${w.name}: ${walletBalance(w, (cardTxRes.data || []) as any[]).toFixed(2)} left`)
+            .join("\n");
         }
         if (profileRes.data) {
           profileData = profileRes.data;
@@ -84,10 +94,10 @@ export async function POST(request: Request) {
           if (cadenceResult.subscriptions.length > 0) {
             cadenceSummaryContext = `
             AUTOMATED RECURRING BILLS & CADENCE DETECTIONS:
-            - Total Monthly Fixed Commitments: €${cadenceResult.totalMonthlyCommitment.toFixed(2)}/mo
+            - Total Monthly Fixed Commitments: ${finalTelemetry?.currency || "€"}${cadenceResult.totalMonthlyCommitment.toFixed(2)}/mo
             - Active Subscriptions (${cadenceResult.subscriptions.length}):
-            ${cadenceResult.subscriptions.slice(0, 10).map(s => `  * ${s.merchant}: €${s.latestAmount.toFixed(2)} (${s.cadence}, next: ${s.nextExpectedDate.split('T')[0]}, status: ${s.status})`).join("\n")}
-            ${cadenceResult.priceIncreases.length > 0 ? `- Price Hikes Detected:\n${cadenceResult.priceIncreases.map(p => `  * ${p.merchant}: was €${p.previousAmount.toFixed(2)} → now €${p.newAmount.toFixed(2)} (+${p.increasePercent}%)`).join("\n")}` : ""}
+            ${cadenceResult.subscriptions.slice(0, 10).map(s => `  * ${s.merchant}: ${finalTelemetry?.currency || "€"}${s.latestAmount.toFixed(2)} (${s.cadence}, next: ${s.nextExpectedDate.split('T')[0]}, status: ${s.status})`).join("\n")}
+            ${cadenceResult.priceIncreases.length > 0 ? `- Price Hikes Detected:\n${cadenceResult.priceIncreases.map(p => `  * ${p.merchant}: was ${finalTelemetry?.currency || "€"}${p.previousAmount.toFixed(2)} → now ${finalTelemetry?.currency || "€"}${p.newAmount.toFixed(2)} (+${p.increasePercent}%)`).join("\n")}` : ""}
             `;
           }
         }
@@ -96,9 +106,10 @@ export async function POST(request: Request) {
       }
     }
 
-    const activeCategories = allUserCategories.length > 0 ? allUserCategories : (finalCategories || categories || []);
-    const cycleStart = finalTelemetry?.cycleStartDate || (telemetry?.startDate) || null;
-    const cycleEnd = finalTelemetry?.cycleEndDate || (telemetry?.endDate) || null;
+    const activeCategories = allUserCategories.length > 0 ? allUserCategories : finalCategories;
+    const cycleStart = finalTelemetry?.cycleStartDate || null;
+    const cycleEnd = finalTelemetry?.cycleEndDate || null;
+    const money = finalTelemetry?.currency || "€";
 
     // --- STEP 1: Deterministic Temporal Grounding ("Data Time Machine", <2ms, 0 LLM calls) ---
     const temporalCtx = buildTemporalContext({
@@ -109,6 +120,10 @@ export async function POST(request: Request) {
       clientDate,
       telemetryCycleStart: cycleStart,
       telemetryCycleEnd: cycleEnd,
+      currencySymbol: money,
+      cycleDays: finalTelemetry
+        ? { elapsed: finalTelemetry.daysElapsed, total: finalTelemetry.totalDaysInCycle, remaining: finalTelemetry.daysRemaining }
+        : undefined,
     });
 
     // --- STEP 2: Deterministic Live Web Search Grounding (only when tickers/macro/news detected) ---
@@ -139,26 +154,27 @@ export async function POST(request: Request) {
       };
 
       const topContext = (finalTelemetry.topExpenses || [])
-        .map((e: any) => `- Date: ${e.date}, Merchant: ${e.merchant || "Unknown"}, Amount: €${parseFloat(e.amount).toFixed(2)}, Category: ${getCategoryName(e.category_id)}`)
+        .map((e: any) => `- Date: ${e.date}, Merchant: ${e.merchant || "Unknown"}, Amount: ${money}${parseFloat(e.amount).toFixed(2)}, Category: ${getCategoryName(e.category_id)}`)
         .join("\n");
 
       const recentContext = (finalTelemetry.recentExpenses || [])
-        .map((e: any) => `- Date: ${e.date}, Merchant: ${e.merchant || "Unknown"}, Amount: €${parseFloat(e.amount).toFixed(2)}, Category: ${getCategoryName(e.category_id)}`)
+        .map((e: any) => `- Date: ${e.date}, Merchant: ${e.merchant || "Unknown"}, Amount: ${money}${parseFloat(e.amount).toFixed(2)}, Category: ${getCategoryName(e.category_id)}`)
         .join("\n");
 
       telemetryContext = `
       CURRENT PAYCHECK CYCLE SUMMARY TELEMETRY (Client/Server-Computed):
-      - Current End Balance (Actual change including starting balance): €${parseFloat(finalTelemetry.currentBalance || 0).toFixed(2)}
-      - Net Cash Flow (Delta so far): €${parseFloat(finalTelemetry.netDelta || 0).toFixed(2)} (${(finalTelemetry.netDelta || 0) >= 0 ? "SURPLUS" : "DEFICIT"})
-      - Projected End-of-Cycle Cash Flow Surplus/Deficit: €${parseFloat(finalTelemetry.projectedSurplus !== undefined ? finalTelemetry.projectedSurplus : (finalTelemetry.netDelta || 0)).toFixed(2)}
-      - Projected End-of-Cycle Account Balance (estimated final close balance): €${parseFloat(finalTelemetry.projectedEndBalance !== undefined ? finalTelemetry.projectedEndBalance : (finalTelemetry.currentBalance || 0)).toFixed(2)}
-      - Total Inflow (Income Received): €${parseFloat(finalTelemetry.totalIn || 0).toFixed(2)}
-      - Total Outflow (Expenses Paid): €${parseFloat(finalTelemetry.totalOut || 0).toFixed(2)}
-      - Empirical Variable Daily Burn Rate (Filtered of 1-off anomalies & recurring bills): €${parseFloat(finalTelemetry.dailyVariableBurn !== undefined ? finalTelemetry.dailyVariableBurn : finalTelemetry.currentDailyVariableBurn || 0).toFixed(2)}/day
+      - SAFE TO SPEND per day until payday (the dashboard's "Safe today"; use this for any "how much can I spend" question): ${money}${Number(finalTelemetry.safeDailySpend || 0).toFixed(2)}
+      - Current balance (the dashboard's "Liquidity Position"): ${money}${parseFloat(finalTelemetry.currentBalance || 0).toFixed(2)}
+      - Net Cash Flow (Delta so far): ${money}${parseFloat(finalTelemetry.netDelta || 0).toFixed(2)} (${(finalTelemetry.netDelta || 0) >= 0 ? "SURPLUS" : "DEFICIT"})
+      - Projected income minus projected spending for the whole cycle: ${money}${parseFloat(finalTelemetry.projectedSurplus !== undefined ? finalTelemetry.projectedSurplus : (finalTelemetry.netDelta || 0)).toFixed(2)}
+      - Projected close (the dashboard's "Proj. Close", balance expected at payday): ${money}${parseFloat(finalTelemetry.projectedEndBalance !== undefined ? finalTelemetry.projectedEndBalance : (finalTelemetry.currentBalance || 0)).toFixed(2)}
+      - Total Inflow (Income Received): ${money}${parseFloat(finalTelemetry.totalIn || 0).toFixed(2)}
+      - Total Outflow (Expenses Paid): ${money}${parseFloat(finalTelemetry.totalOut || 0).toFixed(2)}
+      - Daily burn (the dashboard's "Daily Burn": everyday spending, without rent, subscriptions or one-offs): ${money}${parseFloat(finalTelemetry.dailyVariableBurn !== undefined ? finalTelemetry.dailyVariableBurn : finalTelemetry.currentDailyVariableBurn || 0).toFixed(2)}/day
       - Spending daily velocity multiplier: ${parseFloat(finalTelemetry.velocity || 0).toFixed(2)}x
-      - Cycle Timeline Progress: ${finalTelemetry.daysElapsed || 1} / 30 Days Elapsed
-      - Budget spending limit: €${parseFloat(finalTelemetry.spendingLimit || 1500).toFixed(2)}
-      - ANOMALY & RECURRING FILTERING INVARIANT: When discussing daily variable burn rate or spending pace, use the empirical variable daily burn rate (€${parseFloat(finalTelemetry.dailyVariableBurn !== undefined ? finalTelemetry.dailyVariableBurn : finalTelemetry.currentDailyVariableBurn || 0).toFixed(2)}/day), which correctly isolates 1-off anomaly transactions (e.g. annual subscriptions, hardware purchases) and fixed bills from inflating daily variable spend.
+      - Cycle day ${finalTelemetry.daysElapsed} of ${finalTelemetry.totalDaysInCycle}, ${finalTelemetry.daysRemaining} days left
+      - Budget spending limit: ${money}${parseFloat(finalTelemetry.spendingLimit || 1500).toFixed(2)}
+      - ANOMALY & RECURRING FILTERING INVARIANT: When discussing daily variable burn rate or spending pace, use the empirical variable daily burn rate (${money}${parseFloat(finalTelemetry.dailyVariableBurn !== undefined ? finalTelemetry.dailyVariableBurn : finalTelemetry.currentDailyVariableBurn || 0).toFixed(2)}/day), which correctly isolates 1-off anomaly transactions (e.g. annual subscriptions, hardware purchases) and fixed bills from inflating daily variable spend.
 
       MOST EXPENSIVE CYCLE TRANSACTIONS:
       ${topContext || "No transaction records passed."}
@@ -182,16 +198,16 @@ export async function POST(request: Request) {
         const gainLoss = currentVal - invested;
         totalInvested += invested;
         totalCurrentVal += currentVal;
-        return `- ${a.symbol?.toUpperCase() || a.asset_name} (${a.asset_type}): ${qty.toFixed(6)} units × Buy €${buyPrice.toFixed(2)} = Invested €${invested.toFixed(2)} | Current Price €${currentPrice.toFixed(2)} → Value €${currentVal.toFixed(2)} | P&L ${gainLoss >= 0 ? "+" : ""}€${gainLoss.toFixed(2)}`;
+        return `- ${a.symbol?.toUpperCase() || a.asset_name} (${a.asset_type}): ${qty.toFixed(6)} units × Buy ${money}${buyPrice.toFixed(2)} = Invested ${money}${invested.toFixed(2)} | Current Price ${money}${currentPrice.toFixed(2)} → Value ${money}${currentVal.toFixed(2)} | P&L ${gainLoss >= 0 ? "+" : ""}${money}${gainLoss.toFixed(2)}`;
       });
       const totalGainLoss = totalCurrentVal - totalInvested;
       portfolioContext = `
       INVESTMENT PORTFOLIO HOLDINGS (Pre-Computed):
       ${assetLines.join("\n")}
       ---
-      TOTAL INVESTED CAPITAL: €${totalInvested.toFixed(2)}
-      TOTAL CURRENT VALUATION: €${totalCurrentVal.toFixed(2)}
-      TOTAL PORTFOLIO P&L: ${totalGainLoss >= 0 ? "+" : ""}€${totalGainLoss.toFixed(2)} (${totalInvested > 0 ? ((totalGainLoss / totalInvested) * 100).toFixed(1) : "0.0"}%)
+      TOTAL INVESTED CAPITAL: ${money}${totalInvested.toFixed(2)}
+      TOTAL CURRENT VALUATION: ${money}${totalCurrentVal.toFixed(2)}
+      TOTAL PORTFOLIO P&L: ${totalGainLoss >= 0 ? "+" : ""}${money}${totalGainLoss.toFixed(2)} (${totalInvested > 0 ? ((totalGainLoss / totalInvested) * 100).toFixed(1) : "0.0"}%)
       NUMBER OF POSITIONS: ${userPortfolioAssets.length}
       CRITICAL: The "buy_price" column in portfolio_assets stores the PER-UNIT purchase price, NOT the total invested amount. Total invested for each asset = quantity × buy_price. Never sum raw buy_price values directly.
       `;
@@ -212,7 +228,7 @@ export async function POST(request: Request) {
         const remaining = limit > 0 ? limit - spent : 0;
         const pctUsed = limit > 0 ? Math.round((spent / limit) * 100) : 0;
 
-        return `- Category [ID: ${c.id}] "${c.name}": Spent so far €${spent.toFixed(2)} / Monthly Budget Limit: €${limit.toFixed(2)} (${limit > 0 ? `${pctUsed}% used, €${remaining.toFixed(2)} remaining` : 'No budget limit set'})`;
+        return `- Category [ID: ${c.id}] "${c.name}": Spent so far ${money}${spent.toFixed(2)} / Monthly Budget Limit: ${money}${limit.toFixed(2)} (${limit > 0 ? `${pctUsed}% used, ${money}${remaining.toFixed(2)} remaining` : 'No budget limit set'})`;
       })
       .join("\n");
 
@@ -223,9 +239,9 @@ export async function POST(request: Request) {
       USER PROFILE & SYSTEM CONFIGURATION:
       - Name / Handle: ${profileData.full_name || profileData.username || name}
       - Account ID: ${userId}
-      - Preferred Currency: ${profileData.preferred_currency || "EUR (€)"}
-      - Monthly Target Income Baseline: €${parseFloat(profileData.target_monthly_income || 0).toFixed(2)}
-      - Monthly Target Spend Baseline: €${parseFloat(profileData.target_monthly_spend || 1500).toFixed(2)}
+      - Currency: ${profileData.currency || "EUR"}
+      - Monthly Target Income Baseline: ${money}${parseFloat(profileData.target_monthly_income || 0).toFixed(2)}
+      - Monthly Target Spend Baseline: ${money}${parseFloat(profileData.target_monthly_spend || 1500).toFixed(2)}
       - Subscription Tier: ${hasActivePro(profileData) ? "PRO" : "FREE"}
       - AI Engine Provider: ${profileData.ai_provider || "gemini"}
       `;
@@ -238,7 +254,7 @@ export async function POST(request: Request) {
       ACTIVE PROJECTION OVERRIDES & SPENDING MULTIPLIERS:
       ${profileData.projection_overrides.map((ov: any) => {
         const multText = ov.multiplier !== undefined && ov.multiplier !== null ? `${ov.multiplier}x multiplier (${Math.round((1 - ov.multiplier) * 100)}% reduction)` : '';
-        const fixedText = ov.fixedDelta !== undefined ? `Fixed Delta €${ov.fixedDelta}` : '';
+        const fixedText = ov.fixedDelta !== undefined ? `Fixed Delta ${money}${ov.fixedDelta}` : '';
         return `- Category: "${ov.categoryName || "Unknown"}" [ID: ${ov.categoryId}] | ${multText || fixedText} | Reason: "${ov.reason || "Override set"}"`;
       }).join("\n")}
       `;
@@ -330,14 +346,11 @@ export async function POST(request: Request) {
       3. SUBSCRIPTIONS & RECURRING EXPENSES (When user asks about subscriptions, bills, or price hikes):
          - Break down active monthly vs annual commitments, annualized cost drain, and detect any pricing increases.
 
-      CRITICAL USER-INTERFACE & FORECAST ALIGNMENT INVARIANT:
-      - The user's visual Dashboard displays two key cards:
-        1. "ACTIVE CYCLE" card: Shows Inflow (€${parseFloat(finalTelemetry?.totalIn || 0).toFixed(2)}), Outflow (€${parseFloat(finalTelemetry?.totalOut || 0).toFixed(2)}), and Current Status (+€${parseFloat(finalTelemetry?.netDelta || 0).toFixed(2)} SURPLUS). Never contradict this: inflows exceed outflows in the active cycle.
-        2. "CYCLE FORECAST" card: Shows "Projected Surplus" = €${parseFloat(finalTelemetry?.projectedEndBalance !== undefined ? finalTelemetry.projectedEndBalance : (finalTelemetry?.currentBalance || 0)).toFixed(2)} Est. (which is the estimated final bank closing position before cycle close based on spending velocity decay).
-      - Whenever the user asks to simulate, project, or check their cycle forecast or surplus:
-        * ALWAYS lead with the exact Cycle Forecast number shown on their visual card: €${parseFloat(finalTelemetry?.projectedEndBalance !== undefined ? finalTelemetry.projectedEndBalance : (finalTelemetry?.currentBalance || 0)).toFixed(2)}.
-        * State the active cycle metrics accurately: Inflows €${parseFloat(finalTelemetry?.totalIn || 0).toFixed(2)} vs Outflows €${parseFloat(finalTelemetry?.totalOut || 0).toFixed(2)} (Net Surplus so far: +€${parseFloat(finalTelemetry?.netDelta || 0).toFixed(2)}).
-        * Explain clearly that the €${parseFloat(finalTelemetry?.projectedEndBalance !== undefined ? finalTelemetry.projectedEndBalance : (finalTelemetry?.currentBalance || 0)).toFixed(2)} forecast represents their projected bank balance at the end of the cycle under current spending decay. Never invent conflicting negative numbers or claim outflows exceed inflows when inflows are higher.
+      NUMBERS ARE ALREADY CALCULATED:
+      - The figures in the telemetry summary and time windows are exactly what the person sees on screen. Quote them as given, to the cent.
+      - Never recalculate, re-sum or estimate a balance, total, safe-to-spend, burn or projection. If a figure you need is not provided, say you do not have it.
+      - State surplus or deficit according to the sign of the number. Do not assume either.
+      - All amounts are in ${money}.
 
       ${VERIL_KNOWLEDGE_BASE}
 
@@ -359,7 +372,7 @@ export async function POST(request: Request) {
       - PAYCHECK CYCLE GROUNDING: Veril tracks finances by paycheck cycles (${finalTelemetry?.cycleStartDate || "Start"} to ${finalTelemetry?.cycleEndDate || "End"}, Day ${finalTelemetry?.daysElapsed || 1} of ${finalTelemetry?.totalDaysInCycle || 30}), not calendar months.
       - BROKER & INVESTMENT ASSET NEUTRALITY: Brokerage transfers (XTB, DEGIRO, TRADE REPUBLIC, BINANCE, KRAKEN) are asset reallocations, never lifestyle spending.
       - PORTFOLIO HOLDINGS & INVESTED BASIS INVARIANT: For portfolio data, use the pre-computed figures in "INVESTMENT PORTFOLIO HOLDINGS". Total invested is always (quantity * buy_price) (e.g. €50.00 total for fractional shares), never the sum of raw per-unit share prices.
-      - RECENCY DECAY BURN MODEL: variable burn rate (€${parseFloat(finalTelemetry?.dailyVariableBurn !== undefined ? finalTelemetry?.dailyVariableBurn : finalTelemetry?.currentDailyVariableBurn || 0).toFixed(2)}/day) uses exponential recency decay (λ = 0.12).
+      - RECENCY DECAY BURN MODEL: variable burn rate (${money}${parseFloat(finalTelemetry?.dailyVariableBurn !== undefined ? finalTelemetry?.dailyVariableBurn : finalTelemetry?.currentDailyVariableBurn || 0).toFixed(2)}/day) uses exponential recency decay (λ = 0.12).
       - ZERO HALLUCINATIONS: Always cite exact figures from the real database records and context provided.
 
       CONVERSATIONAL EXPENSE LOGGING:
@@ -373,6 +386,8 @@ export async function POST(request: Request) {
       ${webGroundingContext}
 
       ${telemetryContext || "No summary telemetry loaded."}
+
+      ${cardsContext}
 
       ${portfolioContext || "No portfolio holdings recorded."}
 

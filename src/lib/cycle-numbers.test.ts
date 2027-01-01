@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest"
+import { computeCycleNumbers } from "./cycle-numbers"
+
+const today = new Date("2027-01-10T18:00:00Z")
+const cycles = [{ id: "c1", label: "now", startDate: "2026-12-15T00:00:00Z", endDate: null, paycheckAmount: 1500 }]
+const food = { id: 1, name: "Food", color: "#fff" }
+const fun = { id: 2, name: "Fun", color: "#000" }
+const tx = (date: string, amount: number, merchant = "SHOP", extra: object = {}) => ({ id: `${merchant}-${date}-${amount}`, date, amount, merchant, category_id: 1, ...extra })
+const base = { cycles, balances: [], budgets: [], categories: [food, fun], today, allExpenses: [] as any[] }
+
+describe("computeCycleNumbers", () => {
+  it("counts the budget of a category with nothing spent yet in the spend limit", () => {
+    const n = computeCycleNumbers({ ...base, allExpenses: [tx("2027-01-02T12:00:00Z", -50)], budgets: [{ category_id: 1, amount: 300, month: 12, year: 2026 }, { category_id: 2, amount: 100, month: 12, year: 2026 }] })
+    expect(n.spendLimit).toBe(400)
+    expect(n.safeDailySpend).toBe(parseFloat((350 / n.daysRemaining).toFixed(2)))
+  })
+
+  it("falls back to another month's budget, then to the profile target", () => {
+    expect(computeCycleNumbers({ ...base, budgets: [{ category_id: 1, amount: 250, month: 3, year: 2026 }] }).spendLimit).toBe(250)
+    expect(computeCycleNumbers({ ...base, profile: { target_monthly_spend: "900" } }).spendLimit).toBe(900)
+  })
+
+  it("leaves rent and one-offs out of the daily burn", () => {
+    const rent = ["2026-10-01", "2026-11-01", "2026-12-01", "2027-01-01"].map((d) => tx(`${d}T09:00:00Z`, -800, "LANDLORD RENT"))
+    const daily = Array.from({ length: 26 }, (_, i) => tx(new Date(Date.UTC(2026, 11, 16 + i, 12)).toISOString(), -10, "GROCER"))
+    const oneOff = tx("2027-01-05T12:00:00Z", -600, "LAPTOP", { is_anomaly: true })
+    const n = computeCycleNumbers({ ...base, allExpenses: [...rent, ...daily, oneOff] })
+    expect(n.dailyBurn).toBeGreaterThan(5)
+    expect(n.dailyBurn).toBeLessThan(15)
+  })
+
+  it("invents no burn when nothing was spent", () => {
+    const n = computeCycleNumbers(base)
+    expect(n.dailyBurn).toBe(0)
+    expect(n.totalOut).toBe(0)
+    expect(n.currentBalance).toBeNull()
+  })
+
+  it("shows the balance that was typed in, even when typed after the cycle started", () => {
+    const n = computeCycleNumbers({
+      ...base,
+      allExpenses: [tx("2026-12-20T12:00:00Z", -100), tx("2027-01-09T12:00:00Z", -30)],
+      balances: [{ amount: 500, date: "2027-01-08T10:00:00Z" }],
+    })
+    expect(n.cycleEndBalance).toBe(470)
+    expect(n.currentBalance).toBe(470)
+    expect(n.injectedStartBalance).toBe(600)
+  })
+
+  it("counts only the days gone by when the cycle's end date is still ahead", () => {
+    const month = [{ id: "mo-2027-1", label: "January", startDate: "2027-01-01T00:00:00Z", endDate: "2027-02-01T00:00:00Z", paycheckAmount: 0 }]
+    const n = computeCycleNumbers({ ...base, cycles: month })
+    expect([n.daysElapsed, n.totalDaysInCycle, n.daysRemaining]).toEqual([10, 31, 21])
+  })
+
+  it("does not let the stub before the first salary set the cycle length", () => {
+    const started = [
+      { id: "pc-1", startDate: "2026-12-02T00:00:00Z", endDate: null, paycheckAmount: 1500 },
+      { id: "pc-0", startDate: "2026-12-01T00:00:00Z", endDate: "2026-12-02T00:00:00Z", paycheckAmount: 0 },
+    ]
+    const n = computeCycleNumbers({ ...base, cycles: started, today: new Date("2026-12-12T18:00:00Z") })
+    expect([n.daysElapsed, n.totalDaysInCycle]).toEqual([11, 31])
+  })
+
+  it("sums what was spent per category", () => {
+    const n = computeCycleNumbers({ ...base, allExpenses: [tx("2027-01-02T12:00:00Z", -50), tx("2027-01-03T12:00:00Z", -20, "CINEMA", { category_id: 2 })] })
+    expect(n.spendingByCategory.map((c) => [c.name, c.value])).toEqual([["Food", 50], ["Fun", 20]])
+    expect(n.unclassifiedCount).toBe(0)
+  })
+})
