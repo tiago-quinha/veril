@@ -163,7 +163,7 @@ export async function getCycles(
   const { data: paychecks } = await supabase
     .from("tracker_expense")
     .select("id, amount, merchant, date")
-    .eq("user_id", userId)
+    .eq("user_id", userId).is("wallet_id", null)
     .ilike("merchant", `%${keyword}%`)
     .order("date", { ascending: true })
 
@@ -245,7 +245,7 @@ export async function getCycles(
       const { data: anyExpenses } = await supabase
         .from("tracker_expense")
         .select("date")
-        .eq("user_id", userId)
+        .eq("user_id", userId).is("wallet_id", null)
         .order("date", { ascending: true })
         .limit(1)
 

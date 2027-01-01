@@ -23,7 +23,7 @@ import {
   PanelLeftOpen,
   LayoutGrid,
   X,
-  PiggyBank,
+  PiggyBank, CreditCard,
 } from "lucide-react"
 import { useTheme } from "next-themes"
 import { cn } from "@/lib/utils"
@@ -45,6 +45,7 @@ const navigation = [
   { name: "Portfolio", href: "/portfolio", icon: Briefcase, desc: "Investments & Net Worth" },
   { name: "Categories", href: "/categories", icon: Tag, desc: "Category analysis" },
   { name: "Budgets", href: "/budgets", icon: PieChart, desc: "Budget planning" },
+  { name: "Cards", href: "/cards", icon: CreditCard, desc: "Separate accounts" },
   { name: "Pockets", href: "/pockets", icon: PiggyBank, desc: "Savings goals" },
   { name: "Memory", href: "/memory", icon: Brain, desc: "AI Context Memory" },
 ]
@@ -58,6 +59,7 @@ const mobilePrimaryNav = [
 ]
 
 const mobileSecondaryNav = [
+  { name: "Cards", href: "/cards", icon: CreditCard, desc: "Separate accounts" },
   { name: "Categories", href: "/categories", icon: Tag, desc: "Spending structure" },
   { name: "Budgets", href: "/budgets", icon: PieChart, desc: "Cycle limits" },
   { name: "Pockets", href: "/pockets", icon: PiggyBank, desc: "Savings goals" },
@@ -89,7 +91,7 @@ export function Navigation() {
 
   const activeHref = pendingHref?.split("?")[0] ?? pathname
   const isSecondaryActive =
-    activeHref === "/categories" || activeHref === "/budgets" || activeHref === "/pockets" || activeHref === "/memory"
+    activeHref === "/categories" || activeHref === "/budgets" || activeHref === "/pockets" || activeHref === "/memory" || activeHref === "/cards"
 
   useEffect(() => {
     setMounted(true)

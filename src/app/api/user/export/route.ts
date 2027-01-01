@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       supabaseAdmin.from("profiles").select("*").eq("id", user.id).single(),
       supabaseAdmin.from("categories").select("*").eq("user_id", user.id),
       supabaseAdmin.from("budgets").select("*").eq("user_id", user.id),
-      fetchAllUserExpenses(supabaseAdmin, user.id, { select: "*", ascending: false }),
+      fetchAllUserExpenses(supabaseAdmin, user.id, { select: "*", ascending: false, scope: "all" }),
       supabaseAdmin.from("income").select("*").eq("user_id", user.id).order("year", { ascending: false }).order("month", { ascending: false }),
       supabaseAdmin.from("account_balance").select("*").eq("user_id", user.id).order("date", { ascending: false }),
       supabaseAdmin.from("merchant_rules").select("*").eq("user_id", user.id),

@@ -97,7 +97,7 @@ async function resolveCompleteUserOutlook(
         const now = new Date()
         const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
         const [{ data: expenses }, { data: balances }] = await Promise.all([
-          supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).gte("date", startOfMonth),
+          supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).is("wallet_id", null).gte("date", startOfMonth),
           supabaseAdmin.from("account_balance").select("amount, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
         ])
 

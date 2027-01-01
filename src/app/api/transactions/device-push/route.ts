@@ -410,6 +410,19 @@ export async function POST(request: Request) {
       }
     }
 
+    // Which card does this banking app belong to?
+    const sourceApp: string | null = String(body.packageName || resolvedBankApp || "").slice(0, 120) || null
+    let walletId: string | null = null
+    if (sourceApp) {
+      const { data: route } = await supabaseAdmin
+        .from("wallet_routes")
+        .select("wallet_id")
+        .eq("user_id", userId)
+        .eq("source_app", sourceApp)
+        .maybeSingle()
+      walletId = route?.wallet_id ?? null
+    }
+
     // 7. Record Transaction to Supabase
     const isIncome = finalAmount > 0
     const storedRawText = idempotencyKey 
@@ -425,7 +438,9 @@ export async function POST(request: Request) {
         date: txDate,
         category_id: resolvedCategoryId,
         raw_text: storedRawText,
-        source: source
+        source: source,
+        source_app: sourceApp,
+        wallet_id: walletId
       })
       .select()
       .single()

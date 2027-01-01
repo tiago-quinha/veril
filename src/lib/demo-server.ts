@@ -7,7 +7,7 @@ const MAX_LIVE_DEMOS = 600
 const MAX_DEMOS_PER_HOUR = 150
 
 // These reference auth.users without ON DELETE CASCADE, so they go first. Order matters.
-const USER_TABLES = ["merchant_rules", "budgets", "tracker_expense", "account_balance", "income", "categories"]
+const USER_TABLES = ["wallet_routes", "wallets", "merchant_rules", "budgets", "tracker_expense", "account_balance", "income", "categories"]
 
 function check<T extends { error: { message: string } | null }>(result: T): T {
   if (result.error) throw new Error(result.error.message)

@@ -53,7 +53,7 @@ export async function POST(request: Request) {
           supabaseAdmin.from("categories").select("*").eq("user_id", userId),
           supabaseAdmin.from("budgets").select("*").eq("user_id", userId),
           supabaseAdmin.from("portfolio_assets").select("*").eq("user_id", userId),
-          supabaseAdmin.from("tracker_expense").select("id, date, merchant, amount, category_id, is_anomaly, raw_text").eq("user_id", userId).order("date", { ascending: false }).limit(300)
+          supabaseAdmin.from("tracker_expense").select("id, date, merchant, amount, category_id, is_anomaly, raw_text").eq("user_id", userId).is("wallet_id", null).order("date", { ascending: false }).limit(300)
         ]);
 
         if (telemetry && Object.keys(telemetry).length > 0) {

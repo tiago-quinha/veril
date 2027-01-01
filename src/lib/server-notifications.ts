@@ -153,7 +153,7 @@ export async function notifyCategoryBudgetThreshold(
     const [{ data: budget }, { data: category }, { data: expenses }] = await Promise.all([
       supabaseAdmin.from("budgets").select("amount").eq("user_id", userId).eq("category_id", categoryId).eq("month", month).eq("year", year).maybeSingle(),
       supabaseAdmin.from("categories").select("name").eq("id", categoryId).maybeSingle(),
-      supabaseAdmin.from("tracker_expense").select("amount").eq("user_id", userId).eq("category_id", categoryId).gte("date", `${year}-${String(month).padStart(2, '0')}-01`)
+      supabaseAdmin.from("tracker_expense").select("amount").eq("user_id", userId).is("wallet_id", null).eq("category_id", categoryId).gte("date", `${year}-${String(month).padStart(2, '0')}-01`)
     ])
 
     const budgetLimit = parseFloat(budget?.amount || 0)
@@ -276,7 +276,7 @@ export async function notifyDailyMorningOutlook(
       const now = new Date()
       const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
       const [{ data: expenses }, { data: balances }] = await Promise.all([
-        supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).gte("date", startOfMonth),
+        supabaseAdmin.from("tracker_expense").select("amount, date").eq("user_id", userId).is("wallet_id", null).gte("date", startOfMonth),
         supabaseAdmin.from("account_balance").select("amount, date").eq("user_id", userId).order("date", { ascending: false }).limit(1)
       ])
 

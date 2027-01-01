@@ -82,6 +82,7 @@ export async function POST(request: Request) {
     if (vault.expenses && Array.isArray(vault.expenses)) {
       // Get existing expenses to deduplicate
       const { data: existingExpenses } = await fetchAllUserExpenses(supabaseAdmin, user.id, {
+        scope: "all",
         select: "date, merchant, amount",
         ascending: false,
       })
