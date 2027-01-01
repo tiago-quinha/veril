@@ -3,8 +3,8 @@ import { buildDemoData, DEMO_CATEGORIES, demoUsername } from "./demo-seed"
 
 // Server only. `admin` is the service-role Supabase client.
 
-const MAX_LIVE_DEMOS = 600
-const MAX_DEMOS_PER_HOUR = 150
+const MAX_LIVE_DEMOS = 1500
+const MAX_DEMOS_PER_HOUR = 500
 
 // These reference auth.users without ON DELETE CASCADE, so they go first. Order matters.
 const USER_TABLES = ["wallet_routes", "wallets", "merchant_rules", "budgets", "tracker_expense", "account_balance", "income", "categories"]
@@ -31,19 +31,22 @@ async function listDemoUsers(admin: any): Promise<{ id: string; created_at: stri
   }
 }
 
-/** Removes expired demo accounts and reports whether there is room for another. */
-export async function sweepDemoAccounts(admin: any, now = Date.now()): Promise<boolean> {
+/** Whether there is room for another demo, and the cleanup to run once the visitor has been answered. */
+export async function checkDemoRoom(admin: any, now = Date.now()): Promise<{ hasRoom: boolean; cleanUp: () => Promise<void> }> {
   const demos = await listDemoUsers(admin)
   const age = (user: { created_at: string }) => now - new Date(user.created_at).getTime()
   const expired = demos.filter((user) => age(user) > DEMO_LIFETIME_MS)
 
-  // A few per visit keeps the request fast; the next visitor continues.
-  for (const user of expired.slice(0, 10)) {
-    await purgeUser(admin, user.id).catch((err) => console.error("[Demo] cleanup failed:", user.id, err))
-  }
-
   const live = demos.filter((user) => age(user) <= DEMO_LIFETIME_MS)
-  return live.length < MAX_LIVE_DEMOS && live.filter((user) => age(user) < 3_600_000).length < MAX_DEMOS_PER_HOUR
+  return {
+    hasRoom: live.length < MAX_LIVE_DEMOS && live.filter((user) => age(user) < 3_600_000).length < MAX_DEMOS_PER_HOUR,
+    // A few per visit; the next visitor continues
+    cleanUp: async () => {
+      for (const user of expired.slice(0, 10)) {
+        await purgeUser(admin, user.id).catch((err) => console.error("[Demo] cleanup failed:", user.id, err))
+      }
+    },
+  }
 }
 
 export async function createDemoAccount(admin: any): Promise<{ email: string; password: string }> {

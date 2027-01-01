@@ -505,7 +505,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                             {cat && (
                               <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
                             )}
-                            <span className="truncate">{sub.categoryName || tr("RECURRING COMMITMENT")}</span>
+                            <span className="truncate">{tr(sub.categoryName || "") || tr("RECURRING COMMITMENT")}</span>
                           </div>
                         </div>
                       </div>
@@ -520,7 +520,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                             isHiked && "bg-amber-500/10 text-amber-400 border-amber-500/35"
                           )}
                         >
-                          <span>{sub.cadence.toUpperCase()}</span>
+                          <span>{tr(sub.cadence.toUpperCase())}</span>
                           <RefreshCw className="h-2.5 w-2.5 opacity-60 hover:opacity-100" />
                         </button>
                       </div>

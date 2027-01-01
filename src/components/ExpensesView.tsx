@@ -43,6 +43,7 @@ import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 import { SwipeableLedgerCard } from "@/components/ui/swipeable-ledger-card"
 import { cardStyle } from "@/components/WalletCard"
 import { guessCategory, matchRule } from "@/lib/categorize"
+import { parseStatementLines } from "@/lib/statement-lines"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
@@ -724,6 +725,20 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           transactions: blockResult.transactions,
         })
         toast.success(tr("Parsed {length} transactions from bank PDF statement.", { length: blockResult.transactions.length }))
+        return
+      }
+
+      // 2.5. One movement per line: novobanco, ActivoBank, Millennium, Santander, BPI, Montepio, CGD, Crédito Agrícola
+      const lineResult = parseStatementLines(textToParse, (merchant) => matchCategory(merchant, rules, categories))
+      if (lineResult) {
+        setParsedData({
+          startDate: lineResult.startDate,
+          startBalance: lineResult.initialBalance,
+          month: lineResult.month,
+          year: lineResult.year,
+          transactions: lineResult.transactions,
+        })
+        toast.success(tr("Parsed {length} transactions from bank PDF statement.", { length: lineResult.transactions.length }))
         return
       }
 

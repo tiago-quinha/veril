@@ -375,7 +375,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-bold text-foreground uppercase truncate tracking-tight">{sub.merchant}</div>
                         <div className="text-[10px] text-muted-foreground uppercase font-mono truncate">
-                          {sub.categoryName || tr("RECURRING OVERHEAD")}
+                          {tr(sub.categoryName || "") || tr("RECURRING OVERHEAD")}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -389,7 +389,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                             isHiked && "bg-amber-500/10 text-amber-500 border-amber-500/30"
                           )}
                         >
-                          <span>{sub.cadence.toUpperCase()}</span>
+                          <span>{tr(sub.cadence.toUpperCase())}</span>
                           <RefreshCw className="h-2.5 w-2.5 opacity-50 hover:opacity-100" />
                         </button>
                       </div>

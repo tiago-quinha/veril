@@ -110,15 +110,22 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         }
     }
 
+    private static final Pattern NOT_PAID = Pattern.compile("recusad|rejeitad|declin|insuficiente|insufficient|falhou|failed|cancelad|anulad|pediu|pedido de|request|agendad|scheduled|\\b(?:autorize|autoriza|aprove|aprova|confirme|confirma|approve|confirm)\\b", Pattern.CASE_INSENSITIVE);
+
     private static Double extractAmountLocally(String text) {
         if (text == null || text.isEmpty()) return null;
         try {
-            // Match patterns like "14.50 EUR", "14,50 €", "€14.50", "14.50", "$ 14.50"
-            Pattern pattern = Pattern.compile("(?:[€$£]|EUR|USD|GBP)?\\s*([0-9]+[.,][0-9]{2})\\s*(?:[€$£]|EUR|USD|GBP)?", Pattern.CASE_INSENSITIVE);
-            Matcher matcher = pattern.matcher(text);
+            // Nothing was paid: refused, asked for, or still to happen
+            if (NOT_PAID.matcher(text).find()) return null;
+            // Only a number with its currency beside it: "1.250,99 €", "EUR 8,90", "€12". Card numbers and times are not money
+            String number = "([0-9]{1,3}(?:[ .,][0-9]{3})+(?:[.,][0-9]{1,2})?|[0-9]+(?:[.,][0-9]{1,2})?)";
+            Matcher matcher = Pattern.compile("(?:[€$£]|EUR|USD|GBP)\\s?-?\\s?" + number + "|" + number + "\\s?(?:[€$£]|EUR|USD|GBP)", Pattern.CASE_INSENSITIVE).matcher(text);
             if (matcher.find()) {
-                String amtStr = matcher.group(1).replace(",", ".");
-                return Double.parseDouble(amtStr);
+                String found = (matcher.group(1) != null ? matcher.group(1) : matcher.group(2)).replace(" ", "");
+                Matcher cents = Pattern.compile("[.,]([0-9]{1,2})$").matcher(found);
+                boolean hasCents = cents.find();
+                String whole = (hasCents ? found.substring(0, cents.start()) : found).replaceAll("[.,]", "");
+                return Double.parseDouble(hasCents ? whole + "." + cents.group(1) : whole);
             }
         } catch (Exception ignored) {}
         return null;
@@ -258,7 +265,7 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             Double localAmt = extractAmountLocally(title + " " + text);
             if (localAmt != null && localAmt > 0) {
                 boolean isInflow = combinedLower.contains("recebeu") || combinedLower.contains("recebida") || 
-                                   combinedLower.contains("credito") || combinedLower.contains("inflow") || 
+                                   combinedLower.contains("crédito(entrada)") || combinedLower.contains("received") || 
                                    combinedLower.contains("transferência recebida") || combinedLower.contains("reembolso") ||
                                    combinedLower.contains("salary") || combinedLower.contains("vencimento");
                 String formattedAmt = String.format("%.2f", localAmt);

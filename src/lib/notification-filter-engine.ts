@@ -11,6 +11,7 @@
 
 import { generateAIContent } from "./ai-bridge"
 import { NATIVE_APP_ID } from "@/lib/native-app"
+import { notPaid, readAlert } from "@/lib/read-alert"
 
 export interface NotificationPayload {
   appName?: string
@@ -456,7 +457,18 @@ export async function evaluateNotificationLayers(
   // -------------------------------------------------------------------------
   // LAYER 2: DYNAMIC MULTI-LINGUAL SEMANTIC DENYLIST TAXONOMY
   // -------------------------------------------------------------------------
+  if (notPaid(combinedRaw)) {
+    return { isAccepted: false, layerMatched: 2, rejectionReason: "not_executed", confidence: 0.95 }
+  }
+
+  const dash = combinedRaw.indexOf(" - ")
+  const reading = payload.text
+    ? readAlert(payload.title || "", payload.text)
+    : readAlert(dash > 0 ? combinedRaw.slice(0, dash) : "", dash > 0 ? combinedRaw.slice(dash + 3) : combinedRaw)
+
   for (const categoryRule of MARKETING_AND_NON_TX_TAXONOMY) {
+    // A purchase alert often ends with the balance that is left
+    if (reading && categoryRule.category === "INFORMATIONAL_BALANCE_AND_STATEMENTS") continue
     for (const [lang, keywords] of Object.entries(categoryRule.patterns)) {
       for (const kw of keywords) {
         let isMatch = false
@@ -488,7 +500,8 @@ export async function evaluateNotificationLayers(
   // -------------------------------------------------------------------------
   // LAYER 1: STRUCTURAL FINANCIAL TOKEN & AMOUNT EXTRACTION
   // -------------------------------------------------------------------------
-  const amountMatch = lowerRaw.match(FINANCIAL_AMOUNT_REGEX)
+  // Without a currency beside it, only a number with cents: the first number may be the card's
+  const amountMatch = reading ? null : lowerRaw.match(/(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})*,\d{2}|\d{1,3}(?:,\d{3})*\.\d{2}|\d+[.,]\d{2})(?![\d.,:])/)
   let extractedAmount: number | null = null
 
   if (amountMatch && amountMatch[1]) {
@@ -510,6 +523,8 @@ export async function evaluateNotificationLayers(
       extractedAmount = parsedNum
     }
   }
+
+  if (reading) extractedAmount = reading.amount
 
   // Check if text is just an OTP code (no monetary amount found)
   if (extractedAmount === null) {
@@ -564,6 +579,18 @@ export async function evaluateNotificationLayers(
   // -------------------------------------------------------------------------
   // LAYER 4: REAL-TIME AI SEMANTIC DISAMBIGUATION (FOR PRO / COMPLEX ALERTS)
   // -------------------------------------------------------------------------
+  // A short, plain alert was already read in full: no AI, no wait, nothing leaves the server
+  if (reading && combinedRaw.length <= 200 && !/ganh|oferta|aproveit|desconto|\brecebe\b|promo|offer|reward/i.test(combinedRaw)) {
+    return {
+      isAccepted: true,
+      layerMatched: 2,
+      extractedAmount: reading.amount,
+      extractedMerchant: reading.merchant ?? detectedBankName,
+      flowDirection: reading.flow,
+      confidence: 0.97,
+    }
+  }
+
   if (options.isProUser && combinedRaw.length >= 10 && (!options.mayUseAi || await options.mayUseAi())) {
     try {
       const aiPrompt = `
@@ -611,7 +638,7 @@ Respond ONLY with this JSON structure:
       return {
         isAccepted: true,
         layerMatched: 4,
-        extractedAmount: typeof parsed.amount === "number" ? parsed.amount : extractedAmount,
+        extractedAmount: reading?.amount ?? (typeof parsed.amount === "number" ? parsed.amount : extractedAmount),
         extractedMerchant: parsed.merchant || detectedBankName || "Card Purchase",
         flowDirection: parsed.type === "inflow" ? "inflow" : "outflow",
         confidence: parsed.confidence || 0.98
@@ -628,8 +655,8 @@ Respond ONLY with this JSON structure:
     isAccepted: true,
     layerMatched: 2,
     extractedAmount: extractedAmount,
-    extractedMerchant: detectedBankName,
-    flowDirection: detectedFlow,
+    extractedMerchant: reading?.merchant ?? detectedBankName,
+    flowDirection: reading?.flow ?? detectedFlow,
     confidence: extractedAmount !== null ? 0.9 : 0.75
   }
 }

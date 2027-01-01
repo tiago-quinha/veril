@@ -47,7 +47,7 @@ export function NewPasswordForm({ link }: { link: Extract<RecoveryLink, { kind: 
 
         {error ? (
           <>
-            <p role="alert" className="text-sm text-muted-foreground">{error}</p>
+            <p role="alert" className="text-sm text-muted-foreground">{tr(error)}</p>
             <Link href="/login" className="block text-center rounded-[7px] bg-foreground text-background text-sm font-bold py-3">{tr("Back to sign in")}</Link>
           </>
         ) : (

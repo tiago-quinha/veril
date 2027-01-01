@@ -98,7 +98,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // A real visitor starts one demo; this only slows down scripts.
-  if (pathname === "/api/demo/start" && !checkRateLimit(`demo:${ip}`, 5, 60 * 60 * 1000).allowed) {
+  if (pathname === "/api/demo/start" && !checkRateLimit(`demo:${ip}`, 20, 60 * 60 * 1000).allowed) {
     return NextResponse.json({ error: "Too many demo sessions. Please try again later." }, { status: 429 })
   }
 

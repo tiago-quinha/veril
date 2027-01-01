@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
 import { getAdminClient } from "@/lib/supabase-admin"
 import { createClient } from "@/lib/supabase-server"
-import { createDemoAccount, sweepDemoAccounts } from "@/lib/demo-server"
+import { createDemoAccount, checkDemoRoom } from "@/lib/demo-server"
 
 export const maxDuration = 30
 
@@ -19,7 +19,9 @@ export async function POST(request: Request) {
     if (user) return NextResponse.json({ success: true })
 
     const admin = getAdminClient()
-    if (!(await sweepDemoAccounts(admin))) {
+    const { hasRoom, cleanUp } = await checkDemoRoom(admin)
+    after(cleanUp)
+    if (!hasRoom) {
       return NextResponse.json({ error: "The demo is busy right now. Please try again later." }, { status: 429 })
     }
 
