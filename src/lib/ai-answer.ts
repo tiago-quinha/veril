@@ -1,0 +1,60 @@
+/** What the assistant is given about the past, and what is let through from its answer. */
+
+type Row = { date: string; amount: number | string; category_id?: number | string | null }
+
+export function historyBlock(rows: Row[], categoryNames: Map<string, string>, money: string): string {
+  const months = new Map<string, { in: number; out: number; cats: Map<string, number> }>()
+  for (const row of rows) {
+    const amount = Number(row.amount) || 0
+    const key = String(row.date).slice(0, 7)
+    const month = months.get(key) ?? { in: 0, out: 0, cats: new Map<string, number>() }
+    months.set(key, month)
+    if (amount > 0) month.in += amount
+    else {
+      month.out -= amount
+      const name = categoryNames.get(String(row.category_id)) ?? "Uncategorized"
+      month.cats.set(name, (month.cats.get(name) ?? 0) - amount)
+    }
+  }
+  if (months.size === 0) return ""
+
+  const show = (v: number) => `${v < 0 ? "-" : ""}${money}${Math.abs(v).toFixed(2)}`
+  const line = (label: string, i: number, o: number) => `${label}: in ${show(i)}, out ${show(o)}, net ${show(i - o)}`
+  const ordered = [...months.entries()].sort(([a], [b]) => a.localeCompare(b))
+  const total = ordered.reduce((t, [, m]) => ({ in: t.in + m.in, out: t.out + m.out }), { in: 0, out: 0 })
+
+  return [
+    "FULL HISTORY BY MONTH (every transaction on the main account; money in includes repayments from friends):",
+    ...ordered.map(([key, m]) => {
+      const top = [...m.cats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, v]) => `${n} ${show(v)}`)
+      return `- ${line(key, m.in, m.out)} | ${top.join(", ")}`
+    }),
+    line(`${ordered.length} months`, total.in, total.out),
+  ].join("\n")
+}
+
+const NEEDS: Record<string, string[]> = {
+  recategorize_merchant: ["merchant", "categoryId"],
+  recategorize_transaction: ["transactionId", "categoryId"],
+  toggle_anomaly: ["transactionId"],
+  edit_transaction: ["transactionId"],
+  delete_transaction: ["transactionId"],
+  set_budget: ["categoryId", "amount"],
+  create_category: ["name"],
+  manage_pocket: ["name"],
+  save_memory_override: ["content"],
+  update_targets: [],
+}
+const TARGETS = ["targetMonthlySpend", "targetMonthlyIncome", "halfLifeDays"]
+
+export function usableActions<T>(actions: T[] | null | undefined): T[] | null {
+  const given = (v: unknown) => v !== undefined && v !== null && v !== ""
+  const kept = (Array.isArray(actions) ? actions : []).filter((action: any) => {
+    const needs = NEEDS[action?.type]
+    const payload = action?.payload
+    if (!needs || !payload) return false
+    if (action.type === "update_targets") return TARGETS.some(k => given(payload[k]))
+    return needs.every(k => given(payload[k]))
+  })
+  return kept.length ? kept : null
+}

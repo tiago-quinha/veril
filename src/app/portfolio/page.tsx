@@ -61,7 +61,7 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
     const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
     cycles.push({
       id: "default-0",
-      label: `Cycle: 01 ${now.toLocaleDateString(getLocale(), { month: "short", timeZone: "UTC" })} - ${tr("Present")}`,
+      label: `Cycle: 01 ${now.toLocaleDateString(getLocale(), { month: "short", timeZone: "UTC" })} - Present`,
       startDate: startOfMonth,
       endDate: null,
       paycheckAmount: 0,

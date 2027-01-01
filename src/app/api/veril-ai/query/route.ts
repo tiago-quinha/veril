@@ -12,6 +12,7 @@ import { searchFinancialWeb } from "@/lib/web-search";
 import { detectRecurringCadence } from "@/lib/cadence-detector";
 import { VERIL_KNOWLEDGE_BASE } from "@/lib/veril-knowledge";
 import { buildTemporalContext, detectDeterministicWebSearch } from "@/lib/ai-temporal";
+import { historyBlock, usableActions } from "@/lib/ai-answer";
 
 export async function POST(request: Request) {
   try {
@@ -305,7 +306,9 @@ export async function POST(request: Request) {
       }
     }
 
-    const replyLanguage = resolveLocale(profileData?.language).startsWith("pt") ? "Reply in European Portuguese (pt-PT). Write amounts with a decimal comma (29,40), whatever the data below uses." : "Reply in English.";
+    const appLanguage = resolveLocale(profileData?.language).startsWith("pt") ? "European Portuguese" : "English";
+    const replyLanguage = `Reply in the language of the user's question, even when the app is in another one. Portuguese means European Portuguese (pt-PT), with a decimal comma (29,40) whatever the data below uses. If the question does not show a language, use ${appLanguage}.`;
+    const fullHistory = historyBlock(recentTxRows, new Map(activeCategories.map((c: any) => [String(c.id), c.name])), money);
 
     const prompt = `
       You are Veril AI, the private financial intelligence engine and full-spectrum CFO for ${name}.
@@ -398,7 +401,16 @@ export async function POST(request: Request) {
       COMPLETE USER CATEGORIES & BUDGET ALLOCATION MATRIX:
       ${categoriesContext || "No categories defined."}
 
+      ${fullHistory}
+
       ${dbContextStr ? `DYNAMICAL DATABASE QUERY RESULTS:\n${dbContextStr}` : "No additional database records queried."}
+
+      HOW TO ADVISE (these rules win over anything above):
+      - Suggest, never order. Write "you could" or "one option is", not "liquidate", "sell", "cut" or "you must". Warm and plain, no corporate jargon, and do not call yourself a CFO.
+      - Never tell the person to buy, sell or hold a specific security, and never name a fund or ticker to move into. State the facts (weight, gain or loss, concentration) and leave the decision to them. Say once that this is not financial advice when investments come up.
+      - Never state a saving or effect in money that is not in the data.
+      - Questions about how they are doing in general are about the FULL HISTORY BY MONTH: compare earlier months with recent ones, not only the current cycle. Early in a cycle, little budget used means nothing.
+      - Offer "actions" only when the person asked you to change something in the app.
 
       YOUR TASK:
       1. Deliver a sharp, highly intelligent, data-dense, and quantitative response that answers the user's inquiry directly.
@@ -536,6 +548,7 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         ...parsedRes,
+        actions: usableActions(parsedRes.actions),
         webSearched: webSourcesList.length > 0,
         webSearchQuery: webSearchQuery || null,
         webSources: webSourcesList,

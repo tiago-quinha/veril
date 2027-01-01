@@ -40,7 +40,7 @@ const MONTHS_PT: Record<string, string> = { Feb: "Fev", Apr: "Abr", May: "Mai", 
 
 /** Cycle labels keep English month names because the charts parse them; translate only what is shown. */
 export function cycleText(label: string) {
-  const text = label.replace("Cycle: ", "")
+  const text = label.replace("Cycle: ", "").replace(/\bPresent$/, () => t("Present"))
   return current.startsWith("pt") ? text.replace(/\b(Feb|Apr|May|Aug|Sep|Oct|Dec)\b/g, (m) => MONTHS_PT[m]) : text
 }
 

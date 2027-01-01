@@ -46,7 +46,7 @@ describe("t", () => {
 describe("cycleText", () => {
   it("shows the English month names of a cycle label in Portuguese", () => {
     setLocale("pt-PT")
-    expect(cycleText("Cycle: 15 Dec - Present")).toBe("15 Dez - Present")
+    expect(cycleText("Cycle: 15 Dec - Present")).toBe("15 Dez - Hoje")
     setLocale("en-GB")
     expect(cycleText("Cycle: 15 Dec - 14 Jan")).toBe("15 Dec - 14 Jan")
     setLocale(DEFAULT_LOCALE)
