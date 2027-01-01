@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { supabase } from "@/lib/supabase"
 import { useSystem } from "@/lib/SystemContext"
 import { PrivacyValue } from "@/components/ui/privacy-value"
+import { CARD_STYLES, WalletCard, cardStyle } from "@/components/WalletCard"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { appLabel, mainBalance, pendingSources, walletBalance, type Wallet } from "@/lib/wallets"
@@ -15,49 +16,7 @@ import { cn } from "@/lib/utils"
 const MAIN = "main"
 const EASE = [0.22, 1, 0.36, 1] as const
 
-// Card finishes. Deliberately generic: no bank or network branding.
-const STYLES: Record<string, string> = {
-  graphite: "linear-gradient(135deg,#3f3f46 0%,#18181b 55%,#09090b 100%)",
-  ember: "linear-gradient(135deg,#fdba74 0%,#ea580c 45%,#7c2d12 100%)",
-  iris: "linear-gradient(135deg,#c4b5fd 0%,#7c3aed 50%,#2e1065 100%)",
-  ocean: "linear-gradient(135deg,#7dd3fc 0%,#2563eb 50%,#172554 100%)",
-  rose: "linear-gradient(135deg,#fecdd3 0%,#e11d48 50%,#4c0519 100%)",
-  lime: "linear-gradient(135deg,#ecfccb 0%,#84cc16 45%,#1a2e05 100%)",
-  pearl: "linear-gradient(135deg,#ffffff 0%,#d4d4d8 50%,#71717a 100%)",
-}
-const LIGHT = new Set(["pearl", "lime"])
-
 interface Tx { id: number; amount: number; merchant: string | null; date: string; wallet_id: string | null; source_app: string | null }
-
-function CardFace({ name, last4, styleKey, balance, symbol }: { name: string; last4?: string | null; styleKey: string; balance: number; symbol: string }) {
-  return (
-    <div
-      className={cn(
-        "relative w-full aspect-[1.586] rounded-2xl p-5 flex flex-col justify-between overflow-hidden border border-white/15 shadow-[0_24px_48px_-16px_rgba(0,0,0,0.7)]",
-        LIGHT.has(styleKey) ? "text-zinc-900" : "text-white",
-      )}
-      style={{ background: STYLES[styleKey] || STYLES.graphite }}
-    >
-      {/* light sweeping across the card */}
-      <motion.div
-        aria-hidden
-        className="absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none"
-        animate={{ x: ["0%", "520%"] }}
-        transition={{ duration: 1.6, ease: EASE, repeat: Infinity, repeatDelay: 3.4 }}
-      />
-      <div className="flex items-start justify-between gap-3">
-        <span className="text-sm font-bold uppercase tracking-wider truncate">{name || "New card"}</span>
-        <span className="h-7 w-9 shrink-0 rounded-md bg-gradient-to-br from-amber-100 to-amber-500/80 opacity-90" />
-      </div>
-      <div className="flex items-end justify-between gap-3">
-        <span className="text-2xl font-mono font-bold tracking-tighter">
-          <PrivacyValue>{symbol}{balance.toFixed(2)}</PrivacyValue>
-        </span>
-        <span className="text-[11px] font-mono opacity-70">{last4 ? `•• ${last4}` : ""}</span>
-      </div>
-    </div>
-  )
-}
 
 export function CardsView() {
   const { user, currencySymbol } = useSystem()
@@ -66,6 +25,7 @@ export function CardsView() {
   const [txs, setTxs] = useState<Tx[]>([])
   const [snapshots, setSnapshots] = useState<{ amount: number; date: string }[]>([])
   const [index, setIndex] = useState(0)
+  const [flippedId, setFlippedId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [form, setForm] = useState({ name: "", balance: "", last4: "", style: "ember" })
@@ -91,11 +51,11 @@ export function CardsView() {
   useEffect(() => { load() }, [load])
 
   const cards = [
-    { id: MAIN, name: "Main", last4: null as string | null, style: "graphite", balance: mainBalance(snapshots, txs) },
-    ...wallets.map((w) => ({ id: w.id, name: w.name, last4: w.last4, style: w.style, balance: walletBalance(w, txs) })),
+    { id: MAIN, name: "Main", last4: null as string | null, style: "graphite", since: undefined as string | undefined, balance: mainBalance(snapshots, txs) },
+    ...wallets.map((w) => ({ id: w.id, name: w.name, last4: w.last4, style: w.style, since: new Date(w.opening_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }), balance: walletBalance(w, txs) })),
   ]
   const active = cards[Math.min(index, cards.length - 1)]
-  const activeTxs = txs.filter((t) => (t.wallet_id ?? MAIN) === active.id).slice(0, 30)
+  const activeTxs = txs.filter((t) => (t.wallet_id ?? MAIN) === active.id).slice(0, 10)
   const pending = wallets.length > 0 ? pendingSources(txs, routes)[0] : undefined
 
   const createCard = async (e: React.FormEvent) => {
@@ -166,7 +126,7 @@ export function CardsView() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="border border-border bg-card/40 p-4 space-y-3"
+            className="surface-instrument rounded-[10px] p-4 space-y-3"
           >
             <p className="text-sm">Which card are <strong>{appLabel(pending)}</strong> payments?</p>
             <div className="flex flex-wrap gap-2">
@@ -178,9 +138,9 @@ export function CardsView() {
                   transition={{ delay: 0.06 * i, ease: EASE }}
                   whileTap={{ scale: 0.94 }}
                   onClick={() => assign(pending, c.id === MAIN ? null : c.id)}
-                  className="flex items-center gap-2 border border-border px-3 py-2 text-[11px] font-mono font-bold uppercase cursor-pointer hover:border-foreground"
+                  className="flex items-center gap-2 h-9 px-3 rounded-[10px] surface-elevated text-xs font-semibold cursor-pointer"
                 >
-                  <span className="h-3 w-5 rounded-sm" style={{ background: STYLES[c.style] || STYLES.graphite }} />
+                  <span className="h-3.5 w-[22px] rounded-[4px]" style={{ background: cardStyle(c.style).face }} />
                   {c.name}
                 </motion.button>
               ))}
@@ -190,7 +150,7 @@ export function CardsView() {
       </AnimatePresence>
 
       {/* Carousel: the active card in front, the others stepped back */}
-      <div className="relative h-[230px] overflow-hidden" style={{ perspective: 1200 }}>
+      <div className="relative h-[250px] -mx-3.5 md:-mx-6 overflow-hidden" style={{ perspective: 1400 }}>
         {loaded && cards.map((c, i) => {
           const offset = i - Math.min(index, cards.length - 1)
           return (
@@ -199,14 +159,20 @@ export function CardsView() {
               key={c.id}
               className="absolute inset-x-0 top-4 mx-auto w-[78%] max-w-[340px]"
               style={{ zIndex: 20 - Math.abs(offset) }}
-              initial={{ opacity: 0, rotateY: -540, scale: 0.4 }}
+              initial={{ opacity: 0, rotateY: -360, scale: 0.55, y: 40 }}
               animate={{
                 x: `${offset * 106}%`,
                 scale: offset === 0 ? 1 : 0.84,
                 rotateY: offset * -22,
-                opacity: Math.abs(offset) > 1 ? 0 : offset === 0 ? 1 : 0.5,
+                opacity: Math.abs(offset) > 1 ? 0 : offset === 0 ? 1 : 0.45,
+                y: 0,
               }}
-              transition={{ type: "spring", stiffness: 190, damping: 24 }}
+              transition={{
+                duration: 0.65,
+                ease: EASE,
+                rotateY: { duration: loaded ? 1.5 : 0.65, ease: EASE },
+                opacity: { duration: 0.8 },
+              }}
             >
               <motion.div
                 className="cursor-grab active:cursor-grabbing"
@@ -217,9 +183,10 @@ export function CardsView() {
                   if (info.offset.x < -50) setIndex((v) => Math.min(cards.length - 1, v + 1))
                   else if (info.offset.x > 50) setIndex((v) => Math.max(0, v - 1))
                 }}
-                onClick={() => setIndex(i)}
+                // tap the card in front to see its back
+                onTap={() => (offset === 0 ? setFlippedId((v) => (v === c.id ? null : c.id)) : setIndex(i))}
               >
-                <CardFace name={c.name} last4={c.last4} styleKey={c.style} balance={c.balance} symbol={currencySymbol} />
+                <WalletCard name={c.name} last4={c.last4} styleKey={c.style} balance={c.balance} symbol={currencySymbol} since={c.since} flipped={flippedId === c.id} />
               </motion.div>
             </motion.div>
           )
@@ -237,31 +204,35 @@ export function CardsView() {
         ))}
         <button
           onClick={() => setIsCreating(true)}
-          className="ml-3 flex items-center gap-1.5 border border-border px-3 py-1.5 text-[10px] font-mono font-bold uppercase cursor-pointer hover:border-foreground"
+          className="ml-3 flex items-center gap-1.5 h-8 px-3 rounded-[7px] surface-instrument text-[10px] font-mono font-bold uppercase tracking-wider cursor-pointer"
         >
           <Plus className="h-3 w-3" /> Add card
         </button>
       </div>
 
       <form onSubmit={addExpense} className="flex gap-2">
-        <Input aria-label="Where" placeholder={`Spent on ${active.name}…`} value={expense.merchant} onChange={(e) => setExpense({ ...expense, merchant: e.target.value })} className="flex-1 rounded-none" />
-        <Input aria-label="Amount" inputMode="decimal" placeholder="0.00" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} className="w-24 rounded-none font-mono" />
-        <button type="submit" className="px-4 bg-foreground text-background text-[10px] font-mono font-bold uppercase cursor-pointer">Add</button>
+        <Input aria-label="Where" placeholder={`Spent on ${active.name}…`} value={expense.merchant} onChange={(e) => setExpense({ ...expense, merchant: e.target.value })} className="flex-1 h-10 rounded-[10px] surface-instrument" />
+        <Input aria-label="Amount" inputMode="decimal" placeholder="0.00" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} className="w-24 h-10 rounded-[10px] surface-instrument font-mono" />
+        <button type="submit" className="h-10 px-4 rounded-[7px] bg-foreground text-background text-[10px] font-mono font-bold uppercase tracking-wider cursor-pointer">Add</button>
       </form>
 
-      <ul className="divide-y divide-border border-y border-border">
-        <AnimatePresence mode="popLayout" initial={false}>
+      <section className="space-y-2">
+        <h2 className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">Latest 10</h2>
+        <ul className="rounded-[10px] surface-instrument divide-y divide-border/40 overflow-hidden">
           {activeTxs.map((t) => (
-            <motion.li key={t.id} layout initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="flex items-center justify-between py-3 text-sm">
-              <span className="truncate pr-3">{t.merchant || "Unnamed"}</span>
-              <span className="font-mono font-bold shrink-0">
+            <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold truncate">{t.merchant || "No name"}</p>
+                <p className="text-[10px] font-mono text-muted-foreground">{new Date(t.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</p>
+              </div>
+              <span className={cn("font-mono text-xs font-bold shrink-0", t.amount > 0 && "text-emerald-500")}>
                 <PrivacyValue>{t.amount < 0 ? "-" : "+"}{currencySymbol}{Math.abs(t.amount).toFixed(2)}</PrivacyValue>
               </span>
-            </motion.li>
+            </li>
           ))}
-        </AnimatePresence>
-        {loaded && activeTxs.length === 0 && <li className="py-6 text-center text-xs text-muted-foreground">Nothing on this card yet.</li>}
-      </ul>
+          {loaded && activeTxs.length === 0 && <li className="py-6 text-center text-xs text-muted-foreground">Nothing on this card yet.</li>}
+        </ul>
+      </section>
 
       {active.id !== MAIN && (
         <button onClick={removeCard} className="text-[10px] font-mono uppercase text-muted-foreground hover:text-destructive cursor-pointer">Remove this card</button>
@@ -276,21 +247,22 @@ export function CardsView() {
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
-              transition={{ duration: 0.36, ease: EASE }}
+              transition={{ duration: 0.5, ease: EASE }}
               className="w-full max-w-md bg-[#09090b] border-t border-border rounded-t-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-mono font-bold uppercase tracking-widest">New card</h3>
                 <button type="button" aria-label="Close" onClick={() => setIsCreating(false)} className="cursor-pointer"><X className="h-4 w-4" /></button>
               </div>
-              <div style={{ perspective: 1000 }} className="px-8">
-                <motion.div key={form.style} initial={{ rotateY: -180, scale: 0.85 }} animate={{ rotateY: 0, scale: 1 }} transition={{ type: "spring", stiffness: 140, damping: 16 }}>
-                  <CardFace name={form.name} last4={form.last4} styleKey={form.style} balance={parseFloat(form.balance.replace(",", ".")) || 0} symbol={currencySymbol} />
+              <div style={{ perspective: 1200 }} className="px-6">
+                <motion.div key={form.style} initial={{ rotateY: -110, opacity: 0.4 }} animate={{ rotateY: 0, opacity: 1 }} transition={{ duration: 1.1, ease: EASE }}>
+                  <WalletCard name={form.name} last4={form.last4} styleKey={form.style} balance={parseFloat(form.balance.replace(",", ".")) || 0} symbol={currencySymbol} />
                 </motion.div>
               </div>
-              <div className="flex justify-between">
-                {Object.keys(STYLES).map((key) => (
-                  <button key={key} type="button" aria-label={key} onClick={() => setForm({ ...form, style: key })} className={cn("h-9 w-9 rounded-full border-2 cursor-pointer transition-transform", form.style === key ? "border-foreground scale-110" : "border-transparent")} style={{ background: STYLES[key] }} />
+              <div className="flex justify-between px-1 py-1">
+                {Object.keys(CARD_STYLES).map((key) => (
+                  // a ring, not a border: the gradient must stop at the circle
+                  <button key={key} type="button" aria-label={key} aria-pressed={form.style === key} onClick={() => setForm({ ...form, style: key })} className={cn("h-8 w-8 rounded-full cursor-pointer transition-shadow duration-300", form.style === key && "ring-2 ring-foreground ring-offset-2 ring-offset-[#09090b]")} style={{ background: CARD_STYLES[key].face }} />
                 ))}
               </div>
               <div className="space-y-1.5">
@@ -307,7 +279,7 @@ export function CardsView() {
                   <Input id="card-last4" inputMode="numeric" maxLength={4} placeholder="1234" value={form.last4} onChange={(e) => setForm({ ...form, last4: e.target.value.replace(/\D/g, "") })} />
                 </div>
               </div>
-              <button type="submit" className="w-full h-11 bg-foreground text-background text-xs font-mono font-bold uppercase cursor-pointer">Create card</button>
+              <button type="submit" className="w-full h-12 rounded-xl bg-foreground text-background text-xs font-mono font-bold uppercase tracking-wider cursor-pointer">Create card</button>
             </motion.form>
           </motion.div>
         )}

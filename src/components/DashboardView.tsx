@@ -120,6 +120,9 @@ interface DashboardViewProps {
   budgets?: any[]
   allBudgets?: any[]
   balances?: any[]
+  /** Set when showing one separate card instead of the main account. */
+  cardId?: string
+  spendLimitOverride?: number
   cycles?: any[]
   currentCycleId: string
   injectedStartBalance?: number
@@ -138,6 +141,8 @@ export function DashboardView({
   budgets = [], 
   allBudgets = [],
   balances = [], 
+  cardId,
+  spendLimitOverride,
   cycles = [], 
   currentCycleId, 
   injectedStartBalance: initialStartBalance = 0, 
@@ -561,11 +566,12 @@ export function DashboardView({
 
   // Dynamic Effective Monthly Spend Limit (matches category budget sum or profile fallback)
   const effectiveTargetSpend = useMemo(() => {
+    if (spendLimitOverride !== undefined) return spendLimitOverride
     if (totalCategoryBudgets > 0) {
       return totalCategoryBudgets
     }
     return (profile?.target_monthly_spend ? parseFloat(profile.target_monthly_spend) : null) || targetMonthlySpend || 1500
-  }, [totalCategoryBudgets, profile?.target_monthly_spend, targetMonthlySpend])
+  }, [spendLimitOverride, totalCategoryBudgets, profile?.target_monthly_spend, targetMonthlySpend])
 
   // Predictive Expert Data Analyst Daily Simulation
   const expertProjection = useMemo(() => {
@@ -639,7 +645,7 @@ export function DashboardView({
     }
     setSelectedCycleId(newCycleId)
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, '', `/?cycleId=${newCycleId}`)
+      window.history.replaceState(null, '', `/?cycleId=${newCycleId}${cardId ? `&card=${cardId}` : ""}`)
     }
   }
 
@@ -1593,7 +1599,7 @@ export function DashboardView({
           )}
         </header>
 
-        <SplitPrompt />
+        {!cardId && <SplitPrompt />}
 
         {/* Unnamed Bank Transaction Resolver & Push Alert Banner */}
         <div className="empty:hidden">

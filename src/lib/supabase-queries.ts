@@ -9,6 +9,8 @@ export interface FetchExpensesOptions {
   ltDate?: string
   /** "main" leaves out separate cards, so they never move the main balance. */
   scope?: "main" | "all"
+  /** Only this card's transactions. */
+  walletId?: string
 }
 
 /**
@@ -29,6 +31,7 @@ export async function fetchAllUserExpenses<T = any>(
     gteDate,
     ltDate,
     scope = "main",
+    walletId,
   } = options
 
   const buildQuery = (from: number, to: number, withCount = false) => {
@@ -37,7 +40,8 @@ export async function fetchAllUserExpenses<T = any>(
       .select(select, withCount ? { count: "exact" } : undefined)
       .eq("user_id", userId)
 
-    if (scope === "main") query = query.is("wallet_id", null)
+    if (walletId) query = query.eq("wallet_id", walletId)
+    else if (scope === "main") query = query.is("wallet_id", null)
     if (gteDate) query = query.gte("date", gteDate)
     if (ltDate) query = query.lt("date", ltDate)
 

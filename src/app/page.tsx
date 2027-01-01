@@ -1,3 +1,5 @@
+import { CardSwitcher } from "@/components/CardSwitcher"
+import { walletBalance } from "@/lib/wallets"
 import { createClient } from "@/lib/supabase-server"
 import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { computeCyclesFromExpenses } from "@/lib/cycles"
@@ -8,7 +10,7 @@ import { redirect } from "next/navigation"
 export const dynamic = "force-dynamic"
 
 interface PageProps {
-  searchParams: Promise<{ cycleId?: string; onboarding?: string; force_onboarding?: string; resolveTxId?: string; preview_empty?: string }>
+  searchParams: Promise<{ cycleId?: string; card?: string; onboarding?: string; force_onboarding?: string; resolveTxId?: string; preview_empty?: string }>
 }
 
 export default async function DashboardPage({ searchParams }: PageProps) {
@@ -90,18 +92,49 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const budgets = budgetsRes.data || []
   const paycheckKeyword = profile?.paycheck_keyword || "SALARY"
 
+  // Separate cards: the same dashboard and the same maths, fed with one card's money
+  const { data: wallets } = await supabase
+    .from("wallets")
+    .select("id, name, style, opening_balance, opening_date")
+    .eq("user_id", user.id)
+    .order("created_at")
+  const card = wallets?.find((w) => w.id === params?.card)
+  let shown = allExpenses
+  let shownBalances: any[] = balances
+  let cardSpendLimit: number | undefined
+  if (card) {
+    const { data } = await fetchAllUserExpenses(supabase, user.id, {
+      select: "id, amount, merchant, date, category_id, is_anomaly, source",
+      ascending: false,
+      walletId: card.id,
+    })
+    const since = new Date(card.opening_date).getTime()
+    shown = (data || []).filter((t: any) => new Date(t.date).getTime() >= since)
+    // dated before the first cycle so the chart starts from what the card held
+    shownBalances = [{ amount: card.opening_balance, date: cycles[cycles.length - 1].startDate }]
+    // a card has no monthly target: what is on it is the limit
+    const spent = shown.reduce((sum: number, t: any) => sum + Math.max(0, -Number(t.amount)), 0)
+    cardSpendLimit = Math.max(1, walletBalance(card, shown) + spent)
+  }
+
   return (
+    <>
+    {wallets && wallets.length > 0 && <CardSwitcher cards={wallets} activeId={card?.id ?? null} />}
     <DashboardView
-      allExpenses={allExpenses}
-      expenses={allExpenses}
+      key={card?.id ?? "main"}
+      cardId={card?.id}
+      spendLimitOverride={cardSpendLimit}
+      allExpenses={shown}
+      expenses={shown}
       categories={categories}
-      budgets={budgets}
-      balances={balances}
+      budgets={card ? [] : budgets}
+      balances={shownBalances}
       cycles={cycles}
       currentCycleId={selectedCycle.id}
       paycheckKeyword={paycheckKeyword}
       targetMonthlyIncome={parseFloat(profile?.target_monthly_income) || 2500}
       targetMonthlySpend={parseFloat(profile?.target_monthly_spend) || 1500}
     />
+    </>
   )
 }

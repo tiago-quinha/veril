@@ -514,11 +514,11 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                 <p className="text-[11px] font-mono text-muted-foreground truncate">
                   Next:{" "}
                   <span className="font-bold text-foreground">
-                    {isUnnamedTransaction(reviewQueue[0])
-                      ? "Unnamed"
-                      : enrichMerchant(reviewQueue[0].merchant).displayName}{" "}
+                    {!isUnnamedTransaction(reviewQueue[0]) && `${enrichMerchant(reviewQueue[0].merchant).displayName} `}
                     -{currencySymbol}
                     {Math.abs(parseFloat(reviewQueue[0].amount)).toFixed(2)}
+                    {" · "}
+                    {new Date(reviewQueue[0].date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
                   </span>
                 </p>
               </div>
@@ -621,9 +621,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                       {/* Transaction Amount Highlight Plaque */}
                       <div className="p-3.5 surface-instrument rounded-[10px] flex items-center justify-between">
                         <div className="space-y-0.5">
-                          <span className="text-[9px] font-mono uppercase text-muted-foreground font-bold">
-                            {isUnnamedTransaction(activeTx) ? "UNNAMED OUTFLOW" : "UNCATEGORIZED OUTFLOW"}
-                          </span>
+                          <span className="block text-[9px] font-mono uppercase text-muted-foreground font-bold">Amount</span>
                           <CurrencyFigure
                             amount={-Math.abs(parseFloat(activeTx.amount) || 0)}
                             symbol={currencySymbol}
@@ -770,7 +768,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                             type="checkbox"
                             checked={createRule}
                             onChange={(e) => setCreateRule(e.target.checked)}
-                            className="rounded-[4px] border-border dark:border-white/[0.2] bg-foreground/[0.04] dark:bg-white/[0.04] text-foreground cursor-pointer h-4 w-4"
+                            className="h-4 w-4 appearance-none shrink-0 rounded-[5px] border border-foreground/25 bg-transparent cursor-pointer grid place-content-center checked:bg-foreground checked:border-foreground checked:after:content-['✓'] checked:after:text-background checked:after:text-[10px] checked:after:font-bold checked:after:leading-none"
                           />
                           <span className="text-[11px] font-mono text-foreground/90">
                             Always auto-categorize this merchant
@@ -782,7 +780,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                               type="checkbox"
                               checked={applyRetroactively}
                               onChange={(e) => setApplyRetroactively(e.target.checked)}
-                              className="rounded-[4px] border-border dark:border-white/[0.2] bg-foreground/[0.04] dark:bg-white/[0.04] text-foreground cursor-pointer h-3.5 w-3.5"
+                              className="h-3.5 w-3.5 appearance-none shrink-0 rounded-[5px] border border-foreground/25 bg-transparent cursor-pointer grid place-content-center checked:bg-foreground checked:border-foreground checked:after:content-['✓'] checked:after:text-background checked:after:text-[10px] checked:after:font-bold checked:after:leading-none"
                             />
                             <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
                               <Check className="h-3 w-3 shrink-0" />
