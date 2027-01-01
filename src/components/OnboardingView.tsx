@@ -242,17 +242,12 @@ export function OnboardingView() {
       if (!targetId) return
       const isCal = paycheckFrequency === "calendar"
       const parsedSpend = parseFloat(targetSpend.replace(",", "."))
-      const estimatedSpend = !isNaN(parsedSpend) && parsedSpend > 0
-        ? parsedSpend
-        : Math.max(500, Math.round(Math.abs(parsedBal) * 0.75))
-
       await supabase
         .from("profiles")
         .update({
           paycheck_keyword: isCal ? "MONTHLY" : "SALARY",
           paycheck_frequency: paycheckFrequency,
-          target_monthly_income: Math.max(1000, Math.round(Math.abs(parsedBal))),
-          target_monthly_spend: estimatedSpend,
+          ...(parsedSpend > 0 ? { target_monthly_spend: parsedSpend } : {}),
           ai_yap_level: "standard",
         })
         .eq("id", targetId)
