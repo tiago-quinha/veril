@@ -57,7 +57,7 @@ import {
   ResponsiveContainer, 
   ReferenceLine 
 } from "recharts"
-import { t as tr, getLocale, cycleText } from "@/lib/i18n"
+import { t as tr, getLocale, cycleText, dec } from "@/lib/i18n"
 
 interface Category {
   id: number
@@ -1047,15 +1047,15 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                                 <p className="font-bold border-b border-border pb-1 uppercase">{label}</p>
                                 <p className="flex justify-between gap-8 uppercase">
                                   <span>{tr("Cum. Outflow:")}</span> 
-                                  <span className="text-muted-foreground">{currencySymbol}{data.cumOutflow.toFixed(2)}</span>
+                                  <span className="text-muted-foreground">{currencySymbol}{dec(data.cumOutflow, 2)}</span>
                                 </p>
                                 <p className="flex justify-between gap-8 uppercase">
                                   <span>{tr("Cum. Inflow:")}</span> 
-                                  <span className="text-emerald-500">{currencySymbol}{data.cumInflow.toFixed(2)}</span>
+                                  <span className="text-emerald-500">{currencySymbol}{dec(data.cumInflow, 2)}</span>
                                 </p>
                                 <p className={cn("flex justify-between gap-8 uppercase font-bold border-t border-border pt-1 mt-1", data.cumNet >= 0 ? "text-emerald-500" : "text-destructive")}>
                                   <span>{tr("Net Position:")}</span> 
-                                  <span>{data.cumNet >= 0 ? "+" : ""}{currencySymbol}{data.cumNet.toFixed(2)}</span>
+                                  <span>{data.cumNet >= 0 ? "+" : ""}{currencySymbol}{dec(data.cumNet, 2)}</span>
                                 </p>
                               </div>
                             )
@@ -1112,15 +1112,15 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                                 <p className="font-bold border-b border-border pb-1 uppercase">{label}</p>
                                 <p className="flex justify-between gap-8 uppercase text-destructive font-semibold">
                                   <span>{tr("Spend:")}</span> 
-                                  <span>-{currencySymbol}{data.outflow.toFixed(2)}</span>
+                                  <span>-{currencySymbol}{dec(data.outflow, 2)}</span>
                                 </p>
                                 <p className="flex justify-between gap-8 uppercase text-emerald-500 font-semibold">
                                   <span>{tr("Inflow:")}</span> 
-                                  <span>+{currencySymbol}{data.inflow.toFixed(2)}</span>
+                                  <span>+{currencySymbol}{dec(data.inflow, 2)}</span>
                                 </p>
                                 <p className={cn("flex justify-between gap-8 uppercase font-bold border-t border-border pt-1 mt-1", data.net >= 0 ? "text-emerald-500" : "text-destructive")}>
                                   <span>{tr("Net Diff:")}</span> 
-                                  <span>{data.net >= 0 ? "+" : ""}{currencySymbol}{data.net.toFixed(2)}</span>
+                                  <span>{data.net >= 0 ? "+" : ""}{currencySymbol}{dec(data.net, 2)}</span>
                                 </p>
                               </div>
                             )
@@ -1197,7 +1197,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                           isExpenseInflow ? "text-emerald-500" : "text-foreground"
                         )}>
                           <PrivacyValue>
-                            {isExpenseInflow ? "+" : "-"}{currencySymbol}{Math.abs(amountVal).toFixed(2)}
+                            {isExpenseInflow ? "+" : "-"}{currencySymbol}{dec(Math.abs(amountVal), 2)}
                           </PrivacyValue>
                         </span>
                       </div>
@@ -1261,7 +1261,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                               isExpenseInflow ? "text-emerald-500" : "text-foreground"
                             )}>
                               <PrivacyValue>
-                                {isExpenseInflow ? "+" : "-"}{currencySymbol}{Math.abs(amountVal).toFixed(2)}
+                                {isExpenseInflow ? "+" : "-"}{currencySymbol}{dec(Math.abs(amountVal), 2)}
                               </PrivacyValue>
                             </TableCell>
                           </TableRow>

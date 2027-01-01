@@ -17,7 +17,7 @@ import {
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, dec } from "@/lib/i18n"
 
 interface DedicatedPushResolverProps {
   transaction: any
@@ -241,7 +241,7 @@ export function DedicatedPushResolver({
                     {isInflow ? tr("Captured Inflow / Income") : tr("Captured Outflow / Expense")}
                   </span>
                   <div className={cn("text-2xl sm:text-3xl font-bold tracking-tight font-mono", isInflow ? "text-emerald-500" : "text-foreground")}>
-                    {isInflow ? "+" : "-"}{currencySymbol}{Math.abs(rawAmt).toFixed(2)}
+                    {isInflow ? "+" : "-"}{currencySymbol}{dec(Math.abs(rawAmt), 2)}
                   </div>
                 </div>
                 <div className="text-right space-y-0.5">

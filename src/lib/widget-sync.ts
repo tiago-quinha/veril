@@ -1,5 +1,6 @@
 "use client"
 
+import { dec } from "@/lib/i18n"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { NATIVE_WIDGET } from "@/lib/native-app"
 
@@ -83,8 +84,8 @@ export async function syncPortfolioWidgetGlobal(currencySymbol = "€"): Promise
     const diff = lastVal - firstVal
     const diffPct = firstVal > 0 ? (diff / firstVal) * 100 : 0
     const returnSign = diff >= 0 ? "+" : "-"
-    const absDiff = Math.abs(diff).toFixed(2)
-    const absPct = Math.abs(diffPct).toFixed(2)
+    const absDiff = dec(Math.abs(diff), 2)
+    const absPct = dec(Math.abs(diffPct), 2)
 
     const graphPoints = ticks
       .map((pt: any) => pt.valuation ?? pt.closingValuation ?? 0)

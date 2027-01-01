@@ -13,7 +13,7 @@ import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { ImpactStyle, NotificationType } from "@capacitor/haptics"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 interface ReceiptItem {
   name: string
@@ -177,7 +177,7 @@ export function ReceiptScannerDrawer({
           source: "camera_receipt"
         }))
       } else {
-        const summaryText = selectedItems.map(i => `${i.name}: ${currencySymbol}${i.amount.toFixed(2)}`).join(", ")
+        const summaryText = selectedItems.map(i => `${i.name}: ${currencySymbol}${dec(i.amount, 2)}`).join(", ")
         entriesToInsert = [{
           user_id: user.id,
           amount: -receiptAmount(parsedResult.total, parsedResult.items),
@@ -337,13 +337,13 @@ export function ReceiptScannerDrawer({
                   <div className="text-right">
                     <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest block">{tr("Total")}</span>
                     <span className="text-base font-mono font-bold text-foreground">
-                      {currencySymbol}{selectedTotal.toFixed(2)}
+                      {currencySymbol}{dec(selectedTotal, 2)}
                     </span>
                   </div>
                 </div>
 
                 {gap !== 0 && (
-                  <p role="alert" className="text-[11px] text-amber-500 px-1 leading-snug">{tr("The lines read add up to ")}{currencySymbol}{(parsedResult.total - gap).toFixed(2)}{tr(", but the receipt total is ")}{currencySymbol}{parsedResult.total.toFixed(2)}. Check them before saving. &quot;Log Single Sum&quot; uses the receipt total.
+                  <p role="alert" className="text-[11px] text-amber-500 px-1 leading-snug">{tr("The lines read add up to ")}{currencySymbol}{dec((parsedResult.total - gap), 2)}{tr(", but the receipt total is ")}{currencySymbol}{dec(parsedResult.total, 2)}. Check them before saving. &quot;Log Single Sum&quot; uses the receipt total.
                   </p>
                 )}
 
@@ -381,7 +381,7 @@ export function ReceiptScannerDrawer({
                           </div>
                         </div>
                         <span className="font-bold shrink-0 ml-2">
-                          {currencySymbol}{item.amount.toFixed(2)}
+                          {currencySymbol}{dec(item.amount, 2)}
                         </span>
                       </div>
                     ))}

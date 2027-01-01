@@ -25,7 +25,7 @@ import { MerchantTile } from "@/components/ui/merchant-tile"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 import { toast } from "sonner"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 interface RadarPageViewProps {
   expenses: any[]
@@ -380,11 +380,11 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
               <div key={idx} className="p-3 bg-background/90 border border-border/80 rounded-[9px] text-xs space-y-1 shadow-xs">
                 <div className="font-bold text-foreground uppercase truncate text-xs">{hike.merchant}</div>
                 <div className="text-[11px] text-muted-foreground flex items-center justify-between font-mono">
-                  <span>{tr("WAS ")}{currencySymbol}{hike.previousAmount.toFixed(2)}</span>
-                  <span className="text-amber-500 font-bold">→ {currencySymbol}{hike.newAmount.toFixed(2)}</span>
+                  <span>{tr("WAS ")}{currencySymbol}{dec(hike.previousAmount, 2)}</span>
+                  <span className="text-amber-500 font-bold">→ {currencySymbol}{dec(hike.newAmount, 2)}</span>
                 </div>
                 <div className="text-[9px] text-amber-500 font-bold uppercase tracking-widest pt-1 border-t border-border/30 font-mono">
-                  +{hike.increasePercent}{tr("% RATE INCREASE")}</div>
+                  +{dec(hike.increasePercent, 1)}{tr("% RATE INCREASE")}</div>
               </div>
             ))}
           </div>
@@ -422,7 +422,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                 <div className="flex items-baseline justify-between text-[11px] font-mono">
                   <span className="text-muted-foreground uppercase text-[10px]">{dueInfo.formattedDate}</span>
                   <span className="font-bold text-foreground">
-                    <PrivacyValue>{currencySymbol}{sub.latestAmount.toFixed(2)}</PrivacyValue>
+                    <PrivacyValue>{currencySymbol}{dec(sub.latestAmount, 2)}</PrivacyValue>
                     <span className="text-[9px] text-muted-foreground ml-0.5">/{sub.cadence === "annual" ? tr("YR") : tr("MO")}</span>
                   </span>
                 </div>
@@ -644,7 +644,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                     <div className="flex justify-between">
                       <span className="text-muted-foreground uppercase">{tr("LATEST AMOUNT")}</span>
                       <span className="font-bold text-foreground text-sm num-tabular">
-                        {currencySymbol}{typeof selectedSubForDetails.latestAmount === "number" ? selectedSubForDetails.latestAmount.toFixed(2) : "0.00"}
+                        {currencySymbol}{typeof selectedSubForDetails.latestAmount === "number" ? dec(selectedSubForDetails.latestAmount, 2) : "0.00"}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -740,7 +740,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                             key={idx}
                             onClick={() => {
                               setCustomMerchant((c.merchant || c.raw_text || "").toUpperCase())
-                              setCustomAmount(Math.abs(parseFloat(c.amount)).toFixed(2))
+                              setCustomAmount(dec(Math.abs(parseFloat(c.amount)), 2))
                               setPinSearch("")
                             }}
                             className="p-2.5 flex items-center justify-between hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05] cursor-pointer transition-colors"
@@ -749,7 +749,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                               {c.merchant || c.raw_text}
                             </div>
                             <span className="text-foreground font-mono font-bold shrink-0 ml-2 num-tabular">
-                              {currencySymbol}{Math.abs(parseFloat(c.amount)).toFixed(2)}
+                              {currencySymbol}{dec(Math.abs(parseFloat(c.amount)), 2)}
                             </span>
                           </div>
                         ))}

@@ -46,7 +46,7 @@ interface CurvePoint {
 }
 
 import { triggerBackgroundProjectionRecalc, invalidateProjectionCache } from "@/lib/projection-engine"
-import { t as tr, getLocale, cycleText } from "@/lib/i18n"
+import { t as tr, getLocale, cycleText, dec } from "@/lib/i18n"
 
 
 interface DashboardViewProps {
@@ -742,10 +742,10 @@ export function DashboardView({
       syncWidgetData({
         currencySymbol,
         safeDailyBurn: safeBurn,
-        velocity: `${velocity.toFixed(2)}x ${onTrack ? "ON PACE" : "PACING FAST"}`,
-        cyclePace: `Day ${daysElapsed}/${totalDaysInCycle} · ${surplus >= 0 ? "+" : ""}${currencySymbol}${surplus.toFixed(0)} Projected`,
-        surplusText: `${surplus >= 0 ? "+" : ""}${currencySymbol}${surplus.toFixed(0)} Surplus`,
-        statusText: `ONLINE · ${velocity.toFixed(2)}x`,
+        velocity: `${dec(velocity, 2)}x ${onTrack ? "ON PACE" : "PACING FAST"}`,
+        cyclePace: `Day ${daysElapsed}/${totalDaysInCycle} · ${surplus >= 0 ? "+" : ""}${currencySymbol}${dec(surplus, 0)} Projected`,
+        surplusText: `${surplus >= 0 ? "+" : ""}${currencySymbol}${dec(surplus, 0)} Surplus`,
+        statusText: `ONLINE · ${dec(velocity, 2)}x`,
         cycleBalance: cycleEndBalance,
         cycleDaysInfo: `DAY ${daysElapsed}/${totalDaysInCycle}`,
         mainGraphPoints: JSON.stringify(graphPoints)
@@ -878,9 +878,9 @@ export function DashboardView({
     
     // Velocity Alert
     if (velocity > 1.1) {
-      logs.push({ date: todayStr, type: "warning", text: `Warning: Spending velocity exceeds threshold: ${velocity.toFixed(2)}x` })
+      logs.push({ date: todayStr, type: "warning", text: `Warning: Spending velocity exceeds threshold: ${dec(velocity, 2)}x` })
     } else {
-      logs.push({ date: todayStr, type: "info", text: `Normal: Spending velocity is stable at ${velocity.toFixed(2)}x` })
+      logs.push({ date: todayStr, type: "info", text: `Normal: Spending velocity is stable at ${dec(velocity, 2)}x` })
     }
 
     // Budget Limits
@@ -889,9 +889,9 @@ export function DashboardView({
         const spent = cat.value
         const ratio = spent / cat.limit
         if (ratio >= 1.0) {
-          logs.push({ date: todayStr, type: "error", text: `Budget Overrun: Exceeded limit for '${cat.name}'. Spent: ${currencySymbol}${spent.toFixed(2)} / ${currencySymbol}${cat.limit.toFixed(2)}.` })
+          logs.push({ date: todayStr, type: "error", text: `Budget Overrun: Exceeded limit for '${cat.name}'. Spent: ${currencySymbol}${dec(spent, 2)} / ${currencySymbol}${dec(cat.limit, 2)}.` })
         } else if (ratio >= 0.8) {
-          logs.push({ date: todayStr, type: "warning", text: `Budget Warning: '${cat.name}' is ${(ratio * 100).toFixed(0)}% depleted. Spent: ${currencySymbol}${spent.toFixed(2)} / ${currencySymbol}${cat.limit.toFixed(2)}.` })
+          logs.push({ date: todayStr, type: "warning", text: `Budget Warning: '${cat.name}' is ${dec((ratio * 100), 0)}% depleted. Spent: ${currencySymbol}${dec(spent, 2)} / ${currencySymbol}${dec(cat.limit, 2)}.` })
         }
       }
     })
@@ -910,14 +910,14 @@ export function DashboardView({
       } catch (e) {
         console.error("Invalid transaction date", e)
       }
-      logs.push({ date: txDateStr, type: "warning", text: `Alert: Large debit of ${currencySymbol}${Math.abs(parseFloat(tx.amount.toString())).toFixed(2)} recorded at '${tx.merchant}'.` })
+      logs.push({ date: txDateStr, type: "warning", text: `Alert: Large debit of ${currencySymbol}${dec(Math.abs(parseFloat(tx.amount.toString())), 2)} recorded at '${tx.merchant}'.` })
     })
 
     // End-of-cycle projection warning
     if (estimatedFinalBalance < 0) {
-      logs.push({ date: todayStr, type: "error", text: `Alert: End of cycle projection predicts deficit: ${currencySymbol}${estimatedFinalBalance.toFixed(2)}.` })
+      logs.push({ date: todayStr, type: "error", text: `Alert: End of cycle projection predicts deficit: ${currencySymbol}${dec(estimatedFinalBalance, 2)}.` })
     } else if (estimatedFinalBalance < injectedStartBalance * 0.1) {
-      logs.push({ date: todayStr, type: "warning", text: `Alert: End-cycle projection is low: ${currencySymbol}${estimatedFinalBalance.toFixed(2)}.` })
+      logs.push({ date: todayStr, type: "warning", text: `Alert: End-cycle projection is low: ${currencySymbol}${dec(estimatedFinalBalance, 2)}.` })
     }
 
     return logs
@@ -1064,10 +1064,10 @@ export function DashboardView({
                             : "text-muted-foreground"
                     )}>
                       {isProfitable 
-                        ? tr("+{currencySymbol}{v1} net surplus", { currencySymbol: currencySymbol, v1: netBalance.toFixed(0) }) 
+                        ? tr("+{currencySymbol}{v1} net surplus", { currencySymbol: currencySymbol, v1: dec(netBalance, 0) }) 
                         : isOver 
-                          ? tr("{currencySymbol}{v1} over limit", { currencySymbol: currencySymbol, v1: (netSpent - cat.limit).toFixed(0) }) 
-                          : tr("{amount} left", { amount: `${currencySymbol}${(cat.limit - netSpent).toFixed(0)}` })
+                          ? tr("{currencySymbol}{v1} over limit", { currencySymbol: currencySymbol, v1: dec((netSpent - cat.limit), 0) }) 
+                          : tr("{amount} left", { amount: `${currencySymbol}${dec((cat.limit - netSpent), 0)}` })
                       }
                     </span>
                   </div>
@@ -1076,12 +1076,12 @@ export function DashboardView({
                       <PrivacyValue>
                         {isProfitable ? "+" : ""}{currencySymbol}{isProfitable ? Math.round(netBalance) : Math.round(netSpent)}
                       </PrivacyValue>
-                      <span className="text-muted-foreground font-normal"> / {currencySymbol}{cat.limit.toFixed(0)}</span>
+                      <span className="text-muted-foreground font-normal"> / {currencySymbol}{dec(cat.limit, 0)}</span>
                     </div>
                     <p className="text-[9px] font-mono text-muted-foreground uppercase">
                       {isProfitable 
-                        ? `+${percentage.toFixed(0)}%` 
-                        : tr("{v0}% used", { v0: percentage.toFixed(0) })
+                        ? `+${dec(percentage, 0)}%` 
+                        : tr("{v0}% used", { v0: dec(percentage, 0) })
                       }
                     </p>
                   </div>
@@ -1168,7 +1168,7 @@ export function DashboardView({
                 <span className="font-semibold text-foreground/75">{tr(group.label)}</span>
                 {group.dayOut > 0 && (
                   <span>
-                    <PrivacyValue>-{currencySymbol}{group.dayOut.toFixed(2)}</PrivacyValue>
+                    <PrivacyValue>-{currencySymbol}{dec(group.dayOut, 2)}</PrivacyValue>
                   </span>
                 )}
               </div>
@@ -1684,19 +1684,19 @@ export function DashboardView({
                                         {dayExpenses.length > 0 && (
                                             <div className="mt-1 space-y-0.5">
                                                 {dayIn > 0 && (
-                                                    <div className="text-[7.5px] sm:text-[8.5px] font-mono text-emerald-500 tabular-nums tracking-tighter truncate font-semibold">+{currencySymbol}{dayIn.toFixed(0)}</div>
+                                                    <div className="text-[7.5px] sm:text-[8.5px] font-mono text-emerald-500 tabular-nums tracking-tighter truncate font-semibold">+{currencySymbol}{dec(dayIn, 0)}</div>
                                                 )}
                                                 {dayOut > 0 && (
-                                                    <div className="text-[7.5px] sm:text-[8.5px] font-mono text-muted-foreground tabular-nums tracking-tighter truncate">-{currencySymbol}{dayOut.toFixed(0)}</div>
+                                                    <div className="text-[7.5px] sm:text-[8.5px] font-mono text-muted-foreground tabular-nums tracking-tighter truncate">-{currencySymbol}{dec(dayOut, 0)}</div>
                                                 )}
                                             </div>
                                         )}
                                         {scheduledTotal > 0 && dayExpenses.length === 0 && (
                                             <div
-                                              title={scheduledDayBills.map(b => `${b.merchant}: -${currencySymbol}${b.amount.toFixed(2)}`).join("\n")}
+                                              title={scheduledDayBills.map(b => `${b.merchant}: -${currencySymbol}${dec(b.amount, 2)}`).join("\n")}
                                               className="mt-1 text-[7.5px] sm:text-[8.5px] font-mono tabular-nums tracking-tighter text-center leading-none text-rose-400/90 border border-dashed border-rose-500/40 rounded px-0.5 py-0.5 bg-rose-500/[0.06] whitespace-nowrap"
                                             >
-                                              -{currencySymbol}{scheduledTotal.toFixed(0)}
+                                              -{currencySymbol}{dec(scheduledTotal, 0)}
                                             </div>
                                         )}
                                     </div>
@@ -1760,7 +1760,7 @@ export function DashboardView({
                   <span className="text-muted-foreground num-tabular">
                     {viewMode === 'all-time'
                       ? tr("{monthsElapsed} mo tracked", { monthsElapsed: allTimeTotals.monthsElapsed })
-                      : tr("Pace: {v0}x", { v0: velocity.toFixed(2) })}
+                      : tr("Pace: {v0}x", { v0: dec(velocity, 2) })}
                   </span>
                 </div>
                 {/* Cashflow Proportion Beam (Inflow retained vs Outflow consumed) */}
@@ -1817,7 +1817,7 @@ export function DashboardView({
                   <span className="text-[9px] font-mono text-muted-foreground block truncate">
                     {viewMode === 'all-time'
                       ? tr("Avg {currencySymbol}{GB}/mo", { currencySymbol: currencySymbol, GB: Math.round(allTimeTotals.allIn / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString(getLocale()) })
-                      : tr("{v0}% of {currencySymbol}{v2} target", { v0: inflowPercent.toFixed(0), currencySymbol: currencySymbol, v2: targetMonthlyIncome.toLocaleString(getLocale(), { maximumFractionDigits: 0 }) })}
+                      : tr("{v0}% of {currencySymbol}{v2} target", { v0: dec(inflowPercent, 0), currencySymbol: currencySymbol, v2: targetMonthlyIncome.toLocaleString(getLocale(), { maximumFractionDigits: 0 }) })}
                   </span>
                 </div>
               </Tilt>
@@ -1853,7 +1853,7 @@ export function DashboardView({
                   <span className="text-[9px] font-mono text-muted-foreground block truncate">
                     {viewMode === 'all-time'
                       ? tr("Avg {currencySymbol}{GB}/mo", { currencySymbol: currencySymbol, GB: Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString(getLocale()) })
-                      : tr("{v0}% of {currencySymbol}{v2} limit", { v0: outflowPercent.toFixed(0), currencySymbol: currencySymbol, v2: effectiveTargetSpend.toLocaleString(getLocale(), { maximumFractionDigits: 0 }) })}
+                      : tr("{v0}% of {currencySymbol}{v2} limit", { v0: dec(outflowPercent, 0), currencySymbol: currencySymbol, v2: effectiveTargetSpend.toLocaleString(getLocale(), { maximumFractionDigits: 0 }) })}
                   </span>
                 </div>
               </Tilt>
@@ -1927,7 +1927,7 @@ export function DashboardView({
                             isInc ? "text-emerald-500" : "text-foreground"
                           )}>
                             <PrivacyValue>
-                              {isInc ? "+" : "-"}{currencySymbol}{Math.abs(amountVal).toFixed(2)}
+                              {isInc ? "+" : "-"}{currencySymbol}{dec(Math.abs(amountVal), 2)}
                             </PrivacyValue>
                           </td>
                         </tr>
@@ -1958,13 +1958,13 @@ export function DashboardView({
               <div className="space-y-1">
                 <span className="text-[8.5px] font-mono text-muted-foreground uppercase">{tr("Budget Limit")}</span>
                 <p className="text-xs font-bold font-mono text-foreground num-tabular">
-                  {currencySymbol}{selectedCategoryForGraph?.limit?.toFixed(2) || "0.00"}
+                  {currencySymbol}{(selectedCategoryForGraph?.limit != null ? dec(selectedCategoryForGraph?.limit, 2) : undefined) || "0.00"}
                 </p>
               </div>
               <div className="space-y-1">
                 <span className="text-[8.5px] font-mono text-muted-foreground uppercase">{tr("Current Spend")}</span>
                 <p className="text-xs font-bold font-mono text-foreground num-tabular">
-                  {currencySymbol}{categoryGraphData[categoryGraphData.length - 1]?.spend?.toFixed(2) || "0.00"}
+                  {currencySymbol}{(categoryGraphData[categoryGraphData.length - 1]?.spend != null ? dec(categoryGraphData[categoryGraphData.length - 1]?.spend, 2) : undefined) || "0.00"}
                 </p>
               </div>
               <div className="space-y-1 col-span-2 sm:col-span-1">
@@ -2054,17 +2054,17 @@ export function DashboardView({
                               <div className="space-y-1 relative z-10">
                                 <p className="flex justify-between items-center gap-2 uppercase">
                                   <span>{tr("Cumulative Spent:")}</span> 
-                                  <span className="font-bold text-foreground shrink-0 whitespace-nowrap">{currencySymbol}{data.spend.toFixed(2)}</span>
+                                  <span className="font-bold text-foreground shrink-0 whitespace-nowrap">{currencySymbol}{dec(data.spend, 2)}</span>
                                 </p>
                                 <p className="flex justify-between items-center gap-2 uppercase text-emerald-500 font-semibold">
                                   <span>{tr("Net Position:")}</span> 
                                   <span className={cn("shrink-0 whitespace-nowrap font-bold", data.netProfitLoss >= 0 ? "text-emerald-500" : "text-destructive")}>
-                                    {data.netProfitLoss >= 0 ? "+" : ""}{currencySymbol}{data.netProfitLoss.toFixed(2)}
+                                    {data.netProfitLoss >= 0 ? "+" : ""}{currencySymbol}{dec(data.netProfitLoss, 2)}
                                   </span>
                                 </p>
                                 <p className="flex justify-between items-center gap-2 opacity-60 uppercase text-[8px] pt-1 border-t border-border/40">
                                   <span>{tr("Budget Limit:")}</span> 
-                                  <span className="shrink-0 whitespace-nowrap">{currencySymbol}{data.limit.toFixed(2)}</span>
+                                  <span className="shrink-0 whitespace-nowrap">{currencySymbol}{dec(data.limit, 2)}</span>
                                 </p>
                               </div>
                             </motion.div>

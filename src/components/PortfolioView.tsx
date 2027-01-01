@@ -62,7 +62,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { t as tr, getLocale, cycleText } from "@/lib/i18n"
+import { t as tr, getLocale, cycleText, dec } from "@/lib/i18n"
 
 export interface PortfolioAsset {
   id: string;
@@ -472,7 +472,7 @@ function CustomPortfolioTooltip({
               {data.dayReturn >= 0 ? "+" : ""}{formatCurrency(data.dayReturn)}
               {data.dayReturnPct != null && !isNaN(data.dayReturnPct) && (
                 <span className="text-[7.5px] font-normal ml-0.5">
-                  ({data.dayReturnPct >= 0 ? "+" : ""}{data.dayReturnPct.toFixed(1)}%)
+                  ({data.dayReturnPct >= 0 ? "+" : ""}{dec(data.dayReturnPct, 1)}%)
                 </span>
               )}
             </div>
@@ -487,7 +487,7 @@ function CustomPortfolioTooltip({
               {data.gainLoss >= 0 ? "+" : ""}{formatCurrency(data.gainLoss)}
               {data.invested > 0 && (
                 <span className="text-[7.5px] font-normal ml-0.5">
-                  ({data.gainLoss >= 0 ? "+" : ""}{((data.gainLoss / data.invested) * 100).toFixed(1)}%)
+                  ({data.gainLoss >= 0 ? "+" : ""}{dec(((data.gainLoss / data.invested) * 100), 1)}%)
                 </span>
               )}
             </div>
@@ -2011,8 +2011,8 @@ export function PortfolioView({
   useEffect(() => {
     if (!metrics) return;
     const returnSign = metrics.total24hChange >= 0 ? "+" : "-";
-    const absChange = Math.abs(metrics.total24hChange).toFixed(2);
-    const pct = metrics.total24hChangePct.toFixed(2);
+    const absChange = dec(Math.abs(metrics.total24hChange), 2);
+    const pct = dec(metrics.total24hChangePct, 2);
     
     // Extract true 24-hour trajectory points for native Canvas graph widgets
     let graphPoints: number[] = [];
@@ -3682,7 +3682,7 @@ export function PortfolioView({
                                   cardData.isPositive ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/30" : "text-rose-500 bg-rose-500/10 border-rose-500/30"
                                 )}>
                                   <PrivacyValue>
-                                    {cardData.isPositive ? "+" : ""}{cardData.deltaPct.toFixed(2)}%
+                                    {cardData.isPositive ? "+" : ""}{dec(cardData.deltaPct, 2)}%
                                   </PrivacyValue>
                                 </span>
                               </div>
@@ -4658,10 +4658,10 @@ export function PortfolioView({
                       <span className="font-bold text-foreground num-tabular">
                         {priceInputMode === "total"
                           ? formData.buy_price && !isNaN(parseFloat(formData.buy_price))
-                            ? `${currencySymbol}${parseFloat(formData.buy_price).toFixed(2)} / share`
+                            ? `${currencySymbol}${dec(parseFloat(formData.buy_price), 2)} / share`
                             : "—"
                           : formData.quantity && formData.buy_price
-                            ? `${currencySymbol}${(parseFloat(formData.quantity) * parseFloat(formData.buy_price)).toFixed(2)}`
+                            ? `${currencySymbol}${dec((parseFloat(formData.quantity) * parseFloat(formData.buy_price)), 2)}`
                             : "—"}
                       </span>
                     </div>
@@ -4851,7 +4851,7 @@ export function PortfolioView({
                           <span className="text-[9px] text-muted-foreground block">{tr("ALL-TIME RETURN")}</span>
                           <span className={cn("font-bold num-tabular", (metrics.totalValuation - (parseFloat(investedInputStr) || 0)) >= 0 ? "text-emerald-500" : "text-rose-500")}>
                             {(parseFloat(investedInputStr) || 0) > 0 
-                              ? `${((metrics.totalValuation - (parseFloat(investedInputStr) || 0)) / (parseFloat(investedInputStr) || 1) * 100).toFixed(2)}%`
+                              ? `${dec(((metrics.totalValuation - (parseFloat(investedInputStr) || 0)) / (parseFloat(investedInputStr) || 1) * 100), 2)}%`
                               : "0.00%"}
                           </span>
                         </div>

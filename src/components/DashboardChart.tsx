@@ -13,7 +13,7 @@ import {
   traceCurveOnCanvas,
 } from "@/lib/chart-morph"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 interface DashboardChartProps {
   hybridData: any[]
@@ -918,7 +918,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                 <span>{tr("Position:")}</span>
                 <span className="font-bold text-foreground shrink-0 whitespace-nowrap num-tabular">
                   {currencySymbol}
-                  {(activeDatum.actualBalance ?? activeDatum.projectionBalance)?.toFixed(2)}
+                  {((activeDatum.actualBalance ?? activeDatum.projectionBalance) != null ? dec((activeDatum.actualBalance ?? activeDatum.projectionBalance), 2) : undefined)}
                 </span>
               </p>
               {activeDatum.actualSpend !== null && activeDatum.actualSpend !== undefined && (
@@ -926,7 +926,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                   <span>{tr("Burn:")}</span>
                   <span className="shrink-0 whitespace-nowrap num-tabular">
                     {currencySymbol}
-                    {Number(activeDatum.actualSpend).toFixed(2)}
+                    {dec(Number(activeDatum.actualSpend), 2)}
                   </span>
                 </p>
               )}
@@ -936,20 +936,26 @@ export const DashboardChart = React.memo(function DashboardChart({
                     <span>{tr("Scenario Max:")}</span>
                     <span className="shrink-0 whitespace-nowrap num-tabular">
                       {currencySymbol}
-                      {(activeTab === "liquidity"
+                      {((activeTab === "liquidity"
                         ? activeDatum.optimisticBalance
                         : activeDatum.pessimisticSpend
-                      )?.toFixed(2)}
+                      ) != null ? dec((activeTab === "liquidity"
+                        ? activeDatum.optimisticBalance
+                        : activeDatum.pessimisticSpend
+                      ), 2) : undefined)}
                     </span>
                   </p>
                   <p className="flex justify-between items-center gap-2 opacity-45 uppercase text-[8px]">
                     <span>{tr("Scenario Min:")}</span>
                     <span className="shrink-0 whitespace-nowrap num-tabular">
                       {currencySymbol}
-                      {(activeTab === "liquidity"
+                      {((activeTab === "liquidity"
                         ? activeDatum.pessimisticBalance
                         : activeDatum.optimisticSpend
-                      )?.toFixed(2)}
+                      ) != null ? dec((activeTab === "liquidity"
+                        ? activeDatum.pessimisticBalance
+                        : activeDatum.optimisticSpend
+                      ), 2) : undefined)}
                     </span>
                   </p>
                 </>
@@ -963,7 +969,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                       </span>
                       <span className="text-rose-500 font-semibold shrink-0 whitespace-nowrap num-tabular">
                         -{currencySymbol}
-                        {Number(activeDatum.scheduledBills[0].amount).toFixed(2)}
+                        {dec(Number(activeDatum.scheduledBills[0].amount), 2)}
                       </span>
                     </div>
                   ) : (
@@ -972,9 +978,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                         <span>{tr("Scheduled (")}{activeDatum.scheduledBills.length}):</span>
                         <span className="text-rose-500 font-semibold shrink-0 whitespace-nowrap num-tabular">
                           -{currencySymbol}
-                          {activeDatum.scheduledBills
-                            .reduce((sum: number, b: any) => sum + (Number(b.amount) || 0), 0)
-                            .toFixed(2)}
+                          {dec(activeDatum.scheduledBills.reduce((sum: number, b: any) => sum + (Number(b.amount) || 0), 0))}
                         </span>
                       </div>
                       <div className="space-y-0.5">
@@ -988,7 +992,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                             </span>
                             <span className="font-semibold text-rose-500 shrink-0 whitespace-nowrap num-tabular">
                               -{currencySymbol}
-                              {Number(bill.amount).toFixed(2)}
+                              {dec(Number(bill.amount), 2)}
                             </span>
                           </p>
                         ))}
@@ -1002,10 +1006,13 @@ export const DashboardChart = React.memo(function DashboardChart({
                   <span>{tr("What-If:")}</span>
                   <span className="font-bold shrink-0 whitespace-nowrap num-tabular">
                     {currencySymbol}
-                    {(activeTab === "liquidity"
+                    {((activeTab === "liquidity"
                       ? activeDatum.simBalance
                       : activeDatum.simSpend
-                    )?.toFixed(2)}
+                    ) != null ? dec((activeTab === "liquidity"
+                      ? activeDatum.simBalance
+                      : activeDatum.simSpend
+                    ), 2) : undefined)}
                   </span>
                 </p>
               )}

@@ -1,3 +1,4 @@
+import { dec } from "@/lib/i18n"
 import { NextResponse } from "next/server";
 import { createClient as createServerCookieClient } from "@/lib/supabase-server";
 import { getAdminClient } from "@/lib/supabase-admin";
@@ -227,7 +228,7 @@ async function executeSingleAction(
       return {
         success: true,
         affectedCount: 1,
-        summary: `Set ${p.categoryName || "category"} budget limit to €${amount.toFixed(2)}.`,
+        summary: `Set ${p.categoryName || "category"} budget limit to €${dec(amount, 2)}.`,
       };
     }
 
@@ -279,7 +280,7 @@ async function executeSingleAction(
           targetAmount: Math.max(0, nextTarget),
         };
         summary = addAmt > 0
-          ? `Added €${addAmt.toFixed(2)} to "${current.name}" pocket (now €${nextSaved.toFixed(2)}).`
+          ? `Added €${dec(addAmt, 2)} to "${current.name}" pocket (now €${dec(nextSaved, 2)}).`
           : `Updated "${current.name}" pocket.`;
       } else {
         const targetAmount = Math.max(0, Number(p.targetAmount) || 500);
@@ -292,7 +293,7 @@ async function executeSingleAction(
           targetDate: p.targetDate || undefined,
           color: p.color || "#10b981",
         });
-        summary = `Created "${pocketName}" pocket (target €${targetAmount.toFixed(2)}).`;
+        summary = `Created "${pocketName}" pocket (target €${dec(targetAmount, 2)}).`;
       }
 
       rawJournal.pockets = existingPockets;

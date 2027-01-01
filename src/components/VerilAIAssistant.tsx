@@ -13,7 +13,7 @@ import { toast } from "sonner"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
 import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
 import { SlideToConfirm } from "@/components/ui/slide-to-confirm"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 export interface TransactionDraft {
   merchant: string
@@ -515,16 +515,16 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
           query: closing >= 0 ? tr("How should I use my projected cycle close of {0}{1}?", { "0": money, "1": closing }) : tr("What can I cut so I do not close this cycle at -{0}{1}?", { "0": money, "1": Math.abs(closing) })
         },
         ...(dailyBurn > 0 ? [{
-          banner: tr("Everyday spending is running at {0}{1}/day...", { "0": money, "1": dailyBurn.toFixed(2) }),
-          query: tr("Analyze my everyday daily spending of {0}{1}/day.", { "0": money, "1": dailyBurn.toFixed(2) })
+          banner: tr("Everyday spending is running at {0}{1}/day...", { "0": money, "1": dec(dailyBurn, 2) }),
+          query: tr("Analyze my everyday daily spending of {0}{1}/day.", { "0": money, "1": dec(dailyBurn, 2) })
         }] : []),
         ...(velocity > 1.15 ? [{
-          banner: tr("Spending velocity elevated at {0}x baseline for day {1}...", { "0": velocity.toFixed(2), "1": daysElapsed }),
-          query: tr("Why is my spending velocity elevated at {0}x baseline for day {1} of this cycle?", { "0": velocity.toFixed(2), "1": daysElapsed })
+          banner: tr("Spending velocity elevated at {0}x baseline for day {1}...", { "0": dec(velocity, 2), "1": daysElapsed }),
+          query: tr("Why is my spending velocity elevated at {0}x baseline for day {1} of this cycle?", { "0": dec(velocity, 2), "1": daysElapsed })
         }] : []),
         ...(safeDaily >= 1.0 ? [{
-          banner: tr("Safe to spend today: {0}{1} · {2}d left...", { "0": money, "1": safeDaily.toFixed(2), "2": daysLeft }),
-          query: tr("Why is my safe to spend {0}{1} a day for the remaining {2} days?", { "0": money, "1": safeDaily.toFixed(2), "2": daysLeft })
+          banner: tr("Safe to spend today: {0}{1} · {2}d left...", { "0": money, "1": dec(safeDaily, 2), "2": daysLeft }),
+          query: tr("Why is my safe to spend {0}{1} a day for the remaining {2} days?", { "0": money, "1": dec(safeDaily, 2), "2": daysLeft })
         }] : totalOut > 0 ? [{
           banner: tr("Nothing left to spend safely · {0}d to payday...", { "0": daysLeft }),
           query: tr("My safe to spend is zero with {0} days left. What should I adjust?", { "0": daysLeft })
@@ -555,8 +555,8 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
           query: tr("Audit my largest transactions this cycle and check for duplicate subscriptions or unusual charges.")
         },
         {
-          banner: tr("Total ledger outflow registered this cycle: {0}{1}...", { "0": money, "1": totalOut.toFixed(2) }),
-          query: tr("Summarize my total ledger outflow of {0}{1} and list my top 5 largest expenses.", { "0": money, "1": totalOut.toFixed(2) })
+          banner: tr("Total ledger outflow registered this cycle: {0}{1}...", { "0": money, "1": dec(totalOut, 2) }),
+          query: tr("Summarize my total ledger outflow of {0}{1} and list my top 5 largest expenses.", { "0": money, "1": dec(totalOut, 2) })
         }
       ]
 
@@ -585,7 +585,7 @@ function getPagePillVariations(pathname: string, telemetry: any, profile: any, a
           query: tr("Which budget categories are at risk of exceeding limits before this cycle ends?")
         },
         ...(remainingBudget > 0 ? [{
-          banner: tr("Remaining unallocated budget buffer: {0}{1} for {2}d left...", { "0": money, "1": remainingBudget.toFixed(2), "2": daysLeft }),
+          banner: tr("Remaining unallocated budget buffer: {0}{1} for {2}d left...", { "0": money, "1": dec(remainingBudget, 2), "2": daysLeft }),
           query: tr("Calculate my remaining unallocated budget buffer for the rest of this cycle.")
         }] : [{
           banner: tr("Monthly budget cap exceeded by {0}{1} with {2}d left...", { "0": money, "1": Math.abs(Math.round(remainingBudget)), "2": daysLeft }),
@@ -810,7 +810,7 @@ function TransactionDraftCard({
     return (
       <div className="mt-2.5 p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs font-mono font-bold flex items-center gap-2 rounded-xl">
         <Check className="h-4 w-4 shrink-0 stroke-[3]" />
-        <span>{tr("Added ")}{currencySymbol}{Math.abs(draft.amount).toFixed(2)} at {draft.merchant}{tr(" to ledger")}</span>
+        <span>{tr("Added ")}{currencySymbol}{dec(Math.abs(draft.amount), 2)} at {draft.merchant}{tr(" to ledger")}</span>
       </div>
     )
   }
@@ -831,7 +831,7 @@ function TransactionDraftCard({
           <div className="text-[10px] text-muted-foreground font-sans truncate">{draft.category || tr("Uncategorized")}</div>
         </div>
         <div className="text-sm font-bold text-foreground tabular-nums shrink-0">
-          {draft.amount < 0 ? "-" : "+"}{currencySymbol}{Math.abs(draft.amount).toFixed(2)}
+          {draft.amount < 0 ? "-" : "+"}{currencySymbol}{dec(Math.abs(draft.amount), 2)}
         </div>
       </div>
 
@@ -896,7 +896,7 @@ export function VerilAIAssistant() {
       throw error
     }
 
-    toast.success(tr("Logged {currencySymbol}{v1} at {merchant}!", { currencySymbol: currencySymbol, v1: Math.abs(draft.amount).toFixed(2), merchant: draft.merchant }))
+    toast.success(tr("Logged {currencySymbol}{v1} at {merchant}!", { currencySymbol: currencySymbol, v1: dec(Math.abs(draft.amount), 2), merchant: draft.merchant }))
     if (refreshData) refreshData()
   }
 
@@ -1975,13 +1975,13 @@ export function VerilAIAssistant() {
                               "text-xs font-mono font-bold num-tabular block truncate",
                               (telemetry.netDelta ?? 0) >= 0 ? "text-emerald-500" : "text-rose-400"
                             )}>
-                              {(telemetry.netDelta ?? 0) >= 0 ? "+" : ""}{currencySymbol}{Math.abs(telemetry.netDelta ?? 0).toFixed(0)}
+                              {(telemetry.netDelta ?? 0) >= 0 ? "+" : ""}{currencySymbol}{dec(Math.abs(telemetry.netDelta ?? 0), 0)}
                             </span>
                           </div>
                           <div className="p-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border/60 dark:border-white/[0.08] space-y-0.5">
                             <span className="text-[10px] text-muted-foreground block">{tr("Daily Burn")}</span>
                             <span className="text-xs font-mono font-bold num-tabular text-foreground block truncate">
-                              {currencySymbol}{(telemetry.dailyVariableBurn ?? telemetry.currentDailyVariableBurn ?? 0).toFixed(0)}/d
+                              {currencySymbol}{dec((telemetry.dailyVariableBurn ?? telemetry.currentDailyVariableBurn ?? 0), 0)}/d
                             </span>
                           </div>
                           <div className="p-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border/60 dark:border-white/[0.08] space-y-0.5">

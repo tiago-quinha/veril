@@ -1,3 +1,4 @@
+import { dec } from "@/lib/i18n"
 import { getAdminClient } from "@/lib/supabase-admin"
 import { mayClassifyNotification } from "@/lib/server-auth"
 import { hasActivePro } from "@/lib/pro-access"
@@ -500,7 +501,7 @@ export async function POST(request: Request) {
         KNOWN_BANK_NAMES.some(b => mLower === b || mLower === `transaction via ${b}` || mLower === `${b} bank` || mLower === `${b} push` || mLower === `${b} outflow` || mLower === `${b} alert`)
 
       const currencySymbol = userProfile?.currency === "USD" ? "$" : userProfile?.currency === "GBP" ? "£" : "€"
-      const amountStr = `${finalAmount < 0 ? "-" : "+"}${currencySymbol}${Math.abs(finalAmount).toFixed(2)}`
+      const amountStr = `${finalAmount < 0 ? "-" : "+"}${currencySymbol}${dec(Math.abs(finalAmount), 2)}`
       const bankTitle = bank_app ? bank_app.charAt(0).toUpperCase() + bank_app.slice(1) : "Bank Alert"
 
       const isInflow = finalAmount > 0

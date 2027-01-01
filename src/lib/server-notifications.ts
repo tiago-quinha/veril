@@ -1,4 +1,4 @@
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 import { morningOutlook } from "./outlook-message"
 import { SupabaseClient } from "@supabase/supabase-js"
 import { sendPushToUser, PushNotificationPayload } from "@/lib/web-push"
@@ -83,7 +83,7 @@ export async function notifyTransactionCaptured(
     merchantName.toLowerCase().startsWith("movimento") ||
     merchantName.toLowerCase().startsWith("pagamento")
 
-  const amountStr = `${amount < 0 ? "-" : "+"}${currencySymbol}${Math.abs(amount).toFixed(2)}`
+  const amountStr = `${amount < 0 ? "-" : "+"}${currencySymbol}${dec(Math.abs(amount), 2)}`
   const bankTitle = bankApp ? bankApp.charAt(0).toUpperCase() + bankApp.slice(1) : "Bank Alert"
   const isInflow = amount > 0
 
@@ -125,11 +125,11 @@ export async function notifyPaydayCaptured(
 
   const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
   const safeDailySpend = telemetry?.safeDailySpend
-  const perDay = typeof safeDailySpend === "number" ? tr(" You can spend {0}{1} a day until the next one.", { "0": currencySymbol, "1": safeDailySpend.toFixed(2) }) : ""
+  const perDay = typeof safeDailySpend === "number" ? tr(" You can spend {0}{1} a day until the next one.", { "0": currencySymbol, "1": dec(safeDailySpend, 2) }) : ""
 
   return await sendPushToUser(supabaseAdmin, userId, {
     title: tr("Payday Logged · Cycle Reset"),
-    body: tr("+{0}{1} captured.{2}", { "0": currencySymbol, "1": Math.abs(amount).toFixed(2), "2": perDay }),
+    body: tr("+{0}{1} captured.{2}", { "0": currencySymbol, "1": dec(Math.abs(amount), 2), "2": perDay }),
     url: `/dashboard`,
     data: {
       type: "payday",
@@ -176,7 +176,7 @@ export async function notifyCategoryBudgetThreshold(
 
     return await sendPushToUser(supabaseAdmin, userId, {
       title: isOver ? tr("Budget Exceeded · {0} at {1}%", { "0": catName, "1": pct }) : tr("Budget Alert · {0} at {1}%", { "0": catName, "1": pct }),
-      body: tr("{0}{1} spent of {2}{3} limit. Tap to review.", { "0": currencySymbol, "1": totalSpent.toFixed(2), "2": currencySymbol, "3": budgetLimit.toFixed(2) }),
+      body: tr("{0}{1} spent of {2}{3} limit. Tap to review.", { "0": currencySymbol, "1": dec(totalSpent, 2), "2": currencySymbol, "3": dec(budgetLimit, 2) }),
       url: `/budgets`,
       data: {
         type: "budget_alert",
@@ -209,7 +209,7 @@ export async function notifySubscriptionDue(
 
   return await sendPushToUser(supabaseAdmin, userId, {
     title: tr("Radar Alert · {0} Due in {1}d", { "0": cleanMerchant, "1": daysUntilDue }),
-    body: tr("Upcoming charge of {0}{1} detected on your active cycle timeline.", { "0": currencySymbol, "1": Math.abs(amount).toFixed(2) }),
+    body: tr("Upcoming charge of {0}{1} detected on your active cycle timeline.", { "0": currencySymbol, "1": dec(Math.abs(amount), 2) }),
     url: `/radar`,
     data: {
       type: "subscription_radar",
@@ -237,7 +237,7 @@ export async function notifyVelocitySpike(
   const pctAbove = Math.round((velocity - 1.0) * 100)
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: tr("Velocity Alert · {0}x Burn Rate", { "0": velocity.toFixed(2) }),
+    title: tr("Velocity Alert · {0}x Burn Rate", { "0": dec(velocity, 2) }),
     body: tr("Current cycle spending burn rate is trending +{0}% above normal baseline.", { "0": pctAbove }),
     url: `/dashboard`,
     data: {
@@ -305,7 +305,7 @@ export async function notifyCycleClosing(
   const isSurplus = projectedSurplus > 0
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: isSurplus ? tr("Cycle Closing · +{0}{1} Surplus", { "0": currencySymbol, "1": projectedSurplus.toFixed(2) }) : tr("Cycle Closing · Final Pace Review"),
+    title: isSurplus ? tr("Cycle Closing · +{0}{1} Surplus", { "0": currencySymbol, "1": dec(projectedSurplus, 2) }) : tr("Cycle Closing · Final Pace Review"),
     body: isSurplus 
       ? tr("You finished this cycle under budget. Tap to review savings & transfer surplus to investments.")
       : tr("Cycle is closing soon. Tap to review final numbers before next payday."),
@@ -345,15 +345,15 @@ export async function notifyAssetSurge(
   const emoji = isGain ? "📈" : "📉"
   const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
   const valDisplay = holdingValuation !== undefined && holdingValuation > 0
-    ? `${currencySymbol}${holdingValuation.toFixed(2)}`
-    : `${currencySymbol}${currentPrice.toFixed(2)}`
+    ? `${currencySymbol}${dec(holdingValuation, 2)}`
+    : `${currencySymbol}${dec(currentPrice, 2)}`
 
   const actionWord = isTenPercentSurge
     ? (isGain ? "surged" : "dropped")
     : (isGain ? "rose" : "fell")
 
-  const title = `${emoji} ${cleanSymbol} ${isGain ? '+' : ''}${change24h.toFixed(1)}% · ${valDisplay}`
-  const body = `${cleanSymbol} ${actionWord} ${isGain ? '+' : ''}${change24h.toFixed(1)}% in the last 24h (Quote: ${currencySymbol}${currentPrice.toFixed(2)}). Position updated in Portfolio.`
+  const title = `${emoji} ${cleanSymbol} ${isGain ? '+' : ''}${dec(change24h, 1)}% · ${valDisplay}`
+  const body = `${cleanSymbol} ${actionWord} ${isGain ? '+' : ''}${dec(change24h, 1)}% in the last 24h (Quote: ${currencySymbol}${dec(currentPrice, 2)}). Position updated in Portfolio.`
 
   const pushRes = await sendPushToUser(supabaseAdmin, userId, {
     title,
@@ -433,12 +433,12 @@ export async function notifyDailyPortfolioWrap(
   const absChange = Math.abs(dayChangeAmount)
   const absPct = Math.abs(dayChangePercent)
 
-  const title = `${emoji} Portfolio Wrap · ${sign}${currencySymbol}${absChange.toFixed(2)} (${sign}${absPct.toFixed(1)}%)`
+  const title = `${emoji} Portfolio Wrap · ${sign}${currencySymbol}${dec(absChange, 2)} (${sign}${dec(absPct, 1)}%)`
   
   let body = `Total valuation: ${currencySymbol}${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
   if (topMover && topMover.symbol) {
     const moverSign = topMover.change24h >= 0 ? "+" : ""
-    body += ` Top mover: ${topMover.symbol.toUpperCase()} (${moverSign}${topMover.change24h.toFixed(1)}%).`
+    body += ` Top mover: ${topMover.symbol.toUpperCase()} (${moverSign}${dec(topMover.change24h, 1)}%).`
   }
   body += ` Tap to view portfolio.`
 
@@ -479,12 +479,12 @@ export async function notifyPortfolioNewsCatalyst(
   if (!allowed) return null
 
   const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
-  const changeStr = typeof change24h === "number" ? ` ${change24h >= 0 ? '+' : ''}${change24h.toFixed(1)}%` : ""
+  const changeStr = typeof change24h === "number" ? ` ${change24h >= 0 ? '+' : ''}${dec(change24h, 1)}%` : ""
   const title = `📰 ${cleanSymbol}${changeStr} · ${cleanHeadline}`
   
   let body = summary
   if (holdingValuation && holdingValuation > 0) {
-    body += ` · Position: ${currencySymbol}${holdingValuation.toFixed(2)}`
+    body += ` · Position: ${currencySymbol}${dec(holdingValuation, 2)}`
   }
   body += ` · Tap to view in Portfolio.`
 
@@ -543,11 +543,11 @@ export async function notifyMiddayMarketPulse(
   const absChange = Math.abs(dayChangeAmount)
   const absPct = Math.abs(dayChangePercent)
 
-  const title = `${emoji} Midday Pulse · ${sign}${currencySymbol}${absChange.toFixed(2)} (${sign}${absPct.toFixed(1)}%)`
+  const title = `${emoji} Midday Pulse · ${sign}${currencySymbol}${dec(absChange, 2)} (${sign}${dec(absPct, 1)}%)`
   let body = `Total valuation: ${currencySymbol}${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
   if (topMover && topMover.symbol) {
     const moverSign = topMover.change24h >= 0 ? "+" : ""
-    body += ` Top mover: ${topMover.symbol.toUpperCase()} (${moverSign}${topMover.change24h.toFixed(1)}%).`
+    body += ` Top mover: ${topMover.symbol.toUpperCase()} (${moverSign}${dec(topMover.change24h, 1)}%).`
   }
   body += ` Tap to view live quotes.`
 

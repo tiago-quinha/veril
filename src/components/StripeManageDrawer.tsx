@@ -241,7 +241,7 @@ export function StripeManageDrawer({
               </div>
             </div>
             <div className="text-right">
-              <p className="text-xs font-bold text-foreground">{getProPrice(currency).formatted}/mo</p>
+              <p className="text-xs font-bold text-foreground">{getProPrice(currency).formatted}{tr("/mo")}</p>
               <p className="text-[9px] text-muted-foreground uppercase">{tr("Tax Inclusive")}</p>
             </div>
           </div>

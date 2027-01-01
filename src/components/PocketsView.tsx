@@ -17,7 +17,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { useSystem } from "@/lib/SystemContext"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 export interface CashPocket {
   id: string
@@ -177,8 +177,8 @@ export function PocketsView() {
     else triggerHapticImpact()
     toast.success(
       delta > 0
-        ? tr("Deposited {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: delta.toFixed(0) })
-        : tr("Withdrew {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: Math.abs(delta).toFixed(0) })
+        ? tr("Deposited {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: dec(delta, 0) })
+        : tr("Withdrew {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: dec(Math.abs(delta), 0) })
     )
     const ok = await persistPockets(nextPockets)
     if (!ok) {
@@ -334,14 +334,14 @@ export function PocketsView() {
                     <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
                       <PrivacyValue>
                         {currencySymbol}
-                        {pocket.savedAmount.toFixed(0)}
+                        {dec(pocket.savedAmount, 0)}
                       </PrivacyValue>
                     </span>
                     <span className="text-[11px] text-muted-foreground tabular-nums">
                       {tr("of")}{" "}
                       <PrivacyValue>
                         {currencySymbol}
-                        {pocket.targetAmount.toFixed(0)}
+                        {dec(pocket.targetAmount, 0)}
                       </PrivacyValue>
                     </span>
                   </div>
@@ -353,10 +353,10 @@ export function PocketsView() {
                           ? tr("Goal Funded")
                           : cyclesLeft
                             ? tr("~{cyclesLeft} cycle{s} left", { cyclesLeft: cyclesLeft, s: cyclesLeft === 1 ? "" : "s" })
-                            : `${currencySymbol}${remaining.toFixed(0)} remaining`}
+                            : `${currencySymbol}${dec(remaining, 0)} remaining`}
                       </span>
                       <span className={cn("font-bold", isFunded ? "text-emerald-400" : "text-foreground/80")}>
-                        {pct.toFixed(0)}%
+                        {dec(pct, 0)}%
                       </span>
                     </div>
                     <div className="relative w-full h-2 surface-well rounded-full overflow-hidden">
@@ -375,7 +375,7 @@ export function PocketsView() {
                       {pocket.monthlyContribution > 0 ? (
                         <span>
                           +{currencySymbol}
-                          {pocket.monthlyContribution.toFixed(0)} / cycle
+                          {dec(pocket.monthlyContribution, 0)} / cycle
                         </span>
                       ) : (
                         <span />

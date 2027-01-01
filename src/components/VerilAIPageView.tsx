@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { createSaveQueue, expiryFromOption } from "@/lib/memory-autosave"
 import { Skeleton } from "@/components/ui/skeleton"
 import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, dec } from "@/lib/i18n"
 
 interface Memory {
   id: string
@@ -483,9 +483,9 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       const delta = parseFloat(match.fixedDelta)
       const catDetails = getCategoryDetails(mem.category)
       if (delta < 0) {
-        return `↓ €${Math.abs(delta).toFixed(0)} ${catDetails.label}`
+        return `↓ €${dec(Math.abs(delta), 0)} ${catDetails.label}`
       } else if (delta > 0) {
-        return `↑ €${delta.toFixed(0)} ${catDetails.label}`
+        return `↑ €${dec(delta, 0)} ${catDetails.label}`
       }
     }
     return null

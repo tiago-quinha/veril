@@ -6,7 +6,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { PrivacyValue } from "@/components/ui/privacy-value"
 import type { CycleBriefing, UpcomingBillItem } from "@/lib/briefing-engine"
 import { enrichMerchant } from "@/lib/merchant-enrichment"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 interface CycleRunwayStripProps {
   briefing: CycleBriefing
@@ -60,7 +60,7 @@ export const CycleRunwayStrip = React.memo(function CycleRunwayStrip({
     return Array.from(byDay.entries()).map(([dayIdx, info]) => ({
       dayIdx,
       pct: Math.min(98, Math.max(2, (dayIdx / safeTotalDays) * 100)),
-      label: `${info.merchants.join(", ")} (-${currencySymbol}${info.total.toFixed(0)}) · Day ${dayIdx}`,
+      label: `${info.merchants.join(", ")} (-${currencySymbol}${dec(info.total, 0)}) · Day ${dayIdx}`,
       total: info.total,
     }))
   }, [upcomingBills, startDate, clampedElapsed, safeTotalDays, currencySymbol])

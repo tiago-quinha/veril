@@ -43,3 +43,8 @@ export function cycleText(label: string) {
   const text = label.replace("Cycle: ", "")
   return current.startsWith("pt") ? text.replace(/\b(Feb|Apr|May|Aug|Sep|Oct|Dec)\b/g, (m) => MONTHS_PT[m]) : text
 }
+
+/** A number as people read it here: decimal comma in Portuguese. Only for the screen, never for data that gets parsed again. */
+export function dec(value: number, digits = 2) {
+  return value.toLocaleString(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}

@@ -140,7 +140,7 @@ final class VerilWidgetRenderer {
 
         header("PORTEFÓLIO", data);
         money(currency, total, false, PAD, PAD + 42, 30, width - 2 * PAD);
-        String delta = amount(currency, change, true) + " (" + String.format(Locale.UK, "%+.2f%%", p.getDouble("changePct")) + ") 24h";
+        String delta = amount(currency, change, true) + " (" + String.format(PT, "%+.2f%%", p.getDouble("changePct")) + ") 24h";
         text(delta, PAD, PAD + 60, 11, monoBold, change >= 0 ? GAIN : LOSS);
 
         float chartTop = PAD + 70;
@@ -235,7 +235,7 @@ final class VerilWidgetRenderer {
     private void money(String currency, double value, boolean signed, float x, float baseline, float size, float maxWidth) {
         String full = amount(currency, value, signed);
         int symbol = full.indexOf(currency);
-        int dot = full.lastIndexOf('.');
+        int dot = full.lastIndexOf(',');
         String head = full.substring(0, symbol + currency.length());
         String whole = full.substring(symbol + currency.length(), dot);
         String cents = full.substring(dot);
@@ -248,9 +248,14 @@ final class VerilWidgetRenderer {
         text(cents, x, baseline, size * 0.58f, sansBold, MUTED);
     }
 
+    private static final Locale PT = new Locale("pt", "PT");
+
     private static String amount(String currency, double value, boolean signed) {
         String sign = value < -0.004 ? "-" : signed ? "+" : "";
-        return sign + currency + String.format(Locale.UK, "%,.2f", Math.abs(value));
+        // Comma for the cents, and thousands grouped only from ten thousand, as the app writes them.
+        double size = Math.abs(value);
+        String number = size < 10000 ? String.format(PT, "%.2f", size) : String.format(PT, "%,.2f", size).replace('.', '\u00a0');
+        return sign + currency + number;
     }
 
     private static String day(long utcMidnight) {

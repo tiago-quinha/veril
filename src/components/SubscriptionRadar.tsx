@@ -29,7 +29,7 @@ import { PrivacyValue } from "@/components/ui/privacy-value"
 import { MerchantTile } from "@/components/ui/merchant-tile"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { toast } from "sonner"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 interface SubscriptionRadarProps {
   expenses: any[]
@@ -180,7 +180,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
           <div className="space-y-1 z-10">
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("MONTHLY RECURRING")}</span>
             <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
-              <PrivacyValue>{currencySymbol}{totalMonthly.toFixed(2)}</PrivacyValue>
+              <PrivacyValue>{currencySymbol}{dec(totalMonthly, 2)}</PrivacyValue>
               <span className="text-xs font-normal text-muted-foreground ml-1">{tr("/MO")}</span>
             </div>
           </div>
@@ -194,7 +194,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
           <div className="space-y-1 z-10">
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("ANNUAL PROJECTED")}</span>
             <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
-              <PrivacyValue>{currencySymbol}{totalAnnual.toFixed(2)}</PrivacyValue>
+              <PrivacyValue>{currencySymbol}{dec(totalAnnual, 2)}</PrivacyValue>
               <span className="text-xs font-normal text-muted-foreground ml-1">{tr("/YR")}</span>
             </div>
           </div>
@@ -307,11 +307,11 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
               <div key={idx} className="p-3 bg-background/80 border border-border rounded-lg text-xs space-y-1">
                 <div className="font-bold text-foreground uppercase truncate">{hike.merchant}</div>
                 <div className="text-[11px] text-muted-foreground flex items-center justify-between font-mono">
-                  <span>{tr("WAS ")}{currencySymbol}{hike.previousAmount.toFixed(2)}</span>
-                  <span className="text-amber-500 font-bold">→ {currencySymbol}{hike.newAmount.toFixed(2)}</span>
+                  <span>{tr("WAS ")}{currencySymbol}{dec(hike.previousAmount, 2)}</span>
+                  <span className="text-amber-500 font-bold">→ {currencySymbol}{dec(hike.newAmount, 2)}</span>
                 </div>
                 <div className="text-[9px] text-amber-500 font-bold uppercase tracking-widest">
-                  +{hike.increasePercent}{tr("% RATE INCREASE")}</div>
+                  +{dec(hike.increasePercent, 1)}{tr("% RATE INCREASE")}</div>
               </div>
             ))}
           </div>
@@ -398,7 +398,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                     <div className="flex items-baseline justify-between pt-2 border-t border-border/30">
                       <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr("LATEST CHARGE")}</span>
                       <span className="text-base font-bold text-foreground font-mono">
-                        <PrivacyValue>{currencySymbol}{sub.latestAmount.toFixed(2)}</PrivacyValue>
+                        <PrivacyValue>{currencySymbol}{dec(sub.latestAmount, 2)}</PrivacyValue>
                         <span className="text-[10px] text-muted-foreground ml-1">/{sub.cadence === "annual" ? tr("YR") : tr("MO")}</span>
                       </span>
                     </div>
@@ -491,7 +491,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                 <div className="space-y-2 pt-2 border-t border-border/30">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground uppercase">{tr("LATEST AMOUNT")}</span>
-                    <span className="font-bold text-foreground">{currencySymbol}{selectedSubForDetails.latestAmount.toFixed(2)}</span>
+                    <span className="font-bold text-foreground">{currencySymbol}{dec(selectedSubForDetails.latestAmount, 2)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground uppercase">{tr("FREQUENCY")}</span>

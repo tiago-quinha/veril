@@ -28,7 +28,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { useSystem } from "@/lib/SystemContext"
-import { t as tr, cycleText } from "@/lib/i18n"
+import { t as tr, cycleText, dec } from "@/lib/i18n"
 
 export interface CashPocket {
   id: string
@@ -227,7 +227,7 @@ export function BudgetsView({
     setPockets(nextPockets)
     if (delta > 0) triggerHapticNotification()
     else triggerHapticImpact()
-    toast.success(delta > 0 ? tr("Deposited {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: delta.toFixed(0) }) : tr("Withdrew {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: Math.abs(delta).toFixed(0) }))
+    toast.success(delta > 0 ? tr("Deposited {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: dec(delta, 0) }) : tr("Withdrew {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: dec(Math.abs(delta), 0) }))
     const ok = await persistAiJournalFields({ pockets: nextPockets })
     if (!ok) {
       setPockets(prevPockets)
@@ -712,7 +712,7 @@ export function BudgetsView({
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isProfitable ? (
                       <span className="text-[10px] font-mono font-bold uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 rounded-[6px] px-2 py-0.5">
-                        +{netProfit.toFixed(2)}{tr(" Surplus")}</span>
+                        +{dec(netProfit, 2)}{tr(" Surplus")}</span>
                     ) : isOverBudget ? (
                       <span className="text-[10px] font-mono font-bold uppercase text-destructive bg-destructive/10 border border-destructive/30 rounded-[6px] px-2 py-0.5">{tr("Over Target")}</span>
                     ) : null}
@@ -761,7 +761,7 @@ export function BudgetsView({
                     </span>
                     <span className={cn("font-bold text-right tabular-nums", isProfitable ? "text-emerald-600 dark:text-emerald-400" : "text-foreground")}>
                       <PrivacyValue>
-                        {isProfitable ? `+${currencySymbol}${netProfit.toFixed(2)}` : `${currencySymbol}${netSpent.toFixed(2)}`}
+                        {isProfitable ? `+${currencySymbol}${dec(netProfit, 2)}` : `${currencySymbol}${dec(netSpent, 2)}`}
                       </PrivacyValue>
                     </span>
                   </div>
@@ -786,11 +786,11 @@ export function BudgetsView({
                     {!isEditing ? (
                       <div className="text-right">
                         <span className="font-bold tabular-nums text-foreground group-hover/limit:underline decoration-dotted">
-                          <PrivacyValue>{currencySymbol}{effectiveLimit.toFixed(2)}</PrivacyValue>
+                          <PrivacyValue>{currencySymbol}{dec(effectiveLimit, 2)}</PrivacyValue>
                         </span>
                         {rolloverCarry > 0 && (
                           <span className="block text-[9px] text-emerald-400 font-mono">
-                            +{currencySymbol}{rolloverCarry.toFixed(0)} rollover
+                            +{currencySymbol}{dec(rolloverCarry, 0)} rollover
                           </span>
                         )}
                       </div>
@@ -849,7 +849,7 @@ export function BudgetsView({
                   <div className="flex justify-between text-[9px] font-mono text-muted-foreground uppercase">
                     <span>{isProfitable ? tr("Surplus") : tr("Budget Usage")}</span>
                     <span className={cn(isProfitable ? "text-emerald-500 font-bold" : isOverBudget ? "text-rose-400 font-bold" : "")}>
-                      {isProfitable ? tr("+{v0}% surplus", { v0: progressPercent.toFixed(0) }) : tr("{v0}% used", { v0: progressPercent.toFixed(0) })}
+                      {isProfitable ? tr("+{v0}% surplus", { v0: dec(progressPercent, 0) }) : tr("{v0}% used", { v0: dec(progressPercent, 0) })}
                     </span>
                   </div>
                   <div className="relative w-full h-2 surface-well rounded-full overflow-hidden">

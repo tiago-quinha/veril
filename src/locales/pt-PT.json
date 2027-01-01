@@ -1113,7 +1113,7 @@
   "Password changed.": "Password alterada.",
   "Password reset instructions sent to your email.": "Enviámos as instruções de reposição para o teu email.",
   "Past bank statements are 100% optional — import anytime in Ledger → Ingest.": "Os extratos antigos são opcionais — importa quando quiseres em Movimentos → Importar.",
-  "Paste bank lines or jot quick expenses:\n02-06-2026 SALARY +2450.00\nyesterday 14.80 lidl · uber 9.50 today": "Cola linhas do banco ou despesas rápidas:\n02-06-2026 ORDENADO +2450.00\nontem 14.80 lidl · uber 9.50 hoje",
+  "Paste bank lines or jot quick expenses:\n02-06-2026 SALARY +2450.00\nyesterday 14.80 lidl · uber 9.50 today": "Cola linhas do banco ou despesas rápidas:\n02-06-2026 ORDENADO +2450,00\nontem 14,80 lidl · uber 9,50 hoje",
   "Paste statement text or quick notes": "Cola o texto do extrato ou notas rápidas",
   "Paste the raw extract header or merchant text that failed to parse correctly (redact account numbers)...": "Cola o texto do extrato ou o comerciante que falhou (esconde os números de conta)...",
   "Paused · API limit reached": "Em pausa · limite da API atingido",
@@ -1987,5 +1987,6 @@
   "Scan": "Verificar",
   "A deposit with this word starts a new paycheck cycle.": "Um depósito com esta palavra começa um novo ciclo.",
   "1 pending": "1 pendente",
-  "{n} pending": "{n} pendentes"
+  "{n} pending": "{n} pendentes",
+  "/mo": "/mês"
 }

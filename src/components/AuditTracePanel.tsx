@@ -26,7 +26,7 @@ import { MerchantTile } from "@/components/ui/merchant-tile"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { CollapsibleSection } from "@/components/ui/collapsible-section"
 import { enrichMerchant } from "@/lib/merchant-enrichment"
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, dec } from "@/lib/i18n"
 
 interface AuditTracePanelProps {
   expenses: any[]
@@ -245,8 +245,8 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
     try {
       const baseRaw = activeTx.raw_text || activeTx.merchant
       const tag = selectedInflow
-        ? `[OFFSET +${currencySymbol}${activeOffsetAmount.toFixed(2)} FROM ${enrichMerchant(selectedInflow.merchant).displayName.toUpperCase()}]`
-        : `[OFFSET +${currencySymbol}${activeOffsetAmount.toFixed(2)}]`
+        ? `[OFFSET +${currencySymbol}${dec(activeOffsetAmount, 2)} FROM ${enrichMerchant(selectedInflow.merchant).displayName.toUpperCase()}]`
+        : `[OFFSET +${currencySymbol}${dec(activeOffsetAmount, 2)}]`
 
       if (netAfterOffset <= 0.009) {
         const { error: delExpErr } = await supabase.from("tracker_expense").delete().eq("id", activeTx.id)
@@ -274,7 +274,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
           if (delInErr) throw delInErr
         }
 
-        toast.success(tr("Done. This expense now counts -{currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: netAfterOffset.toFixed(2) }))
+        toast.success(tr("Done. This expense now counts -{currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: dec(netAfterOffset, 2) }))
         setIsOffsetOpen(false)
       }
 
@@ -495,7 +495,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-foreground flex items-center gap-1.5">
                         <Scissors className="h-3.5 w-3.5" />{tr(" Split ")}{currencySymbol}
-                        {absAmount.toFixed(2)}
+                        {dec(absAmount, 2)}
                       </span>
                       <span
                         className={cn(
@@ -505,7 +505,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                       >
                         {Math.abs(splitRemaining) <= 0.01
                           ? tr("Balanced")
-                          : tr("Left: {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: splitRemaining.toFixed(2) })}
+                          : tr("Left: {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: dec(splitRemaining, 2) })}
                       </span>
                     </div>
 
@@ -638,7 +638,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                                 </div>
                                 <span className="text-xs font-mono font-bold text-emerald-400 shrink-0 num-tabular">
                                   +{currencySymbol}
-                                  {Math.abs(parseFloat(inflow.amount)).toFixed(2)}
+                                  {dec(Math.abs(parseFloat(inflow.amount)), 2)}
                                 </span>
                               </button>
                             )
@@ -670,7 +670,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         <span className="text-muted-foreground">{tr("New net spend")}</span>
                         <span className="font-mono font-bold text-foreground num-tabular">
                           -{currencySymbol}
-                          {netAfterOffset.toFixed(2)}
+                          {dec(netAfterOffset, 2)}
                         </span>
                       </div>
                     )}

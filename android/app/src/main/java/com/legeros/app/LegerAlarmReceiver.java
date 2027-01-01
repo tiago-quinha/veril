@@ -413,7 +413,7 @@ public class LegerAlarmReceiver extends BroadcastReceiver {
                             double ch = s.optDouble("change24h", 0.0);
                             if (!sym.isEmpty()) {
                                 if (summary.length() > 0) summary.append(", ");
-                                summary.append(sym).append(" (").append(ch >= 0 ? "+" : "").append(String.format(java.util.Locale.US, "%.1f", ch)).append("%)");
+                                summary.append(sym).append(" (").append(ch >= 0 ? "+" : "").append(String.format(new java.util.Locale("pt", "PT"), "%.1f", ch)).append("%)");
                             }
                         }
                     }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { cycleText, DEFAULT_LOCALE, resolveLocale, setLocale, t, translate } from "./i18n"
+import { cycleText, dec, DEFAULT_LOCALE, resolveLocale, setLocale, t, translate } from "./i18n"
 
 const pt = { "Save": "Guardar", "{count} days left": "Faltam {count} dias" }
 
@@ -50,5 +50,19 @@ describe("cycleText", () => {
     setLocale("en-GB")
     expect(cycleText("Cycle: 15 Dec - 14 Jan")).toBe("15 Dec - 14 Jan")
     setLocale(DEFAULT_LOCALE)
+  })
+})
+
+describe("dec", () => {
+  it("writes the cents with a comma in Portuguese, grouping only from ten thousand", () => {
+    expect(dec(29.4)).toBe("29,40")
+    expect(dec(1234.5)).toBe("1234,50")
+    expect(dec(16158, 0).replace(/\s/g, " ")).toBe("16 158")
+    expect(dec(0.945, 1)).toBe("0,9")
+  })
+
+  it("keeps the point in English", () => {
+    setLocale("en-GB")
+    expect(dec(29.4)).toBe("29.40")
   })
 })

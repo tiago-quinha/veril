@@ -1,4 +1,4 @@
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 /**
  * Deterministic Editorial Daily Briefing Engine (<1ms, 0 API tokens).
  * Turns raw cycle math into one calm, factual, context-aware sentence
@@ -131,7 +131,7 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
       ? parseFloat((remainingTargetRunway / (daysRemaining - 1)).toFixed(2))
       : safeDailySpend
 
-  const fmt = (n: number) => `${currencySymbol}${Math.abs(n).toFixed(2)}`
+  const fmt = (n: number) => `${currencySymbol}${dec(Math.abs(n), 2)}`
   const fmtInt = (n: number) => `${currencySymbol}${Math.round(Math.abs(n))}`
 
   // Historical / closed cycle view
@@ -190,8 +190,8 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
     const driver = topCategoryName ? tr(", led by {0}", { "0": topCategoryName }) : ""
     return {
       tone: "drift",
-      badgeLabel: tr("Pace {0}x", { "0": velocity.toFixed(2) }),
-      headline: tr("Spending pace is running ahead ({0}x){1}.", { "0": velocity.toFixed(2), "1": driver }),
+      badgeLabel: tr("Pace {0}x", { "0": dec(velocity, 2) }),
+      headline: tr("Spending pace is running ahead ({0}x){1}.", { "0": dec(velocity, 2), "1": driver }),
       subline: tr("Holding near {0}/d over the next {1} days restores your target close.", { "0": fmt(safeDailySpend), "1": daysRemaining }),
       safeDailySpend,
       projectedTomorrowIfClean,
@@ -241,7 +241,7 @@ export function buildCycleBriefing(input: BriefingInput): CycleBriefing {
   // Default: Calm steady state
   return {
     tone: "calm",
-    badgeLabel: tr("Pace {0}x", { "0": velocity.toFixed(2) }),
+    badgeLabel: tr("Pace {0}x", { "0": dec(velocity, 2) }),
     headline: tr("Day {0} of {1} · steady pace with {2}/d safe through payday.", { "0": daysElapsed, "1": totalDaysInCycle, "2": fmt(safeDailySpend) }),
     subline: nextBill
       ? tr("Next recurring debit: {0} ({1}) in {2}d · {3} spent today.", { "0": nextBill.merchant, "1": fmt(nextBill.amount), "2": nextBill.daysUntil, "3": fmt(todaySpend) })

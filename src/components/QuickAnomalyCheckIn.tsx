@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { PrivacyValue } from "@/components/ui/privacy-value"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 interface QuickAnomalyCheckInProps {
   expenses: any[]
@@ -147,7 +147,7 @@ export function QuickAnomalyCheckIn({
     persistDismiss(idStr)
     onTransactionUpdated({ ...candidate, is_anomaly: true })
     toast.success(tr("Marked as one-off"), {
-      description: tr("Excluded {currencySymbol}{v1} from daily forecast.", { currencySymbol: currencySymbol, v1: Math.abs(parseFloat(candidate.amount)).toFixed(2) }),
+      description: tr("Excluded {currencySymbol}{v1} from daily forecast.", { currencySymbol: currencySymbol, v1: dec(Math.abs(parseFloat(candidate.amount)), 2) }),
     })
 
     try {
@@ -189,7 +189,7 @@ export function QuickAnomalyCheckIn({
                 <p className="text-xs font-sans font-semibold text-foreground leading-snug truncate">
                   <PrivacyValue>
                     <span className="font-mono font-bold num-tabular">
-                      {currencySymbol}{Math.abs(parseFloat(candidate.amount)).toFixed(2)}
+                      {currencySymbol}{dec(Math.abs(parseFloat(candidate.amount)), 2)}
                     </span>
                   </PrivacyValue>{" "}
                   at <span className="uppercase">{candidate.merchant}</span>

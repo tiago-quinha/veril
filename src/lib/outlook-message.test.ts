@@ -10,7 +10,7 @@ describe("morningOutlook", () => {
   it("shows the dashboard's projected close and safe to spend", () => {
     const m = morningOutlook({ daysElapsed: 18, projectedEndBalance: 2115.19, safeDailySpend: 47.91 }, "€", "Europe/Lisbon", now)
     expect(m.title).toBe("🌅 Morning Outlook · Day 18 of cycle · Fri, Jan 1")
-    expect(m.body).toBe("Projected Close: €2115.19 · Safe to spend: €47.91/day")
+    expect(m.body).toBe("Projected Close: €2,115.19 · Safe to spend: €47.91/day")
   })
 
   it("keeps the minus sign when short", () => {

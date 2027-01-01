@@ -1,3 +1,4 @@
+import { dec } from "@/lib/i18n"
 import { NextResponse } from "next/server";
 import { generateAIContent } from "@/lib/ai-bridge";
 import { verifyAndConsumeQuota } from "@/lib/server-auth";
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         audit: {
-          executiveSummary: `Your recurring subscriptions total €${totalMonthlyCommitment.toFixed(2)}/mo (${commitmentRatio}% of net income). No anomalous leaks detected.`,
+          executiveSummary: `Your recurring subscriptions total €${dec(totalMonthlyCommitment, 2)}/mo (${commitmentRatio}% of net income). No anomalous leaks detected.`,
           estimatedAnnualSavings: 0,
           ghostRiskAlerts: [],
           arbitrageOpportunities: [],

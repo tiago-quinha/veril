@@ -9,7 +9,7 @@ import { useSystem } from "@/lib/SystemContext"
 import { parseFlexibleAmount } from "@/lib/csv-bank-parser"
 import { snapshotFor } from "@/lib/balance"
 import { cn } from "@/lib/utils"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 const field = "w-full h-11 px-3 rounded-[7px] surface-well border border-border text-base text-foreground outline-none focus:border-foreground/50"
 const primary = "w-full h-11 rounded-[7px] bg-foreground text-background text-sm font-bold disabled:opacity-50 cursor-pointer"
@@ -48,7 +48,7 @@ export interface EditableTransaction {
 export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTransaction; onClose: () => void; onSaved: () => void }) {
   const original = Number(tx.amount) || 0
   const [name, setName] = useState(tx.merchant || "")
-  const [amount, setAmount] = useState(Math.abs(original).toFixed(2))
+  const [amount, setAmount] = useState(dec(Math.abs(original)).replace(/\s/g, ""))
   const [income, setIncome] = useState(original > 0)
   const [date, setDate] = useState(tx.date.slice(0, 10))
   const [busy, setBusy] = useState(false)

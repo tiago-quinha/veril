@@ -1250,7 +1250,7 @@ export function SystemConfigView() {
                     <Button
                       onClick={upgradeToPro}
                       className="w-full sm:w-auto px-8 h-11 rounded-[8px] bg-emerald-500 hover:bg-emerald-600 text-black font-mono text-xs uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
-                    >{tr("Activate PRO · ")}{getProPrice(currency).formatted}/mo
+                    >{tr("Activate PRO · ")}{getProPrice(currency).formatted}{tr("/mo")}
                     </Button>
                   </div>
                 </div>

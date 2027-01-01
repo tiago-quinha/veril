@@ -20,7 +20,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, dec } from "@/lib/i18n"
 
 export interface TreemapAsset {
   id: string;
@@ -516,7 +516,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
               node.asset.asset_name.slice(0, 6)
             ).toUpperCase();
 
-            const absChangeStr = Math.abs(node.effectiveChange).toFixed(2);
+            const absChangeStr = dec(Math.abs(node.effectiveChange), 2);
 
             const isShortAndWide = node.h < 25;
             const isMicro = node.h < 16 || node.w < 15;
@@ -551,11 +551,11 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                       ? "flex flex-row items-center justify-center gap-2"
                       : "flex flex-col items-center justify-center text-center"
                   )}
-                  title={tr("{displaySymbol}: {v1}% weight · {Total}: {isPositive}{v4}%", { displaySymbol: displaySymbol, v1: node.allocationPct.toFixed(1), Total: colorMode === "24h" ? "24H" : "Total", isPositive: isPositive ? "+" : "", v4: node.effectiveChange.toFixed(2) })}
+                  title={tr("{displaySymbol}: {v1}% weight · {Total}: {isPositive}{v4}%", { displaySymbol: displaySymbol, v1: dec(node.allocationPct, 1), Total: colorMode === "24h" ? "24H" : "Total", isPositive: isPositive ? "+" : "", v4: dec(node.effectiveChange, 2) })}
                 >
                   {/* Allocation % Label in top right */}
                   <div className="absolute top-1 right-1.5 text-[8px] sm:text-[9px] font-mono font-bold text-foreground/70 opacity-60 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    {node.allocationPct.toFixed(1)}%
+                    {dec(node.allocationPct, 1)}%
                   </div>
 
                   {isShortAndWide ? (
@@ -687,17 +687,17 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                         </PrivacyValue>
                       </span>
                       <span className="text-[9px] text-muted-foreground font-mono font-bold">
-                        ({weightPct.toFixed(1)}%)
+                        ({dec(weightPct, 1)}%)
                       </span>
                     </div>
 
                     <div className="flex items-center justify-end gap-2 text-[9.5px] font-mono font-bold num-tabular">
                       <span className={cn(is24hPos ? "text-emerald-500" : "text-rose-500")}>
-                        {is24hPos ? "+" : ""}{item.change24h.toFixed(2)}% (24H)
+                        {is24hPos ? "+" : ""}{dec(item.change24h, 2)}% (24H)
                       </span>
                       <span className="text-muted-foreground/40">·</span>
                       <span className={cn(isTotalPos ? "text-emerald-500" : "text-rose-500")}>
-                        {isTotalPos ? "+" : ""}{item.totalPnlPct.toFixed(1)}{tr("% (ALL)")}</span>
+                        {isTotalPos ? "+" : ""}{dec(item.totalPnlPct, 1)}{tr("% (ALL)")}</span>
                     </div>
                   </div>
                 </div>

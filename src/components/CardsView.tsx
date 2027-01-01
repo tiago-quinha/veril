@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { appLabel, mainBalance, pendingSources, walletBalance, type Wallet } from "@/lib/wallets"
 import { cn } from "@/lib/utils"
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, dec } from "@/lib/i18n"
 
 const MAIN = "main"
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -213,7 +213,7 @@ export function CardsView() {
               <div className="flex items-center gap-2 shrink-0">
                 {t.is_anomaly && <Flame className="h-3.5 w-3.5 text-amber-400" aria-label={tr("One-off")} />}
                 <span className={cn("font-mono text-xs font-bold tracking-tight", t.amount > 0 && "text-emerald-500")}>
-                  <PrivacyValue>{t.amount < 0 ? "-" : "+"}{currencySymbol}{Math.abs(t.amount).toFixed(2)}</PrivacyValue>
+                  <PrivacyValue>{t.amount < 0 ? "-" : "+"}{currencySymbol}{dec(Math.abs(t.amount), 2)}</PrivacyValue>
                 </span>
               </div>
             </li>

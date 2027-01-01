@@ -1,3 +1,4 @@
+import { dec } from "./i18n"
 export const SUPPORTED_CURRENCIES: Record<string, { symbol: string; name: string }> = {
   EUR: { symbol: "€", name: "Euro (€)" },
   USD: { symbol: "$", name: "US Dollar ($)" },
@@ -21,9 +22,9 @@ export function getCurrencySymbol(currencyCode: string = "EUR"): string {
 
 export function formatCurrency(amount: number | string, currencyCode: string = "EUR", decimals: number = 2): string {
   const num = typeof amount === "string" ? parseFloat(amount) : amount;
-  if (isNaN(num)) return `${getCurrencySymbol(currencyCode)}0.00`;
+  if (isNaN(num)) return `${getCurrencySymbol(currencyCode)}${dec(0)}`;
   const symbol = getCurrencySymbol(currencyCode);
-  const formattedNum = Math.abs(num).toFixed(decimals);
+  const formattedNum = dec(Math.abs(num), decimals);
   return num < 0 ? `-${symbol}${formattedNum}` : `${symbol}${formattedNum}`;
 }
 
@@ -42,9 +43,9 @@ export function getProPrice(currencyCode: string = "EUR"): { amount: string; sym
   const symbol = getCurrencySymbol(currencyCode);
   const info = PRO_PRICING[currencyCode];
   if (info) {
-    return { amount: info.amount, symbol, formatted: `${symbol}${info.amount}` };
+    return { amount: info.amount, symbol, formatted: `${symbol}${info.amount.includes(".") ? dec(Number(info.amount)) : info.amount}` };
   }
-  return { amount: "4.99", symbol, formatted: `${symbol}4.99` };
+  return { amount: "4.99", symbol, formatted: `${symbol}${dec(4.99)}` };
 }
 
 export function formatDate(dateStr: string | Date, locale: string = "en-US"): string {

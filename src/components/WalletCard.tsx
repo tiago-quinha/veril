@@ -3,7 +3,7 @@
 import { motion } from "framer-motion"
 import { PrivacyValue } from "@/components/ui/privacy-value"
 import { cn } from "@/lib/utils"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 // Card finishes. Deliberately generic: no bank or network branding.
 export const CARD_STYLES: Record<string, { face: string; ink: "light" | "dark" }> = {
@@ -54,7 +54,7 @@ export function WalletCard({ name, last4, styleKey, balance, symbol, since, flip
   const style = cardStyle(styleKey)
   const ink = style.ink === "dark" ? "text-zinc-900" : "text-white"
   const face = "absolute inset-0 rounded-[18px] overflow-hidden border border-white/20 [backface-visibility:hidden]"
-  const money = <PrivacyValue>{balance < 0 ? "-" : ""}{symbol}{Math.abs(balance).toFixed(2)}</PrivacyValue>
+  const money = <PrivacyValue>{balance < 0 ? "-" : ""}{symbol}{dec(Math.abs(balance), 2)}</PrivacyValue>
 
   return (
     <div className="w-full aspect-[1.586] [perspective:1200px]">

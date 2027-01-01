@@ -70,7 +70,7 @@ import {
   MULTI_LANG_OUTFLOW_KW,
   MULTI_LANG_INFLOW_KW
 } from "@/lib/csv-bank-parser"
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, dec } from "@/lib/i18n"
 
 interface Category {
   id: number
@@ -2376,7 +2376,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         <TableCell className="text-right font-mono font-bold text-[11px] sm:text-xs md:text-sm px-1 sm:px-2">
                           <PrivacyValue>
                             {parseFloat(expense.amount.toString()) > 0 ? "+" : ""}
-                            {currencySymbol}{Math.abs(parseFloat(expense.amount.toString())).toFixed(2)}
+                            {currencySymbol}{dec(Math.abs(parseFloat(expense.amount.toString())), 2)}
                           </PrivacyValue>
                         </TableCell>
                         <TableCell className="hidden md:table-cell" onClick={(e) => e.stopPropagation()}>
@@ -2457,7 +2457,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           onSwipeRightToAI={() => {
                             const displayMerchant = enrichMerchant(expense.merchant).displayName
                             const amtNum = parseFloat(expense.amount.toString())
-                            const formattedAmt = `${amtNum < 0 ? "-" : "+"}${currencySymbol}${Math.abs(amtNum).toFixed(2)}`
+                            const formattedAmt = `${amtNum < 0 ? "-" : "+"}${currencySymbol}${dec(Math.abs(amtNum), 2)}`
                             const dateStr = new Date(expense.date).toLocaleDateString(getLocale(), {
                               day: "2-digit",
                               month: "short",
@@ -2999,26 +2999,26 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           <div className="grid grid-cols-2 sm:grid-cols-4 rounded-[10px] overflow-hidden border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] divide-y sm:divide-y-0 sm:divide-x divide-border dark:divide-white/[0.08]">
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">{tr("Starting Balance")}</span>
-                              <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-foreground">{currencySymbol}{parsedData.startBalance.toFixed(2)}</p>
+                              <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-foreground">{currencySymbol}{dec(parsedData.startBalance, 2)}</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-emerald-500 uppercase tracking-wider">{tr("Total Income")}</span>
                               <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-emerald-500">
-                                +{currencySymbol}{totalInflow.toFixed(2)}
+                                +{currencySymbol}{dec(totalInflow, 2)}
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">{inflows.length} items</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-destructive uppercase tracking-wider">{tr("Total Expenses")}</span>
                               <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-destructive">
-                                -{currencySymbol}{totalOutflow.toFixed(2)}
+                                -{currencySymbol}{dec(totalOutflow, 2)}
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">{outflows.length} items</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">{tr("Net Cash Flow")}</span>
                               <p className={cn("text-xl sm:text-2xl font-mono font-bold tracking-tight", netFlow >= 0 ? "text-emerald-500" : "text-destructive")}>
-                                {netFlow >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(netFlow).toFixed(2)}
+                                {netFlow >= 0 ? "+" : "-"}{currencySymbol}{dec(Math.abs(netFlow), 2)}
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">
                                 {checkedTxs.length}/{parsedData.transactions.length} selected
@@ -3113,7 +3113,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                       </Select>
                                     </td>
                                     <td className={cn("text-right font-mono text-[9px] sm:text-[10px] font-bold p-1.5 whitespace-nowrap", tx.amount > 0 ? "text-emerald-500" : "text-foreground")}>
-                                      {tx.amount > 0 ? "+" : "-"}{currencySymbol}{Math.abs(tx.amount).toFixed(2)}
+                                      {tx.amount > 0 ? "+" : "-"}{currencySymbol}{dec(Math.abs(tx.amount), 2)}
                                     </td>
                                   </tr>
                                 ))}

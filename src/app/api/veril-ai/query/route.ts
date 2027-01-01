@@ -305,7 +305,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const replyLanguage = resolveLocale(profileData?.language).startsWith("pt") ? "Reply in European Portuguese (pt-PT)." : "Reply in English.";
+    const replyLanguage = resolveLocale(profileData?.language).startsWith("pt") ? "Reply in European Portuguese (pt-PT). Write amounts with a decimal comma (29,40), whatever the data below uses." : "Reply in English.";
 
     const prompt = `
       You are Veril AI, the private financial intelligence engine and full-spectrum CFO for ${name}.

@@ -27,7 +27,7 @@ import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
 import { cn } from "@/lib/utils"
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, dec } from "@/lib/i18n"
 
 interface UnnamedTransactionResolverProps {
   expenses: any[]
@@ -514,7 +514,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                   <span className="font-bold text-foreground">
                     {!isUnnamedTransaction(reviewQueue[0]) && `${enrichMerchant(reviewQueue[0].merchant).displayName} `}
                     -{currencySymbol}
-                    {Math.abs(parseFloat(reviewQueue[0].amount)).toFixed(2)}
+                    {dec(Math.abs(parseFloat(reviewQueue[0].amount)), 2)}
                     {" · "}
                     {new Date(reviewQueue[0].date).toLocaleDateString(getLocale(), { day: "2-digit", month: "short" })}
                   </span>

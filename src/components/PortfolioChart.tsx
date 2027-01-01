@@ -13,7 +13,7 @@ import {
   prepareGeometryPoints,
 } from "@/lib/chart-morph"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, dec } from "@/lib/i18n"
 
 export const PORTFOLIO_LINE_COLORS = [
   "#ffffff",
@@ -576,7 +576,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                       {activePoint.dayReturnPct != null && !isNaN(activePoint.dayReturnPct) && (
                         <span className="text-[7.5px] font-normal ml-0.5">
                           ({activePoint.dayReturnPct >= 0 ? "+" : ""}
-                          {activePoint.dayReturnPct.toFixed(1)}%)
+                          {dec(activePoint.dayReturnPct, 1)}%)
                         </span>
                       )}
                     </div>
@@ -597,7 +597,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                       {activePoint.invested > 0 && (
                         <span className="text-[7.5px] font-normal ml-0.5">
                           ({activePoint.gainLoss >= 0 ? "+" : ""}
-                          {((activePoint.gainLoss / activePoint.invested) * 100).toFixed(1)}%)
+                          {dec(((activePoint.gainLoss / activePoint.invested) * 100), 1)}%)
                         </span>
                       )}
                     </div>
