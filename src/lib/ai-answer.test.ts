@@ -55,6 +55,11 @@ describe("usableActions", () => {
     const ok = { type: "set_budget", payload: { categoryId: 1, amount: 100 } }
     expect(usableActions([ok, { type: "nope" }])).toEqual([ok])
   })
+  it("drops a card whose before and after are the same", () => {
+    const same = { type: "set_budget", before: "€170,00/mês", after: "€170,00 /mês", payload: { categoryId: 1, amount: 170 } }
+    const lower = { ...same, after: "€150,00/mês", payload: { categoryId: 1, amount: 150 } }
+    expect(usableActions([same, lower])).toEqual([lower])
+  })
   it("accepts no actions at all", () => {
     expect(usableActions(null)).toBeNull()
   })

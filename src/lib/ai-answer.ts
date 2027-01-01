@@ -67,6 +67,9 @@ export function usableActions<T>(actions: T[] | null | undefined): T[] | null {
     const needs = NEEDS[action?.type]
     const payload = action?.payload
     if (!needs || !payload) return false
+    // A card that changes nothing is not worth a tap
+    const plain = (v: unknown) => String(v).replace(/\s+/g, "").toLowerCase()
+    if (given(action.before) && given(action.after) && plain(action.before) === plain(action.after)) return false
     if (action.type === "update_targets") return TARGETS.some(k => given(payload[k]))
     return needs.every(k => given(payload[k]))
   })

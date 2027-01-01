@@ -269,8 +269,9 @@ export async function POST(request: Request) {
       if (yapLvl === "concise") {
         yapLevelInstruction = `
         AI VERBOSITY CONFIGURATION: [CONCISE MODE]
-        - Keep your response extremely brief, concise, and direct to the point.
-        - Do not yap. Limit your response to 1-2 paragraphs max, or a single table/bulleted list.
+        - These length rules replace every instruction about being exhaustive, complete or detailed, and the domain audit protocols.
+        - Answer in 2 to 4 short sentences, one paragraph: the figure asked for, then the one comparison or fact that helps most.
+        - No headers, no lists, no tables, and set "metrics" to null.
         `;
       } else if (yapLvl === "verbose") {
         yapLevelInstruction = `
@@ -411,6 +412,9 @@ export async function POST(request: Request) {
       - Never state a saving or effect in money that is not in the data.
       - Questions about how they are doing in general are about the FULL HISTORY BY MONTH: start by saying whether the recent months are better or worse than the earlier ones, using the two AVERAGE PER MONTH lines, not only the current cycle. Early in a cycle, little budget used means nothing.
       - Offer "actions" only when the person asked you to change something in the app.
+      - A + or - in front of an amount or percentage colours it green or red, so use a sign only for money gained or lost (income, spending, surplus, deficit, profit). Never sign a difference against a budget or an earlier period: say it in words ("34,34 below the limit", "7,8% less than November").
+      - A metric's "tone" says whether it is good for the person: spending less or being under a limit is "positive".
+      - Do not make up scores or ratios of your own, such as a "budget efficiency".
 
       YOUR TASK:
       1. Deliver a sharp, highly intelligent, data-dense, and quantitative response that answers the user's inquiry directly.
@@ -549,6 +553,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ...parsedRes,
         actions: usableActions(parsedRes.actions),
+        ...(hasActivePro(profileData) && profileData?.ai_yap_level === "concise" ? { metrics: null } : {}),
         webSearched: webSourcesList.length > 0,
         webSearchQuery: webSearchQuery || null,
         webSources: webSourcesList,
