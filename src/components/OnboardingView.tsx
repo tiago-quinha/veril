@@ -78,6 +78,7 @@ export function OnboardingView() {
   const [currentBalance, setCurrentBalance] = useState("")
   const [paycheckFrequency, setPaycheckFrequency] = useState<"monthly" | "biweekly" | "weekly" | "calendar">("monthly")
   const [targetSpend, setTargetSpend] = useState("")
+  const [salaryKeyword, setSalaryKeyword] = useState("")
 
   // Step 2: Going-Forward Auto-Capture (Consent-First Android Notifications / iOS Apple Pay / Manual)
   const [deviceOs, setDeviceOs] = useState<"ios" | "android">("android")
@@ -245,7 +246,7 @@ export function OnboardingView() {
       await supabase
         .from("profiles")
         .update({
-          paycheck_keyword: isCal ? "MONTHLY" : "SALARY",
+          paycheck_keyword: isCal ? "MONTHLY" : salaryKeyword.trim() || "SALARY",
           paycheck_frequency: paycheckFrequency,
           ...(parsedSpend > 0 ? { target_monthly_spend: parsedSpend } : {}),
           ai_yap_level: "standard",
@@ -489,6 +490,27 @@ export function OnboardingView() {
                     })}
                   </div>
                 </div>
+
+                {/* Salary keyword: new cycles start on the transaction that contains it */}
+                {paycheckFrequency !== "calendar" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="salary-keyword" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                      Salary Keyword
+                    </Label>
+                    <Input
+                      id="salary-keyword"
+                      required
+                      maxLength={40}
+                      placeholder="e.g. ORDENADO or your employer's name"
+                      value={salaryKeyword}
+                      onChange={(e) => setSalaryKeyword(e.target.value)}
+                      className="h-11 px-3.5 text-sm font-mono font-semibold rounded-[10px] surface-instrument border-border/70"
+                    />
+                    <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+                      A word from the description of your salary in the bank. Each time it shows up, a new cycle starts.
+                    </p>
+                  </div>
+                )}
 
                 {/* Optional Monthly Spend Target */}
                 <div className="space-y-1.5">
