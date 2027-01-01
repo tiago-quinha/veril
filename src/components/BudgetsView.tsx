@@ -10,12 +10,12 @@ import { CycleMobileBar } from "@/components/ui/cycle-mobile-bar"
 import { SwipeCycleWrapper } from "@/components/ui/swipe-cycle-wrapper"
 import { Skeleton } from "@/components/ui/skeleton"
 import BudgetsLoading from "@/app/budgets/loading"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
-import { Save, ChevronLeft, ChevronRight, Landmark, Plus, Edit2, Check, X, PiggyBank, PieChart, Trash2, RotateCw, Minus, Wallet, Calendar } from "lucide-react"
+import { Save, ChevronLeft, ChevronRight, Landmark, Plus, Edit2, X, PiggyBank, PieChart, Trash2, RotateCw, Minus, Wallet, Calendar } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 import { Tilt } from "@/components/unlumen-ui/tilt"
@@ -29,6 +29,7 @@ import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { useSystem } from "@/lib/SystemContext"
 import { t as tr, cycleText, dec } from "@/lib/i18n"
+import { BUDGET_PALETTE, budgetColors } from "@/lib/budget-colors"
 
 export interface CashPocket {
   id: string
@@ -325,10 +326,42 @@ export function BudgetsView({
 
   // New Budget Targets state
   const [isAdding, setIsAdding] = useState(false)
-  const [activeEditingId, setActiveEditingId] = useState<string | null>(null)
+  const [editingCat, setEditingCat] = useState<any | null>(null)
+  const budgetDragControls = useDragControls()
   const [newCatName, setNewCatName] = useState("")
   const [newCatLimit, setNewCatLimit] = useState("")
-  const [newCatColor, setNewCatColor] = useState("#3357FF") // Default Neon Blue
+  const [newCatColor, setNewCatColor] = useState(BUDGET_PALETTE[0])
+  const colorByCat = useMemo(() => budgetColors(categories), [categories])
+  const isDrawerOpen = isAdding || editingCat !== null
+
+  const closeDrawer = () => {
+    setIsAdding(false)
+    setEditingCat(null)
+  }
+
+  const openCreateDrawer = () => {
+    const used = new Set(Object.values(colorByCat).map(c => c.toUpperCase()))
+    setNewCatName("")
+    setNewCatLimit("")
+    setNewCatColor(BUDGET_PALETTE.find(c => !used.has(c)) || BUDGET_PALETTE[0])
+    setEditingCat(null)
+    setIsAdding(true)
+  }
+
+  const openEditDrawer = (cat: any, amount: number) => {
+    handleBudgetChange(cat.id, amount.toString())
+    setIsAdding(false)
+    setEditingCat(cat)
+  }
+
+  useEffect(() => {
+    if (!isDrawerOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeDrawer()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [isDrawerOpen])
 
   const handleAddBudget = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -469,6 +502,7 @@ export function BudgetsView({
       toast.error(tr("Budget amount exceeds realistic limits (max €1,000,000)."))
       return
     }
+    setEditingCat(null)
     const existingBudget = budgets.find(b => String(b.category_id) === String(categoryId) && b.month === (cycleMonth + 1) && b.year === cycleYear)
 
     // Save previous state to revert on failure
@@ -576,85 +610,19 @@ export function BudgetsView({
 
       <div className="grid gap-3.5 md:gap-5 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 pb-6 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
         {/* Create Target Vector Card — compact horizontal bar on mobile, tall card on desktop */}
-        {!isAdding ? (
-          <button 
-            onClick={() => setIsAdding(true)}
-            className={cn(
-              "border border-dashed border-border hover:border-foreground/40 hover:bg-secondary/10 transition-all p-4 md:p-10 flex-row md:flex-col items-center justify-center gap-3 md:gap-0 text-left md:text-center cursor-pointer min-h-[64px] md:min-h-[200px] rounded-[10px] group",
-              categories.length > 0 ? "hidden md:flex" : "flex"
-            )}
-          >
-            <Plus className="h-5 w-5 md:h-8 md:w-8 text-muted-foreground group-hover:text-foreground group-hover:scale-110 transition-all md:mb-3 shrink-0" />
-            <div>
-              <span className="text-xs font-bold uppercase tracking-widest font-mono block">{tr("Create Budget Target")}</span>
-              <span className="text-[9px] text-muted-foreground uppercase mt-0.5 block">{tr("Add new category limit")}</span>
-            </div>
-          </button>
-        ) : (
-          <Card className="border-border ledger-border bg-card relative overflow-hidden flex flex-col group min-h-[220px]">
-            <CardHeader className="p-4 sm:p-5 pb-2.5">
-              <CardTitle className="text-sm font-bold uppercase tracking-widest flex items-center justify-between">
-                <span>{tr("New Budget")}</span>
-                <button onClick={() => setIsAdding(false)} className="text-muted-foreground hover:text-foreground text-xs uppercase font-mono">{tr("Cancel")}</button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 sm:p-5 pt-0 flex-1 space-y-3">
-              <form onSubmit={handleAddBudget} className="space-y-4">
-                <div className="space-y-1">
-                  <Label htmlFor="newCatName" className="text-[9px] font-mono uppercase text-muted-foreground">{tr("Category Name")}</Label>
-                  <Input 
-                    id="newCatName"
-                    placeholder={tr("e.g. Subscriptions")}
-                    value={newCatName}
-                    onChange={(e) => setNewCatName(e.target.value)}
-                    required
-                    className="h-9 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="newCatLimit" className="text-[9px] font-mono uppercase text-muted-foreground">{tr("Monthly Limit (")}{currencySymbol})</Label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">{currencySymbol}</span>
-                    <Input 
-                      id="newCatLimit"
-                      type="number"
-                      step="0.01"
-                      inputMode="decimal"
-                      pattern="[0-9]*"
-                      placeholder="100.00"
-                      value={newCatLimit}
-                      onChange={(e) => setNewCatLimit(e.target.value)}
-                      required
-                      className="pl-7 h-9 text-xs"
-                    />
-                  </div>
-                </div>
-
-                {/* Accent selection */}
-                <div className="space-y-1.5">
-                  <Label className="text-[9px] font-mono uppercase text-muted-foreground">{tr("Color")}</Label>
-                  <div className="flex gap-2.5">
-                    {["#3357FF", "#8B5CF6", "#10B981", "#F59E0B", "#F43F5E", "#64748B"].map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setNewCatColor(color)}
-                        className={cn(
-                          "w-5 h-5 rounded-full border transition-transform",
-                          newCatColor === color ? "scale-125 border-foreground" : "border-transparent opacity-80"
-                        )}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <Button type="submit" className="w-full h-9 uppercase font-mono text-[9px] tracking-wider font-bold">{tr("Initialize Target")}</Button>
-              </form>
-            </CardContent>
-          </Card>
-        )}
+        <button 
+          onClick={openCreateDrawer}
+          className={cn(
+            "border border-dashed border-border hover:border-foreground/40 hover:bg-secondary/10 transition-all p-4 md:p-10 flex-row md:flex-col items-center justify-center gap-3 md:gap-0 text-left md:text-center cursor-pointer min-h-[64px] md:min-h-[200px] rounded-[10px] group",
+            categories.length > 0 ? "hidden md:flex" : "flex"
+          )}
+        >
+          <Plus className="h-5 w-5 md:h-8 md:w-8 text-muted-foreground group-hover:text-foreground group-hover:scale-110 transition-all md:mb-3 shrink-0" />
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest font-mono block">{tr("Create Budget Target")}</span>
+            <span className="text-[9px] text-muted-foreground uppercase mt-0.5 block">{tr("Add new category limit")}</span>
+          </div>
+        </button>
 
         {categories.map((cat) => {
           const cycleBudget = budgets.find(b => b.category_id === cat.id && b.month === cycleMonth + 1 && b.year === cycleYear)
@@ -694,16 +662,16 @@ export function BudgetsView({
           
           const isOverBudget = !isProfitable && netSpent > effectiveLimit && effectiveLimit > 0
 
-          const isEditing = activeEditingId === cat.id
+          const color = colorByCat[String(cat.id)]
 
           return (
-            <Tilt key={cat.id} rotationFactor={5} className="relative overflow-hidden flex flex-col group transition-shadow hover:shadow-lg md:min-h-[210px]">
+            <Tilt key={cat.id} rotationFactor={5} style={isOverBudget ? { borderColor: "rgba(244, 63, 94, 0.55)" } : undefined} className="relative overflow-hidden flex flex-col group transition-shadow hover:shadow-lg md:min-h-[210px]">
               <CardHeader className="p-4 sm:p-6 pb-2.5 z-10">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 min-w-0">
                     <div 
                       className="h-3 w-3 rounded-full shrink-0" 
-                      style={{ backgroundColor: cat.color }} 
+                      style={{ backgroundColor: color, boxShadow: `0 0 0 3px color-mix(in srgb, ${color} 22%, transparent)` }} 
                     />
                     <CardTitle className="text-xs sm:text-sm font-bold uppercase tracking-tight truncate font-sans text-foreground">
                       {cat.name}
@@ -767,81 +735,27 @@ export function BudgetsView({
                   </div>
 
                   <div 
-                    onClick={() => !isEditing && setActiveEditingId(cat.id)}
-                    className={cn(
-                      "flex justify-between items-center text-xs font-mono border-b border-border/50 pb-2",
-                      !isEditing && "cursor-pointer group/limit hover:border-foreground/40 transition-colors select-none"
-                    )}
-                    title={!isEditing ? tr("Tap to edit budget limit") : undefined}
+                    onClick={() => openEditDrawer(cat, budgetAmount)}
+                    className="flex justify-between items-center text-xs font-mono border-b border-border/50 pb-2 cursor-pointer group/limit hover:border-foreground/40 transition-colors select-none"
+                    title={tr("Tap to edit budget limit")}
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="text-muted-foreground uppercase text-[10px] tracking-wider font-semibold group-hover/limit:text-foreground transition-colors">
                         {rolloverCarry > 0 ? tr("Effective Limit") : tr("Budget Limit")}
                       </span>
-                      {!isEditing && (
-                        <Edit2 className="h-3 w-3 text-muted-foreground/60 opacity-55 md:opacity-0 group-hover/limit:opacity-100 transition-opacity" />
-                      )}
+                      <Edit2 className="h-3 w-3 text-muted-foreground/60 opacity-55 md:opacity-0 group-hover/limit:opacity-100 transition-opacity" />
                     </div>
 
-                    {!isEditing ? (
-                      <div className="text-right">
-                        <span className="font-bold tabular-nums text-foreground group-hover/limit:underline decoration-dotted">
-                          <PrivacyValue>{currencySymbol}{dec(effectiveLimit, 2)}</PrivacyValue>
+                    <div className="text-right">
+                      <span className="font-bold tabular-nums text-foreground group-hover/limit:underline decoration-dotted">
+                        <PrivacyValue>{currencySymbol}{dec(effectiveLimit, 2)}</PrivacyValue>
+                      </span>
+                      {rolloverCarry > 0 && (
+                        <span className="block text-[9px] text-emerald-400 font-mono">
+                          +{currencySymbol}{dec(rolloverCarry, 0)} rollover
                         </span>
-                        {rolloverCarry > 0 && (
-                          <span className="block text-[9px] text-emerald-400 font-mono">
-                            +{currencySymbol}{dec(rolloverCarry, 0)} rollover
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <form 
-                        onSubmit={(e) => {
-                          e.preventDefault()
-                          handleSaveBudget(cat.id)
-                          setActiveEditingId(null)
-                        }}
-                        className="flex items-center gap-1.5"
-                      >
-                        <div className="relative flex items-center">
-                          <span className="text-muted-foreground text-xs font-mono select-none mr-0.5">{currencySymbol}</span>
-                          <input
-                            type="number"
-                            step="any"
-                            inputMode="decimal"
-                            pattern="[0-9]*"
-                            className="w-20 h-7 px-1.5 text-right text-xs font-mono font-bold rounded-[6px] tabular-nums bg-secondary/50 border border-foreground/50 focus:border-foreground focus:outline-none text-foreground"
-                            value={editingBudgets[cat.id]}
-                            onChange={(e) => handleBudgetChange(cat.id, e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Escape') {
-                                handleBudgetChange(cat.id, budgetAmount.toString())
-                                setActiveEditingId(null)
-                              }
-                            }}
-                            autoFocus
-                          />
-                        </div>
-                        <button 
-                          type="submit"
-                          className="h-7 w-7 rounded-[6px] border border-border bg-card hover:bg-emerald-500/20 hover:text-emerald-500 hover:border-emerald-500/40 flex items-center justify-center cursor-pointer transition-colors"
-                          title={tr("Save")}
-                        >
-                          <Check className="h-3 w-3" />
-                        </button>
-                        <button 
-                          type="button"
-                          className="h-7 w-7 rounded-[6px] border border-border bg-card hover:bg-destructive/20 hover:text-destructive flex items-center justify-center cursor-pointer transition-colors"
-                          onClick={() => {
-                            handleBudgetChange(cat.id, budgetAmount.toString())
-                            setActiveEditingId(null)
-                          }}
-                          title={tr("Cancel")}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </form>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -860,8 +774,13 @@ export function BudgetsView({
                       />
                     ) : (
                       <div 
-                        className={cn("h-full rounded-full transition-all duration-500", isOverBudget ? "bg-rose-500" : "bg-foreground/85")}
-                        style={{ width: `${Math.min(100, progressPercent)}%` }}
+                        className={cn("h-full rounded-full transition-all duration-500", isOverBudget && "bg-rose-500")}
+                        style={{
+                          width: `${Math.min(100, progressPercent)}%`,
+                          ...(isOverBudget
+                            ? { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 4px, rgba(0,0,0,0.35) 4px 7px)" }
+                            : { backgroundColor: color }),
+                        }}
                       />
                     )}
                   </div>
@@ -880,16 +799,157 @@ export function BudgetsView({
         type="button"
         onClick={() => {
           triggerHapticImpact()
-          setIsAdding(true)
-          if (typeof window !== "undefined") {
-            window.scrollTo({ top: 0, behavior: "smooth" })
-          }
+          openCreateDrawer()
         }}
         aria-label={tr("New budget target")}
         className="md:hidden fixed bottom-[calc(6.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] right-4 z-[99985] h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
       >
         <Plus className="h-5 w-5 stroke-[2.5]" />
       </button>
+
+      {/* Native Draggable Bottom Drawer for Create/Edit Budget */}
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {isDrawerOpen && (
+              <motion.div
+                key="budget-drawer-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                onClick={closeDrawer}
+                // Portal events still bubble in React: keep them away from the cycle swipe
+                onTouchStart={(e) => e.stopPropagation()}
+                className="fixed inset-0 z-[100020] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+              >
+                <motion.div
+                  key="budget-drawer-sheet"
+                  initial={{ y: "100%", opacity: 0.96 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: "100%", opacity: 0 }}
+                  transition={{ duration: 0.36, ease: BLENDER_EASE }}
+                  drag="y"
+                  dragListener={false}
+                  dragControls={budgetDragControls}
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0, bottom: 0.55 }}
+                  onDragEnd={(_, info) => {
+                    if (info.offset.y > 85 || info.velocity.y > 260) {
+                      closeDrawer()
+                    }
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-md bg-popover dark:bg-[#101015] border-t sm:border border-border dark:border-white/[0.12] rounded-t-2xl sm:rounded-2xl shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[88dvh]"
+                >
+                  <div
+                    onPointerDown={(e) => budgetDragControls.start(e)}
+                    className="w-full flex justify-center pt-2.5 pb-1.5 cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
+                  >
+                    <div className="w-12 h-1 bg-foreground/20 dark:bg-white/[0.22] rounded-full" />
+                  </div>
+
+                  <div className="px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+                    <div className="min-w-0">
+                      <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
+                        {editingCat ? tr("Edit Budget") : tr("New Budget")}
+                      </h3>
+                      {editingCat ? (
+                        <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-sans mt-0.5">
+                          <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: colorByCat[String(editingCat.id)] }} />
+                          <span className="truncate">{editingCat.name}</span>
+                        </p>
+                      ) : (
+                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Set a spending limit for a new category.")}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={closeDrawer}
+                      aria-label={tr("Cancel")}
+                      className="h-9 w-9 shrink-0 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                    </button>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      if (editingCat) {
+                        e.preventDefault()
+                        handleSaveBudget(editingCat.id)
+                      } else {
+                        handleAddBudget(e)
+                      }
+                    }}
+                    className="p-5 space-y-4 overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+                  >
+                    {!editingCat && (
+                      <div className="space-y-1.5">
+                        <Label htmlFor="newCatName" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Category Name")}</Label>
+                        <Input
+                          id="newCatName"
+                          placeholder={tr("e.g. Subscriptions")}
+                          value={newCatName}
+                          onChange={(e) => setNewCatName(e.target.value)}
+                          required
+                          className="h-10 rounded-[8px] bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="budgetLimit" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Monthly Limit (")}{currencySymbol})</Label>
+                      <Input
+                        id="budgetLimit"
+                        type="number"
+                        step={editingCat ? "any" : "0.01"}
+                        inputMode="decimal"
+                        placeholder="100.00"
+                        value={editingCat ? (editingBudgets[editingCat.id] ?? "") : newCatLimit}
+                        onChange={(e) => editingCat ? handleBudgetChange(editingCat.id, e.target.value) : setNewCatLimit(e.target.value)}
+                        required={!editingCat}
+                        className="h-10 rounded-[8px] bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs font-mono"
+                      />
+                    </div>
+
+                    {!editingCat && (
+                      <div className="space-y-1.5">
+                        <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Color")}</Label>
+                        <div className="flex flex-wrap gap-2.5">
+                          {BUDGET_PALETTE.map((c) => (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() => setNewCatColor(c)}
+                              aria-pressed={newCatColor === c}
+                              aria-label={c}
+                              className={cn(
+                                "h-6 w-6 rounded-full border transition-transform cursor-pointer",
+                                newCatColor === c
+                                  ? "scale-125 border-foreground ring-2 ring-foreground/30"
+                                  : "border-transparent opacity-75"
+                              )}
+                              style={{ backgroundColor: c }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <Button
+                      type="submit"
+                      className="w-full h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 font-mono text-xs font-bold uppercase tracking-wider cursor-pointer"
+                    >
+                      {editingCat ? tr("Save Changes") : tr("Initialize Target")}
+                    </Button>
+                  </form>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
 
       {/* Mobile sticky cycle nav bar (above bottom nav) */}
       <CycleMobileBar

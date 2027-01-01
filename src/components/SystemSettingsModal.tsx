@@ -25,6 +25,7 @@ import { AdvancedSection } from "@/components/ui/advanced-section"
 import { cn } from "@/lib/utils"
 import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
+import { RulesManager } from "@/components/RulesManager"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CancelProModal } from "@/components/CancelProModal"
 import { DeviceSyncManager } from "@/components/DeviceSyncManager"
@@ -146,9 +147,6 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   const [selectedHabits, setSelectedHabits] = useState<string[]>(["groceries", "dining", "transport"])
   const [isSeeding, setIsSeeding] = useState(false)
   const [existingRules, setExistingRules] = useState<any[]>([])
-  const [newRuleKw, setNewRuleKw] = useState("")
-  const [newRuleCat, setNewRuleCat] = useState("")
-  const [ruleSearchQuery, setRuleSearchQuery] = useState("")
   const [categories, setCategories] = useState<any[]>([])
   const [isPingingAI, setIsPingingAI] = useState(false)
 
@@ -404,20 +402,17 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     refreshData()
   }
 
-  const handleAddRule = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newRuleKw || !newRuleCat) return
+  const handleAddRule = async (keyword: string, categoryId: string) => {
+    if (!keyword || !categoryId) return
 
-    const trimmedKw = newRuleKw.trim()
-    const catId = parseInt(newRuleCat)
+    const trimmedKw = keyword.trim()
+    const catId = parseInt(categoryId)
     const tempId = Date.now()
 
     const tempRule = { id: tempId, keyword: trimmedKw, category_id: catId }
     const previousRules = [...existingRules]
 
     setExistingRules(prev => [...prev, tempRule])
-    setNewRuleKw("")
-    setNewRuleCat("")
     toast.success(tr("Rule registered: \"{trimmedKw}\"", { trimmedKw: trimmedKw }))
 
     const { data, error } = await supabase
@@ -438,8 +433,23 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     }
   }
 
-  const handleDeleteRule = async (id: number) => {
-    if (!window.confirm("Delete this categorization rule?")) return
+  const handleUpdateRule = async (id: number | string, keyword: string, categoryId: string) => {
+    const changes = { keyword: keyword.trim(), category_id: parseInt(categoryId) }
+    const previousRules = [...existingRules]
+    setExistingRules(prev => prev.map(r => r.id === id ? { ...r, ...changes } : r))
+
+    // select() so that an update that matched no row is not reported as saved
+    const { data, error } = await supabase.from("merchant_rules").update(changes).eq("id", id).select()
+    if (error || !data?.length) {
+      setExistingRules(previousRules)
+      toast.error(tr("Failed to update rule"))
+      return
+    }
+    toast.success(tr("Rule updated"))
+  }
+
+  const handleDeleteRule = async (id: number | string) => {
+    if (!window.confirm(tr("Delete this categorization rule?"))) return
 
     const previousRules = [...existingRules]
     setExistingRules(existingRules.filter(r => r.id !== id))
@@ -584,13 +594,6 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
       if (fileInputRef.current) fileInputRef.current.value = ""
     }
   }
-
-  const filteredRules = existingRules.filter(r => {
-    if (!ruleSearchQuery.trim()) return true
-    const q = ruleSearchQuery.toLowerCase()
-    const cat = categories.find(c => c.id === r.category_id)
-    return r.keyword.toLowerCase().includes(q) || cat?.name.toLowerCase().includes(q)
-  })
 
   return (
     <AnimatePresence>
@@ -1154,10 +1157,16 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
             {/* TAB 3: HABITS & MERCHANT RULES */}
             <TabsContent value="habits" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
-              <div className="p-4 surface-instrument rounded-[10px] space-y-4">
-                <div className="space-y-2">
-                  <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">{tr("1. Pre-built Spending Habit Clusters")}</span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <RulesManager
+                rules={existingRules}
+                categories={categories}
+                onAdd={handleAddRule}
+                onUpdate={handleUpdateRule}
+                onDelete={handleDeleteRule}
+              />
+
+              <AdvancedSection label={tr("Ready-made rule packs")}>
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
                     {HABIT_PRESETS.map((preset) => {
                       const isSelected = selectedHabits.includes(preset.id)
                       return (
@@ -1170,7 +1179,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           )}
                         >
                           <div className="flex items-start justify-between gap-1">
-                            <span className="font-bold uppercase tracking-wider text-[10px] font-mono text-foreground">{preset.name}</span>
+                            <span className="font-bold uppercase tracking-wider text-[10px] font-mono text-foreground">{tr(preset.name)}</span>
                             <div className={cn("w-4 h-4 rounded-[4px] flex items-center justify-center border shrink-0", isSelected ? "bg-foreground text-background border-foreground" : "border-border dark:border-white/[0.15] bg-background/80")}>
                               {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                             </div>
@@ -1194,97 +1203,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       {isSeeding ? tr("Adding...") : tr("Add {length} Clusters", { length: selectedHabits.length })}
                     </Button>
                   </div>
-                </div>
-
-                <div className="border-t border-border dark:border-white/[0.08] pt-4 space-y-3">
-                  <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">{tr("2. Register Custom Merchant Rule")}</span>
-                  <form onSubmit={handleAddRule} className="flex flex-col sm:flex-row gap-2">
-                    <Input
-                      placeholder={tr("Merchant Keyword (e.g. UBER, APPLE)")}
-                      value={newRuleKw}
-                      onChange={(e) => setNewRuleKw(e.target.value)}
-                      className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-border dark:border-white/[0.1] uppercase font-mono w-full sm:flex-1"
-                    />
-                    <div className="w-full sm:w-48">
-                      <Select value={newRuleCat || "none"} onValueChange={(val) => setNewRuleCat(val === "none" ? "" : (val || ""))}>
-                        <SelectTrigger className="px-3 h-10 w-full">
-                          {newRuleCat ? (
-                            (() => {
-                              const cat = categories.find(c => c.id.toString() === newRuleCat)
-                              if (!cat) return <span>{tr("SELECT CATEGORY...")}</span>
-                              return (
-                                <div className="flex items-center gap-2 overflow-hidden">
-                                  <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                  <span className="truncate">{cat.name}</span>
-                                </div>
-                              )
-                            })()
-                          ) : (
-                            <span className="text-muted-foreground">{tr("SELECT CATEGORY...")}</span>
-                          )}
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">{tr("SELECT CATEGORY...")}</SelectItem>
-                          {categories.map((c) => (
-                            <SelectItem key={c.id} value={c.id.toString()}>
-                              <div className="flex items-center gap-2">
-                                <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
-                                <span>{c.name}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Button type="submit" className="rounded-[8px] uppercase font-mono text-[9px] font-bold h-10 px-4 w-full sm:w-auto bg-foreground text-background hover:bg-foreground/90 cursor-pointer">
-                      <Plus className="h-3.5 w-3.5 mr-1" />{tr(" Add Rule")}</Button>
-                  </form>
-
-                  {existingRules.length > 0 && (
-                    <div className="pt-1 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[9px] uppercase font-bold text-muted-foreground">{tr("Active Rules (")}{filteredRules.length} of {existingRules.length})
-                        </span>
-                        <div className="relative w-40">
-                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
-                          <Input
-                            placeholder={tr("Filter...")}
-                            value={ruleSearchQuery}
-                            onChange={(e) => setRuleSearchQuery(e.target.value)}
-                            className="pl-7 h-8 text-[10px] rounded-[8px] bg-background/80 border-border dark:border-white/[0.1]"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="max-h-[220px] overflow-y-auto border border-border dark:border-white/[0.08] rounded-[10px] divide-y divide-border dark:divide-white/[0.06] bg-foreground/[0.015] dark:bg-white/[0.015]">
-                        {filteredRules.map((rule) => {
-                          const cat = categories.find(c => c.id === rule.category_id)
-                          return (
-                            <div key={rule.id} className="px-3 py-2 flex items-center justify-between text-xs hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04] transition-colors">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-foreground uppercase">{rule.keyword}</span>
-                                <span className="text-[8.5px] text-muted-foreground px-2 py-0.5 rounded-[5px] bg-foreground/[0.05] dark:bg-white/[0.05] border border-border dark:border-white/[0.08] inline-flex items-center gap-1.5 font-mono uppercase">
-                                  {cat && (
-                                    <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                  )}
-                                  <span>{cat?.name || tr("Unclassified")}</span>
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteRule(rule.id)}
-                                className="p-1.5 rounded-[6px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+              </AdvancedSection>
             </TabsContent>
 
             {/* TAB 4: DEVICE NOTIFICATION & PUSH SYNC */}

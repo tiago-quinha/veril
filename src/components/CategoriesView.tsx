@@ -18,16 +18,13 @@ import {
 } from "@/components/ui/table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 import { 
   Tag, 
   Search, 
   TrendingUp, 
   TrendingDown, 
   ArrowLeftRight, 
-  Sliders, 
   Grid, 
   ChevronLeft,
   ChevronRight,
@@ -92,6 +89,29 @@ interface CategoriesViewProps {
 
 type DatePreset = "cycle" | "30days" | "90days" | "ytd" | "all" | "custom"
 type GraphMode = "cumulative" | "daily"
+type TypeFilter = "all" | "inflow" | "outflow"
+
+const PERIOD_OPTIONS: { value: DatePreset; label: string }[] = [
+  { value: "cycle", label: "Pay cycle" },
+  { value: "30days", label: "30 days" },
+  { value: "90days", label: "90 days" },
+  { value: "ytd", label: "This year" },
+  { value: "all", label: "All time" },
+  { value: "custom", label: "Custom" },
+]
+
+const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "outflow", label: "Spending" },
+  { value: "inflow", label: "Income" },
+]
+
+const chipClass = (active: boolean) => cn(
+  "px-3 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border cursor-pointer select-none transition-all shrink-0 whitespace-nowrap",
+  active
+    ? "bg-foreground border-foreground text-background font-black"
+    : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
+)
 
 export function CategoriesView({ expenses, categories: initialCategories, cycles, currentCycleId }: CategoriesViewProps) {
   const router = useRouter()
@@ -207,6 +227,8 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
   const handleCycleSelect = (newCycleId: string) => {
     setSelectedCycleId(newCycleId)
+    // Changing cycle always shows that cycle, even if another period was selected
+    setDatePreset("cycle")
     if (typeof window !== "undefined") {
       window.history.replaceState(null, '', `/categories?cycleId=${newCycleId}`)
     }
@@ -220,11 +242,23 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
     }
   }
 
-  const [typeFilter, setTypeFilter] = useState<"all" | "inflow" | "outflow">("all")
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all")
   const [searchQuery, setSearchQuery] = useState<string>("")
   const [graphMode, setGraphMode] = useState<GraphMode>("cumulative")
   const [currentPage, setCurrentPage] = useState<number>(1)
   const pageSize = 15
+
+  const hasActiveFilters =
+    selectedCategoryId !== "ALL" || datePreset !== "cycle" || typeFilter !== "all" || searchQuery !== ""
+
+  const clearFilters = () => {
+    setSelectedCategoryId("ALL")
+    setDatePreset("cycle")
+    setTypeFilter("all")
+    setSearchQuery("")
+    setCustomStartDate("")
+    setCustomEndDate("")
+  }
 
   // Fetch details of selected category
   const selectedCategoryDetails = useMemo(() => {
@@ -821,160 +855,92 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
       {/* 4. Controls, Date Filter, and Trend Graph (Split Section) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start [content-visibility:auto] [contain-intrinsic-size:1px_500px]">
-        {/* Left Side: Filter Matrix Block */}
-        <div className="lg:col-span-4 space-y-6">
-          <div className="flex items-center justify-between border-b border-foreground/10 pb-4">
-            <h2 className="technical-label">{tr("Filters")}</h2>
-            <Sliders className="h-3.5 w-3.5 text-muted-foreground" />
+        {/* Left Side: Filters. The category itself is picked on the tiles above. */}
+        <div className="lg:col-span-4 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-3 min-h-8 border-b border-foreground/10 pb-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="technical-label shrink-0">{tr("Filters")}</h2>
+              {selectedCategoryDetails && (
+                <span className="flex items-center gap-1.5 min-w-0 text-[9px] font-mono font-bold uppercase tracking-wider text-foreground">
+                  <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: selectedCategoryDetails.color }} />
+                  <span className="truncate">{selectedCategoryDetails.name}</span>
+                </span>
+              )}
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="flex items-center gap-1 shrink-0 px-3 py-1.5 rounded-[7px] text-[9px] font-mono font-bold uppercase tracking-wider border border-border bg-card text-foreground cursor-pointer hover:border-foreground/40"
+              >
+                <X className="h-3 w-3" />
+                {tr("Clear filters")}
+              </button>
+            )}
           </div>
 
-          <div className="border border-border ledger-border bg-card/30 p-5 space-y-5 font-mono text-xs">
-            {/* Category Dropdown (Alternative to clicking Cards) */}
-            <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Selected Category")}</Label>
-              <Select 
-                value={selectedCategoryId} 
-                onValueChange={(val: string | null) => setSelectedCategoryId(val || "ALL")}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={tr("Search transactions...")}
+              className="w-full h-9 pl-9 pr-3 text-base sm:text-xs bg-card border border-border/60 rounded-[8px] focus:outline-none focus:border-foreground/30 font-sans text-foreground placeholder:text-muted-foreground/40"
+            />
+          </div>
+
+          {/* Period */}
+          <HorizontalPillBar className="border-b-0 pb-0">
+            {PERIOD_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={datePreset === opt.value}
+                onClick={() => setDatePreset(opt.value)}
+                className={chipClass(datePreset === opt.value)}
               >
-                <SelectTrigger className="w-full h-10 px-3">
-                  {(() => {
-                    if (selectedCategoryId === "ALL") return <span>{tr("ALL CATEGORIES")}</span>
-                    const cat = categories.find(c => c.id.toString() === selectedCategoryId)
-                    if (!cat) return <span>{tr("ALL CATEGORIES")}</span>
-                    return (
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                        <span className="truncate">{cat.name}</span>
-                      </div>
-                    )
-                  })()}
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">{tr("ALL CATEGORIES")}</SelectItem>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id.toString()}>
-                      <div className="flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                        <span>{cat.name}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                {tr(opt.label)}
+              </button>
+            ))}
+          </HorizontalPillBar>
 
-            {/* Date Preset */}
-            <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Time Period")}</Label>
-              <Select
-                value={datePreset}
-                onValueChange={(val: string | null) => setDatePreset((val || "cycle") as DatePreset)}
-              >
-                <SelectTrigger className="w-full h-10 px-3">
-                  <span className="truncate">
-                    {datePreset === "cycle" ? tr("Paycheck Cycle") :
-                     datePreset === "30days" ? tr("Last 30 Days") :
-                     datePreset === "90days" ? tr("Last 90 Days") :
-                     datePreset === "ytd" ? tr("Year to Date (YTD)") :
-                     datePreset === "all" ? tr("All Time") : tr("Custom Range")}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cycle">{tr("Paycheck Cycle")}</SelectItem>
-                  <SelectItem value="30days">{tr("Last 30 Days")}</SelectItem>
-                  <SelectItem value="90days">{tr("Last 90 Days")}</SelectItem>
-                  <SelectItem value="ytd">{tr("Year to Date (YTD)")}</SelectItem>
-                  <SelectItem value="all">{tr("All Time")}</SelectItem>
-                  <SelectItem value="custom">{tr("Custom Range")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Cycle Selector (only if Preset is 'cycle') */}
-            {datePreset === "cycle" && cycles.length > 0 && (
-              <div className="space-y-1.5">
-                <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Paycheck Cycle")}</Label>
-                <Select
-                  value={selectedCycleId}
-                  onValueChange={(val: string | null) => val && handleCycleSelect(val)}
-                >
-                  <SelectTrigger className="w-full h-10 px-3">
-                    <span className="truncate">
-                      {tr(cycles.find(c => c.id === selectedCycleId)?.label) || tr("Select Cycle")}
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cycles.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{tr(c.label)}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {/* Custom Dates (only if Preset is 'custom') */}
-            {datePreset === "custom" && (
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <div className="space-y-1.5">
-                  <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Start Date")}</Label>
-                  <Input
-                    type="date"
-                    value={customStartDate}
-                    onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="rounded-[8px] h-10 border-border bg-card"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("End Date")}</Label>
-                  <Input
-                    type="date"
-                    value={customEndDate}
-                    onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="rounded-[8px] h-10 border-border bg-card"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Transaction Type Filter */}
-            <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Record Type")}</Label>
-              <div className="grid grid-cols-3 border border-border bg-card rounded-[8px] p-1 gap-1">
-                {[
-                  { value: "all", label: "ALL" },
-                  { value: "outflow", label: "DEBIT" },
-                  { value: "inflow", label: "CREDIT" }
-                ].map(opt => (
-                  <button
-                    key={opt.value}
-                    onClick={() => setTypeFilter(opt.value as any)}
-                    className={cn(
-                      "py-1.5 rounded-[6px] text-[9px] font-bold uppercase transition-all tracking-wider cursor-pointer",
-                      typeFilter === opt.value 
-                        ? "bg-foreground text-background" 
-                        : "hover:bg-secondary/40 text-muted-foreground"
-                    )}
-                  >
-                    {tr(opt.label)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Merchant / Text Search */}
-            <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Search Matcher")}</Label>
-              <div className="relative">
-                <Input
-                  type="text"
-                  placeholder={tr("e.g. SUPERMARKET, SALARY...")}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="rounded-[8px] h-10 border-border pl-8 text-xs uppercase bg-card"
+          {datePreset === "custom" && (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-1 min-w-0">
+                <span className="technical-label text-[9px] text-muted-foreground block">{tr("From")}</span>
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  className="w-full h-9 px-2 text-base sm:text-xs font-mono bg-card border border-border/60 rounded-[8px] focus:outline-none focus:border-foreground/30 text-foreground"
                 />
-                <Search className="absolute left-2.5 top-3.5 h-3.5 w-3.5 text-muted-foreground/60" />
-              </div>
+              </label>
+              <label className="space-y-1 min-w-0">
+                <span className="technical-label text-[9px] text-muted-foreground block">{tr("To")}</span>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  className="w-full h-9 px-2 text-base sm:text-xs font-mono bg-card border border-border/60 rounded-[8px] focus:outline-none focus:border-foreground/30 text-foreground"
+                />
+              </label>
             </div>
+          )}
+
+          {/* Money in / out */}
+          <div className="grid grid-cols-3 gap-1.5">
+            {TYPE_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={typeFilter === opt.value}
+                onClick={() => setTypeFilter(opt.value)}
+                className={chipClass(typeFilter === opt.value)}
+              >
+                {tr(opt.label)}
+              </button>
+            ))}
           </div>
         </div>
 

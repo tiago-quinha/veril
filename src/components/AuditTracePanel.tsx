@@ -4,18 +4,15 @@ import React, { useState, useEffect, useMemo } from "react"
 import { createPortal } from "react-dom"
 import { useSystem } from "@/lib/SystemContext"
 import { EditTransactionSheet } from "@/components/EditSheets"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence, useDragControls } from "framer-motion"
 import {
   X,
   Trash2,
-  History,
   Scissors,
-  Receipt,
+  HandCoins,
   Plus,
   Check,
   ChevronDown,
-  AlertTriangle,
-  Flame,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -61,6 +58,8 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
   const [isMutating, setIsMutating] = useState(false)
   const [localAnomaly, setLocalAnomaly] = useState<boolean | null>(null)
   const [mounted, setMounted] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const dragControls = useDragControls()
 
   useEffect(() => {
     setMounted(true)
@@ -109,6 +108,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
     setSelectedInflowId(null)
     setManualOffsetAmount("")
     setLocalAnomaly(null)
+    setConfirmDelete(false)
     if (activeTx && parseFloat(activeTx.amount) < 0) {
       const half = (Math.abs(parseFloat(activeTx.amount)) / 2).toFixed(2)
       const rest = (Math.abs(parseFloat(activeTx.amount)) - parseFloat(half)).toFixed(2)
@@ -127,6 +127,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
   const deleteTx = async () => {
     if (!activeTx || isMutating) return
+    if (!confirmDelete) return setConfirmDelete(true)
     setIsMutating(true)
     const { error } = await supabase.from("tracker_expense").delete().eq("id", activeTx.id)
     setIsMutating(false)
@@ -156,8 +157,8 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
     toast.success(
       nextVal
-        ? tr("Marked as one-off anomaly (excluded from daily burn)")
-        : tr("Included back in daily burn calculation")
+        ? tr("Marked as one-off. It no longer counts in your daily spending.")
+        : tr("It counts in your daily spending again.")
     )
     refreshData()
   }
@@ -304,6 +305,15 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
     return <EditTransactionSheet key={activeTx.id} tx={activeTx} onClose={() => { setIsEditing(false); closePanel() }} onSaved={refreshData} />
   }
 
+  const card = "rounded-xl surface-instrument"
+  const input = "h-11 rounded-[7px] surface-well border border-border text-base sm:text-sm text-foreground outline-none focus:border-foreground/50"
+  const primary = "h-11 rounded-[7px] bg-foreground text-background hover:bg-foreground/90 text-sm font-bold cursor-pointer"
+  const choice = (selected: boolean) =>
+    cn(
+      "rounded-[7px] border cursor-pointer transition-colors",
+      selected ? "bg-foreground text-background border-foreground" : "border-border text-foreground hover:bg-foreground/[0.06]"
+    )
+
   return createPortal(
     <AnimatePresence>
       {isAuditPanelOpen && (
@@ -313,470 +323,348 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closePanel}
-            className="fixed inset-0 bg-black/65 backdrop-blur-xs z-[100004]"
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[100004]"
           />
 
           <motion.aside
-            initial={{ y: "100%", opacity: 0.9 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: "100%", opacity: 0.9 }}
-            transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="fixed bottom-0 left-0 right-0 md:top-0 md:left-auto md:w-[440px] max-h-[90dvh] md:max-h-none bg-popover dark:bg-[#0e0e12] border-t md:border-t-0 md:border-l border-border dark:border-white/[0.12] rounded-t-2xl md:rounded-none z-[100005] shadow-2xl flex flex-col overflow-hidden"
+            role="dialog"
+            aria-label={tr("Transaction details")}
+            drag="y"
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 100 || info.velocity.y > 500) closePanel()
+            }}
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed bottom-0 left-0 right-0 md:top-0 md:left-auto md:w-[440px] max-h-[92dvh] md:max-h-none bg-popover dark:bg-[#09090b] border-t md:border-t-0 md:border-l border-border rounded-t-2xl md:rounded-none z-[100005] shadow-2xl flex flex-col overflow-hidden"
           >
-            {/* Mobile Drag Handle */}
-            <div className="md:hidden w-full flex justify-center pt-2.5 pb-1 shrink-0">
-              <div className="w-10 h-1 rounded-full bg-foreground/20 dark:bg-white/[0.2]" />
+            {/* Swipe down to close */}
+            <div
+              onPointerDown={(e) => dragControls.start(e)}
+              className="md:hidden w-full flex justify-center pt-3 pb-2 shrink-0 touch-none cursor-grab active:cursor-grabbing"
+            >
+              <div className="w-12 h-1 rounded-full bg-muted-foreground/30" />
             </div>
 
-            <div className="flex flex-col h-full min-h-0">
-              {/* Clean Header */}
-              <div className="shrink-0 px-5 pt-3 pb-5 md:p-6 border-b border-border dark:border-white/[0.08] space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                    <MerchantTile
-                      merchant={activeTx?.merchant}
-                      categoryColor={category?.color}
-                      isIncome={activeAmountNum > 0}
-                      size="lg"
-                    />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate leading-tight">
-                        {enrichMerchant(activeTx?.merchant).displayName}
-                      </h2>
-                      <p className="text-xs text-muted-foreground font-sans">{formattedDate}</p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={closePanel}
-                    className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] shrink-0"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
+            <div className="shrink-0 flex items-center gap-3 px-5 pt-1 pb-3 md:pt-6">
+              <MerchantTile
+                merchant={activeTx?.merchant}
+                categoryColor={category?.color}
+                isIncome={activeAmountNum > 0}
+                size="lg"
+              />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-bold tracking-tight text-foreground truncate">
+                  {enrichMerchant(activeTx?.merchant).displayName}
+                </h2>
+                <p className="text-xs text-muted-foreground">{formattedDate}</p>
+              </div>
+              <button
+                type="button"
+                onClick={closePanel}
+                aria-label={tr("Close")}
+                className="h-9 w-9 rounded-full border border-border bg-foreground/[0.05] hover:bg-foreground/[0.1] text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-                {/* Amount + Directly Tappable Category Pill */}
-                <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 space-y-3">
+              {/* The numbers first */}
+              <div className="flex items-end justify-between gap-3 py-2">
+                <div className="space-y-1.5">
+                  <span className="text-xs text-muted-foreground block">{activeAmountNum > 0 ? tr("Money in") : tr("Money out")}</span>
                   <CurrencyFigure
                     amount={activeAmountNum}
                     symbol={currencySymbol}
                     signed={activeAmountNum > 0}
-                    size="lg"
-                    className={cn(
-                      "text-2xl sm:text-3xl font-bold tracking-tight",
-                      activeAmountNum > 0 ? "text-emerald-500" : "text-foreground"
-                    )}
+                    size="xl"
+                    className="text-foreground"
                   />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsRecategorizeOpen((prev) => !prev)
-                      setIsSplitOpen(false)
-                      setIsOffsetOpen(false)
-                    }}
-                    className={cn(
-                      "h-9 px-3 rounded-full border text-xs font-medium inline-flex items-center gap-2 transition-all cursor-pointer",
-                      isRecategorizeOpen
-                        ? "bg-foreground text-background border-foreground"
-                        : "bg-foreground/[0.04] dark:bg-white/[0.05] border-border dark:border-white/[0.12] text-foreground hover:bg-foreground/[0.08] dark:hover:bg-white/[0.09]"
-                    )}
-                    title={tr("Tap to change category")}
-                  >
-                    {category && (
-                      <span
-                        className="h-2 w-2 rounded-full shrink-0"
-                        style={{ backgroundColor: category.color }}
-                      />
-                    )}
-                    <span className="truncate max-w-[140px]">{category?.name || tr("Uncategorized")}</span>
-                    <ChevronDown
-                      className={cn(
-                        "h-3.5 w-3.5 opacity-60 transition-transform shrink-0",
-                        isRecategorizeOpen && "rotate-180"
-                      )}
-                    />
-                  </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRecategorizeOpen((prev) => !prev)
+                    setIsSplitOpen(false)
+                    setIsOffsetOpen(false)
+                  }}
+                  aria-expanded={isRecategorizeOpen}
+                  title={tr("Tap to change category")}
+                  className={cn("h-9 px-3 text-xs font-semibold inline-flex items-center gap-2 min-w-0", choice(isRecategorizeOpen))}
+                >
+                  {category && <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: category.color }} />}
+                  <span className="truncate max-w-[140px]">{category?.name || tr("Uncategorized")}</span>
+                  <ChevronDown className={cn("h-3.5 w-3.5 opacity-60 transition-transform shrink-0", isRecategorizeOpen && "rotate-180")} />
+                </button>
               </div>
 
-              {/* Scrollable Content */}
-              <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 md:p-5 flex flex-col">
-                {/* Inline Category Picker (Opens when tapping the Category pill above) */}
-                <CollapsibleSection open={isRecategorizeOpen}>
-                  <div className="mb-3 p-4 rounded-xl border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-foreground">{tr("Choose Category")}</span>
-                      <button
-                        type="button"
-                        onClick={() => setIsRecategorizeOpen(false)}
-                        className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
-                      >{tr("Done")}</button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCategoryChange(null)}
-                        className={cn(
-                          "px-3 py-2.5 rounded-lg border text-xs font-medium text-left truncate transition-all cursor-pointer",
-                          !activeTx?.category_id
-                            ? "border-foreground bg-foreground text-background"
-                            : "border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] text-muted-foreground"
-                        )}
-                      >{tr("Uncategorized")}</button>
-                      {categories.map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => handleCategoryChange(c.id)}
-                          className={cn(
-                            "px-3 py-2.5 rounded-lg border text-xs font-medium text-left truncate flex items-center gap-2 transition-all cursor-pointer",
-                            c.id === activeTx?.category_id
-                              ? "border-foreground bg-foreground text-background"
-                              : "border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] text-foreground"
-                          )}
-                        >
-                          <span
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: c.color }}
-                          />
-                          <span className="truncate">{c.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </CollapsibleSection>
+              <CollapsibleSection open={isRecategorizeOpen}>
+                <div className={cn(card, "p-3 grid grid-cols-2 gap-2")}>
+                  <button
+                    type="button"
+                    onClick={() => handleCategoryChange(null)}
+                    className={cn("h-10 px-3 text-xs font-medium text-left truncate", choice(!activeTx?.category_id))}
+                  >{tr("Uncategorized")}</button>
+                  {categories.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleCategoryChange(c.id)}
+                      className={cn("h-10 px-3 text-xs font-medium text-left flex items-center gap-2 min-w-0", choice(c.id === activeTx?.category_id))}
+                    >
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                      <span className="truncate">{c.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </CollapsibleSection>
 
-                {/* Primary Outflow Tools: Split Expense & Paid back */}
-                {isOutflow && (
-                  <div className="grid grid-cols-2 gap-2.5">
+              {merchantStats && merchantStats.count > 0 && (
+                <div className={cn(card, "p-4")}>
+                  {merchantStats.count === 1 ? (
+                    <p className="text-xs text-muted-foreground">{tr("This is the only entry with this name.")}</p>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-1.5 min-w-0">
+                        <span className="text-xs text-muted-foreground block">{tr("Times seen")}</span>
+                        <span className="text-sm font-semibold num-tabular text-foreground block leading-none">{merchantStats.count}</span>
+                      </div>
+                      <div className="space-y-1.5 min-w-0">
+                        <span className="text-xs text-muted-foreground block">{tr("In total")}</span>
+                        <CurrencyFigure amount={merchantStats.totalAbs} symbol={currencySymbol} size="sm" className="text-foreground" />
+                      </div>
+                      <div className="space-y-1.5 min-w-0">
+                        <span className="text-xs text-muted-foreground block">{tr("On average")}</span>
+                        <CurrencyFigure amount={merchantStats.avg} symbol={currencySymbol} size="sm" className="text-foreground" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {isOutflow && (
+                <>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isAnomaly}
+                    onClick={handleToggleAnomaly}
+                    className={cn(card, "w-full p-4 flex items-center justify-between gap-3 text-left cursor-pointer")}
+                  >
+                    <span className="min-w-0">
+                      <span className="text-sm font-semibold text-foreground block">{tr("One-off")}</span>
+                      <span className="text-xs text-muted-foreground block leading-snug">
+                        {isAnomaly ? tr("Not counted in your daily spending") : tr("Leave this out of your daily spending")}
+                      </span>
+                    </span>
+                    <span className={cn("relative h-6 w-10 rounded-full shrink-0 transition-colors", isAnomaly ? "bg-foreground" : "bg-foreground/15")}>
+                      <span className={cn("absolute top-1 left-1 h-4 w-4 rounded-full bg-background transition-transform", isAnomaly && "translate-x-4")} />
+                    </span>
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
+                      aria-expanded={isSplitOpen}
                       onClick={() => {
                         setIsSplitOpen((prev) => !prev)
                         setIsOffsetOpen(false)
                         setIsRecategorizeOpen(false)
                       }}
-                      className={cn(
-                        "h-11 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer",
-                        isSplitOpen
-                          ? "bg-foreground text-background border-foreground"
-                          : "bg-foreground/[0.03] dark:bg-white/[0.04] border-border dark:border-white/[0.1] text-foreground hover:bg-foreground/[0.07] dark:hover:bg-white/[0.08]"
-                      )}
+                      className={cn("h-11 px-3 text-sm font-semibold flex items-center justify-center gap-2", choice(isSplitOpen))}
                     >
-                      <Scissors className="h-3.5 w-3.5" />
-                      <span>{tr("Split Expense")}</span>
+                      <Scissors className="h-4 w-4" />
+                      <span>{tr("Split")}</span>
                     </button>
                     <button
                       type="button"
+                      aria-expanded={isOffsetOpen}
                       onClick={() => {
                         setIsOffsetOpen((prev) => !prev)
                         setIsSplitOpen(false)
                         setIsRecategorizeOpen(false)
                       }}
-                      className={cn(
-                        "h-11 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer",
-                        isOffsetOpen
-                          ? "bg-emerald-500 text-black border-emerald-500"
-                          : "bg-foreground/[0.03] dark:bg-white/[0.04] border-border dark:border-white/[0.1] text-foreground hover:bg-foreground/[0.07] dark:hover:bg-white/[0.08]"
-                      )}
+                      className={cn("h-11 px-3 text-sm font-semibold flex items-center justify-center gap-2", choice(isOffsetOpen))}
                     >
-                      <Receipt className="h-3.5 w-3.5" />
-                      <span>{tr("Paid back")}{candidateReimbursements.length > 0 ? ` (${candidateReimbursements.length})` : ""}
-                      </span>
+                      <HandCoins className="h-4 w-4" />
+                      <span>{tr("Paid back")}{candidateReimbursements.length > 0 ? ` (${candidateReimbursements.length})` : ""}</span>
                     </button>
                   </div>
-                )}
+                </>
+              )}
 
-                {/* Inline Collapsible: Split Transaction Across Categories */}
-                <CollapsibleSection open={isSplitOpen && isOutflow}>
-                  <div className="mt-3 p-4 rounded-xl surface-instrument border border-border dark:border-white/[0.12] space-y-3 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-foreground flex items-center gap-1.5">
-                        <Scissors className="h-3.5 w-3.5" />{tr(" Split ")}{currencySymbol}
-                        {dec(absAmount, 2)}
-                      </span>
-                      <span
-                        className={cn(
-                          "text-[11px] font-mono font-bold",
-                          Math.abs(splitRemaining) <= 0.01 ? "text-emerald-500" : "text-amber-400"
-                        )}
-                      >
-                        {Math.abs(splitRemaining) <= 0.01
-                          ? tr("Balanced")
-                          : tr("Left: {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: dec(splitRemaining, 2) })}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2">
-                      {splitSlices.map((slice) => (
-                        <div key={slice.id} className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0.01"
-                            value={slice.amount}
-                            onChange={(e) => {
-                              const val = e.target.value
-                              setSplitSlices((prev) =>
-                                prev.map((s) => (s.id === slice.id ? { ...s, amount: val } : s))
-                              )
-                            }}
-                            className="w-24 h-10 px-2.5 rounded-lg bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] text-base sm:text-xs font-mono font-bold text-foreground focus:outline-none focus:border-foreground"
-                          />
-                          <Select
-                            value={slice.categoryId || "__uncategorized__"}
-                            onValueChange={(val) => {
-                              const nextVal = !val || val === "__uncategorized__" ? "" : String(val)
-                              setSplitSlices((prev) =>
-                                prev.map((s) => (s.id === slice.id ? { ...s, categoryId: nextVal } : s))
-                              )
-                            }}
-                          >
-                            <SelectTrigger className="flex-1 h-10 px-3">
-                              <SelectValue>
-                                {slice.categoryId
-                                  ? categories.find((c) => String(c.id) === slice.categoryId)?.name || tr("Uncategorized")
-                                  : tr("Uncategorized")}
-                              </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="__uncategorized__">{tr("Uncategorized")}</SelectItem>
-                              {categories.map((c) => (
-                                <SelectItem key={c.id} value={String(c.id)}>
-                                  {c.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          {splitSlices.length > 2 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSplitSlices((prev) => prev.filter((s) => s.id !== slice.id))
-                              }
-                              className="h-9 w-9 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex items-center justify-center cursor-pointer"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setSplitSlices((prev) => [
-                            ...prev,
-                            {
-                              id: `slice-${Date.now()}`,
-                              amount: Math.max(0, splitRemaining).toFixed(2),
-                              categoryId: "",
-                            },
-                          ])
-                        }
-                        className="h-10 rounded-lg border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] text-xs font-medium px-3 cursor-pointer"
-                      >
-                        <Plus className="h-3.5 w-3.5 mr-1" />{tr(" Add part")}</Button>
-                      <Button
-                        type="button"
-                        disabled={!isSplitValid || isMutating}
-                        onClick={handleConfirmSplit}
-                        className="flex-1 h-10 rounded-lg bg-foreground text-background hover:bg-foreground/90 text-xs font-semibold cursor-pointer"
-                      >
-                        <Check className="h-3.5 w-3.5 mr-1" />
-                        {isMutating ? tr("Splitting...") : tr("Apply Split")}
-                      </Button>
-                    </div>
+              <CollapsibleSection open={isSplitOpen && isOutflow}>
+                <div className={cn(card, "p-4 space-y-3")}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs text-muted-foreground">{tr("Split into parts")}</span>
+                    <span className={cn("text-xs font-semibold num-tabular", Math.abs(splitRemaining) <= 0.01 ? "text-muted-foreground" : "text-amber-500")}>
+                      {Math.abs(splitRemaining) <= 0.01
+                        ? tr("Adds up")
+                        : tr("Left: {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: dec(splitRemaining, 2) })}
+                    </span>
                   </div>
-                </CollapsibleSection>
 
-                {/* Inline Collapsible: Reimbursement Offset */}
-                <CollapsibleSection open={isOffsetOpen && isOutflow}>
-                  <div className="mt-3 p-4 rounded-xl surface-instrument border border-emerald-500/30 space-y-3 text-xs">
-                    <div>
-                      <span className="font-semibold text-emerald-400 flex items-center gap-1.5">
-                        <Receipt className="h-3.5 w-3.5" />{tr(" Paid back")}</span>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{tr("Someone sent you their share (MB WAY, Revolut)? Take it off this expense.")}</p>
-                    </div>
-
-                    {candidateReimbursements.length > 0 && (
-                      <div className="space-y-1.5">
-                        <span className="text-[10px] font-mono uppercase text-muted-foreground font-semibold">{tr("Recent Inflows (±14d)")}</span>
-                        <div className="space-y-1.5 max-h-36 overflow-y-auto">
-                          {candidateReimbursements.map((inflow) => {
-                            const isSelected = String(selectedInflowId) === String(inflow.id)
-                            return (
-                              <button
-                                key={inflow.id}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedInflowId(isSelected ? null : String(inflow.id))
-                                  setManualOffsetAmount("")
-                                }}
-                                className={cn(
-                                  "w-full p-2.5 rounded-lg border flex items-center justify-between gap-2 text-left transition-all cursor-pointer",
-                                  isSelected
-                                    ? "bg-emerald-500/15 border-emerald-500/60 text-foreground"
-                                    : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] text-muted-foreground"
-                                )}
-                              >
-                                <div className="min-w-0">
-                                  <p className="text-xs font-semibold text-foreground truncate">
-                                    {enrichMerchant(inflow.merchant).displayName}
-                                  </p>
-                                  <p className="text-[10px] text-muted-foreground">
-                                    {new Date(inflow.date).toLocaleDateString(getLocale(), {
-                                      day: "2-digit",
-                                      month: "short",
-                                    })}
-                                  </p>
-                                </div>
-                                <span className="text-xs font-mono font-bold text-emerald-400 shrink-0 num-tabular">
-                                  +{currencySymbol}
-                                  {dec(Math.abs(parseFloat(inflow.amount)), 2)}
-                                </span>
-                              </button>
-                            )
-                          })}
-                        </div>
+                  <div className="space-y-2">
+                    {splitSlices.map((slice) => (
+                      <div key={slice.id} className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          value={slice.amount}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setSplitSlices((prev) => prev.map((s) => (s.id === slice.id ? { ...s, amount: val } : s)))
+                          }}
+                          className={cn(input, "w-24 px-3 num-tabular")}
+                        />
+                        <Select
+                          value={slice.categoryId || "__uncategorized__"}
+                          onValueChange={(val) => {
+                            const nextVal = !val || val === "__uncategorized__" ? "" : String(val)
+                            setSplitSlices((prev) => prev.map((s) => (s.id === slice.id ? { ...s, categoryId: nextVal } : s)))
+                          }}
+                        >
+                          <SelectTrigger className="flex-1 min-w-0 !h-11 px-3 rounded-[7px]">
+                            <SelectValue>
+                              {slice.categoryId
+                                ? categories.find((c) => String(c.id) === slice.categoryId)?.name || tr("Uncategorized")
+                                : tr("Uncategorized")}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__uncategorized__">{tr("Uncategorized")}</SelectItem>
+                            {categories.map((c) => (
+                              <SelectItem key={c.id} value={String(c.id)}>
+                                {c.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {splitSlices.length > 2 && (
+                          <button
+                            type="button"
+                            aria-label={tr("Remove part")}
+                            onClick={() => setSplitSlices((prev) => prev.filter((s) => s.id !== slice.id))}
+                            className="h-9 w-9 rounded-[7px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex items-center justify-center shrink-0 cursor-pointer"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
-                    )}
+                    ))}
+                  </div>
 
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase text-muted-foreground font-semibold">{tr("Or Custom Payback (")}{currencySymbol})
-                      </span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        max={absAmount}
-                        placeholder="e.g. 25.00"
-                        value={manualOffsetAmount}
-                        onChange={(e) => {
-                          setSelectedInflowId(null)
-                          setManualOffsetAmount(e.target.value)
-                        }}
-                        className="w-full h-10 px-3 rounded-lg bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] text-base sm:text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500"
-                      />
-                    </div>
-
-                    {activeOffsetAmount > 0 && (
-                      <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">{tr("New net spend")}</span>
-                        <span className="font-mono font-bold text-foreground num-tabular">
-                          -{currencySymbol}
-                          {dec(netAfterOffset, 2)}
-                        </span>
-                      </div>
-                    )}
-
+                  <div className="flex items-center gap-2">
                     <Button
                       type="button"
-                      disabled={activeOffsetAmount <= 0 || isMutating}
-                      onClick={handleApplyOffset}
-                      className="w-full h-10 rounded-lg bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-semibold cursor-pointer"
+                      variant="outline"
+                      onClick={() =>
+                        setSplitSlices((prev) => [
+                          ...prev,
+                          { id: `slice-${Date.now()}`, amount: Math.max(0, splitRemaining).toFixed(2), categoryId: "" },
+                        ])
+                      }
+                      className="h-11 rounded-[7px] text-sm font-semibold px-3 cursor-pointer"
                     >
-                      {isMutating ? tr("Applying...") : tr("Confirm")}
+                      <Plus className="h-4 w-4 mr-1" />{tr(" Add part")}</Button>
+                    <Button type="button" disabled={!isSplitValid || isMutating} onClick={handleConfirmSplit} className={cn(primary, "flex-1")}>
+                      <Check className="h-4 w-4 mr-1" />
+                      {isMutating ? tr("Splitting...") : tr("Apply Split")}
                     </Button>
                   </div>
-                </CollapsibleSection>
+                </div>
+              </CollapsibleSection>
 
-                {/* Merchant History Card */}
-                {merchantStats && merchantStats.count > 0 && (
-                  <div className={cn("rounded-xl surface-instrument p-4 space-y-3", isOutflow && "mt-3")}>
-                    <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-                      <span className="inline-flex items-center gap-1.5">
-                        <History className="h-3.5 w-3.5" />{tr(" Merchant History")}</span>
-                      <span className="text-foreground font-mono text-xs font-semibold">
-                        {merchantStats.count} {merchantStats.count === 1 ? "visit" : "visits"}
+              <CollapsibleSection open={isOffsetOpen && isOutflow}>
+                <div className={cn(card, "p-4 space-y-3")}>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{tr("Someone sent you their share (MB WAY, Revolut)? Take it off this expense.")}</p>
+
+                  {candidateReimbursements.length > 0 && (
+                    <div className="space-y-1.5">
+                      <span className="text-xs text-muted-foreground block">{tr("Money you received within 14 days")}</span>
+                      <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                        {candidateReimbursements.map((inflow) => {
+                          const isSelected = String(selectedInflowId) === String(inflow.id)
+                          return (
+                            <button
+                              key={inflow.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => {
+                                setSelectedInflowId(isSelected ? null : String(inflow.id))
+                                setManualOffsetAmount("")
+                              }}
+                              className={cn("w-full p-2.5 flex items-center justify-between gap-2 text-left", choice(isSelected))}
+                            >
+                              <span className="min-w-0">
+                                <span className="text-xs font-semibold block truncate">{enrichMerchant(inflow.merchant).displayName}</span>
+                                <span className="text-xs opacity-60 block">
+                                  {new Date(inflow.date).toLocaleDateString(getLocale(), { day: "numeric", month: "short" })}
+                                </span>
+                              </span>
+                              <span className="text-sm font-semibold shrink-0 num-tabular">
+                                +{currencySymbol}
+                                {dec(Math.abs(parseFloat(inflow.amount)), 2)}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <label className="block space-y-1">
+                    <span className="text-xs text-muted-foreground">{tr("Or type the amount (")}{currencySymbol})</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max={absAmount}
+                      value={manualOffsetAmount}
+                      onChange={(e) => {
+                        setSelectedInflowId(null)
+                        setManualOffsetAmount(e.target.value)
+                      }}
+                      className={cn(input, "w-full px-3")}
+                    />
+                  </label>
+
+                  {activeOffsetAmount > 0 && (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-xs text-muted-foreground">{tr("This expense will count as")}</span>
+                      <span className="text-sm font-bold text-foreground num-tabular">
+                        -{currencySymbol}
+                        {dec(netAfterOffset, 2)}
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-border dark:border-white/[0.08]">
-                      <div>
-                        <span className="text-[10px] font-mono uppercase text-muted-foreground block">{tr("Total Volume")}</span>
-                        <CurrencyFigure
-                          amount={merchantStats.totalAbs}
-                          symbol={currencySymbol}
-                          size="sm"
-                          className="mt-0.5 text-foreground"
-                        />
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] font-mono uppercase text-muted-foreground block">{tr("Avg per Visit")}</span>
-                        <CurrencyFigure
-                          amount={merchantStats.avg}
-                          symbol={currencySymbol}
-                          size="sm"
-                          className="mt-0.5 text-foreground"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
+                  )}
 
-                {/* One-Off Anomaly Toggle (Clean direct control for burn algorithm) */}
-                {isOutflow && (
-                  <button
-                    type="button"
-                    onClick={handleToggleAnomaly}
-                    className={cn(
-                      "mt-3 w-full p-3.5 rounded-xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer",
-                      isAnomaly
-                        ? "bg-amber-500/10 border-amber-500/40"
-                        : "surface-instrument hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
-                    )}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={cn(
-                          "h-9 w-9 rounded-lg flex items-center justify-center shrink-0 border",
-                          isAnomaly
-                            ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
-                            : "bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.08] text-muted-foreground"
-                        )}
-                      >
-                        <Flame className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-foreground">{tr("One-off")}</p>
-                        <p className="text-[11px] text-muted-foreground leading-snug">
-                          {isAnomaly
-                            ? tr("Excluded from daily burn forecast")
-                            : tr("Ignore this expense in your daily burn rate")}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={cn(
-                        "text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full border shrink-0",
-                        isAnomaly
-                          ? "bg-amber-500/20 text-amber-400 border-amber-500/40"
-                          : "bg-foreground/[0.04] dark:bg-white/[0.04] text-muted-foreground border-border dark:border-white/[0.08]"
-                      )}
-                    >
-                      {isAnomaly ? tr("On") : tr("Off")}
-                    </span>
-                  </button>
-                )}
-              </div>
+                  <Button type="button" disabled={activeOffsetAmount <= 0 || isMutating} onClick={handleApplyOffset} className={cn(primary, "w-full")}>
+                    {isMutating ? tr("Applying...") : tr("Confirm")}
+                  </Button>
+                </div>
+              </CollapsibleSection>
+            </div>
 
-              {/* Clean Single-Action Footer */}
-              <div className="shrink-0 px-5 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-border dark:border-white/[0.08] bg-popover dark:bg-[#0c0c10] space-y-2">
-                <Button type="button" variant="outline" onClick={() => setIsEditing(true)} className="w-full h-11 rounded-xl text-xs font-semibold cursor-pointer">{tr("Edit amount or name")}</Button>
-                <Button
-                  type="button"
-                  disabled={isMutating}
-                  onClick={deleteTx}
-                  variant="outline"
-                  className="w-full h-11 rounded-xl text-xs font-semibold gap-2 border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-white dark:border-destructive/30 dark:bg-destructive/10 cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />{tr(" Delete Transaction")}</Button>
-              </div>
+            <div className="shrink-0 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-border space-y-2">
+              <Button type="button" onClick={() => setIsEditing(true)} className={cn(primary, "w-full")}>{tr("Edit amount or name")}</Button>
+              <Button
+                type="button"
+                disabled={isMutating}
+                onClick={deleteTx}
+                variant="outline"
+                className="w-full h-11 rounded-[7px] text-sm font-semibold gap-2 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/30 cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+                {confirmDelete ? tr("Tap again to delete") : tr("Delete transaction")}
+              </Button>
             </div>
           </motion.aside>
         </>

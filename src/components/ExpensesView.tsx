@@ -1,5 +1,6 @@
 "use client"
 
+import { RulesManager } from "@/components/RulesManager"
 import { ScanAlertsButton } from "@/components/ScanAlertsButton"
 import { findCategory } from "@/lib/default-categories"
 
@@ -455,10 +456,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       outflow: outflow.toFixed(2)
     }
   }, [filteredExpenses])
-
-  // New Rule State
-  const [newRuleKeyword, setNewRuleKeyword] = useState("")
-  const [newRuleCategoryId, setNewRuleCategoryId] = useState("")
 
   // Manual Ingestion State
   const [isAddOpen, setIsAddOpen] = useState(false)
@@ -1156,7 +1153,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     if (
       name.includes("eupago - inst") || name.includes("eupago- inst") ||
       name.includes("eu pago - inst") || name.includes("eu pago- inst") ||
-      name.includes("trf.imed.") || name.includes("trf imed") ||
       name.includes("betclic") || name.includes("betano") || 
       name.includes("keydrop") || name.includes("casino") || 
       name.includes("jogos santa casa")
@@ -1195,7 +1191,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     if (name.includes("edp") || name.includes("endesa") || name.includes("meo") || 
         name.includes("vodafone") || name.includes("nos") || name.includes("ikea") ||
         name.includes("leroy merlin")) {
-      return findCategory(categories, "Housing")
+      return findCategory(categories, "Housing") || findCategory(categories, "Bills")
     }
 
     if (name.includes("farmacia") || name.includes("cuf") || name.includes("lusiadas") || 
@@ -1524,27 +1520,31 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
   }
 
-  const handleAddRule = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newRuleKeyword || !newRuleCategoryId) return
-
+  const handleAddRule = async (keyword: string, categoryId: string) => {
     const { data, error } = await supabase
       .from("merchant_rules")
-      .insert({ keyword: newRuleKeyword, category_id: newRuleCategoryId })
+      .insert({ keyword: keyword.trim(), category_id: parseInt(categoryId) })
       .select()
 
-    if (error) {
+    if (error || !data) {
       toast.error(tr("Failed to add rule"))
       console.error(error)
       return
     }
+    setRules((prev) => [...prev, data[0]])
+    toast.success(tr("Rule added"))
+  }
 
-    if (data) {
-      setRules([...rules, data[0]])
-      setNewRuleKeyword("")
-      setNewRuleCategoryId("")
-      toast.success(tr("Rule added"))
+  const handleUpdateRule = async (id: number | string, keyword: string, categoryId: string) => {
+    const changes = { keyword: keyword.trim(), category_id: parseInt(categoryId) }
+    // select() so that an update that matched no row is not reported as saved
+    const { data, error } = await supabase.from("merchant_rules").update(changes).eq("id", id).select()
+    if (error || !data?.length) {
+      toast.error(tr("Failed to update rule"))
+      return
     }
+    setRules((prev) => prev.map((r) => (String(r.id) === String(id) ? data[0] : r)))
+    toast.success(tr("Rule updated"))
   }
 
   const commitDeleteExpenseNow = useCallback(async (expense: Expense, index: number) => {
@@ -2001,7 +2001,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 </div>
               </div>
             )}
-            <Card className="rounded-[10px] surface-instrument">
+            <Card className="rounded-[10px] surface-instrument max-md:[--card-spacing:--spacing(3)] max-md:gap-0 max-md:pb-0">
               <CardHeader className="flex flex-row items-center justify-between pb-3.5 border-b border-border/40 gap-2 flex-wrap sm:flex-nowrap">
                 <CardTitle className="text-base sm:text-lg font-mono tracking-tight flex items-center gap-2 shrink-0">{tr("Transactions")}</CardTitle>
                 <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 max-w-full">
@@ -2446,7 +2446,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
                 {/* Mobile View: Stacked Machined Cards (mounted only on mobile viewports) */}
                 {!isDesktopViewport && (
-                <div className="md:hidden space-y-2.5 px-3 py-4">
+                <div className="md:hidden space-y-2.5 p-3">
                   {paginatedExpenses.map((expense) => {
                       const isIncome = parseFloat(expense.amount.toString()) > 0
                       const catObj = expense.category_id ? categoryById.get(String(expense.category_id)) : undefined
@@ -2639,113 +2639,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
           {(activeTab === "rules" || visitedTabs.rules) && (
           <div className={activeTab === "rules" ? "space-y-4" : "hidden"}>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-              <Card className="md:col-span-1 rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
-                <CardHeader>
-                  <CardTitle className="text-sm font-mono uppercase tracking-wider">{tr("Add New Rule")}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={handleAddRule} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="keyword" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Merchant Keyword")}</Label>
-                      <Input
-                        id="keyword"
-                        placeholder={tr("e.g. Supermarket, Coffee...")}
-                        value={newRuleKeyword}
-                        onChange={(e) => setNewRuleKeyword(e.target.value)}
-                        required
-                        className="rounded-[8px] h-10 bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] text-base sm:text-xs"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="category" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Default Category")}</Label>
-                      <Select
-                        value={newRuleCategoryId}
-                        onValueChange={(val: string | null) => {
-                          setNewRuleCategoryId(val || "")
-                        }}
-                        required
-                      >
-                        <SelectTrigger className="w-full h-10">
-                          {newRuleCategoryId ? (
-                            (() => {
-                              const cat = categoryById.get(String(newRuleCategoryId))
-                              if (!cat) return <span className="truncate text-muted-foreground">{tr("Select category")}</span>
-                              return (
-                                <div className="flex items-center gap-1.5 overflow-hidden w-full text-xs">
-                                  <div 
-                                    className="h-1.5 w-1.5 rounded-full shrink-0" 
-                                    style={{ backgroundColor: cat.color }} 
-                                  />
-                                  <span className="truncate">{cat.name}</span>
-                                </div>
-                              )
-                            })()
-                          ) : (
-                            <span className="truncate text-muted-foreground">{tr("Select category")}</span>
-                          )}
-                        </SelectTrigger>
-                        <SelectContent>
-                          {categories.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id.toString()}>
-                              <div className="flex items-center gap-2">
-                                <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                <span>{cat.name}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Button type="submit" className="w-full h-10 rounded-[8px] font-mono text-xs uppercase tracking-wider font-bold cursor-pointer">{tr("Add Rule")}</Button>
-                  </form>
-                </CardContent>
-              </Card>
-
-              <Card className="md:col-span-2 rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
-                <CardHeader>
-                  <CardTitle className="text-sm font-mono uppercase tracking-wider">{tr("Rules List")}</CardTitle>
-                </CardHeader>
-                <CardContent className="p-0 sm:p-6">
-                  <div className="overflow-x-auto w-full">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{tr("Keyword")}</TableHead>
-                          <TableHead>{tr("Category")}</TableHead>
-                          <TableHead></TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {rules.map((rule) => {
-                          const cat = categoryById.get(String(rule.category_id))
-                          return (
-                            <TableRow key={rule.id}>
-                              <TableCell className="font-mono text-xs font-bold uppercase">{rule.keyword}</TableCell>
-                              <TableCell>
-                                {cat ? (
-                                  <div className="inline-flex items-center gap-1.5 border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] rounded-[6px] px-2.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-tight select-none">
-                                    <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                                    <span>{cat.name}</span>
-                                  </div>
-                                ) : (
-                                  <span className="text-[9px] font-mono text-muted-foreground/60 tracking-wider">{tr("Unclassified")}</span>
-                                )}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <Button variant="ghost" size="icon" className="rounded-[7px] hover:bg-destructive/10 hover:text-destructive cursor-pointer" onClick={() => handleDeleteRule(rule.id.toString())} aria-label={tr("Delete rule")}>
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          )
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            <RulesManager
+              rules={rules}
+              categories={categories}
+              onAdd={handleAddRule}
+              onUpdate={handleUpdateRule}
+              onDelete={(id) => handleDeleteRule(String(id))}
+            />
           </div>
           )}
 
