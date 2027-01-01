@@ -1753,8 +1753,8 @@ export function DashboardView({
                   )}>
                     <PrivacyValue>
                       {viewMode === 'all-time'
-                        ? tr("All-Time Net: {v0}{currencySymbol}{v2}", { v0: allTimeTotals.allNet >= 0 ? "+" : "-", currencySymbol: currencySymbol, v2: Math.abs(allTimeTotals.allNet).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
-                        : tr("Cycle Net: {v0}{currencySymbol}{v2}", { v0: delta >= 0 ? "+" : "-", currencySymbol: currencySymbol, v2: Math.abs(delta).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+                        ? tr("All-Time Net: {v0}{currencySymbol}{v2}", { v0: allTimeTotals.allNet >= 0 ? "+" : "-", currencySymbol: currencySymbol, v2: Math.abs(allTimeTotals.allNet).toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
+                        : tr("Cycle Net: {v0}{currencySymbol}{v2}", { v0: delta >= 0 ? "+" : "-", currencySymbol: currencySymbol, v2: Math.abs(delta).toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
                     </PrivacyValue>
                   </span>
                   <span className="text-muted-foreground num-tabular">
@@ -1816,8 +1816,8 @@ export function DashboardView({
                   </div>
                   <span className="text-[9px] font-mono text-muted-foreground block truncate">
                     {viewMode === 'all-time'
-                      ? tr("Avg {currencySymbol}{GB}/mo", { currencySymbol: currencySymbol, GB: Math.round(allTimeTotals.allIn / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB") })
-                      : tr("{v0}% of {currencySymbol}{v2} target", { v0: inflowPercent.toFixed(0), currencySymbol: currencySymbol, v2: targetMonthlyIncome.toLocaleString("en-GB", { maximumFractionDigits: 0 }) })}
+                      ? tr("Avg {currencySymbol}{GB}/mo", { currencySymbol: currencySymbol, GB: Math.round(allTimeTotals.allIn / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString(getLocale()) })
+                      : tr("{v0}% of {currencySymbol}{v2} target", { v0: inflowPercent.toFixed(0), currencySymbol: currencySymbol, v2: targetMonthlyIncome.toLocaleString(getLocale(), { maximumFractionDigits: 0 }) })}
                   </span>
                 </div>
               </Tilt>
@@ -1852,8 +1852,8 @@ export function DashboardView({
                   </div>
                   <span className="text-[9px] font-mono text-muted-foreground block truncate">
                     {viewMode === 'all-time'
-                      ? tr("Avg {currencySymbol}{GB}/mo", { currencySymbol: currencySymbol, GB: Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB") })
-                      : tr("{v0}% of {currencySymbol}{v2} limit", { v0: outflowPercent.toFixed(0), currencySymbol: currencySymbol, v2: effectiveTargetSpend.toLocaleString("en-GB", { maximumFractionDigits: 0 }) })}
+                      ? tr("Avg {currencySymbol}{GB}/mo", { currencySymbol: currencySymbol, GB: Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString(getLocale()) })
+                      : tr("{v0}% of {currencySymbol}{v2} limit", { v0: outflowPercent.toFixed(0), currencySymbol: currencySymbol, v2: effectiveTargetSpend.toLocaleString(getLocale(), { maximumFractionDigits: 0 }) })}
                   </span>
                 </div>
               </Tilt>

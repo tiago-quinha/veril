@@ -1,5 +1,6 @@
 "use client"
 
+import { ScanAlertsButton } from "@/components/ScanAlertsButton"
 import { findCategory } from "@/lib/default-categories"
 
 import { useState, useMemo, useEffect, useTransition, useCallback, memo, useDeferredValue, useRef } from "react"
@@ -2016,6 +2017,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       <span>{tr("Clear")}</span>
                     </Button>
                   )}
+                  <ScanAlertsButton />
                   <Button
                     variant="ghost"
                     onClick={smartCategorize}

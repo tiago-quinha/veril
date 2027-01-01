@@ -1983,5 +1983,9 @@
   "{n} active": "{n} ativos",
   "1 active": "1 ativo",
   "of": "de",
-  "Analyze this transaction: {what}. Is this recurring, anomalous, or impacting my cycle burn?": "Analisa este movimento: {what}. É recorrente, fora do normal ou está a pesar no meu ciclo?"
+  "Analyze this transaction: {what}. Is this recurring, anomalous, or impacting my cycle burn?": "Analisa este movimento: {what}. É recorrente, fora do normal ou está a pesar no meu ciclo?",
+  "Scan": "Verificar",
+  "A deposit with this word starts a new paycheck cycle.": "Um depósito com esta palavra começa um novo ciclo.",
+  "1 pending": "1 pendente",
+  "{n} pending": "{n} pendentes"
 }

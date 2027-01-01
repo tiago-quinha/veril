@@ -504,7 +504,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
               <div className="space-y-0.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-                    {reviewQueue.length}{tr(" Pending")}</span>
+                    {reviewQueue.length === 1 ? tr("1 pending") : tr("{n} pending", { n: reviewQueue.length })}</span>
                   {unnamedCount > 0 && (
                     <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-[5px] bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold uppercase shrink-0">
                       {unnamedCount}{tr(" Unnamed")}</span>

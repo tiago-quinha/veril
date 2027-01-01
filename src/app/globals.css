@@ -358,7 +358,9 @@ svg.recharts-surface:active,
 /* Phones: shadows and full-screen blur made opening a sheet drop to about 12 fps on a mid-range Android.
    The bars keep their blur, or the text scrolling under them shows through. */
 @media (pointer: coarse) {
-  .fixed.inset-0 {
+  .inset-0[class*="bg-black"],
+  .fixed.inset-0,
+  .absolute.bottom-0 {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }

@@ -5,6 +5,7 @@ import { motion, useMotionValue, useTransform, animate } from "framer-motion"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { shouldPreventSwipe } from "@/hooks/useCycleSwipe"
 import { cn } from "@/lib/utils"
+import { afterPaint, CYCLE_PEEK_EVENT } from "@/lib/after-paint"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
 
@@ -136,23 +137,21 @@ export function SwipeCycleWrapper({
       if (dx < 0 && canNext && nextCycle) {
         triggerHaptic()
         setDirection('next')
-        React.startTransition(() => {
-          if (onCycleChange) onCycleChange(nextCycle.id)
-        })
-        if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(CYCLE_PEEK_EVENT, { detail: nextCycle.id }))
+        afterPaint(() => {
+          onCycleChange?.(nextCycle.id)
           window.history.replaceState(null, '', `${route}?cycleId=${nextCycle.id}`)
-        }
+        })
       }
       // Swiping right (Prev / Older Cycle)
       else if (dx > 0 && canPrev && prevCycle) {
         triggerHaptic()
         setDirection('prev')
-        React.startTransition(() => {
-          if (onCycleChange) onCycleChange(prevCycle.id)
-        })
-        if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(CYCLE_PEEK_EVENT, { detail: prevCycle.id }))
+        afterPaint(() => {
+          onCycleChange?.(prevCycle.id)
           window.history.replaceState(null, '', `${route}?cycleId=${prevCycle.id}`)
-        }
+        })
       }
     }
 

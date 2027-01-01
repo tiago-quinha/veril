@@ -137,8 +137,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   const [customKeyInput, setCustomKeyInput] = useState("")
   const [aiYapLevelInput, setAiYapLevelInput] = useState<"concise" | "standard" | "verbose">("standard")
   const [halfLifeDaysInput, setHalfLifeDaysInput] = useState(15)
-  const [isSaving, setIsSaving] = useState(false)
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
+
+  const touchedRef = useRef(false)
+  const pendingRef = useRef(false)
 
   // Rules & Habits state
   const [selectedHabits, setSelectedHabits] = useState<string[]>(["groceries", "dining", "transport"])
@@ -264,7 +266,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   }, [isSubscriptionOnly, settingsActiveTab, open])
 
   useEffect(() => {
-    if (profile) {
+    if (profile && !pendingRef.current) {
       const kw = profile.paycheck_keyword || "SALARY"
       const freq = (profile.paycheck_frequency || "monthly").toLowerCase()
       setPaycheckFrequencyInput(freq as any)
@@ -306,10 +308,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     }
   }
 
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const saveSettings = async () => {
     if (!user) return
-    setIsSaving(true)
 
     const isCal = cycleMode === "monthly" || paycheckFrequencyInput === "calendar"
     const finalKeyword = isCal ? "MONTHLY" : (keywordInput.trim() || "SALARY")
@@ -332,15 +332,42 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
       })
       .eq("id", user.id)
 
-    setIsSaving(false)
     if (error) {
       toast.error(tr("Failed to save settings"))
       console.error(error)
     } else {
-      toast.success(tr("System configuration updated!"))
+      toast.success(tr("Saved"), { id: "settings-saved", duration: 1500 })
       await refreshProfile()
     }
   }
+
+  // Settings save themselves a moment after the last change. Only a touch or a key marks them
+  // as changed, so filling the fields from the profile never writes anything back.
+  const saveRef = useRef(saveSettings)
+  saveRef.current = saveSettings
+  const markTouched = () => { touchedRef.current = true }
+  const autosave = {
+    onSubmit: (e: React.FormEvent) => e.preventDefault(),
+    onPointerUpCapture: markTouched,
+    onKeyUpCapture: markTouched,
+    onInputCapture: markTouched,
+  }
+
+  useEffect(() => {
+    if (!touchedRef.current) return
+    // A field that is still empty is being typed in, not a value to keep.
+    const typing =
+      (cycleMode === "keyword" && paycheckFrequencyInput !== "calendar" && !keywordInput.trim()) ||
+      !(parseFloat(targetIncomeInput) > 0) || !(parseFloat(targetSpendInput) > 0)
+    if (typing) return
+    pendingRef.current = true
+    const timer = setTimeout(() => {
+      pendingRef.current = false
+      touchedRef.current = false
+      saveRef.current()
+    }, 900)
+    return () => clearTimeout(timer)
+  }, [cycleMode, paycheckFrequencyInput, keywordInput, targetIncomeInput, targetSpendInput, currencyInput, languageInput, aiProviderInput, customKeyInput, halfLifeDaysInput, aiYapLevelInput])
 
   const toggleHabit = (id: string) => {
     if (selectedHabits.includes(id)) {
@@ -679,15 +706,15 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   type="button"
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
                   className={cn(
-                    "px-3 py-2.5 border rounded-xl cursor-pointer transition-all flex items-center justify-between gap-2 select-none text-left",
+                    "px-3 py-2.5 border rounded-xl cursor-pointer transition-all flex flex-col items-start gap-2 select-none text-left",
                     isPrivacyMode ? "bg-foreground/[0.06] dark:bg-white/[0.06] border-foreground/70 ring-1 ring-foreground/50" : "surface-instrument hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {isPrivacyMode ? <Shield className="h-4 w-4 text-foreground shrink-0" /> : <ShieldOff className="h-4 w-4 text-muted-foreground shrink-0" />}
                     <div className="flex flex-col justify-center min-w-0">
-                      <span className="font-sans font-semibold text-xs text-foreground leading-tight truncate">{tr("Privacy")}</span>
-                      <span className="font-sans text-[10px] text-muted-foreground leading-tight truncate">{tr("Hide amounts")}</span>
+                      <span className="font-sans font-semibold text-xs text-foreground leading-tight">{tr("Privacy")}</span>
+                      <span className="font-sans text-[10px] text-muted-foreground leading-tight">{tr("Hide amounts")}</span>
                     </div>
                   </div>
                   <span className={cn("inline-flex items-center justify-center h-6 px-2 rounded-md text-[10px] font-mono font-bold border shrink-0 leading-none", isPrivacyMode ? "bg-foreground text-background border-foreground" : "bg-foreground/[0.05] dark:bg-white/[0.05] text-muted-foreground border-border dark:border-white/[0.1]")}>
@@ -703,7 +730,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <div className="flex items-center gap-2.5 min-w-0">
                     {theme === "dark" ? <Moon className="h-4 w-4 text-foreground shrink-0" /> : <Sun className="h-4 w-4 text-amber-500 shrink-0" />}
                     <div className="flex flex-col justify-center min-w-0">
-                      <span className="font-sans font-semibold text-xs text-foreground leading-tight truncate">{tr("Theme")}</span>
+                      <span className="font-sans font-semibold text-xs text-foreground leading-tight">{tr("Theme")}</span>
                       <span className="font-sans text-[10px] text-muted-foreground leading-tight capitalize truncate">{theme === "dark" ? tr("Dark") : tr("Light")}</span>
                     </div>
                   </div>
@@ -713,7 +740,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 </button>
               </div>
 
-              <form onSubmit={handleSaveSettings} className="space-y-4 border-t border-border/60 dark:border-white/[0.08] pt-4">
+              <form {...autosave} className="space-y-4 border-t border-border/60 dark:border-white/[0.08] pt-4">
                 <div className="space-y-2">
                   <Label className="text-xs font-sans font-semibold text-foreground">{tr("Paycheck Schedule")}</Label>
                   <div className="grid grid-cols-2 gap-2">
@@ -782,7 +809,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       onChange={(e) => setKeywordInput(e.target.value)}
                       className="rounded-lg font-sans text-xs uppercase bg-background/80 border-border dark:border-white/[0.1] h-10 font-medium"
                     />
-                    <span className="text-[11px] text-muted-foreground block font-sans">{tr("Deposits with this keyword will trigger your ")}{paycheckFrequencyInput}{tr(" payroll cycle.")}</span>
+                    <span className="text-[11px] text-muted-foreground block font-sans">{tr("A deposit with this word starts a new paycheck cycle.")}</span>
                   </div>
                 )}
 
@@ -921,19 +948,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
                 </AdvancedSection>
 
-                <Button
-                  type="submit"
-                  disabled={isSaving}
-                  className="w-full h-11 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-semibold text-xs cursor-pointer"
-                >
-                  {isSaving ? tr("Saving...") : tr("Save Changes")}
-                </Button>
               </form>
             </TabsContent>
 
             {/* TAB 2: AI ENGINE CONFIG */}
             <TabsContent value="ai" className="space-y-4 flex-1 overflow-y-auto min-h-0">
-              <form onSubmit={handleSaveSettings} className="space-y-4">
+              <form {...autosave} className="space-y-4">
                 {/* 1. Primary: How Veril AI Talks & Forecasts */}
                 <div className="p-4 surface-instrument rounded-xl space-y-4">
                   <div className="border-b border-border dark:border-white/[0.08] pb-2.5">
@@ -1129,13 +1149,6 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
                 </AdvancedSection>
 
-                <Button
-                  type="submit"
-                  disabled={isSaving}
-                  className="w-full h-11 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-semibold text-xs cursor-pointer"
-                >
-                  {isSaving ? tr("Saving...") : tr("Save AI Settings")}
-                </Button>
               </form>
             </TabsContent>
 

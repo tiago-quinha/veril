@@ -3,11 +3,11 @@
 import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { motion, AnimatePresence } from "framer-motion"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
 import { cn } from "@/lib/utils"
 import { t as tr, cycleText } from "@/lib/i18n"
+import { afterPaint, CYCLE_PEEK_EVENT } from "@/lib/after-paint"
 
 interface CycleMobileBarProps {
   cycles: { id: string; label: string }[]
@@ -18,12 +18,8 @@ interface CycleMobileBarProps {
   visible?: boolean
 }
 
-const dotTransition = {
-  type: "spring" as const,
-  stiffness: 240,
-  damping: 24,
-  mass: 1,
-}
+/** Width of one label in the strip: the neighbours peek in on both sides and fade out. */
+const ITEM = 124
 
 export function CycleMobileBar({
   cycles,
@@ -32,7 +28,14 @@ export function CycleMobileBar({
   className,
   visible = true,
 }: CycleMobileBarProps) {
-  const [direction, setDirection] = useState<number>(0)
+  // The strip moves as soon as the finger asks; the screen recalculates right after.
+  const [peek, setPeek] = useState<string | null>(null)
+  useEffect(() => setPeek(null), [currentCycleId])
+  useEffect(() => {
+    const onPeek = (e: Event) => setPeek((e as CustomEvent<string>).detail)
+    window.addEventListener(CYCLE_PEEK_EVENT, onPeek)
+    return () => window.removeEventListener(CYCLE_PEEK_EVENT, onPeek)
+  }, [])
   const [portalSlot, setPortalSlot] = useState<HTMLElement | null>(null)
 
   // Attach cleanly to the unified mobile console's top slot inside Navigation
@@ -56,33 +59,24 @@ export function CycleMobileBar({
 
   if (!cycles || cycles.length < 2 || !portalSlot) return null
 
-  const currentIndex = cycles.findIndex((c) => c.id === currentCycleId)
-  const currentCycle = cycles[currentIndex >= 0 ? currentIndex : 0]
+  const found = cycles.findIndex((c) => c.id === (peek ?? currentCycleId))
+  const currentIndex = found >= 0 ? found : 0
 
   const canPrev = currentIndex < cycles.length - 1
   const canNext = currentIndex > 0
 
   const navigateToCycleIndex = (targetIndex: number) => {
     if (targetIndex >= 0 && targetIndex < cycles.length && targetIndex !== currentIndex) {
-      const targetCycle = cycles[targetIndex]
-      const dir = targetIndex > currentIndex ? 1 : -1
-      setDirection(dir)
+      const targetId = cycles[targetIndex].id
+      setPeek(targetId)
       triggerHapticImpact(ImpactStyle.Light)
-      if (onCycleChange) {
-        onCycleChange(targetCycle.id)
-      }
+      afterPaint(() => onCycleChange?.(targetId))
     }
   }
 
-  // Dot indicators — chronological order (oldest left, newest right)
+  // Oldest on the left, newest on the right
   const chronologicalCycles = [...cycles].reverse()
-  const activeChronologicalIndex = (cycles.length - 1) - (currentIndex >= 0 ? currentIndex : 0)
-
-  const textVariants = {
-    initial: (dir: number) => ({ x: dir > 0 ? -16 : 16, opacity: 0 }),
-    animate: { x: 0, opacity: 1, transition: { duration: 0.15, ease: "easeOut" as const } },
-    exit: (dir: number) => ({ x: dir > 0 ? 16 : -16, opacity: 0, transition: { duration: 0.12, ease: "easeIn" as const } }),
-  }
+  const activeChronologicalIndex = cycles.length - 1 - currentIndex
 
   return createPortal(
     <div
@@ -109,45 +103,38 @@ export function CycleMobileBar({
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
 
-          {/* Center: dots + label */}
-          <div className="flex items-center gap-3 min-w-0 flex-1 justify-center overflow-hidden">
-            {/* Dots */}
-            <div className="flex items-center gap-1 shrink-0">
+          {/* Carousel of cycles, faded at the edges */}
+          <div
+            className="relative h-full min-w-0 flex-1 overflow-hidden"
+            style={{
+              maskImage: "linear-gradient(to right, transparent, black 30%, black 70%, transparent)",
+              WebkitMaskImage: "linear-gradient(to right, transparent, black 30%, black 70%, transparent)",
+            }}
+          >
+            <div
+              className="absolute inset-y-0 left-1/2 flex transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none"
+              style={{ transform: `translate3d(${-(activeChronologicalIndex + 0.5) * ITEM}px, 0, 0)` }}
+            >
               {chronologicalCycles.map((c, chronoIdx) => {
-                const originalIndex = (cycles.length - 1) - chronoIdx
                 const isActive = chronoIdx === activeChronologicalIndex
                 return (
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => navigateToCycleIndex(originalIndex)}
+                    tabIndex={Math.abs(chronoIdx - activeChronologicalIndex) > 1 ? -1 : 0}
+                    onClick={() => navigateToCycleIndex(cycles.length - 1 - chronoIdx)}
+                    style={{ width: ITEM }}
                     className={cn(
-                      "h-1 cursor-pointer rounded-full border-none focus:outline-none transition-all duration-200 ease-out",
-                      isActive
-                        ? "w-3.5 bg-foreground"
-                        : "w-1 bg-muted-foreground/25 hover:bg-muted-foreground/50"
+                      "shrink-0 cursor-pointer whitespace-nowrap text-center text-[10px] font-mono font-bold uppercase tracking-tight transition-[opacity,transform] duration-300",
+                      isActive ? "text-foreground" : "text-foreground opacity-40 scale-90"
                     )}
-                    aria-label={tr("Switch to {label}", { label: c.label })}
-                  />
+                    aria-current={isActive ? "true" : undefined}
+                    aria-label={tr("Switch to {label}", { label: cycleText(c.label) })}
+                  >
+                    {cycleText(c.label)}
+                  </button>
                 )
               })}
-            </div>
-
-            {/* Animated label */}
-            <div className="relative flex items-center justify-center h-4 overflow-hidden min-w-0 flex-1 max-w-[180px]">
-              <AnimatePresence custom={direction} mode="wait">
-                <motion.span
-                  key={currentCycle?.id || "cycle-label"}
-                  custom={direction}
-                  variants={textVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="absolute text-[10px] font-mono font-bold uppercase tracking-tight text-foreground/85 truncate max-w-full text-center whitespace-nowrap"
-                >
-                  {currentCycle?.label ? cycleText(currentCycle.label) : "—"}
-                </motion.span>
-              </AnimatePresence>
             </div>
           </div>
 
