@@ -365,7 +365,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                   textAnchor="end"
                   style={{
                     fontSize: "9px",
-                    fontFamily: "var(--font-geist-mono)",
+                    fontFamily: "var(--font-geist-sans)",
                     fill: "#86868B",
                   }}
                 >
@@ -388,7 +388,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                 textAnchor={isFirst ? "start" : isLast ? "end" : "middle"}
                 style={{
                   fontSize: "9px",
-                  fontFamily: "var(--font-geist-mono)",
+                  fontFamily: "var(--font-geist-sans)",
                   fill: "#86868B",
                 }}
               >

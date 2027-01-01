@@ -819,7 +819,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                       y={y + 3}
                       textAnchor="end"
                       fill="#86868B"
-                      style={{ fontSize: "9px", fontFamily: "var(--font-geist-mono)" }}
+                      style={{ fontSize: "9px", fontFamily: "var(--font-geist-sans)" }}
                     >
                       {isPrivacyMode ? "••••" : `${currencySymbol}${Math.round(tickVal)}`}
                     </text>
@@ -843,7 +843,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                     y={size.height - 4}
                     textAnchor={anchor}
                     fill="#86868B"
-                    style={{ fontSize: "9px", fontFamily: "var(--font-geist-mono)" }}
+                    style={{ fontSize: "9px", fontFamily: "var(--font-geist-sans)" }}
                   >
                     {d.dateLabel}
                   </text>

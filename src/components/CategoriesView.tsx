@@ -993,13 +993,13 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                         dataKey="dateLabel" 
                         axisLine={false} 
                         tickLine={false} 
-                        style={{ fontSize: '9px', fontFamily: 'var(--font-geist-mono)', fill: '#86868B' }} 
+                        style={{ fontSize: '9px', fontFamily: 'var(--font-geist-sans)', fill: '#86868B' }} 
                         dy={10} 
                       />
                       <YAxis 
                         axisLine={false} 
                         tickLine={false} 
-                        style={{ fontSize: '9px', fontFamily: 'var(--font-geist-mono)', fill: '#86868B' }} 
+                        style={{ fontSize: '9px', fontFamily: 'var(--font-geist-sans)', fill: '#86868B' }} 
                         tickFormatter={(val) => `${currencySymbol}${Math.round(val)}`} 
                       />
                       <Tooltip 
@@ -1058,13 +1058,13 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                         dataKey="dateLabel" 
                         axisLine={false} 
                         tickLine={false} 
-                        style={{ fontSize: '9px', fontFamily: 'var(--font-geist-mono)', fill: '#86868B' }} 
+                        style={{ fontSize: '9px', fontFamily: 'var(--font-geist-sans)', fill: '#86868B' }} 
                         dy={10} 
                       />
                       <YAxis 
                         axisLine={false} 
                         tickLine={false} 
-                        style={{ fontSize: '9px', fontFamily: 'var(--font-geist-mono)', fill: '#86868B' }} 
+                        style={{ fontSize: '9px', fontFamily: 'var(--font-geist-sans)', fill: '#86868B' }} 
                         tickFormatter={(val) => `${currencySymbol}${Math.round(val)}`} 
                       />
                       <Tooltip 

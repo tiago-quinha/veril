@@ -24,7 +24,8 @@
   --color-ring: var(--ring);
 
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* One typeface everywhere: "font-mono" only marks figures and small labels now */
+  --font-mono: var(--font-geist-sans);
   
   --animate-spin-slow: spin 20s linear infinite;
 }
@@ -366,5 +367,18 @@ svg.recharts-surface:active,
   }
   *:not(:focus-visible) {
     box-shadow: none !important;
+  }
+}
+
+/* Figures in labels and columns keep the same width, as they did in the second typeface */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fields stay at 16px on phones so the screen does not zoom in, but their hints read at the size of the options */
+@media (max-width: 767px) {
+  input:not([type="number"]):not([inputmode="decimal"])::placeholder,
+  textarea::placeholder {
+    font-size: 12px;
   }
 }

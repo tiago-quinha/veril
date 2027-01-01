@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
       }
       .title {
         font-size: 13px;
-        font-family: monospace;
+        font-family: system-ui, sans-serif;
         letter-spacing: 0.16em;
         text-transform: uppercase;
         margin-bottom: 8px;
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
       .desc {
         font-size: 11px;
         color: #a1a1aa;
-        font-family: monospace;
+        font-family: system-ui, sans-serif;
         margin-bottom: 24px;
       }
       .btn {
@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
         padding: 12px 22px;
         border-radius: 8px;
         text-decoration: none;
-        font-family: monospace;
+        font-family: system-ui, sans-serif;
       }
     </style>
   </head>

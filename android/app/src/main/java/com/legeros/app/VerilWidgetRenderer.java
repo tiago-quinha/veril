@@ -57,8 +57,8 @@ final class VerilWidgetRenderer {
         this.height = height;
         sans = ResourcesCompat.getFont(context, R.font.geist_medium);
         sansBold = ResourcesCompat.getFont(context, R.font.geist_bold);
-        mono = ResourcesCompat.getFont(context, R.font.geist_mono_medium);
-        monoBold = ResourcesCompat.getFont(context, R.font.geist_mono_bold);
+        mono = ResourcesCompat.getFont(context, R.font.geist_medium);
+        monoBold = ResourcesCompat.getFont(context, R.font.geist_bold);
     }
 
     static Result draw(Context context, Kind kind, float width, float height, boolean signedIn, String summary) {

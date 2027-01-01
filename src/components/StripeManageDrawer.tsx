@@ -125,7 +125,7 @@ export function StripeManageDrawer({
       colorText: "#ffffff",
       colorTextSecondary: "#a1a1aa",
       colorDanger: "#ef4444",
-      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+      fontFamily: "system-ui, -apple-system, sans-serif",
       borderRadius: "8px",
       colorIcon: "#10b981",
       spacingGridRow: "10px",
