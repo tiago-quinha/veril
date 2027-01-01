@@ -150,7 +150,7 @@ export function CardsView() {
   }
 
   return (
-    <div className="space-y-6 md:space-y-8 max-w-xl mx-auto w-full">
+    <div className="space-y-6 md:space-y-8 max-w-xl mx-auto w-full p-3.5 md:p-6 pb-36 md:pb-8">
       <header className="space-y-2">
         <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
           <CreditCard className="h-3.5 w-3.5" /> Separate accounts
