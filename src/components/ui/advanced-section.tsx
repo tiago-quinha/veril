@@ -1,5 +1,6 @@
 "use client"
 
+import { t as tr } from "@/lib/i18n"
 import * as React from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { ChevronDown } from "lucide-react"
@@ -22,7 +23,7 @@ interface AdvancedSectionProps {
  */
 export function AdvancedSection({
   hint,
-  label = "Advanced",
+  label = tr("Advanced"),
   defaultOpen = false,
   className,
   children,

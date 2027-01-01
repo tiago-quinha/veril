@@ -5,7 +5,7 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
-  # Check that the APK still builds when a pull request changes what goes into it. Only tags publish a release.
+  # Check that the APK still builds when a pull request changes what goes into it. Nothing is published.
   pull_request:
     paths:
       - '.github/workflows/build-apk.yml'
@@ -14,7 +14,7 @@ on:
       - 'package-lock.json'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
@@ -58,20 +58,4 @@ jobs:
           name: veril-debug.apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: android/app/build/outputs/apk/debug/app-debug.apk
-          name: Veril ${{ github.ref_name }}
-          body: |
-            ## 📱 Veril Android Native Build
-            
-            ### Installation:
-            1. Download `app-debug.apk` below to your Android phone.
-            2. Open the downloaded file and tap **Install** (allow installation from unknown sources if prompted).
-            3. Launch **Veril** and grant the **Notification Listener** permission during onboarding.
-            
-            *Empirical Financial Intelligence & Zero-Credential Bank Ingestion.*
-          draft: false
-          prerelease: false
+      # Nothing is published from here: this build has a test signature. The signed APK is made by hand.
