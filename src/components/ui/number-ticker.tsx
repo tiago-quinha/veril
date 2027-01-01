@@ -1,6 +1,7 @@
 "use client"
 
 import { cn } from "@/lib/utils"
+import { getLocale } from "@/lib/i18n"
 
 interface NumberTickerProps {
   value: number
@@ -27,7 +28,7 @@ export function NumberTicker({
   const numValue = Number(value)
   const safeVal = Number.isFinite(numValue) ? numValue : 0
   const isNegative = safeVal < 0
-  const absFormatted = Math.abs(safeVal).toLocaleString("en-GB", {
+  const absFormatted = Math.abs(safeVal).toLocaleString(getLocale(), {
     minimumFractionDigits: decimalPlaces,
     maximumFractionDigits: decimalPlaces,
   })

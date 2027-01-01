@@ -11,6 +11,7 @@ import Link from "next/link"
 import { toast } from "sonner"
 import { NewPasswordForm } from "@/components/NewPasswordForm"
 import { readRecoveryLink, type RecoveryLink } from "@/lib/recovery"
+import { t as tr } from "@/lib/i18n"
 
 export default function AuthConfirmPage() {
   const router = useRouter()
@@ -21,7 +22,7 @@ export default function AuthConfirmPage() {
   useEffect(() => {
     const read = readRecoveryLink(window.location.search, window.location.hash)
     setLink(read)
-    if (read.kind === "confirmed") toast.success("Welcome to Veril")
+    if (read.kind === "confirmed") toast.success(tr("Welcome to Veril"))
   }, [])
 
   if (!link) return <div className="min-h-screen bg-background" />
@@ -41,39 +42,33 @@ export default function AuthConfirmPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
               <Terminal className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-              <span>Session Security Protocol</span>
+              <span>{tr("Session Security Protocol")}</span>
             </div>
-            <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-secondary/80 border border-border px-2 py-0.5">
-              Verified
-            </span>
+            <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-secondary/80 border border-border px-2 py-0.5">{tr("Verified")}</span>
           </div>
 
           <div className="space-y-2">
             <div className="inline-flex items-center justify-center p-3 bg-emerald-500/10 border border-emerald-500/30 mb-2">
               <ShieldCheck className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <CardTitle className="text-2xl font-mono font-bold tracking-tight uppercase">
-              Account Confirmed
-            </CardTitle>
-            <CardDescription className="text-xs font-mono text-muted-foreground">
-              Your email address has been verified. Your personal financial workspace is synchronized and ready.
-            </CardDescription>
+            <CardTitle className="text-2xl font-mono font-bold tracking-tight uppercase">{tr("Account Confirmed")}</CardTitle>
+            <CardDescription className="text-xs font-mono text-muted-foreground">{tr("Your email address has been verified. Your personal financial workspace is synchronized and ready.")}</CardDescription>
           </div>
         </CardHeader>
 
         <CardContent className="pt-6 pb-8 space-y-6">
           <div className="p-4 bg-secondary/30 border border-border space-y-3 font-mono text-xs">
             <div className="flex items-center justify-between border-b border-border/50 pb-2">
-              <span className="text-muted-foreground">Status:</span>
-              <span className="font-bold text-emerald-600 dark:text-emerald-400">Authenticated</span>
+              <span className="text-muted-foreground">{tr("Status:")}</span>
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">{tr("Authenticated")}</span>
             </div>
             <div className="flex items-center justify-between border-b border-border/50 pb-2">
-              <span className="text-muted-foreground">Data Privacy:</span>
-              <span className="font-bold">Active</span>
+              <span className="text-muted-foreground">{tr("Data Privacy:")}</span>
+              <span className="font-bold">{tr("Active")}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Workspace:</span>
-              <span className="font-bold">Ready</span>
+              <span className="text-muted-foreground">{tr("Workspace:")}</span>
+              <span className="font-bold">{tr("Ready")}</span>
             </div>
           </div>
 
@@ -81,21 +76,15 @@ export default function AuthConfirmPage() {
             <MagneticButton 
               variant="default" 
               className="w-full rounded-none font-mono text-xs uppercase tracking-widest py-6 bg-foreground text-background hover:opacity-90 transition-all flex items-center justify-center gap-2 group cursor-pointer"
-            >
-              Enter Veril Dashboard
-              <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            >{tr("Enter Veril Dashboard")}<ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
             </MagneticButton>
           </Link>
         </CardContent>
       </Card>
 
       {/* Footer technical signature */}
-      <div className="absolute bottom-6 left-6 font-mono text-[9px] text-muted-foreground uppercase tracking-widest pointer-events-none hidden sm:block">
-        Secure Authentication
-      </div>
-      <div className="absolute bottom-6 right-6 font-mono text-[9px] text-muted-foreground uppercase tracking-widest pointer-events-none hidden sm:block">
-        Connected
-      </div>
+      <div className="absolute bottom-6 left-6 font-mono text-[9px] text-muted-foreground uppercase tracking-widest pointer-events-none hidden sm:block">{tr("Secure Authentication")}</div>
+      <div className="absolute bottom-6 right-6 font-mono text-[9px] text-muted-foreground uppercase tracking-widest pointer-events-none hidden sm:block">{tr("Connected")}</div>
     </div>
   )
 }

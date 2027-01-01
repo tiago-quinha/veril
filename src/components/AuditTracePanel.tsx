@@ -26,6 +26,7 @@ import { MerchantTile } from "@/components/ui/merchant-tile"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { CollapsibleSection } from "@/components/ui/collapsible-section"
 import { enrichMerchant } from "@/lib/merchant-enrichment"
+import { t as tr, getLocale } from "@/lib/i18n"
 
 interface AuditTracePanelProps {
   expenses: any[]
@@ -130,10 +131,10 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
     const { error } = await supabase.from("tracker_expense").delete().eq("id", activeTx.id)
     setIsMutating(false)
     if (error) {
-      toast.error("Failed to delete transaction")
+      toast.error(tr("Failed to delete transaction"))
       return
     }
-    toast.success("Transaction deleted")
+    toast.success(tr("Transaction deleted"))
     closePanel()
     refreshData()
   }
@@ -149,14 +150,14 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
     if (error) {
       setLocalAnomaly(!nextVal)
-      toast.error("Failed to update anomaly status")
+      toast.error(tr("Failed to update anomaly status"))
       return
     }
 
     toast.success(
       nextVal
-        ? "Marked as one-off anomaly (excluded from daily burn)"
-        : "Included back in daily burn calculation"
+        ? tr("Marked as one-off anomaly (excluded from daily burn)")
+        : tr("Included back in daily burn calculation")
     )
     refreshData()
   }
@@ -169,11 +170,11 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
       .eq("id", activeTx.id)
 
     if (error) {
-      toast.error("Failed to update category")
+      toast.error(tr("Failed to update category"))
       return
     }
 
-    toast.success("Category updated")
+    toast.success(tr("Category updated"))
     setIsRecategorizeOpen(false)
     refreshData()
   }
@@ -218,11 +219,11 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
       const { error: insErr } = await supabase.from("tracker_expense").insert(inserts)
       if (insErr) throw insErr
 
-      toast.success(`Split into ${splitSlices.length} entries`)
+      toast.success(tr("Split into {length} entries", { length: splitSlices.length }))
       setIsSplitOpen(false)
       refreshData()
     } catch (err: any) {
-      toast.error(err.message || "Failed to split transaction")
+      toast.error(tr(err.message) || tr("Failed to split transaction"))
     } finally {
       setIsMutating(false)
     }
@@ -237,7 +238,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
   const handleApplyOffset = async () => {
     if (!activeTx || activeOffsetAmount <= 0 || activeOffsetAmount > absAmount + 0.01 || isMutating) {
-      toast.error("Select a reimbursement or enter a valid offset amount.")
+      toast.error(tr("Select a reimbursement or enter a valid offset amount."))
       return
     }
     setIsMutating(true)
@@ -253,7 +254,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
         if (selectedInflow) {
           await supabase.from("tracker_expense").delete().eq("id", selectedInflow.id)
         }
-        toast.success("100% reimbursed — expense & payback netted to €0")
+        toast.success(tr("100% reimbursed — expense & payback netted to €0"))
         closePanel()
       } else {
         const { error: updErr } = await supabase
@@ -273,13 +274,13 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
           if (delInErr) throw delInErr
         }
 
-        toast.success(`Done. This expense now counts -${currencySymbol}${netAfterOffset.toFixed(2)}`)
+        toast.success(tr("Done. This expense now counts -{currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: netAfterOffset.toFixed(2) }))
         setIsOffsetOpen(false)
       }
 
       refreshData()
     } catch (err: any) {
-      toast.error(err.message || "Failed to apply reimbursement offset")
+      toast.error(tr(err.message) || tr("Failed to apply reimbursement offset"))
     } finally {
       setIsMutating(false)
     }
@@ -289,7 +290,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
   const category = categories.find((c) => c.id === activeTx?.category_id)
   const formattedDate = activeTx?.date
-    ? new Date(activeTx.date).toLocaleDateString("en-GB", {
+    ? new Date(activeTx.date).toLocaleDateString(getLocale(), {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -381,7 +382,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         ? "bg-foreground text-background border-foreground"
                         : "bg-foreground/[0.04] dark:bg-white/[0.05] border-border dark:border-white/[0.12] text-foreground hover:bg-foreground/[0.08] dark:hover:bg-white/[0.09]"
                     )}
-                    title="Tap to change category"
+                    title={tr("Tap to change category")}
                   >
                     {category && (
                       <span
@@ -389,7 +390,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         style={{ backgroundColor: category.color }}
                       />
                     )}
-                    <span className="truncate max-w-[140px]">{category?.name || "Uncategorized"}</span>
+                    <span className="truncate max-w-[140px]">{category?.name || tr("Uncategorized")}</span>
                     <ChevronDown
                       className={cn(
                         "h-3.5 w-3.5 opacity-60 transition-transform shrink-0",
@@ -406,14 +407,12 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                 <CollapsibleSection open={isRecategorizeOpen}>
                   <div className="mb-3 p-4 rounded-xl border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-foreground">Choose Category</span>
+                      <span className="text-xs font-semibold text-foreground">{tr("Choose Category")}</span>
                       <button
                         type="button"
                         onClick={() => setIsRecategorizeOpen(false)}
                         className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        Done
-                      </button>
+                      >{tr("Done")}</button>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <button
@@ -425,9 +424,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                             ? "border-foreground bg-foreground text-background"
                             : "border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] text-muted-foreground"
                         )}
-                      >
-                        Uncategorized
-                      </button>
+                      >{tr("Uncategorized")}</button>
                       {categories.map((c) => (
                         <button
                           key={c.id}
@@ -469,7 +466,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                       )}
                     >
                       <Scissors className="h-3.5 w-3.5" />
-                      <span>Split Expense</span>
+                      <span>{tr("Split Expense")}</span>
                     </button>
                     <button
                       type="button"
@@ -486,9 +483,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                       )}
                     >
                       <Receipt className="h-3.5 w-3.5" />
-                      <span>
-                        Paid back
-                        {candidateReimbursements.length > 0 ? ` (${candidateReimbursements.length})` : ""}
+                      <span>{tr("Paid back")}{candidateReimbursements.length > 0 ? ` (${candidateReimbursements.length})` : ""}
                       </span>
                     </button>
                   </div>
@@ -499,7 +494,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                   <div className="mt-3 p-4 rounded-xl surface-instrument border border-border dark:border-white/[0.12] space-y-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-foreground flex items-center gap-1.5">
-                        <Scissors className="h-3.5 w-3.5" /> Split {currencySymbol}
+                        <Scissors className="h-3.5 w-3.5" />{tr(" Split ")}{currencySymbol}
                         {absAmount.toFixed(2)}
                       </span>
                       <span
@@ -509,8 +504,8 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         )}
                       >
                         {Math.abs(splitRemaining) <= 0.01
-                          ? "Balanced"
-                          : `Left: ${currencySymbol}${splitRemaining.toFixed(2)}`}
+                          ? tr("Balanced")
+                          : tr("Left: {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: splitRemaining.toFixed(2) })}
                       </span>
                     </div>
 
@@ -542,14 +537,12 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                             <SelectTrigger className="flex-1 h-10 px-3">
                               <SelectValue>
                                 {slice.categoryId
-                                  ? categories.find((c) => String(c.id) === slice.categoryId)?.name || "Uncategorized"
-                                  : "Uncategorized"}
+                                  ? categories.find((c) => String(c.id) === slice.categoryId)?.name || tr("Uncategorized")
+                                  : tr("Uncategorized")}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="__uncategorized__">
-                                Uncategorized
-                              </SelectItem>
+                              <SelectItem value="__uncategorized__">{tr("Uncategorized")}</SelectItem>
                               {categories.map((c) => (
                                 <SelectItem key={c.id} value={String(c.id)}>
                                   {c.name}
@@ -588,8 +581,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         }
                         className="h-10 rounded-lg border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] text-xs font-medium px-3 cursor-pointer"
                       >
-                        <Plus className="h-3.5 w-3.5 mr-1" /> Add part
-                      </Button>
+                        <Plus className="h-3.5 w-3.5 mr-1" />{tr(" Add part")}</Button>
                       <Button
                         type="button"
                         disabled={!isSplitValid || isMutating}
@@ -597,7 +589,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         className="flex-1 h-10 rounded-lg bg-foreground text-background hover:bg-foreground/90 text-xs font-semibold cursor-pointer"
                       >
                         <Check className="h-3.5 w-3.5 mr-1" />
-                        {isMutating ? "Splitting..." : "Apply Split"}
+                        {isMutating ? tr("Splitting...") : tr("Apply Split")}
                       </Button>
                     </div>
                   </div>
@@ -608,18 +600,13 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                   <div className="mt-3 p-4 rounded-xl surface-instrument border border-emerald-500/30 space-y-3 text-xs">
                     <div>
                       <span className="font-semibold text-emerald-400 flex items-center gap-1.5">
-                        <Receipt className="h-3.5 w-3.5" /> Paid back
-                      </span>
-                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                        Someone sent you their share (MB WAY, Revolut)? Take it off this expense.
-                      </p>
+                        <Receipt className="h-3.5 w-3.5" />{tr(" Paid back")}</span>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{tr("Someone sent you their share (MB WAY, Revolut)? Take it off this expense.")}</p>
                     </div>
 
                     {candidateReimbursements.length > 0 && (
                       <div className="space-y-1.5">
-                        <span className="text-[10px] font-mono uppercase text-muted-foreground font-semibold">
-                          Recent Inflows (±14d)
-                        </span>
+                        <span className="text-[10px] font-mono uppercase text-muted-foreground font-semibold">{tr("Recent Inflows (±14d)")}</span>
                         <div className="space-y-1.5 max-h-36 overflow-y-auto">
                           {candidateReimbursements.map((inflow) => {
                             const isSelected = String(selectedInflowId) === String(inflow.id)
@@ -643,7 +630,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                                     {enrichMerchant(inflow.merchant).displayName}
                                   </p>
                                   <p className="text-[10px] text-muted-foreground">
-                                    {new Date(inflow.date).toLocaleDateString("en-GB", {
+                                    {new Date(inflow.date).toLocaleDateString(getLocale(), {
                                       day: "2-digit",
                                       month: "short",
                                     })}
@@ -661,8 +648,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                     )}
 
                     <div className="space-y-1">
-                      <span className="text-[10px] font-mono uppercase text-muted-foreground font-semibold">
-                        Or Custom Payback ({currencySymbol})
+                      <span className="text-[10px] font-mono uppercase text-muted-foreground font-semibold">{tr("Or Custom Payback (")}{currencySymbol})
                       </span>
                       <input
                         type="number"
@@ -681,7 +667,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
                     {activeOffsetAmount > 0 && (
                       <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">New net spend</span>
+                        <span className="text-muted-foreground">{tr("New net spend")}</span>
                         <span className="font-mono font-bold text-foreground num-tabular">
                           -{currencySymbol}
                           {netAfterOffset.toFixed(2)}
@@ -695,7 +681,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                       onClick={handleApplyOffset}
                       className="w-full h-10 rounded-lg bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-semibold cursor-pointer"
                     >
-                      {isMutating ? "Applying..." : "Confirm"}
+                      {isMutating ? tr("Applying...") : tr("Confirm")}
                     </Button>
                   </div>
                 </CollapsibleSection>
@@ -705,17 +691,14 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                   <div className={cn("rounded-xl surface-instrument p-4 space-y-3", isOutflow && "mt-3")}>
                     <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
                       <span className="inline-flex items-center gap-1.5">
-                        <History className="h-3.5 w-3.5" /> Merchant History
-                      </span>
+                        <History className="h-3.5 w-3.5" />{tr(" Merchant History")}</span>
                       <span className="text-foreground font-mono text-xs font-semibold">
                         {merchantStats.count} {merchantStats.count === 1 ? "visit" : "visits"}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-border dark:border-white/[0.08]">
                       <div>
-                        <span className="text-[10px] font-mono uppercase text-muted-foreground block">
-                          Total Volume
-                        </span>
+                        <span className="text-[10px] font-mono uppercase text-muted-foreground block">{tr("Total Volume")}</span>
                         <CurrencyFigure
                           amount={merchantStats.totalAbs}
                           symbol={currencySymbol}
@@ -724,9 +707,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         />
                       </div>
                       <div className="text-right">
-                        <span className="text-[10px] font-mono uppercase text-muted-foreground block">
-                          Avg per Visit
-                        </span>
+                        <span className="text-[10px] font-mono uppercase text-muted-foreground block">{tr("Avg per Visit")}</span>
                         <CurrencyFigure
                           amount={merchantStats.avg}
                           symbol={currencySymbol}
@@ -762,11 +743,11 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         <Flame className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-foreground">One-off</p>
+                        <p className="text-xs font-semibold text-foreground">{tr("One-off")}</p>
                         <p className="text-[11px] text-muted-foreground leading-snug">
                           {isAnomaly
-                            ? "Excluded from daily burn forecast"
-                            : "Ignore this expense in your daily burn rate"}
+                            ? tr("Excluded from daily burn forecast")
+                            : tr("Ignore this expense in your daily burn rate")}
                         </p>
                       </div>
                     </div>
@@ -778,7 +759,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                           : "bg-foreground/[0.04] dark:bg-white/[0.04] text-muted-foreground border-border dark:border-white/[0.08]"
                       )}
                     >
-                      {isAnomaly ? "On" : "Off"}
+                      {isAnomaly ? tr("On") : tr("Off")}
                     </span>
                   </button>
                 )}
@@ -786,9 +767,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
               {/* Clean Single-Action Footer */}
               <div className="shrink-0 px-5 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-border dark:border-white/[0.08] bg-popover dark:bg-[#0c0c10] space-y-2">
-                <Button type="button" variant="outline" onClick={() => setIsEditing(true)} className="w-full h-11 rounded-xl text-xs font-semibold cursor-pointer">
-                  Edit amount or name
-                </Button>
+                <Button type="button" variant="outline" onClick={() => setIsEditing(true)} className="w-full h-11 rounded-xl text-xs font-semibold cursor-pointer">{tr("Edit amount or name")}</Button>
                 <Button
                   type="button"
                   disabled={isMutating}
@@ -796,8 +775,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                   variant="outline"
                   className="w-full h-11 rounded-xl text-xs font-semibold gap-2 border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-white dark:border-destructive/30 dark:bg-destructive/10 cursor-pointer"
                 >
-                  <Trash2 className="h-4 w-4" /> Delete Transaction
-                </Button>
+                  <Trash2 className="h-4 w-4" />{tr(" Delete Transaction")}</Button>
               </div>
             </div>
           </motion.aside>

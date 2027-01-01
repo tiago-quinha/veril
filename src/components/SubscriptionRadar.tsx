@@ -29,6 +29,7 @@ import { PrivacyValue } from "@/components/ui/privacy-value"
 import { MerchantTile } from "@/components/ui/merchant-tile"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { toast } from "sonner"
+import { t as tr } from "@/lib/i18n"
 
 interface SubscriptionRadarProps {
   expenses: any[]
@@ -97,7 +98,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
     setCadenceOverrides(updated)
     try {
       localStorage.setItem("veril_subscription_cadence_overrides", JSON.stringify(updated))
-      toast.success(`${merchantName.toUpperCase()} SET TO ${targetCadence.toUpperCase()}`)
+      toast.success(tr("{toUpperCase} SET TO {toUpperCase1}", { toUpperCase: merchantName.toUpperCase(), toUpperCase1: targetCadence.toUpperCase() }))
     } catch (e) {}
 
     if (selectedSubForDetails && selectedSubForDetails.merchant.toUpperCase() === merchantName.toUpperCase()) {
@@ -117,7 +118,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
     setDismissedMerchants(updated)
     try {
       localStorage.setItem("veril_dismissed_subscriptions", JSON.stringify(updated))
-      toast.success(`${merchantName.toUpperCase()} EXCLUDED FROM RADAR`)
+      toast.success(tr("{toUpperCase} EXCLUDED FROM RADAR", { toUpperCase: merchantName.toUpperCase() }))
     } catch (e) {}
     setSelectedSubForDetails(null)
     syncRadarPreferencesToBackend(updated, cadenceOverrides)
@@ -127,7 +128,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
     setDismissedMerchants([])
     try {
       localStorage.removeItem("veril_dismissed_subscriptions")
-      toast.success("RESTORED ALL EXCLUDED SUBSCRIPTIONS")
+      toast.success(tr("RESTORED ALL EXCLUDED SUBSCRIPTIONS"))
     } catch (e) {}
     syncRadarPreferencesToBackend([], cadenceOverrides)
   }
@@ -158,7 +159,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         <div className="p-3 bg-secondary/40 border border-border flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-muted-foreground font-mono uppercase text-[11px]">
             <Info className="h-4 w-4 shrink-0 text-foreground" />
-            <span>{dismissedMerchants.length} SUBSCRIPTION{dismissedMerchants.length !== 1 ? "S" : ""} CURRENTLY EXCLUDED</span>
+            <span>{dismissedMerchants.length}{tr(" SUBSCRIPTION")}{dismissedMerchants.length !== 1 ? "S" : ""}{tr(" CURRENTLY EXCLUDED")}</span>
           </div>
           <button
             type="button"
@@ -166,7 +167,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
             className="h-7 px-3 bg-foreground text-background font-bold text-[10px] uppercase tracking-wider hover:bg-foreground/90 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
             <RotateCcw className="h-3 w-3" />
-            <span>RESTORE ALL ({dismissedMerchants.length})</span>
+            <span>{tr("RESTORE ALL (")}{dismissedMerchants.length})</span>
           </button>
         </div>
       )}
@@ -177,16 +178,13 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         <Tilt rotationFactor={6} className="p-5 md:p-6 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={300} />
           <div className="space-y-1 z-10">
-            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">
-              MONTHLY RECURRING
-            </span>
+            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("MONTHLY RECURRING")}</span>
             <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
               <PrivacyValue>{currencySymbol}{totalMonthly.toFixed(2)}</PrivacyValue>
               <span className="text-xs font-normal text-muted-foreground ml-1">/MO</span>
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">
-            FIXED OVERHEAD ACROSS {radarData.subscriptions.length} ACTIVE SERVICE{radarData.subscriptions.length !== 1 ? "S" : ""}.
+          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">{tr("FIXED OVERHEAD ACROSS ")}{radarData.subscriptions.length}{tr(" ACTIVE SERVICE")}{radarData.subscriptions.length !== 1 ? "S" : ""}.
           </p>
         </Tilt>
 
@@ -194,42 +192,32 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         <Tilt rotationFactor={6} className="p-5 md:p-6 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={300} />
           <div className="space-y-1 z-10">
-            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">
-              ANNUAL PROJECTED
-            </span>
+            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("ANNUAL PROJECTED")}</span>
             <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
               <PrivacyValue>{currencySymbol}{totalAnnual.toFixed(2)}</PrivacyValue>
               <span className="text-xs font-normal text-muted-foreground ml-1">/YR</span>
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">
-            ESTIMATED 12-MONTH RECURRING OUTFLOW.
-          </p>
+          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">{tr("ESTIMATED 12-MONTH RECURRING OUTFLOW.")}</p>
         </Tilt>
 
         {/* Metric 3: Active Subscriptions */}
         <Tilt rotationFactor={6} className="p-5 md:p-6 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={300} />
           <div className="space-y-1 z-10">
-            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">
-              DETECTED SERVICES
-            </span>
+            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("DETECTED SERVICES")}</span>
             <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
               {radarData.subscriptions.length}
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">
-            AUTOMATED RECURRENCE ENGINE.
-          </p>
+          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">{tr("AUTOMATED RECURRENCE ENGINE.")}</p>
         </Tilt>
 
         {/* Metric 4: Silent Price Hikes */}
         <Tilt rotationFactor={6} className="p-5 md:p-6 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={300} />
           <div className="space-y-1 z-10">
-            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">
-              PRICE HIKES FLAGGED
-            </span>
+            <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("PRICE HIKES FLAGGED")}</span>
             <div className={cn(
               "text-2xl md:text-3xl font-mono font-bold tracking-tighter z-10",
               hikeCount > 0 ? "text-amber-500" : "text-foreground"
@@ -238,7 +226,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
             </div>
           </div>
           <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">
-            {hikeCount > 0 ? "UNANNOUNCED RATE INCREASES DETECTED." : "ZERO PRICE JUMPS DETECTED."}
+            {hikeCount > 0 ? tr("UNANNOUNCED RATE INCREASES DETECTED.") : tr("ZERO PRICE JUMPS DETECTED.")}
           </p>
         </Tilt>
       </div>
@@ -261,8 +249,8 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         return (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-              <span>NEXT UP · UPCOMING RENEWALS</span>
-              <span>{upcomingSorted.length} SCHEDULED</span>
+              <span>{tr("NEXT UP · UPCOMING RENEWALS")}</span>
+              <span>{upcomingSorted.length}{tr(" SCHEDULED")}</span>
             </div>
             <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
               {upcomingSorted.map(({ sub, daysUntil }) => {
@@ -312,19 +300,18 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-2">
           <div className="flex items-center gap-2 text-amber-500 text-xs font-bold uppercase tracking-wider">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>SUBSCRIPTION PRICE INCREASE DETECTED</span>
+            <span>{tr("SUBSCRIPTION PRICE INCREASE DETECTED")}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
             {radarData.priceIncreases.map((hike, idx) => (
               <div key={idx} className="p-3 bg-background/80 border border-border rounded-lg text-xs space-y-1">
                 <div className="font-bold text-foreground uppercase truncate">{hike.merchant}</div>
                 <div className="text-[11px] text-muted-foreground flex items-center justify-between font-mono">
-                  <span>WAS {currencySymbol}{hike.previousAmount.toFixed(2)}</span>
+                  <span>{tr("WAS ")}{currencySymbol}{hike.previousAmount.toFixed(2)}</span>
                   <span className="text-amber-500 font-bold">→ {currencySymbol}{hike.newAmount.toFixed(2)}</span>
                 </div>
                 <div className="text-[9px] text-amber-500 font-bold uppercase tracking-widest">
-                  +{hike.increasePercent}% RATE INCREASE
-                </div>
+                  +{hike.increasePercent}{tr("% RATE INCREASE")}</div>
               </div>
             ))}
           </div>
@@ -337,11 +324,9 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-foreground" />
-              <span>ACTIVE RECURRING RADAR</span>
+              <span>{tr("ACTIVE RECURRING RADAR")}</span>
             </h3>
-            <p className="text-[11px] text-muted-foreground font-mono uppercase">
-              INSTANT REGISTRY MATCHING & CADENCE DRIFT DETECTION.
-            </p>
+            <p className="text-[11px] text-muted-foreground font-mono uppercase">{tr("INSTANT REGISTRY MATCHING & CADENCE DRIFT DETECTION.")}</p>
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
@@ -368,7 +353,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
         {filteredSubscriptions.length === 0 ? (
           <div className="p-12 text-center border border-border/40 bg-card/10 space-y-2 rounded-xl">
             <CreditCard className="h-8 w-8 mx-auto text-muted-foreground/50" />
-            <p className="text-xs text-muted-foreground uppercase">NO RECURRING SUBSCRIPTIONS DETECTED FOR THIS FILTER.</p>
+            <p className="text-xs text-muted-foreground uppercase">{tr("NO RECURRING SUBSCRIPTIONS DETECTED FOR THIS FILTER.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -390,7 +375,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-bold text-foreground uppercase truncate tracking-tight">{sub.merchant}</div>
                         <div className="text-[10px] text-muted-foreground uppercase font-mono truncate">
-                          {sub.categoryName || "RECURRING OVERHEAD"}
+                          {sub.categoryName || tr("RECURRING OVERHEAD")}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -398,7 +383,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                         <button
                           type="button"
                           onClick={(e) => handleToggleCadence(sub.merchant, sub.cadence, e)}
-                          title={`Click to switch between Monthly and Annual (currently ${sub.cadence.toUpperCase()})`}
+                          title={tr("Click to switch between Monthly and Annual (currently {toUpperCase})", { toUpperCase: sub.cadence.toUpperCase() })}
                           className={cn(
                             "px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider border rounded transition-all cursor-pointer flex items-center gap-1 hover:border-foreground bg-secondary text-foreground border-border",
                             isHiked && "bg-amber-500/10 text-amber-500 border-amber-500/30"
@@ -411,10 +396,10 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                     </div>
 
                     <div className="flex items-baseline justify-between pt-2 border-t border-border/30">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">LATEST CHARGE</span>
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr("LATEST CHARGE")}</span>
                       <span className="text-base font-bold text-foreground font-mono">
                         <PrivacyValue>{currencySymbol}{sub.latestAmount.toFixed(2)}</PrivacyValue>
-                        <span className="text-[10px] text-muted-foreground ml-1">/{sub.cadence === "annual" ? "YR" : "MO"}</span>
+                        <span className="text-[10px] text-muted-foreground ml-1">/{sub.cadence === "annual" ? tr("YR") : tr("MO")}</span>
                       </span>
                     </div>
                   </div>
@@ -422,11 +407,10 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                   <div className="pt-2 border-t border-border/30 text-[10px] text-muted-foreground flex items-center justify-between font-mono">
                     <div className="flex items-center gap-1.5">
                       <Clock className="h-3 w-3 text-muted-foreground/70" />
-                      <span>NEXT: {sub.nextExpectedDate.split("T")[0]}</span>
+                      <span>{tr("NEXT: ")}{sub.nextExpectedDate.split("T")[0]}</span>
                     </div>
                     <span className="text-[9px] uppercase opacity-70">
-                      {sub.occurrences}X LOGGED
-                    </span>
+                      {sub.occurrences}{tr("X LOGGED")}</span>
                   </div>
                 </div>
               )
@@ -475,7 +459,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
               <div className="space-y-3 py-1">
                 {/* Cadence Selector Switcher */}
                 <div className="space-y-1.5">
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider">SUBSCRIPTION CADENCE</span>
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr("SUBSCRIPTION CADENCE")}</span>
                   <div className="grid grid-cols-2 gap-1.5 surface-well p-1 rounded-[8px]">
                     <button
                       type="button"
@@ -487,7 +471,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >
-                      <span>MONTHLY</span>
+                      <span>{tr("MONTHLY")}</span>
                     </button>
                     <button
                       type="button"
@@ -499,22 +483,22 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >
-                      <span>ANNUAL</span>
+                      <span>{tr("ANNUAL")}</span>
                     </button>
                   </div>
                 </div>
 
                 <div className="space-y-2 pt-2 border-t border-border/30">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground uppercase">LATEST AMOUNT</span>
+                    <span className="text-muted-foreground uppercase">{tr("LATEST AMOUNT")}</span>
                     <span className="font-bold text-foreground">{currencySymbol}{selectedSubForDetails.latestAmount.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground uppercase">FREQUENCY</span>
-                    <span className="font-bold text-foreground">{selectedSubForDetails.occurrences}X DETECTED</span>
+                    <span className="text-muted-foreground uppercase">{tr("FREQUENCY")}</span>
+                    <span className="font-bold text-foreground">{selectedSubForDetails.occurrences}{tr("X DETECTED")}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground uppercase">NEXT ESTIMATED CHARGE</span>
+                    <span className="text-muted-foreground uppercase">{tr("NEXT ESTIMATED CHARGE")}</span>
                     <span className="font-bold text-foreground">{selectedSubForDetails.nextExpectedDate.split("T")[0]}</span>
                   </div>
                 </div>
@@ -525,9 +509,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
                   type="button"
                   onClick={() => handleDismiss(selectedSubForDetails.merchant)}
                   className="w-full h-10 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer rounded-[8px]"
-                >
-                  EXCLUDE FROM SUBSCRIPTION RADAR
-                </button>
+                >{tr("EXCLUDE FROM SUBSCRIPTION RADAR")}</button>
               </div>
             </motion.div>
           </div>

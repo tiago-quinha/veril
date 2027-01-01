@@ -13,6 +13,7 @@ import { toast } from "sonner"
 import { ProLockOverlay } from "@/components/ProLockOverlay"
 import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
 import { SlideToConfirm } from "@/components/ui/slide-to-confirm"
+import { t as tr } from "@/lib/i18n"
 
 export interface TransactionDraft {
   merchant: string
@@ -687,9 +688,7 @@ function AIActionCard({
 
   if (status === "dismissed") {
     return (
-      <div className="px-3 py-2 rounded-xl border border-border/50 bg-foreground/[0.02] dark:bg-white/[0.02] text-[11px] text-muted-foreground">
-        Action dismissed
-      </div>
+      <div className="px-3 py-2 rounded-xl border border-border/50 bg-foreground/[0.02] dark:bg-white/[0.02] text-[11px] text-muted-foreground">{tr("Action dismissed")}</div>
     )
   }
 
@@ -701,7 +700,7 @@ function AIActionCard({
         </div>
         <div className="min-w-0">
           <p className="font-semibold text-emerald-400 leading-tight">
-            {actions.length > 1 ? `Applied ${actions.length} changes` : "Applied"}
+            {actions.length > 1 ? tr("Applied {length} changes", { length: actions.length }) : tr("Applied")}
           </p>
           {appliedSummary && (
             <p className="text-[11px] text-foreground/80 mt-0.5 leading-snug">{appliedSummary}</p>
@@ -717,7 +716,7 @@ function AIActionCard({
     try {
       await onConfirm()
     } catch (err: any) {
-      toast.error(err?.message || "Failed to apply action")
+      toast.error(tr(err?.message) || tr("Failed to apply action"))
     } finally {
       setIsApplying(false)
     }
@@ -729,10 +728,10 @@ function AIActionCard({
         {actions.map((act, idx) => (
           <div key={idx} className={cn("space-y-1", idx > 0 && "pt-2")}>
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-semibold text-foreground leading-snug">{act.title}</p>
+              <p className="text-xs font-semibold text-foreground leading-snug">{tr(act.title)}</p>
             </div>
             {act.description && (
-              <p className="text-[11px] text-muted-foreground leading-snug">{act.description}</p>
+              <p className="text-[11px] text-muted-foreground leading-snug">{tr(act.description)}</p>
             )}
             {(act.before || act.after) && (
               <div className="inline-flex items-center gap-1.5 pt-0.5 text-[11px] font-mono">
@@ -763,10 +762,10 @@ function AIActionCard({
           <Check className="h-3.5 w-3.5 stroke-[2.5]" />
           <span>
             {isApplying
-              ? "Applying..."
+              ? tr("Applying...")
               : actions.length > 1
-                ? `Apply All (${actions.length})`
-                : "Confirm"}
+                ? tr("Apply All ({length})", { length: actions.length })
+                : tr("Confirm")}
           </span>
         </button>
         <button
@@ -774,9 +773,7 @@ function AIActionCard({
           disabled={isApplying}
           onClick={onDismiss}
           className="h-9 px-3 rounded-lg border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-        >
-          Cancel
-        </button>
+        >{tr("Cancel")}</button>
       </div>
     </div>
   )
@@ -805,9 +802,7 @@ function TransactionDraftCard({
 
   if (status === "cancelled") {
     return (
-      <div className="mt-2.5 p-2 bg-secondary/20 border border-border/40 text-[10px] font-mono text-muted-foreground italic rounded-xl">
-        Transaction draft dismissed
-      </div>
+      <div className="mt-2.5 p-2 bg-secondary/20 border border-border/40 text-[10px] font-mono text-muted-foreground italic rounded-xl">{tr("Transaction draft dismissed")}</div>
     )
   }
 
@@ -815,7 +810,7 @@ function TransactionDraftCard({
     return (
       <div className="mt-2.5 p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs font-mono font-bold flex items-center gap-2 rounded-xl">
         <Check className="h-4 w-4 shrink-0 stroke-[3]" />
-        <span>Added {currencySymbol}{Math.abs(draft.amount).toFixed(2)} at {draft.merchant} to ledger</span>
+        <span>{tr("Added ")}{currencySymbol}{Math.abs(draft.amount).toFixed(2)} at {draft.merchant}{tr(" to ledger")}</span>
       </div>
     )
   }
@@ -824,17 +819,16 @@ function TransactionDraftCard({
     <div className="mt-2.5 p-3.5 bg-card border border-border rounded-xl shadow-xl space-y-3 font-mono">
       <div className="flex items-center justify-between border-b border-border/40 pb-2">
         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-          <VerilAIAvatar size="xs" /> New Transaction Detected
-        </span>
+          <VerilAIAvatar size="xs" />{tr(" New Transaction Detected")}</span>
         <span className="text-[10px] text-muted-foreground font-sans">
-          {draft.date || "Today"}
+          {draft.date || tr("Today")}
         </span>
       </div>
 
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-bold text-foreground truncate">{draft.merchant}</div>
-          <div className="text-[10px] text-muted-foreground font-sans truncate">{draft.category || "Uncategorized"}</div>
+          <div className="text-[10px] text-muted-foreground font-sans truncate">{draft.category || tr("Uncategorized")}</div>
         </div>
         <div className="text-sm font-bold text-foreground tabular-nums shrink-0">
           {draft.amount < 0 ? "-" : "+"}{currencySymbol}{Math.abs(draft.amount).toFixed(2)}
@@ -843,7 +837,7 @@ function TransactionDraftCard({
 
       <div className="flex items-center gap-2 pt-1">
         <SlideToConfirm
-          label="Slide to log"
+          label={tr("Slide to log")}
           confirmedLabel="Logged"
           onConfirm={handleConfirm}
           disabled={status === "saving"}
@@ -854,9 +848,7 @@ function TransactionDraftCard({
           onClick={() => setStatus("cancelled")}
           disabled={status === "saving"}
           className="px-3 h-9 bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-foreground text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer rounded-[9px] border border-border/60 shrink-0"
-        >
-          Cancel
-        </button>
+        >{tr("Cancel")}</button>
       </div>
     </div>
   )
@@ -886,7 +878,7 @@ export function VerilAIAssistant() {
 
   const handleConfirmTransactionDraft = async (draft: TransactionDraft) => {
     if (!user) {
-      toast.error("User session missing")
+      toast.error(tr("User session missing"))
       return
     }
 
@@ -900,11 +892,11 @@ export function VerilAIAssistant() {
     })
 
     if (error) {
-      toast.error("Failed to add transaction")
+      toast.error(tr("Failed to add transaction"))
       throw error
     }
 
-    toast.success(`Logged ${currencySymbol}${Math.abs(draft.amount).toFixed(2)} at ${draft.merchant}!`)
+    toast.success(tr("Logged {currencySymbol}{v1} at {merchant}!", { currencySymbol: currencySymbol, v1: Math.abs(draft.amount).toFixed(2), merchant: draft.merchant }))
     if (refreshData) refreshData()
   }
 
@@ -1473,7 +1465,7 @@ export function VerilAIAssistant() {
       if (cmd.command === "/clear") {
         createNewChat()
         setInputVal("")
-        toast.success("Started a new conversation session.")
+        toast.success(tr("Started a new conversation session."))
         return
       }
     }
@@ -1509,7 +1501,7 @@ export function VerilAIAssistant() {
       if (matchedCmd.isDirect && matchedCmd.command === "/clear") {
         createNewChat()
         setInputVal("")
-        toast.success("Started a new conversation session.")
+        toast.success(tr("Started a new conversation session."))
         return
       }
       if (typeof matchedCmd.promptTemplate === "function") {
@@ -1527,8 +1519,8 @@ export function VerilAIAssistant() {
     }
 
     if (!isPro) {
-      toast.error("Conversational AI Queries are a Veril PRO feature.", {
-        description: "Upgrade to PRO to unlock conversational overrides and custom projections.",
+      toast.error(tr("Conversational AI Queries are a Veril PRO feature."), {
+        description: tr("Upgrade to PRO to unlock conversational overrides and custom projections."),
       })
       setSettingsActiveTab("pro")
       setSubscriptionOnly(true)
@@ -1628,7 +1620,7 @@ export function VerilAIAssistant() {
             }
             
             window.dispatchEvent(new Event("veril_overrides_updated"))
-            toast.success("AI projection overrides updated successfully!")
+            toast.success(tr("AI projection overrides updated successfully!"))
           } catch (e) {
              console.error("Failed to commit habit override: ", e)
           }
@@ -1744,11 +1736,11 @@ export function VerilAIAssistant() {
                     <button
                       onClick={() => setIsHistoryViewOpen(prev => !prev)}
                       className="text-left min-w-0 group flex items-center gap-1.5 hover:bg-foreground/[0.05] dark:hover:bg-white/[0.05] px-2 py-1 rounded-lg transition-colors cursor-pointer"
-                      title="Switch or view past chats"
+                      title={tr("Switch or view past chats")}
                     >
                       <div className="min-w-0">
                         <h3 className="text-[13px] font-semibold tracking-tight font-sans truncate flex items-center gap-1 text-foreground">
-                          <span className="truncate">{activeSession?.title || "Veril AI"}</span>
+                          <span className="truncate">{tr(activeSession?.title) || tr("Veril AI")}</span>
                           <ChevronDown className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform shrink-0", isHistoryViewOpen && "rotate-180")} />
                         </h3>
                         <p className="text-[10px] font-sans text-muted-foreground truncate">{pageContext.name}</p>
@@ -1759,14 +1751,14 @@ export function VerilAIAssistant() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button 
                       onClick={() => createNewChat()}
-                      title="New chat"
+                      title={tr("New chat")}
                       className="h-8 w-8 rounded-[8px] flex items-center justify-center hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] border border-transparent hover:border-foreground/25 dark:hover:border-white/[0.1] transition-all cursor-pointer text-muted-foreground hover:text-foreground"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
                     <button 
                       onClick={() => setIsHistoryViewOpen(prev => !prev)}
-                      title="30-day Chat History"
+                      title={tr("30-day Chat History")}
                       className={cn(
                         "h-8 w-8 rounded-[8px] flex items-center justify-center border transition-all cursor-pointer",
                         isHistoryViewOpen ? "bg-foreground text-background border-foreground" : "hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] border-transparent hover:border-foreground/25 dark:hover:border-white/[0.1] text-muted-foreground hover:text-foreground"
@@ -1776,7 +1768,7 @@ export function VerilAIAssistant() {
                     </button>
                     <button 
                       onClick={() => setIsOpen(false)}
-                      title="Close"
+                      title={tr("Close")}
                       className="h-8 w-8 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center transition-all cursor-pointer text-muted-foreground hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
@@ -1809,13 +1801,13 @@ export function VerilAIAssistant() {
                             <History className="h-4 w-4 text-foreground" />
                           </div>
                           <div>
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">Chat History</h4>
-                            <p className="text-[9px] font-mono text-muted-foreground uppercase">Retained locally for 30 days</p>
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">{tr("Chat History")}</h4>
+                            <p className="text-[9px] font-mono text-muted-foreground uppercase">{tr("Retained locally for 30 days")}</p>
                           </div>
                         </div>
                         <button
                           onClick={() => setIsHistoryViewOpen(false)}
-                          title="Close history"
+                          title={tr("Close history")}
                           className="h-8 w-8 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center transition-all cursor-pointer text-muted-foreground hover:text-foreground"
                         >
                           <X className="h-4 w-4" />
@@ -1830,8 +1822,8 @@ export function VerilAIAssistant() {
                               <MessagesSquare className="h-5 w-5 opacity-60" />
                             </div>
                             <div className="space-y-1 font-mono">
-                              <p className="text-xs font-bold uppercase tracking-wider text-foreground">No chat history</p>
-                              <p className="text-[10px] text-muted-foreground">Start a new conversation using the + button.</p>
+                              <p className="text-xs font-bold uppercase tracking-wider text-foreground">{tr("No chat history")}</p>
+                              <p className="text-[10px] text-muted-foreground">{tr("Start a new conversation using the + button.")}</p>
                             </div>
                           </div>
                         ) : (
@@ -1859,7 +1851,7 @@ export function VerilAIAssistant() {
                                   <div className="flex items-center gap-2">
                                     {isActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />}
                                     <h5 className="text-xs font-bold font-sans truncate text-foreground">
-                                      {sess.title}
+                                      {tr(sess.title)}
                                     </h5>
                                   </div>
                                   {lastMsg && (
@@ -1871,8 +1863,7 @@ export function VerilAIAssistant() {
                                     <span>{sess.messages.length} messages</span>
                                     <span>•</span>
                                     <span className="flex items-center gap-1">
-                                      <Clock className="h-2.5 w-2.5" />
-                                      Expires in {daysRemaining}d
+                                      <Clock className="h-2.5 w-2.5" />{tr("Expires in ")}{daysRemaining}d
                                     </span>
                                   </div>
                                 </div>
@@ -1882,7 +1873,7 @@ export function VerilAIAssistant() {
                                     e.stopPropagation()
                                     setSessionToDelete(sess)
                                   }}
-                                  title="Delete chat session"
+                                  title={tr("Delete chat session")}
                                   className="p-2 text-muted-foreground/60 hover:text-destructive hover:bg-destructive/15 transition-all rounded-[8px] shrink-0 cursor-pointer"
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -1894,14 +1885,12 @@ export function VerilAIAssistant() {
                       </div>
 
                       {/* Bottom Footer Notice */}
-                      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border dark:border-white/[0.08] text-[9px] font-mono text-muted-foreground text-center bg-popover dark:bg-[#101015] shrink-0">
-                        Sessions auto-expire after 30 days.
-                      </div>
+                      <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border dark:border-white/[0.08] text-[9px] font-mono text-muted-foreground text-center bg-popover dark:bg-[#101015] shrink-0">{tr("Sessions auto-expire after 30 days.")}</div>
 
                       {/* Floating Add FAB in Bottom Right */}
                       <button
                         onClick={() => createNewChat()}
-                        title="Start new chat"
+                        title={tr("Start new chat")}
                         className="absolute bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+1rem))] right-5 z-40 h-11 w-11 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer transition-transform active:scale-95"
                       >
                         <Plus className="h-5 w-5 stroke-[2.5]" />
@@ -1926,28 +1915,22 @@ export function VerilAIAssistant() {
                         className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-5 w-full max-w-[320px] shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-4"
                       >
                         <div className="space-y-1.5">
-                          <h4 className="text-sm font-bold text-foreground">Delete Chat Session</h4>
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            Are you sure you want to permanently delete <span className="font-semibold text-foreground">&quot;{sessionToDelete.title}&quot;</span>? This action cannot be undone.
-                          </p>
+                          <h4 className="text-sm font-bold text-foreground">{tr("Delete Chat Session")}</h4>
+                          <p className="text-xs text-muted-foreground leading-relaxed">{tr("Are you sure you want to permanently delete ")}<span className="font-semibold text-foreground">&quot;{tr(sessionToDelete.title)}&quot;</span>{tr("? This action cannot be undone.")}</p>
                         </div>
                         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border dark:border-white/[0.08]">
                           <button
                             onClick={() => setSessionToDelete(null)}
                             className="px-3.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] rounded-[8px] transition-colors cursor-pointer"
-                          >
-                            Cancel
-                          </button>
+                          >{tr("Cancel")}</button>
                           <button
                             onClick={() => {
                               deleteSession(sessionToDelete.id)
                               setSessionToDelete(null)
-                              toast.success("Chat session deleted")
+                              toast.success(tr("Chat session deleted"))
                             }}
                             className="px-3.5 py-2 text-xs font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-[8px] transition-colors cursor-pointer"
-                          >
-                            Delete
-                          </button>
+                          >{tr("Delete")}</button>
                         </div>
                       </motion.div>
                     </motion.div>
@@ -1958,8 +1941,8 @@ export function VerilAIAssistant() {
                 {!isPro ? (
                   <div className="flex-1 p-4 flex items-center justify-center">
                     <ProLockOverlay 
-                      title="Veril AI Assistant (PRO)"
-                      description="Conversational queries, natural language habit overrides, and dynamic projection simulation adjustments are exclusive to Veril PRO."
+                      title={tr("Veril AI Assistant (PRO)")}
+                      description={tr("Conversational queries, natural language habit overrides, and dynamic projection simulation adjustments are exclusive to Veril PRO.")}
                       className="w-full max-w-sm shadow-xl border border-emerald-500/30"
                       onUpgrade={() => setIsOpen(false)}
                     />
@@ -1977,12 +1960,9 @@ export function VerilAIAssistant() {
                       <div className="flex flex-col items-center text-center space-y-2 py-2">
                         <VerilAIAvatar size="lg" />
                         <div className="space-y-0.5">
-                          <h4 className="text-base font-bold tracking-tight text-foreground">
-                            Hi {userName}
+                          <h4 className="text-base font-bold tracking-tight text-foreground">{tr("Hi ")}{userName}
                           </h4>
-                          <p className="text-xs text-muted-foreground max-w-[260px]">
-                            Ask about your spending pace, budget limits, subscriptions, or portfolio.
-                          </p>
+                          <p className="text-xs text-muted-foreground max-w-[260px]">{tr("Ask about your spending pace, budget limits, subscriptions, or portfolio.")}</p>
                         </div>
                       </div>
 
@@ -1990,7 +1970,7 @@ export function VerilAIAssistant() {
                       {telemetry && (
                         <div className="grid grid-cols-3 gap-2">
                           <div className="p-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border/60 dark:border-white/[0.08] space-y-0.5">
-                            <span className="text-[10px] text-muted-foreground block">Cycle Net</span>
+                            <span className="text-[10px] text-muted-foreground block">{tr("Cycle Net")}</span>
                             <span className={cn(
                               "text-xs font-mono font-bold num-tabular block truncate",
                               (telemetry.netDelta ?? 0) >= 0 ? "text-emerald-500" : "text-rose-400"
@@ -1999,13 +1979,13 @@ export function VerilAIAssistant() {
                             </span>
                           </div>
                           <div className="p-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border/60 dark:border-white/[0.08] space-y-0.5">
-                            <span className="text-[10px] text-muted-foreground block">Daily Burn</span>
+                            <span className="text-[10px] text-muted-foreground block">{tr("Daily Burn")}</span>
                             <span className="text-xs font-mono font-bold num-tabular text-foreground block truncate">
                               {currencySymbol}{(telemetry.dailyVariableBurn ?? telemetry.currentDailyVariableBurn ?? 0).toFixed(0)}/d
                             </span>
                           </div>
                           <div className="p-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-border/60 dark:border-white/[0.08] space-y-0.5">
-                            <span className="text-[10px] text-muted-foreground block">Cycle Day</span>
+                            <span className="text-[10px] text-muted-foreground block">{tr("Cycle Day")}</span>
                             <span className="text-xs font-mono font-bold num-tabular text-foreground block truncate">
                               {telemetry.daysElapsed || 1}/{telemetry.totalDaysInCycle || 30}
                             </span>
@@ -2031,8 +2011,8 @@ export function VerilAIAssistant() {
                             >
                               <CardIcon className="h-4 w-4 text-emerald-500" />
                               <div>
-                                <p className="text-xs font-semibold text-foreground leading-tight">{card.title}</p>
-                                <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{card.desc}</p>
+                                <p className="text-xs font-semibold text-foreground leading-tight">{tr(card.title)}</p>
+                                <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{tr(card.desc)}</p>
                               </div>
                             </button>
                           )
@@ -2082,7 +2062,7 @@ export function VerilAIAssistant() {
                                       msg.metrics && msg.metrics.length === 3 && mIdx === 0 && "col-span-2 sm:col-span-1"
                                     )}
                                   >
-                                    <span className="text-[10px] text-muted-foreground block truncate">{m.label}</span>
+                                    <span className="text-[10px] text-muted-foreground block truncate">{tr(m.label)}</span>
                                     <span className={cn(
                                       "text-xs font-mono font-bold num-tabular block mt-0.5 whitespace-nowrap",
                                       m.tone === "positive" ? "text-emerald-500 dark:text-emerald-400" :
@@ -2097,7 +2077,7 @@ export function VerilAIAssistant() {
                             )}
 
                             {msg.sender === "user" ? (
-                              msg.text
+                              tr(msg.text)
                             ) : isNewAssistantMessage ? (
                               <TypewriterText text={cleanText} speed={6} />
                             ) : (
@@ -2126,7 +2106,7 @@ export function VerilAIAssistant() {
                                 <div className="mt-2.5 pt-2 border-t border-border/30 space-y-1.5 font-mono text-[9px]">
                                   <div className="flex items-center gap-1.5 text-muted-foreground/70 tracking-wider">
                                     <Globe className="h-3 w-3 text-white shrink-0" />
-                                    <span className="uppercase">Sources</span>
+                                    <span className="uppercase">{tr("Sources")}</span>
                                   </div>
                                   <div className="flex flex-wrap gap-1">
                                     {uniqueSources.map((src, sIdx) => (
@@ -2137,7 +2117,7 @@ export function VerilAIAssistant() {
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-secondary/30 hover:bg-secondary/70 border border-border/40 text-muted-foreground hover:text-foreground transition-colors rounded text-[9px] font-mono"
                                       >
-                                        <span className="truncate max-w-[130px]">{src.displaySource || src.title}</span>
+                                        <span className="truncate max-w-[130px]">{src.displaySource || tr(src.title)}</span>
                                         <ArrowUpRight className="h-2 w-2 opacity-50" />
                                       </a>
                                     ))}
@@ -2153,12 +2133,12 @@ export function VerilAIAssistant() {
                                 type="button"
                                 onClick={() => {
                                   navigator.clipboard.writeText(cleanText)
-                                  toast.success("Copied to clipboard")
+                                  toast.success(tr("Copied to clipboard"))
                                 }}
                                 className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/65 hover:text-foreground transition-colors cursor-pointer"
                               >
                                 <Copy className="h-3 w-3" />
-                                <span>Copy</span>
+                                <span>{tr("Copy")}</span>
                               </button>
                             </div>
                           )}
@@ -2170,9 +2150,7 @@ export function VerilAIAssistant() {
                             suggestionsVisible &&
                             suggestedQueries.length > 0 && (
                               <div className="pt-2 space-y-1">
-                                <span className="text-[10px] font-medium text-muted-foreground/70 px-1 block">
-                                  Follow up
-                                </span>
+                                <span className="text-[10px] font-medium text-muted-foreground/70 px-1 block">{tr("Follow up")}</span>
                                 <div className="rounded-xl border border-border/60 dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] divide-y divide-border/50 dark:divide-white/[0.06] overflow-hidden">
                                   {suggestedQueries.slice(0, 3).map((suggestion, sIdx) => (
                                     <button
@@ -2207,7 +2185,7 @@ export function VerilAIAssistant() {
                                   throw new Error(result.error || "Failed to apply action")
                                 }
                                 if (result.success === false) {
-                                  toast.error(result.summary || "Some actions failed to apply")
+                                  toast.error(result.summary || tr("Some actions failed to apply"))
                                   return
                                 }
                                 const updated = messages.map((m, idx) =>
@@ -2216,7 +2194,7 @@ export function VerilAIAssistant() {
                                     : m
                                 )
                                 if (activeSessionId) saveSessionMessages(activeSessionId, updated)
-                                toast.success(result.summary || "Changes applied!")
+                                toast.success(result.summary || tr("Changes applied!"))
                                 await refreshProfile()
                                 refreshData()
                               }}
@@ -2260,10 +2238,8 @@ export function VerilAIAssistant() {
                   >
                     <div className="flex items-center justify-between px-2 pb-1.5 border-b border-border dark:border-white/[0.08] text-[9px] uppercase text-muted-foreground tracking-wider font-bold">
                       <span className="flex items-center gap-1.5 text-foreground">
-                        <Command className="h-3 w-3" />
-                        Quick Commands
-                      </span>
-                      <span className="text-[8px] text-muted-foreground/70 lowercase font-sans">tap to customize</span>
+                        <Command className="h-3 w-3" />{tr("Quick Commands")}</span>
+                      <span className="text-[8px] text-muted-foreground/70 lowercase font-sans">{tr("tap to customize")}</span>
                     </div>
                     <div className="max-h-56 overflow-y-auto space-y-1 pt-1.5 scrollbar-thin">
                       {filteredSlashCommands.map((cmd) => {
@@ -2281,9 +2257,9 @@ export function VerilAIAssistant() {
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
                                   <span className="font-mono font-bold text-xs text-foreground shrink-0">{cmd.command}</span>
-                                  <span className="text-[9px] text-muted-foreground/60 uppercase font-sans shrink-0">{cmd.label}</span>
+                                  <span className="text-[9px] text-muted-foreground/60 uppercase font-sans shrink-0">{tr(cmd.label)}</span>
                                 </div>
-                                <p className="text-[10px] text-muted-foreground truncate leading-tight mt-0.5">{cmd.description}</p>
+                                <p className="text-[10px] text-muted-foreground truncate leading-tight mt-0.5">{tr(cmd.description)}</p>
                               </div>
                             </div>
                             <button
@@ -2293,9 +2269,9 @@ export function VerilAIAssistant() {
                                 handleSelectSlashCommand(cmd, true)
                               }}
                               className="px-2.5 py-1 rounded-[6px] bg-foreground/[0.06] dark:bg-white/[0.06] hover:bg-foreground hover:text-background text-muted-foreground border border-border dark:border-white/[0.1] text-[9px] font-sans font-bold uppercase transition-all shrink-0 cursor-pointer flex items-center gap-1"
-                              title="Run default"
+                              title={tr("Run default")}
                             >
-                              <span>Run</span>
+                              <span>{tr("Run")}</span>
                               <Send className="h-2 w-2" />
                             </button>
                           </div>
@@ -2318,7 +2294,7 @@ export function VerilAIAssistant() {
                         ? "bg-foreground text-background"
                         : "text-muted-foreground/70 hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06]"
                     )}
-                    title="Quick commands (/)"
+                    title={tr("Quick commands (/)")}
                   >
                     <Command className="h-3.5 w-3.5" />
                   </button>
@@ -2357,9 +2333,9 @@ export function VerilAIAssistant() {
                       }}
                       placeholder={
                         chatVoice.isTranscribing
-                          ? "Transcribing..."
+                          ? tr("Transcribing...")
                           : chatVoice.isRecording
-                            ? `Listening (${chatVoice.formattedDuration})...`
+                            ? tr("Listening ({formattedDuration})...", { formattedDuration: chatVoice.formattedDuration })
                             : ""
                       }
                       disabled={isLoading}
@@ -2373,10 +2349,10 @@ export function VerilAIAssistant() {
                     disabled={isLoading || chatVoice.isTranscribing}
                     title={
                       inputVal.trim()
-                        ? "Send message"
+                        ? tr("Send message")
                         : chatVoice.isRecording
-                          ? "Stop recording"
-                          : "Voice input (all languages)"
+                          ? tr("Stop recording")
+                          : tr("Voice input (all languages)")
                     }
                     className={cn(
                       "w-8 h-8 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer",
@@ -2481,7 +2457,7 @@ export function VerilAIAssistant() {
                         userClickedPillRef.current = true
                         setIsOpen(true)
                       }}
-                      aria-label="Open AI Assistant"
+                      aria-label={tr("Open AI Assistant")}
                       className="w-full h-full rounded-full bg-transparent text-foreground flex items-center justify-center shrink-0 cursor-pointer select-none"
                     >
                       {!isPro && !isAuthLoading ? (
@@ -2535,7 +2511,7 @@ export function VerilAIAssistant() {
                         <button
                           onClick={handlePillClick}
                           className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                          title="Open Assistant"
+                          title={tr("Open Assistant")}
                         >
                           <ChevronUp className="h-4 w-4" />
                         </button>
@@ -2546,7 +2522,7 @@ export function VerilAIAssistant() {
                             setIsPillExpanded(false)
                           }}
                           className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer"
-                          title="Dismiss"
+                          title={tr("Dismiss")}
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>

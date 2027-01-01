@@ -4,6 +4,7 @@ import React from "react"
 import Link from "next/link"
 import { ShieldAlert, Scale, CheckCircle2, ArrowRight } from "lucide-react"
 import { VerilLogo } from "@/components/VerilLogo"
+import { t as tr } from "@/lib/i18n"
 
 export default function TermsOfServicePage() {
   return (
@@ -14,8 +15,8 @@ export default function TermsOfServicePage() {
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
             <VerilLogo size={28} variant="blade" className="transition-transform group-hover:scale-105 sm:w-8 sm:h-8" />
             <div>
-              <span className="text-xs sm:text-sm font-bold uppercase tracking-tighter block leading-none">VERIL</span>
-              <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">Legal & Compliance</span>
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-tighter block leading-none">{tr("VERIL")}</span>
+              <span className="text-[7px] sm:text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">{tr("Legal & Compliance")}</span>
             </div>
           </Link>
 
@@ -23,15 +24,13 @@ export default function TermsOfServicePage() {
             <Link
               href="/privacy"
               className="px-2 sm:px-3 py-1.5 text-muted-foreground hover:text-foreground uppercase text-[10px] sm:text-[11px] font-bold transition-colors"
-            >
-              Privacy Policy
-            </Link>
+            >{tr("Privacy Policy")}</Link>
             <Link
               href="/login"
               className="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-foreground text-background hover:bg-foreground/90 uppercase text-[10px] sm:text-[11px] font-bold tracking-wider transition-colors shrink-0"
             >
-              <span className="hidden xs:inline sm:inline">Open Veril →</span>
-              <span className="xs:hidden sm:hidden">Launch →</span>
+              <span className="hidden xs:inline sm:inline">{tr("Open Veril →")}</span>
+              <span className="xs:hidden sm:hidden">{tr("Launch →")}</span>
             </Link>
           </div>
         </div>
@@ -43,25 +42,19 @@ export default function TermsOfServicePage() {
         <div className="space-y-2 sm:space-y-3 max-w-4xl">
           <div className="flex items-center gap-2 sm:gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <Scale className="h-3.5 w-3.5 text-foreground shrink-0" />
-            <span>Binding Legal Agreement</span>
+            <span>{tr("Binding Legal Agreement")}</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight uppercase leading-none break-words">
-            Terms of Service
-          </h1>
-          <p className="text-[10px] sm:text-xs font-mono text-muted-foreground uppercase tracking-wider">
-            Last Updated: August 2026 · Version 2.4 · Effective Globally
-          </p>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight uppercase leading-none break-words">{tr("Terms of Service")}</h1>
+          <p className="text-[10px] sm:text-xs font-mono text-muted-foreground uppercase tracking-wider">{tr("Last Updated: August 2026 · Version 2.4 · Effective Globally")}</p>
         </div>
 
         {/* Prominent Legal Advice Disclaimer Banner */}
         <div className="p-4 sm:p-6 md:p-8 bg-card/60 border border-amber-500/40 relative overflow-hidden space-y-2.5 sm:space-y-3">
           <div className="flex items-center gap-2 text-amber-500 font-mono text-[11px] sm:text-xs font-bold uppercase tracking-widest">
             <ShieldAlert className="h-4 w-4 shrink-0" />
-            <span>Important Notice · Non-Financial Advice Disclaimer</span>
+            <span>{tr("Important Notice · Non-Financial Advice Disclaimer")}</span>
           </div>
-          <p className="text-xs sm:text-sm text-foreground/90 font-sans leading-relaxed">
-            Veril is an automated software application and mathematical modeling tool designed exclusively for personal budgeting and cash flow simulation. <strong>Veril is not a licensed financial advisor, certified public accountant (CPA), registered investment broker, or banking institution.</strong> All mathematical projections, burn rates, and AI-generated suggestions are deterministic or probabilistic estimates based on past records and user inputs. You are solely responsible for your own financial, investment, and budgetary decisions.
-          </p>
+          <p className="text-xs sm:text-sm text-foreground/90 font-sans leading-relaxed">{tr("Veril is an automated software application and mathematical modeling tool designed exclusively for personal budgeting and cash flow simulation. ")}<strong>{tr("Veril is not a licensed financial advisor, certified public accountant (CPA), registered investment broker, or banking institution.")}</strong>{tr(" All mathematical projections, burn rates, and AI-generated suggestions are deterministic or probabilistic estimates based on past records and user inputs. You are solely responsible for your own financial, investment, and budgetary decisions.")}</p>
         </div>
 
         {/* Executive Summary Card (Mobile-First / Responsive Grid) */}
@@ -71,114 +64,85 @@ export default function TermsOfServicePage() {
             {/* Section 1 */}
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">01.</span> Acceptance of Terms & Age Requirement
-              </h2>
-              <p>
-                By creating an account, accessing, or using <strong>Veril</strong> (the &quot;Service&quot; or &quot;Platform&quot;), you agree to be bound by these Terms of Service and our Privacy Policy.
-              </p>
+                <span className="font-mono text-xs text-muted-foreground">01.</span>{tr(" Acceptance of Terms & Age Requirement")}</h2>
+              <p>{tr("By creating an account, accessing, or using ")}<strong>{tr("Veril")}</strong>{tr(" (the \"Service\" or \"Platform\"), you agree to be bound by these Terms of Service and our Privacy Policy.")}</p>
               <p className="font-medium text-foreground">
-                <strong>Age Gate Requirement:</strong> You must be at least <strong>18 years of age</strong> (or the legal age of majority in your jurisdiction) to create an account or use Veril. If you are under 18 years of age, you are strictly prohibited from accessing or using the Service.
-              </p>
+                <strong>{tr("Age Gate Requirement:")}</strong>{tr(" You must be at least ")}<strong>{tr("18 years of age")}</strong>{tr(" (or the legal age of majority in your jurisdiction) to create an account or use Veril. If you are under 18 years of age, you are strictly prohibited from accessing or using the Service.")}</p>
             </section>
 
             {/* Section 2 */}
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">02.</span> Scope of Service & Zero-Credential Architecture
-              </h2>
+                <span className="font-mono text-xs text-muted-foreground">02.</span>{tr(" Scope of Service & Zero-Credential Architecture")}</h2>
+              <p>{tr("Veril provides personal ledger management, paycheck-synchronized cash flow projections (recency decay modeling), recurring subscription radar, and portfolio valuation audits.")}</p>
               <p>
-                Veril provides personal ledger management, paycheck-synchronized cash flow projections (recency decay modeling), recurring subscription radar, and portfolio valuation audits.
-              </p>
-              <p>
-                <strong>Zero-Credential Guarantee:</strong> Veril operates without requiring your banking passwords or credentials. Data ingestion occurs exclusively via client-uploaded file extracts (PDF/TXT) or user-configured device push automation webhooks.
-              </p>
+                <strong>{tr("Zero-Credential Guarantee:")}</strong>{tr(" Veril operates without requiring your banking passwords or credentials. Data ingestion occurs exclusively via client-uploaded file extracts (PDF/TXT) or user-configured device push automation webhooks.")}</p>
             </section>
 
             {/* Section 3 */}
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">03.</span> User Accounts & Multi-Tenant Security
-              </h2>
-              <p>
-                You are responsible for safeguarding your login credentials (passwords, Google OAuth tokens, and personal API keys). You agree not to share your account or use the Platform for any unauthorized or illegal purpose.
-              </p>
-              <p>
-                All account data is isolated using PostgreSQL Row Level Security (RLS) policies and encrypted in transit via 256-bit SSL/TLS.
-              </p>
+                <span className="font-mono text-xs text-muted-foreground">03.</span>{tr(" User Accounts & Multi-Tenant Security")}</h2>
+              <p>{tr("You are responsible for safeguarding your login credentials (passwords, Google OAuth tokens, and personal API keys). You agree not to share your account or use the Platform for any unauthorized or illegal purpose.")}</p>
+              <p>{tr("All account data is isolated using PostgreSQL Row Level Security (RLS) policies and encrypted in transit via 256-bit SSL/TLS.")}</p>
             </section>
 
             {/* Section 4 */}
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">04.</span> Paid Subscriptions, Billing & Cancellation
-              </h2>
-              <p>
-                Veril provides a free <strong>Core Base Tier</strong> (unlimited manual expense tracking, CSV exports, paycheck cycle tracking) and an optional <strong>PRO Tier</strong> offering real-time AI ingestion, automated device webhooks, and multi-cycle predictive simulations.
-              </p>
+                <span className="font-mono text-xs text-muted-foreground">04.</span>{tr(" Paid Subscriptions, Billing & Cancellation")}</h2>
+              <p>{tr("Veril provides a free ")}<strong>{tr("Core Base Tier")}</strong>{tr(" (unlimited manual expense tracking, CSV exports, paycheck cycle tracking) and an optional ")}<strong>{tr("PRO Tier")}</strong>{tr(" offering real-time AI ingestion, automated device webhooks, and multi-cycle predictive simulations.")}</p>
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
-                <li><strong>Transparent Inclusive Pricing:</strong> All advertised subscription fees include applicable VAT and sales taxes. No surprise fees are added at checkout.</li>
-                <li><strong>Billing Processing:</strong> All subscription payments are processed securely via Stripe. Veril does not store or process raw credit card numbers.</li>
-                <li><strong>Cancellation & Data Retention:</strong> You may cancel your subscription at any time via the in-app billing drawer. Upon cancellation, you retain full PRO access through the end of the paid billing cycle, after which your account reverts to Free with a 90-day grace retention period for saved AI memories.</li>
+                <li><strong>{tr("Transparent Inclusive Pricing:")}</strong>{tr(" All advertised subscription fees include applicable VAT and sales taxes. No surprise fees are added at checkout.")}</li>
+                <li><strong>{tr("Billing Processing:")}</strong>{tr(" All subscription payments are processed securely via Stripe. Veril does not store or process raw credit card numbers.")}</li>
+                <li><strong>{tr("Cancellation & Data Retention:")}</strong>{tr(" You may cancel your subscription at any time via the in-app billing drawer. Upon cancellation, you retain full PRO access through the end of the paid billing cycle, after which your account reverts to Free with a 90-day grace retention period for saved AI memories.")}</li>
               </ul>
             </section>
 
             {/* Section 5 */}
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">05.</span> Multi-Provider AI & User API Keys
-              </h2>
-              <p>
-                Veril provides a multi-provider AI bridge connecting to Google Gemini, OpenAI, Groq, or self-hosted Ollama. PRO users receive monthly quota allowances. Users may also provide their own personal API keys for unmetered local access, in which case API requests are routed directly to the provider under the user&apos;s individual provider terms.
-              </p>
+                <span className="font-mono text-xs text-muted-foreground">05.</span>{tr(" Multi-Provider AI & User API Keys")}</h2>
+              <p>{tr("Veril provides a multi-provider AI bridge connecting to Google Gemini, OpenAI, Groq, or self-hosted Ollama. PRO users receive monthly quota allowances. Users may also provide their own personal API keys for unmetered local access, in which case API requests are routed directly to the provider under the user's individual provider terms.")}</p>
             </section>
 
             {/* Section 6 */}
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">06.</span> Limitation of Liability & Warranty Disclaimer
-              </h2>
-              <p>
-                THE SERVICE IS PROVIDED ON AN &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; BASIS WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL VERIL, ITS AUTHORS, OR OPERATORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF PROFITS, DATA LOSS, FINANCIAL MISCALCULATIONS, OR BANK CHARGES ARISING OUT OF OR IN CONNECTION WITH YOUR USE OF THE SERVICE.
-              </p>
-              <p>
-                OUR TOTAL AGGREGATE LIABILITY UNDER THESE TERMS SHALL NOT EXCEED THE TOTAL AMOUNT PAID BY YOU TO VERIL IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
-              </p>
+                <span className="font-mono text-xs text-muted-foreground">06.</span>{tr(" Limitation of Liability & Warranty Disclaimer")}</h2>
+              <p>{tr("THE SERVICE IS PROVIDED ON AN \"AS IS\" AND \"AS AVAILABLE\" BASIS WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL VERIL, ITS AUTHORS, OR OPERATORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF PROFITS, DATA LOSS, FINANCIAL MISCALCULATIONS, OR BANK CHARGES ARISING OUT OF OR IN CONNECTION WITH YOUR USE OF THE SERVICE.")}</p>
+              <p>{tr("OUR TOTAL AGGREGATE LIABILITY UNDER THESE TERMS SHALL NOT EXCEED THE TOTAL AMOUNT PAID BY YOU TO VERIL IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.")}</p>
             </section>
 
             {/* Section 7 */}
             <section className="space-y-2.5 sm:space-y-3 p-4 sm:p-6 bg-card/30 border border-border/70">
               <h2 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">07.</span> GDPR Rights & Sovereign Data Portability
-              </h2>
-              <p>
-                In compliance with the General Data Protection Regulation (GDPR), you retain absolute sovereignty over your financial data. You may at any time export your complete JSON/CSV records (Article 20) or execute permanent database erasure (Article 17) via System Settings.
-              </p>
+                <span className="font-mono text-xs text-muted-foreground">07.</span>{tr(" GDPR Rights & Sovereign Data Portability")}</h2>
+              <p>{tr("In compliance with the General Data Protection Regulation (GDPR), you retain absolute sovereignty over your financial data. You may at any time export your complete JSON/CSV records (Article 20) or execute permanent database erasure (Article 17) via System Settings.")}</p>
             </section>
           </div>
 
           {/* Quick Summary Sidebar */}
           <div className="lg:col-span-4 space-y-4 sm:space-y-6 order-1 lg:order-2">
             <div className="p-4 sm:p-6 bg-card border border-border space-y-3.5 sm:space-y-4 font-mono text-xs">
-              <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit">
-                EXECUTIVE SUMMARY
-              </span>
+              <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit">{tr("EXECUTIVE SUMMARY")}</span>
               
               <div className="space-y-2.5 sm:space-y-3 text-muted-foreground text-[11px] sm:text-xs">
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span><strong>18+ Age Requirement:</strong> Legal adulthood required for registration.</span>
+                  <span><strong>{tr("18+ Age Requirement:")}</strong>{tr(" Legal adulthood required for registration.")}</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span><strong>Not Financial Advice:</strong> Informational mathematical tool only.</span>
+                  <span><strong>{tr("Not Financial Advice:")}</strong>{tr(" Informational mathematical tool only.")}</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span><strong>Zero Bank Passwords:</strong> We never ask for or store banking credentials.</span>
+                  <span><strong>{tr("Zero Bank Passwords:")}</strong>{tr(" We never ask for or store banking credentials.")}</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span><strong>Full Data Portability:</strong> 1-click JSON &amp; CSV export + GDPR erasure.</span>
+                  <span><strong>{tr("Full Data Portability:")}</strong>{tr(" 1-click JSON & CSV export + GDPR erasure.")}</span>
                 </div>
               </div>
 
@@ -186,15 +150,13 @@ export default function TermsOfServicePage() {
                 <Link
                   href="/privacy"
                   className="w-full py-2.5 px-4 bg-secondary hover:bg-secondary/80 text-foreground text-center font-bold uppercase tracking-wider block transition-colors border border-border text-[10px] sm:text-xs"
-                >
-                  Read Privacy Policy →
-                </Link>
+                >{tr("Read Privacy Policy →")}</Link>
               </div>
             </div>
 
             <div className="p-4 sm:p-6 bg-card/20 border border-border space-y-2 text-[10px] sm:text-[11px] font-mono text-muted-foreground">
-              <span className="text-foreground font-bold uppercase text-xs block">Contact Support</span>
-              <p className="leading-relaxed">For legal, compliance, or regulatory inquiries, contact us directly via the in-app feedback form or email getverilapp@gmail.com.</p>
+              <span className="text-foreground font-bold uppercase text-xs block">{tr("Contact Support")}</span>
+              <p className="leading-relaxed">{tr("For legal, compliance, or regulatory inquiries, contact us directly via the in-app feedback form or email getverilapp@gmail.com.")}</p>
             </div>
           </div>
         </div>

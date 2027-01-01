@@ -3,6 +3,7 @@
 import React, { useRef } from "react"
 import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 interface SwipeableLedgerCardProps {
   children: React.ReactNode
@@ -159,7 +160,7 @@ export function SwipeableLedgerCard({
           className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold uppercase tracking-wider"
         >
           <VerilAIAvatar size="xs" />
-          <span>Ask AI</span>
+          <span>{tr("Ask AI")}</span>
         </div>
       </div>
 

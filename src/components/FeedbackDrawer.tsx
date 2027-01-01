@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { useSystem } from "@/lib/SystemContext"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 const FEEDBACK_CATEGORIES = [
   { id: "bank_parsing", label: "Bank Statement Parsing Glitch", icon: FileText },
@@ -47,12 +48,12 @@ export function FeedbackDrawer({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!message.trim()) {
-      toast.error("Please provide a short description")
+      toast.error(tr("Please provide a short description"))
       return
     }
 
     setIsSubmitting(true)
-    const toastId = toast.loading("Transmitting feedback report...")
+    const toastId = toast.loading(tr("Transmitting feedback report..."))
 
     try {
       const telemetryData = includeTelemetry ? {
@@ -80,15 +81,15 @@ export function FeedbackDrawer({
       toast.dismiss(toastId)
 
       if (res.ok && data.success) {
-        toast.success(data.message || "Feedback report transmitted successfully!")
+        toast.success(tr(data.message) || tr("Feedback report transmitted successfully!"))
         setMessage("")
         onClose()
       } else {
-        toast.error(data.error || "Failed to submit feedback report")
+        toast.error(data.error || tr("Failed to submit feedback report"))
       }
     } catch (err: any) {
       toast.dismiss(toastId)
-      toast.error(err.message || "Network error submitting feedback")
+      toast.error(tr(err.message) || tr("Network error submitting feedback"))
     } finally {
       setIsSubmitting(false)
     }
@@ -141,17 +142,15 @@ export function FeedbackDrawer({
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2 text-[9px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
                   <MessageSquare className="h-3.5 w-3.5 text-foreground" />
-                  <span>Feedback & Anomaly Report</span>
+                  <span>{tr("Feedback & Anomaly Report")}</span>
                 </div>
-                <h3 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground">
-                  Submit Direct Feedback
-                </h3>
+                <h3 className="text-sm sm:text-base font-bold uppercase tracking-tight text-foreground">{tr("Submit Direct Feedback")}</h3>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                title="Close"
+                title={tr("Close")}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -161,9 +160,7 @@ export function FeedbackDrawer({
             <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 overflow-y-auto max-h-[calc(90vh-140px)]">
               {/* Category Selector */}
               <div className="space-y-1.5">
-                <Label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">
-                  Report Category
-                </Label>
+                <Label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">{tr("Report Category")}</Label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {FEEDBACK_CATEGORIES.map((cat) => {
                     const isSelected = category === cat.id
@@ -182,7 +179,7 @@ export function FeedbackDrawer({
                       >
                         <Icon className={cn("h-3.5 w-3.5 shrink-0", isSelected ? "text-foreground" : "text-muted-foreground")} />
                         <span className="text-[10px] font-mono uppercase font-bold truncate leading-tight">
-                          {cat.label}
+                          {tr(cat.label)}
                         </span>
                       </button>
                     )
@@ -192,9 +189,7 @@ export function FeedbackDrawer({
 
               {/* Message Box */}
               <div className="space-y-1.5">
-                <Label htmlFor="feedback-message" className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">
-                  Description & Context
-                </Label>
+                <Label htmlFor="feedback-message" className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">{tr("Description & Context")}</Label>
                 <textarea
                   id="feedback-message"
                   rows={4}
@@ -202,10 +197,10 @@ export function FeedbackDrawer({
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={
                     category === "bank_parsing"
-                      ? "Paste the raw extract header or merchant text that failed to parse correctly (redact account numbers)..."
+                      ? tr("Paste the raw extract header or merchant text that failed to parse correctly (redact account numbers)...")
                       : category === "feature_request"
-                      ? "Describe the broker integration, chart feature, or calculation standard you'd like to see..."
-                      : "Describe the issue, what happened, and what you expected to see..."
+                      ? tr("Describe the broker integration, chart feature, or calculation standard you'd like to see...")
+                      : tr("Describe the issue, what happened, and what you expected to see...")
                   }
                   className="w-full bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] rounded-[8px] p-3 text-base sm:text-xs font-sans text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-foreground resize-none leading-relaxed"
                 />
@@ -225,12 +220,8 @@ export function FeedbackDrawer({
                   {includeTelemetry && <Check className="h-3 w-3 stroke-[3]" />}
                 </div>
                 <div className="space-y-0.5 font-sans">
-                  <p className="text-[11px] font-bold text-foreground">
-                    Attach Anonymous System Context
-                  </p>
-                  <p className="text-[10px] text-muted-foreground leading-tight">
-                    Includes current route, screen dimensions, active cycle cadence, and system response latency to assist debugging.
-                  </p>
+                  <p className="text-[11px] font-bold text-foreground">{tr("Attach Anonymous System Context")}</p>
+                  <p className="text-[10px] text-muted-foreground leading-tight">{tr("Includes current route, screen dimensions, active cycle cadence, and system response latency to assist debugging.")}</p>
                 </div>
               </div>
 
@@ -241,16 +232,14 @@ export function FeedbackDrawer({
                   onClick={onClose}
                   variant="outline"
                   className="rounded-[8px] uppercase font-mono text-[10px] tracking-wider h-11 px-5 border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] cursor-pointer"
-                >
-                  Cancel
-                </Button>
+                >{tr("Cancel")}</Button>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
                   className="flex-1 rounded-[8px] uppercase font-mono text-[10px] font-bold tracking-wider h-11 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  <span>{isSubmitting ? "Transmitting..." : "Transmit Feedback Report"}</span>
+                  <span>{isSubmitting ? tr("Transmitting...") : tr("Transmit Feedback Report")}</span>
                 </Button>
               </div>
             </form>

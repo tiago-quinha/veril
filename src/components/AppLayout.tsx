@@ -11,6 +11,7 @@ import { useWebPush } from "@/hooks/useWebPush"
 import { cn } from "@/lib/utils"
 import { isDemoUser } from "@/lib/demo"
 import { supabase } from "@/lib/supabase"
+import { t as tr } from "@/lib/i18n"
 
 const VerilAIAssistant = dynamic(
   () => import("@/components/VerilAIAssistant").then((m) => m.VerilAIAssistant),
@@ -25,10 +26,8 @@ function DemoBanner() {
 
   return (
     <div className="sticky top-0 z-40 flex items-center justify-center gap-3 border-b border-border bg-card/95 backdrop-blur-md px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider">
-      <span className="text-muted-foreground">Demo mode · sample data</span>
-      <button type="button" onClick={createAccount} className="font-bold text-foreground underline cursor-pointer">
-        Create account
-      </button>
+      <span className="text-muted-foreground">{tr("Demo mode · sample data")}</span>
+      <button type="button" onClick={createAccount} className="font-bold text-foreground underline cursor-pointer">{tr("Create account")}</button>
     </div>
   )
 }

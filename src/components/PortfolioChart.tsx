@@ -13,6 +13,7 @@ import {
   prepareGeometryPoints,
 } from "@/lib/chart-morph"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
+import { t as tr } from "@/lib/i18n"
 
 export const PORTFOLIO_LINE_COLORS = [
   "#ffffff",
@@ -391,7 +392,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                   fill: "#86868B",
                 }}
               >
-                {item.label}
+                {tr(item.label)}
               </text>
             )
           })}
@@ -515,8 +516,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
             {isCompareMode ? (
               <>
                 <p className="font-bold border-b border-border dark:border-white/[0.08] pb-1 uppercase tracking-wider text-muted-foreground">
-                  {activeDisplayLabel} · HOLDINGS
-                </p>
+                  {activeDisplayLabel}{tr(" · HOLDINGS")}</p>
                 <div className="space-y-1">
                   {assets.map((a, idx) => {
                     const val = activePoint[`asset_${a.id}`]
@@ -552,11 +552,11 @@ export const PortfolioChart = React.memo(function PortfolioChart({
                 {hasIntradayRange && (
                   <div className="border-b border-border dark:border-white/[0.06] pb-1 space-y-0.5 text-[7.5px] sm:text-[8px]">
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground uppercase">High:</span>
+                      <span className="text-muted-foreground uppercase">{tr("High:")}</span>
                       <span className="text-emerald-400 font-semibold">{formatCurrency(activePoint.maxValuation)}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground uppercase">Low:</span>
+                      <span className="text-muted-foreground uppercase">{tr("Low:")}</span>
                       <span className="text-rose-400 font-semibold">{formatCurrency(activePoint.minValuation)}</span>
                     </div>
                   </div>
@@ -564,7 +564,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
 
                 {activePoint.dayReturn != null && (
                   <div className="border-b border-border dark:border-white/[0.06] pb-1 space-y-0.5">
-                    <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">Day Return</div>
+                    <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">{tr("Day Return")}</div>
                     <div
                       className={cn(
                         "font-bold font-mono text-[8.5px] sm:text-[9px]",
@@ -585,7 +585,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
 
                 {activePoint.gainLoss != null && (
                   <div className="border-b border-border dark:border-white/[0.06] pb-1 space-y-0.5">
-                    <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">Total Return</div>
+                    <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">{tr("Total Return")}</div>
                     <div
                       className={cn(
                         "font-bold font-mono text-[8.5px] sm:text-[9px]",
@@ -606,7 +606,7 @@ export const PortfolioChart = React.memo(function PortfolioChart({
 
                 {activePoint.invested > 0 && (
                   <div className="flex items-center justify-between text-[7.5px] sm:text-[8px] text-muted-foreground/80 pt-0.5">
-                    <span className="uppercase">Cost:</span>
+                    <span className="uppercase">{tr("Cost:")}</span>
                     <span className="font-mono font-medium text-foreground/85">{formatCurrency(activePoint.invested)}</span>
                   </div>
                 )}

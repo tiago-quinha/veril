@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
+import { getLocale } from "@/lib/i18n"
 
 interface CurrencyFigureProps {
   amount: number | string
@@ -28,7 +29,7 @@ function easeOutExpo(t: number): number {
 }
 
 function formatSplit(val: number, decimals: number): { intPart: string; decPart: string } {
-  const formatted = Math.abs(val).toLocaleString("en-GB", {
+  const formatted = Math.abs(val).toLocaleString(getLocale(), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })

@@ -29,6 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CancelProModal } from "@/components/CancelProModal"
 import { DeviceSyncManager } from "@/components/DeviceSyncManager"
 import { SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES, getProPrice } from "@/lib/format"
+import { DEFAULT_LOCALE, t as tr } from "@/lib/i18n"
 
 const HABIT_PRESETS = [
   {
@@ -131,7 +132,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   const [targetIncomeInput, setTargetIncomeInput] = useState("2500")
   const [targetSpendInput, setTargetSpendInput] = useState("1500")
   const [currencyInput, setCurrencyInput] = useState("EUR")
-  const [languageInput, setLanguageInput] = useState("en-US")
+  const [languageInput, setLanguageInput] = useState(DEFAULT_LOCALE)
   const [aiProviderInput, setAiProviderInput] = useState("gemini")
   const [customKeyInput, setCustomKeyInput] = useState("")
   const [aiYapLevelInput, setAiYapLevelInput] = useState<"concise" | "standard" | "verbose">("standard")
@@ -194,7 +195,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
   const handleUpdateTicket = async (ticketId: string) => {
     if (!adminReplyText.trim()) {
-      toast.error("Please enter a response message.")
+      toast.error(tr("Please enter a response message."))
       return
     }
     setIsSubmittingReply(true)
@@ -210,15 +211,15 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
       })
       const data = await res.json()
       if (data.success) {
-        toast.success("Reply submitted and ticket status updated!")
+        toast.success(tr("Reply submitted and ticket status updated!"))
         setSelectedTicketForReply(null)
         setAdminReplyText("")
         await loadAdminTickets()
       } else {
-        toast.error(data.error || "Failed to update ticket.")
+        toast.error(data.error || tr("Failed to update ticket."))
       }
     } catch (e) {
-      toast.error("Failed to submit reply.")
+      toast.error(tr("Failed to submit reply."))
     } finally {
       setIsSubmittingReply(false)
     }
@@ -333,10 +334,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
     setIsSaving(false)
     if (error) {
-      toast.error("Failed to save settings")
+      toast.error(tr("Failed to save settings"))
       console.error(error)
     } else {
-      toast.success("System configuration updated!")
+      toast.success(tr("System configuration updated!"))
       await refreshProfile()
     }
   }
@@ -371,7 +372,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     }
 
     setIsSeeding(false)
-    toast.success(`Successfully registered ${addedCount} habit rules!`)
+    toast.success(tr("Successfully registered {addedCount} habit rules!", { addedCount: addedCount }))
     loadRulesAndCategories()
     refreshData()
   }
@@ -390,7 +391,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     setExistingRules(prev => [...prev, tempRule])
     setNewRuleKw("")
     setNewRuleCat("")
-    toast.success(`Rule registered: "${trimmedKw}"`)
+    toast.success(tr("Rule registered: \"{trimmedKw}\"", { trimmedKw: trimmedKw }))
 
     const { data, error } = await supabase
       .from("merchant_rules")
@@ -399,7 +400,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
     if (error) {
       setExistingRules(previousRules)
-      toast.error("Failed to add custom rule")
+      toast.error(tr("Failed to add custom rule"))
       return
     }
 
@@ -415,12 +416,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
     const previousRules = [...existingRules]
     setExistingRules(existingRules.filter(r => r.id !== id))
-    toast.success("Rule removed")
+    toast.success(tr("Rule removed"))
 
     const { error } = await supabase.from("merchant_rules").delete().eq("id", id)
     if (error) {
       setExistingRules(previousRules)
-      toast.error("Failed to delete rule")
+      toast.error(tr("Failed to delete rule"))
     }
   }
 
@@ -435,12 +436,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
       })
       const latency = Date.now() - startTime
       if (res.ok || res.status === 400 || res.status === 200) {
-        toast.success(`AI Bridge Online (Latency: ${latency}ms)`)
+        toast.success(tr("AI Bridge Online (Latency: {latency}ms)", { latency: latency }))
       } else {
-        toast.error(`Bridge error (Status: ${res.status}) - check API key`)
+        toast.error(tr("Bridge error (Status: {status}) - check API key", { status: res.status }))
       }
     } catch (e) {
-      toast.error("Failed to ping AI Bridge")
+      toast.error(tr("Failed to ping AI Bridge"))
     } finally {
       setIsPingingAI(false)
     }
@@ -471,7 +472,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     a.href = url
     a.download = `veril_diagnostics_${new Date().toISOString().slice(0, 10)}.json`
     a.click()
-    toast.success("Diagnostics exported")
+    toast.success(tr("Diagnostics exported"))
   }
 
   const [isExporting, setIsExporting] = useState(false)
@@ -480,7 +481,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
   const handleExport = async (format: "json" | "csv", type: "vault" | "transactions" | "portfolio" = "vault") => {
     setIsExporting(true)
-    const toastId = toast.loading(`Generating ${format.toUpperCase()} export...`)
+    const toastId = toast.loading(tr("Generating {toUpperCase} export...", { toUpperCase: format.toUpperCase() }))
     try {
       const res = await fetch(`/api/user/export?format=${format}&type=${type}`)
       if (!res.ok) throw new Error("Export failed")
@@ -499,10 +500,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
       window.URL.revokeObjectURL(url)
       document.body.removeChild(a)
       toast.dismiss(toastId)
-      toast.success(`${type === "vault" ? "Full vault backup" : type.toUpperCase()} downloaded successfully!`)
+      toast.success(tr("{toUpperCase} downloaded successfully!", { toUpperCase: type === "vault" ? "Full vault backup" : type.toUpperCase() }))
     } catch (e: any) {
       toast.dismiss(toastId)
-      toast.error(e.message || "Failed to download export.")
+      toast.error(tr(e.message) || tr("Failed to download export."))
     } finally {
       setIsExporting(false)
     }
@@ -513,7 +514,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     if (!file) return
 
     if (!file.name.endsWith(".json")) {
-      toast.error("Invalid file type. Please upload a .json vault backup.")
+      toast.error(tr("Invalid file type. Please upload a .json vault backup."))
       return
     }
 
@@ -526,7 +527,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     }
 
     setIsRestoring(true)
-    const toastId = toast.loading("Restoring vault backup...")
+    const toastId = toast.loading(tr("Restoring vault backup..."))
     try {
       const fileText = await file.text()
       const payload = JSON.parse(fileText)
@@ -540,17 +541,17 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
       if (data.success) {
         toast.dismiss(toastId)
-        toast.success(data.message || "Vault successfully restored!")
+        toast.success(tr(data.message) || tr("Vault successfully restored!"))
         await refreshData()
         await refreshProfile()
         loadRulesAndCategories()
       } else {
         toast.dismiss(toastId)
-        toast.error(data.error || "Restore failed.")
+        toast.error(data.error || tr("Restore failed."))
       }
     } catch (e: any) {
       toast.dismiss(toastId)
-      toast.error(e.message || "Failed to parse or restore backup file.")
+      toast.error(tr(e.message) || tr("Failed to parse or restore backup file."))
     } finally {
       setIsRestoring(false)
       if (fileInputRef.current) fileInputRef.current.value = ""
@@ -617,14 +618,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 type="button"
                 onClick={() => handleOpenChange(false)}
                 className="absolute top-0.5 right-4 h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
-                title="Close settings"
+                title={tr("Close settings")}
               >
                 <X className="h-4 w-4" />
               </button>
               <div className="flex items-center justify-between gap-3 pr-12">
                 <h3 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2 truncate text-foreground">
                   <Sliders className="h-4 w-4 text-foreground shrink-0" />
-                  <span>Settings</span>
+                  <span>{tr("Settings")}</span>
                 </h3>
               </div>
 
@@ -633,16 +634,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 min-w-0">
                     <p className="text-xs font-semibold text-foreground truncate">
-                      {profile?.full_name || user?.email?.split("@")[0] || "Account"}
+                      {profile?.full_name || user?.email?.split("@")[0] || tr("Account")}
                     </p>
                     {isPro && (
-                      <span className="px-1.5 py-0.5 rounded-[5px] text-[9px] font-mono font-bold uppercase tracking-wider text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 shrink-0 leading-none">
-                        PRO
-                      </span>
+                      <span className="px-1.5 py-0.5 rounded-[5px] text-[9px] font-mono font-bold uppercase tracking-wider text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 shrink-0 leading-none">{tr("PRO")}</span>
                     )}
                   </div>
                   <p className="text-[11px] text-muted-foreground truncate">
-                    {isDemoUser(user) ? "Demo account" : foundingNote || user?.email || ""}
+                    {isDemoUser(user) ? tr("Demo account") : foundingNote || user?.email || ""}
                   </p>
                 </div>
                 <button
@@ -651,7 +650,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   className="h-8 px-3 rounded-lg bg-destructive/10 hover:bg-destructive text-destructive hover:text-white border border-destructive/25 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign Out</span>
+                  <span>{tr("Sign Out")}</span>
                 </button>
               </div>
             </div>
@@ -660,28 +659,16 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             <div className="flex-1 flex flex-col min-h-0 px-4 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-5 overflow-hidden">
           <Tabs value={activeTab} onValueChange={(val) => startTabTransition(() => setActiveTab(val))} className="w-full flex-1 flex flex-col min-h-0 space-y-4 overflow-hidden">
             <TabsList className="surface-well border border-border dark:border-white/[0.08] rounded-xl p-1 !h-auto w-full flex items-center justify-between gap-0.5 shrink-0">
-              <TabsTrigger value="preferences" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
-                General
-              </TabsTrigger>
+              <TabsTrigger value="preferences" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">{tr("General")}</TabsTrigger>
               <TabsTrigger value="ai" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center gap-1 data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
-                <span>AI</span>
+                <span>{tr("AI")}</span>
               </TabsTrigger>
-              <TabsTrigger value="habits" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
-                Rules
-              </TabsTrigger>
-              <TabsTrigger value="phone" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
-                Sync
-              </TabsTrigger>
-              <TabsTrigger value="pro" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
-                Plan
-              </TabsTrigger>
-              <TabsTrigger value="account" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
-                Account
-              </TabsTrigger>
+              <TabsTrigger value="habits" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">{tr("Rules")}</TabsTrigger>
+              <TabsTrigger value="phone" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">{tr("Sync")}</TabsTrigger>
+              <TabsTrigger value="pro" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">{tr("Plan")}</TabsTrigger>
+              <TabsTrigger value="account" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">{tr("Account")}</TabsTrigger>
               {isSuperUser && (
-                <TabsTrigger value="devtools" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">
-                  Dev
-                </TabsTrigger>
+                <TabsTrigger value="devtools" className="flex-1 rounded-lg h-8 px-1.5 text-[11px] font-sans font-medium flex items-center justify-center data-active:bg-foreground data-active:text-background dark:data-active:bg-foreground dark:data-active:text-background">{tr("Dev")}</TabsTrigger>
               )}
             </TabsList>
 
@@ -699,12 +686,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <div className="flex items-center gap-2.5 min-w-0">
                     {isPrivacyMode ? <Shield className="h-4 w-4 text-foreground shrink-0" /> : <ShieldOff className="h-4 w-4 text-muted-foreground shrink-0" />}
                     <div className="flex flex-col justify-center min-w-0">
-                      <span className="font-sans font-semibold text-xs text-foreground leading-tight truncate">Privacy</span>
-                      <span className="font-sans text-[10px] text-muted-foreground leading-tight truncate">Hide amounts</span>
+                      <span className="font-sans font-semibold text-xs text-foreground leading-tight truncate">{tr("Privacy")}</span>
+                      <span className="font-sans text-[10px] text-muted-foreground leading-tight truncate">{tr("Hide amounts")}</span>
                     </div>
                   </div>
                   <span className={cn("inline-flex items-center justify-center h-6 px-2 rounded-md text-[10px] font-mono font-bold border shrink-0 leading-none", isPrivacyMode ? "bg-foreground text-background border-foreground" : "bg-foreground/[0.05] dark:bg-white/[0.05] text-muted-foreground border-border dark:border-white/[0.1]")}>
-                    {isPrivacyMode ? "ON" : "OFF"}
+                    {isPrivacyMode ? tr("ON") : tr("OFF")}
                   </span>
                 </button>
 
@@ -716,21 +703,19 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <div className="flex items-center gap-2.5 min-w-0">
                     {theme === "dark" ? <Moon className="h-4 w-4 text-foreground shrink-0" /> : <Sun className="h-4 w-4 text-amber-500 shrink-0" />}
                     <div className="flex flex-col justify-center min-w-0">
-                      <span className="font-sans font-semibold text-xs text-foreground leading-tight truncate">Theme</span>
-                      <span className="font-sans text-[10px] text-muted-foreground leading-tight capitalize truncate">{theme === "dark" ? "Dark" : "Light"}</span>
+                      <span className="font-sans font-semibold text-xs text-foreground leading-tight truncate">{tr("Theme")}</span>
+                      <span className="font-sans text-[10px] text-muted-foreground leading-tight capitalize truncate">{theme === "dark" ? tr("Dark") : tr("Light")}</span>
                     </div>
                   </div>
                   <span className="inline-flex items-center justify-center h-6 px-2 rounded-md text-[10px] font-mono font-bold bg-foreground/[0.06] dark:bg-white/[0.06] text-foreground border border-border dark:border-white/[0.1] shrink-0 leading-none">
-                    {theme === "dark" ? "DARK" : "LIGHT"}
+                    {theme === "dark" ? tr("DARK") : tr("LIGHT")}
                   </span>
                 </button>
               </div>
 
               <form onSubmit={handleSaveSettings} className="space-y-4 border-t border-border/60 dark:border-white/[0.08] pt-4">
                 <div className="space-y-2">
-                  <Label className="text-xs font-sans font-semibold text-foreground">
-                    Paycheck Schedule
-                  </Label>
+                  <Label className="text-xs font-sans font-semibold text-foreground">{tr("Paycheck Schedule")}</Label>
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       { id: "monthly", title: "Monthly", subtitle: "Once a month (e.g. 25th)", isCalendar: false },
@@ -771,7 +756,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           )}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-sans font-semibold text-xs text-foreground">{cadence.title}</span>
+                            <span className="font-sans font-semibold text-xs text-foreground">{tr(cadence.title)}</span>
                             {isLocked ? (
                               <Lock className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
                             ) : isSelected ? (
@@ -779,7 +764,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             ) : null}
                           </div>
                           <p className="text-[11px] text-muted-foreground font-sans leading-snug">
-                            {cadence.subtitle}
+                            {tr(cadence.subtitle)}
                           </p>
                         </button>
                       )
@@ -789,27 +774,21 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
                 {paycheckFrequencyInput !== "calendar" && cycleMode !== "monthly" && (
                   <div className="space-y-1.5 surface-instrument p-3.5 rounded-xl">
-                    <Label htmlFor="modalPaycheckKw" className="text-xs font-sans font-semibold text-foreground">
-                      Employer / Paycheck Keyword
-                    </Label>
+                    <Label htmlFor="modalPaycheckKw" className="text-xs font-sans font-semibold text-foreground">{tr("Employer / Paycheck Keyword")}</Label>
                     <Input
                       id="modalPaycheckKw"
-                      placeholder="e.g. SALARY, PAYCHECK, DIRECT DEPOSIT"
+                      placeholder={tr("e.g. SALARY, PAYCHECK, DIRECT DEPOSIT")}
                       value={keywordInput}
                       onChange={(e) => setKeywordInput(e.target.value)}
                       className="rounded-lg font-sans text-xs uppercase bg-background/80 border-border dark:border-white/[0.1] h-10 font-medium"
                     />
-                    <span className="text-[11px] text-muted-foreground block font-sans">
-                      Deposits with this keyword will trigger your {paycheckFrequencyInput} payroll cycle.
-                    </span>
+                    <span className="text-[11px] text-muted-foreground block font-sans">{tr("Deposits with this keyword will trigger your ")}{paycheckFrequencyInput}{tr(" payroll cycle.")}</span>
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="modalCurrency" className="text-xs font-sans font-medium text-muted-foreground">
-                      Currency
-                    </Label>
+                    <Label htmlFor="modalCurrency" className="text-xs font-sans font-medium text-muted-foreground">{tr("Currency")}</Label>
                     <Select
                       value={currencyInput}
                       onValueChange={(val) => {
@@ -835,9 +814,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="modalLanguage" className="text-xs font-sans font-medium text-muted-foreground">
-                      Language
-                    </Label>
+                    <Label htmlFor="modalLanguage" className="text-xs font-sans font-medium text-muted-foreground">{tr("Language")}</Label>
                     <Select
                       value={languageInput}
                       onValueChange={(val) => {
@@ -867,8 +844,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="modalIncome" className="text-xs font-sans font-medium text-muted-foreground">
-                      Monthly Income ({currencySymbol})
+                    <Label htmlFor="modalIncome" className="text-xs font-sans font-medium text-muted-foreground">{tr("Monthly Income (")}{currencySymbol})
                     </Label>
                     <Input
                       id="modalIncome"
@@ -880,8 +856,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="modalSpend" className="text-xs font-sans font-medium text-muted-foreground">
-                      Spending Limit ({currencySymbol})
+                    <Label htmlFor="modalSpend" className="text-xs font-sans font-medium text-muted-foreground">{tr("Spending Limit (")}{currencySymbol})
                     </Label>
                     <Input
                       id="modalSpend"
@@ -894,11 +869,9 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
                 </div>
 
-                <AdvancedSection hint="Chart style">
+                <AdvancedSection hint={tr("Chart style")}>
                   <div className="space-y-2">
-                    <Label className="text-xs font-sans font-semibold text-foreground">
-                      Chart Style
-                    </Label>
+                    <Label className="text-xs font-sans font-semibold text-foreground">{tr("Chart Style")}</Label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {[
                         { id: "stepAfter", title: "Stepped", subtitle: "Sharp steps", path: "M2 15 H11 V9 H21 V12 H30 V4 H38" },
@@ -913,7 +886,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             key={mode.id}
                             onClick={() => {
                               setChartCurve(mode.id as any)
-                              toast.success(`Chart style set to ${mode.title}`)
+                              toast.success(tr("Chart style set to {title}", { title: mode.title }))
                             }}
                             className={cn(
                               "p-3 border cursor-pointer transition-all space-y-2 rounded-xl flex flex-col justify-between text-left select-none",
@@ -936,9 +909,9 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               {isSelected && <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[3] shrink-0" />}
                             </div>
                             <div className="space-y-0.5">
-                              <span className="font-sans font-semibold text-xs text-foreground block leading-tight">{mode.title}</span>
+                              <span className="font-sans font-semibold text-xs text-foreground block leading-tight">{tr(mode.title)}</span>
                               <p className="text-[11px] text-muted-foreground font-sans leading-tight">
-                                {mode.subtitle}
+                                {tr(mode.subtitle)}
                               </p>
                             </div>
                           </button>
@@ -953,7 +926,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   disabled={isSaving}
                   className="w-full h-11 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-semibold text-xs cursor-pointer"
                 >
-                  {isSaving ? "Saving..." : "Save Changes"}
+                  {isSaving ? tr("Saving...") : tr("Save Changes")}
                 </Button>
               </form>
             </TabsContent>
@@ -964,19 +937,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 {/* 1. Primary: How Veril AI Talks & Forecasts */}
                 <div className="p-4 surface-instrument rounded-xl space-y-4">
                   <div className="border-b border-border dark:border-white/[0.08] pb-2.5">
-                    <span className="text-sm font-semibold text-foreground block">
-                      Reply Style & Forecast Sensitivity
-                    </span>
-                    <span className="text-xs text-muted-foreground block mt-0.5 leading-snug">
-                      Choose how detailed Veril AI replies are and how fast your forecast adapts to recent spending.
-                    </span>
+                    <span className="text-sm font-semibold text-foreground block">{tr("Reply Style & Forecast Sensitivity")}</span>
+                    <span className="text-xs text-muted-foreground block mt-0.5 leading-snug">{tr("Choose how detailed Veril AI replies are and how fast your forecast adapts to recent spending.")}</span>
                     <p className="text-[11px] text-muted-foreground/80 mt-2 flex items-center gap-1.5">
                       <Shield className="h-3 w-3 text-emerald-500 shrink-0" />
-                      <span>
-                        AI only runs when you ask or parse a file — your data is never used to train models.{" "}
-                        <a href="/privacy" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
-                          Privacy Policy
-                        </a>
+                      <span>{tr("AI only runs when you ask or parse a file — your data is never used to train models.")}{" "}
+                        <a href="/privacy" target="_blank" rel="noreferrer" className="underline hover:text-foreground">{tr("Privacy Policy")}</a>
                       </span>
                     </p>
                   </div>
@@ -989,16 +955,14 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   ) : !isPro ? (
                     <ProLockOverlay 
                       compact
-                      title="AI Customization (PRO)"
-                      description="Customize Veril AI reply length and forecast sensitivity with Veril PRO."
+                      title={tr("AI Customization (PRO)")}
+                      description={tr("Customize Veril AI reply length and forecast sensitivity with Veril PRO.")}
                     />
                   ) : (
                     <div className="space-y-4">
                       {/* Reply Length */}
                       <div className="space-y-1.5">
-                        <Label htmlFor="modalYapLevel" className="text-xs font-medium text-muted-foreground">
-                          Reply Length
-                        </Label>
+                        <Label htmlFor="modalYapLevel" className="text-xs font-medium text-muted-foreground">{tr("Reply Length")}</Label>
                         <Select
                           value={aiYapLevelInput}
                           onValueChange={(val) => {
@@ -1011,16 +975,16 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           >
                             <SelectValue>
                               {aiYapLevelInput === "concise"
-                                ? "Short & Direct"
+                                ? tr("Short & Direct")
                                 : aiYapLevelInput === "verbose"
-                                  ? "Detailed & Analytical"
-                                  : "Balanced"}
+                                  ? tr("Detailed & Analytical")
+                                  : tr("Balanced")}
                             </SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="concise">Short & Direct</SelectItem>
-                            <SelectItem value="standard">Balanced</SelectItem>
-                            <SelectItem value="verbose">Detailed & Analytical</SelectItem>
+                            <SelectItem value="concise">{tr("Short & Direct")}</SelectItem>
+                            <SelectItem value="standard">{tr("Balanced")}</SelectItem>
+                            <SelectItem value="verbose">{tr("Detailed & Analytical")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -1028,9 +992,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       {/* Forecast Sensitivity */}
                       <div className="space-y-2.5 pt-3 border-t border-border dark:border-white/[0.08]">
                         <div className="flex items-center justify-between">
-                          <Label className="text-xs font-medium text-muted-foreground">
-                            Forecast Sensitivity
-                          </Label>
+                          <Label className="text-xs font-medium text-muted-foreground">{tr("Forecast Sensitivity")}</Label>
                           <span className="text-xs font-mono font-semibold text-emerald-500">
                             {halfLifeDaysInput} days
                           </span>
@@ -1053,27 +1015,23 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                   : "bg-foreground/[0.03] dark:bg-white/[0.03] text-muted-foreground border-border dark:border-white/[0.08] hover:text-foreground"
                               )}
                             >
-                              {preset.label}
+                              {tr(preset.label)}
                             </button>
                           ))}
                         </div>
 
-                        <p className="text-[11px] text-muted-foreground leading-snug">
-                          Your forecast mainly follows your last {halfLifeDaysInput} days of spending. Lower = reacts faster; higher = smoother average.
-                        </p>
+                        <p className="text-[11px] text-muted-foreground leading-snug">{tr("Your forecast mainly follows your last ")}{halfLifeDaysInput}{tr(" days of spending. Lower = reacts faster; higher = smoother average.")}</p>
                       </div>
                     </div>
                   )}
                 </div>
 
                 {/* 2. Collapsible Advanced: Custom Days, AI Provider & Custom API Key */}
-                <AdvancedSection hint="Custom days, provider & API key">
+                <AdvancedSection hint={tr("Custom days, provider & API key")}>
                   {isPro && (
                     <div className="p-3.5 surface-instrument rounded-xl space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label className="text-xs font-medium text-muted-foreground">
-                          Custom Forecast Window (1–90 days)
-                        </Label>
+                        <Label className="text-xs font-medium text-muted-foreground">{tr("Custom Forecast Window (1–90 days)")}</Label>
                         <span className="text-xs font-mono font-semibold text-emerald-500">
                           {halfLifeDaysInput}d
                         </span>
@@ -1083,7 +1041,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           type="button"
                           onClick={() => setHalfLifeDaysInput(prev => Math.max(1, prev - 1))}
                           className="h-9 w-10 rounded-lg bg-foreground/[0.06] dark:bg-white/[0.06] hover:bg-white/[0.1] border border-border dark:border-white/[0.1] flex items-center justify-center text-foreground font-bold text-sm active:scale-95 transition-transform cursor-pointer"
-                          aria-label="Decrease days"
+                          aria-label={tr("Decrease days")}
                         >
                           -
                         </button>
@@ -1107,7 +1065,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           type="button"
                           onClick={() => setHalfLifeDaysInput(prev => Math.min(90, prev + 1))}
                           className="h-9 w-10 rounded-lg bg-foreground/[0.06] dark:bg-white/[0.06] hover:bg-white/[0.1] border border-border dark:border-white/[0.1] flex items-center justify-center text-foreground font-bold text-sm active:scale-95 transition-transform cursor-pointer"
-                          aria-label="Increase days"
+                          aria-label={tr("Increase days")}
                         >
                           +
                         </button>
@@ -1117,19 +1075,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
                   <div className="p-3.5 surface-instrument rounded-xl space-y-3">
                     <div>
-                      <span className="text-xs font-semibold text-foreground block">
-                        AI Provider & Custom Key (BYOK)
-                      </span>
-                      <span className="text-[11px] text-muted-foreground block mt-0.5 leading-snug">
-                        Optional. Leave on default unless you want to connect your own API key or local Ollama server.
-                      </span>
+                      <span className="text-xs font-semibold text-foreground block">{tr("AI Provider & Custom Key (BYOK)")}</span>
+                      <span className="text-[11px] text-muted-foreground block mt-0.5 leading-snug">{tr("Optional. Leave on default unless you want to connect your own API key or local Ollama server.")}</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label htmlFor="modalAiProvider" className="text-xs font-medium text-muted-foreground">
-                          AI Provider
-                        </Label>
+                        <Label htmlFor="modalAiProvider" className="text-xs font-medium text-muted-foreground">{tr("AI Provider")}</Label>
                         <Select
                           value={aiProviderInput}
                           onValueChange={(val) => {
@@ -1142,34 +1094,34 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           >
                             <SelectValue>
                               {aiProviderInput === "gemini"
-                                ? "Google Gemini (Default)"
+                                ? tr("Google Gemini (Default)")
                                 : aiProviderInput === "openai"
-                                  ? "OpenAI (GPT-4o-mini)"
+                                  ? tr("OpenAI (GPT-4o-mini)")
                                   : aiProviderInput === "groq"
-                                    ? "Groq (Llama 3.3 Fast)"
-                                    : "Ollama (Local / Self-hosted)"}
+                                    ? tr("Groq (Llama 3.3 Fast)")
+                                    : tr("Ollama (Local / Self-hosted)")}
                             </SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="gemini">Google Gemini (Default)</SelectItem>
-                            <SelectItem value="openai">OpenAI (GPT-4o-mini)</SelectItem>
-                            <SelectItem value="groq">Groq (Llama 3.3 Fast)</SelectItem>
-                            <SelectItem value="ollama">Ollama (Local / Self-hosted)</SelectItem>
+                            <SelectItem value="gemini">{tr("Google Gemini (Default)")}</SelectItem>
+                            <SelectItem value="openai">{tr("OpenAI (GPT-4o-mini)")}</SelectItem>
+                            <SelectItem value="groq">{tr("Groq (Llama 3.3 Fast)")}</SelectItem>
+                            <SelectItem value="ollama">{tr("Ollama (Local / Self-hosted)")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
 
                       <div className="space-y-1.5">
                         <Label htmlFor="modalCustomKey" className="text-xs font-medium text-muted-foreground flex justify-between">
-                          <span>Custom API Key</span>
-                          {customKeyInput && <span className="text-emerald-500 font-medium">Active</span>}
+                          <span>{tr("Custom API Key")}</span>
+                          {customKeyInput && <span className="text-emerald-500 font-medium">{tr("Active")}</span>}
                         </Label>
                         <Input
                           id="modalCustomKey"
                           type="password"
                           value={customKeyInput}
                           onChange={(e) => setCustomKeyInput(e.target.value)}
-                          placeholder={aiProviderInput === "ollama" ? "http://localhost:11434" : "Optional API key"}
+                          placeholder={aiProviderInput === "ollama" ? "http://localhost:11434" : tr("Optional API key")}
                           className="rounded-lg font-mono text-xs h-10 bg-background/80 border-border dark:border-white/[0.1]"
                         />
                       </div>
@@ -1182,7 +1134,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   disabled={isSaving}
                   className="w-full h-11 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-semibold text-xs cursor-pointer"
                 >
-                  {isSaving ? "Saving..." : "Save AI Settings"}
+                  {isSaving ? tr("Saving...") : tr("Save AI Settings")}
                 </Button>
               </form>
             </TabsContent>
@@ -1191,9 +1143,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
             <TabsContent value="habits" className="space-y-4 flex-1 overflow-y-auto pr-1 min-h-0">
               <div className="p-4 surface-instrument rounded-[10px] space-y-4">
                 <div className="space-y-2">
-                  <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">
-                    1. Pre-built Spending Habit Clusters
-                  </span>
+                  <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">{tr("1. Pre-built Spending Habit Clusters")}</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {HABIT_PRESETS.map((preset) => {
                       const isSelected = selectedHabits.includes(preset.id)
@@ -1213,7 +1163,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             </div>
                           </div>
                           <p className="text-[9.5px] text-muted-foreground font-sans leading-tight">
-                            {preset.desc}
+                            {tr(preset.desc)}
                           </p>
                         </div>
                       )
@@ -1221,27 +1171,23 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-3 surface-well rounded-[10px] border border-border dark:border-white/[0.08]">
-                    <span className="text-[10px] font-mono uppercase text-muted-foreground">
-                      Selected: <strong className="text-foreground">{selectedHabits.length}</strong> Habit Clusters
-                    </span>
+                    <span className="text-[10px] font-mono uppercase text-muted-foreground">{tr("Selected: ")}<strong className="text-foreground">{selectedHabits.length}</strong>{tr(" Habit Clusters")}</span>
                     <Button
                       onClick={handleSeedHabits}
                       disabled={isSeeding || selectedHabits.length === 0}
                       className="w-full sm:w-auto h-9 px-4 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-[9px] font-bold tracking-widest cursor-pointer"
                     >
                       <Plus className="h-3 w-3 mr-1" />
-                      {isSeeding ? "Adding..." : `Add ${selectedHabits.length} Clusters`}
+                      {isSeeding ? tr("Adding...") : tr("Add {length} Clusters", { length: selectedHabits.length })}
                     </Button>
                   </div>
                 </div>
 
                 <div className="border-t border-border dark:border-white/[0.08] pt-4 space-y-3">
-                  <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">
-                    2. Register Custom Merchant Rule
-                  </span>
+                  <span className="text-[10px] font-mono uppercase font-bold text-muted-foreground block">{tr("2. Register Custom Merchant Rule")}</span>
                   <form onSubmit={handleAddRule} className="flex flex-col sm:flex-row gap-2">
                     <Input
-                      placeholder="Merchant Keyword (e.g. UBER, APPLE)"
+                      placeholder={tr("Merchant Keyword (e.g. UBER, APPLE)")}
                       value={newRuleKw}
                       onChange={(e) => setNewRuleKw(e.target.value)}
                       className="rounded-[8px] text-base sm:text-xs h-10 bg-background/80 border-border dark:border-white/[0.1] uppercase font-mono w-full sm:flex-1"
@@ -1252,7 +1198,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                           {newRuleCat ? (
                             (() => {
                               const cat = categories.find(c => c.id.toString() === newRuleCat)
-                              if (!cat) return <span>SELECT CATEGORY...</span>
+                              if (!cat) return <span>{tr("SELECT CATEGORY...")}</span>
                               return (
                                 <div className="flex items-center gap-2 overflow-hidden">
                                   <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
@@ -1261,11 +1207,11 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               )
                             })()
                           ) : (
-                            <span className="text-muted-foreground">SELECT CATEGORY...</span>
+                            <span className="text-muted-foreground">{tr("SELECT CATEGORY...")}</span>
                           )}
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="none">SELECT CATEGORY...</SelectItem>
+                          <SelectItem value="none">{tr("SELECT CATEGORY...")}</SelectItem>
                           {categories.map((c) => (
                             <SelectItem key={c.id} value={c.id.toString()}>
                               <div className="flex items-center gap-2">
@@ -1278,20 +1224,18 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       </Select>
                     </div>
                     <Button type="submit" className="rounded-[8px] uppercase font-mono text-[9px] font-bold h-10 px-4 w-full sm:w-auto bg-foreground text-background hover:bg-foreground/90 cursor-pointer">
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Add Rule
-                    </Button>
+                      <Plus className="h-3.5 w-3.5 mr-1" />{tr(" Add Rule")}</Button>
                   </form>
 
                   {existingRules.length > 0 && (
                     <div className="pt-1 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] uppercase font-bold text-muted-foreground">
-                          Active Rules ({filteredRules.length} of {existingRules.length})
+                        <span className="text-[9px] uppercase font-bold text-muted-foreground">{tr("Active Rules (")}{filteredRules.length} of {existingRules.length})
                         </span>
                         <div className="relative w-40">
                           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
                           <Input
-                            placeholder="Filter..."
+                            placeholder={tr("Filter...")}
                             value={ruleSearchQuery}
                             onChange={(e) => setRuleSearchQuery(e.target.value)}
                             className="pl-7 h-8 text-[10px] rounded-[8px] bg-background/80 border-border dark:border-white/[0.1]"
@@ -1310,7 +1254,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                   {cat && (
                                     <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
                                   )}
-                                  <span>{cat?.name || "Unclassified"}</span>
+                                  <span>{cat?.name || tr("Unclassified")}</span>
                                 </span>
                               </div>
                               <button
@@ -1350,23 +1294,21 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <VerilAIAvatar size="xs" />
-                      <h4 className="text-base font-bold tracking-tight text-foreground">Veril PRO</h4>
+                      <h4 className="text-base font-bold tracking-tight text-foreground">{tr("Veril PRO")}</h4>
                       {isPro && (
                         <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-                          {isPaidPro ? "Active" : "Free during promo"}
+                          {isPaidPro ? tr("Active") : tr("Free during promo")}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      One daily Safe Today number across all your accounts — no bank logins required.
-                    </p>
+                    <p className="text-xs text-muted-foreground">{tr("One daily Safe Today number across all your accounts — no bank logins required.")}</p>
                   </div>
                   <div className="text-right shrink-0">
                     <span className="text-xl font-bold font-mono num-tabular text-foreground">
                       {getProPrice(currencyInput).formatted}
                       <span className="text-xs text-muted-foreground font-sans font-normal">/mo</span>
                     </span>
-                    <p className="text-[10px] text-muted-foreground">Cancel anytime</p>
+                    <p className="text-[10px] text-muted-foreground">{tr("Cancel anytime")}</p>
                   </div>
                 </div>
 
@@ -1395,8 +1337,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     >
                       <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                       <div className="space-y-0.5 min-w-0">
-                        <p className="text-xs font-semibold text-foreground leading-tight">{perk.title}</p>
-                        <p className="text-[11px] text-muted-foreground leading-snug">{perk.desc}</p>
+                        <p className="text-xs font-semibold text-foreground leading-tight">{tr(perk.title)}</p>
+                        <p className="text-[11px] text-muted-foreground leading-snug">{tr(perk.desc)}</p>
                       </div>
                     </div>
                   ))}
@@ -1404,35 +1346,28 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
                 {proEndsAt && (
                   <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                    <span>Cancelled. PRO stays on until {formatDate(proEndsAt)}.</span>
-                    <Button type="button" variant="outline" onClick={resumePro} className="h-8 rounded-lg text-xs cursor-pointer">
-                      Keep PRO
-                    </Button>
+                    <span>{tr("Cancelled. PRO stays on until ")}{formatDate(proEndsAt)}.</span>
+                    <Button type="button" variant="outline" onClick={resumePro} className="h-8 rounded-lg text-xs cursor-pointer">{tr("Keep PRO")}</Button>
                   </div>
                 )}
 
                 {foundingNote ? (
                   <p className="text-xs text-muted-foreground text-center">{foundingNote}</p>
                 ) : !isPaidPro && !hasSubscription && isPro ? (
-                  <p className="text-xs text-muted-foreground text-center">
-                    PRO is free for your account during the promo. You are not being charged.
-                  </p>
+                  <p className="text-xs text-muted-foreground text-center">{tr("PRO is free for your account during the promo. You are not being charged.")}</p>
                 ) : isPaidPro || hasSubscription ? (
                   <Button 
                     type="button"
                     onClick={openStripeManageDrawer}
                     className="w-full rounded-xl text-xs font-semibold h-10 bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.12] text-foreground hover:bg-white/[0.1] transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <CreditCard className="h-4 w-4 text-emerald-500" />
-                    Manage Billing & Invoices
-                  </Button>
+                    <CreditCard className="h-4 w-4 text-emerald-500" />{tr("Manage Billing & Invoices")}</Button>
                 ) : (
                   <Button 
                     type="button"
                     onClick={upgradeToPro}
                     className="w-full rounded-xl text-xs font-semibold h-11 bg-emerald-600 text-white hover:bg-emerald-500 transition-all cursor-pointer shadow-lg"
-                  >
-                    Start Veril PRO · {getProPrice(currencyInput).formatted}/mo
+                  >{tr("Start Veril PRO · ")}{getProPrice(currencyInput).formatted}/mo
                   </Button>
                 )}
               </div>
@@ -1441,8 +1376,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
               <div className="p-4 rounded-xl bg-foreground/[0.02] dark:bg-white/[0.02] border border-border dark:border-white/[0.07] space-y-3 select-none">
                 <div className="flex justify-between items-center">
                   <div>
-                    <h5 className="font-semibold text-xs text-foreground">Veril Free</h5>
-                    <p className="text-[11px] text-muted-foreground">Manual expense logging & calendar month tracking</p>
+                    <h5 className="font-semibold text-xs text-foreground">{tr("Veril Free")}</h5>
+                    <p className="text-[11px] text-muted-foreground">{tr("Manual expense logging & calendar month tracking")}</p>
                   </div>
                   <span className="text-xs font-mono font-semibold text-muted-foreground">{currencySymbol}0/mo</span>
                 </div>
@@ -1453,7 +1388,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   onClick={() => setIsCancelModalOpen(true)}
                   className="w-full rounded-[7px] font-mono text-[9px] uppercase h-8 text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
                 >
-                  {foundingNote ? "Free plan after your founding period" : !isPaidPro && !hasSubscription ? "Current Active Base Plan" : proEndsAt ? "Cancellation Scheduled" : "Cancel PRO Subscription"}
+                  {foundingNote ? tr("Free plan after your founding period") : !isPaidPro && !hasSubscription ? tr("Current Active Base Plan") : proEndsAt ? tr("Cancellation Scheduled") : tr("Cancel PRO Subscription")}
                 </Button>
               </div>
 
@@ -1469,12 +1404,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
               {/* BACKUP & EXPORT */}
               <div className="p-4 surface-instrument rounded-xl space-y-3">
                 <div className="border-b border-border dark:border-white/[0.08] pb-2.5">
-                  <span className="text-sm font-semibold text-foreground block">
-                    Backup & Export
-                  </span>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Download your data as JSON or CSV, or restore from a previous backup.
-                  </p>
+                  <span className="text-sm font-semibold text-foreground block">{tr("Backup & Export")}</span>
+                  <p className="text-xs text-muted-foreground mt-0.5">{tr("Download your data as JSON or CSV, or restore from a previous backup.")}</p>
                 </div>
 
                 <div className="space-y-2 pt-0.5">
@@ -1484,8 +1415,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     disabled={isExporting}
                     className="w-full rounded-lg h-10 text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <Download className="h-3.5 w-3.5" /> Download Full Backup (.JSON)
-                  </Button>
+                    <Download className="h-3.5 w-3.5" />{tr(" Download Full Backup (.JSON)")}</Button>
 
                   <div className="grid grid-cols-2 gap-2">
                     <Button
@@ -1495,8 +1425,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       variant="outline"
                       className="rounded-lg h-9 text-xs font-medium bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.1] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" /> Ledger CSV
-                    </Button>
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />{tr(" Ledger CSV")}</Button>
                     <Button
                       type="button"
                       onClick={() => handleExport("csv", "portfolio")}
@@ -1504,8 +1433,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       variant="outline"
                       className="rounded-lg h-9 text-xs font-medium bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] border-border dark:border-white/[0.1] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" /> Portfolio CSV
-                    </Button>
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />{tr(" Portfolio CSV")}</Button>
                   </div>
                 </div>
               </div>
@@ -1514,12 +1442,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
               <div className="p-4 surface-instrument rounded-xl space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <span className="text-sm font-semibold text-foreground block">
-                      Support & Feedback
-                    </span>
-                    <span className="text-xs text-muted-foreground block mt-0.5">
-                      Report a bug or track your open requests.
-                    </span>
+                    <span className="text-sm font-semibold text-foreground block">{tr("Support & Feedback")}</span>
+                    <span className="text-xs text-muted-foreground block mt-0.5">{tr("Report a bug or track your open requests.")}</span>
                   </div>
                   <Button
                     type="button"
@@ -1542,17 +1466,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   variant="outline"
                   className="w-full rounded-lg h-10 text-xs font-medium bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground hover:text-background border-border dark:border-white/[0.1] cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <MessageSquare className="h-3.5 w-3.5" /> Send Feedback or Report Bug
-                </Button>
+                  <MessageSquare className="h-3.5 w-3.5" />{tr(" Send Feedback or Report Bug")}</Button>
 
                 {isLoadingUserTickets ? (
                   <div className="py-3 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading tickets...
-                  </div>
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />{tr(" Loading tickets...")}</div>
                 ) : userTickets.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-1">
-                    No open tickets yet.
-                  </p>
+                  <p className="text-xs text-muted-foreground text-center py-1">{tr("No open tickets yet.")}</p>
                 ) : (
                   <div className="space-y-2 max-h-56 overflow-y-auto">
                     {userTickets.map((ticket) => {
@@ -1562,7 +1482,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         <div key={ticket.id} className="p-3 rounded-lg border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-1.5 text-xs">
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-medium text-muted-foreground capitalize">
-                              {ticket.category || "General"}
+                              {ticket.category || tr("General")}
                             </span>
                             <span className={cn(
                               "px-2 py-0.5 rounded-full text-[10px] font-medium border flex items-center gap-1",
@@ -1571,13 +1491,13 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                               !isResolved && !isInProgress && "bg-amber-500/10 text-amber-500 border-amber-500/30"
                             )}>
                               {isResolved ? <CheckCircle2 className="h-2.5 w-2.5" /> : isInProgress ? <Clock className="h-2.5 w-2.5" /> : <AlertCircle className="h-2.5 w-2.5" />}
-                              {ticket.status?.replace("_", " ") || "Open"}
+                              {ticket.status?.replace("_", " ") || tr("Open")}
                             </span>
                           </div>
-                          <p className="text-xs text-foreground/90 leading-relaxed">{ticket.message}</p>
+                          <p className="text-xs text-foreground/90 leading-relaxed">{tr(ticket.message)}</p>
                           {ticket.admin_reply && (
                             <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 space-y-1 mt-1.5">
-                              <span className="text-[10px] font-semibold text-emerald-500 block">Reply from Team</span>
+                              <span className="text-[10px] font-semibold text-emerald-500 block">{tr("Reply from Team")}</span>
                               <p className="text-xs text-foreground leading-relaxed whitespace-pre-wrap">{ticket.admin_reply}</p>
                             </div>
                           )}
@@ -1589,13 +1509,11 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
               </div>
 
               {/* ADVANCED: RESTORE & DANGER ZONE */}
-              <AdvancedSection hint="Restore backup & delete account">
+              <AdvancedSection hint={tr("Restore backup & delete account")}>
                 <div className="p-3.5 surface-instrument rounded-xl space-y-2.5">
                   <div>
-                    <span className="text-xs font-semibold text-foreground block">Restore Backup</span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Import a previously exported Veril `.JSON` backup file.
-                    </p>
+                    <span className="text-xs font-semibold text-foreground block">{tr("Restore Backup")}</span>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{tr("Import a previously exported Veril `.JSON` backup file.")}</p>
                   </div>
                   <input
                     type="file"
@@ -1612,47 +1530,42 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     className="w-full rounded-lg h-10 text-xs font-medium bg-foreground/[0.02] dark:bg-white/[0.02] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] border-dashed border-border dark:border-white/[0.14] text-foreground cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Upload className="h-3.5 w-3.5 text-muted-foreground" />
-                    {isRestoring ? "Restoring backup..." : "Restore from .JSON Backup"}
+                    {isRestoring ? tr("Restoring backup...") : tr("Restore from .JSON Backup")}
                   </Button>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-destructive/5 border border-destructive/25 space-y-2.5">
                   <div className="flex items-center gap-1.5 text-destructive font-semibold text-xs">
-                    <Trash2 className="h-3.5 w-3.5" /> Delete Account
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Permanently remove your account, transactions, budgets, and all saved preferences.
-                  </p>
+                    <Trash2 className="h-3.5 w-3.5" />{tr(" Delete Account")}</div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{tr("Permanently remove your account, transactions, budgets, and all saved preferences.")}</p>
                   <Button
                     type="button"
                     onClick={async () => {
                       const confirmText = window.prompt("Type 'DELETE MY DATA' to permanently purge your account:")
                       if (confirmText !== "DELETE MY DATA") {
-                        toast.error("Deletion cancelled.")
+                        toast.error(tr("Deletion cancelled."))
                         return
                       }
-                      const toastId = toast.loading("Deleting account...")
+                      const toastId = toast.loading(tr("Deleting account..."))
                       try {
                         const res = await fetch("/api/user/erase", { method: "POST" })
                         const data = await res.json()
                         if (data.success) {
                           toast.dismiss(toastId)
-                          toast.success("Account deleted.")
+                          toast.success(tr("Account deleted."))
                           await signOut()
                         } else {
                           toast.dismiss(toastId)
-                          toast.error(data.error || "Failed to delete account.")
+                          toast.error(data.error || tr("Failed to delete account."))
                         }
                       } catch {
                         toast.dismiss(toastId)
-                        toast.error("Connection error.")
+                        toast.error(tr("Connection error."))
                       }
                     }}
                     variant="outline"
                     className="w-full rounded-lg h-10 text-xs font-semibold bg-destructive/10 text-destructive hover:bg-destructive hover:text-white border-destructive/30 cursor-pointer"
-                  >
-                    Delete Account & All Data
-                  </Button>
+                  >{tr("Delete Account & All Data")}</Button>
                 </div>
               </AdvancedSection>
             </TabsContent>
@@ -1663,20 +1576,20 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 <div className="p-4 surface-instrument rounded-[10px] space-y-4">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] uppercase border border-border dark:border-white/[0.08] rounded-[8px] p-3 bg-foreground/[0.02] dark:bg-white/[0.02]">
                     <div>
-                      <span className="text-muted-foreground block text-[8px]">Auth Role:</span>
-                      <span className="font-bold text-foreground">{profile?.role ? profile.role.toUpperCase().replace("_", " ") : "Super User"}</span>
+                      <span className="text-muted-foreground block text-[8px]">{tr("Auth Role:")}</span>
+                      <span className="font-bold text-foreground">{profile?.role ? profile.role.toUpperCase().replace("_", " ") : tr("Super User")}</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground block text-[8px]">Node ID:</span>
-                      <span className="font-bold text-foreground truncate block">{user?.id?.slice(0, 8) || "DEV"}...</span>
+                      <span className="text-muted-foreground block text-[8px]">{tr("Node ID:")}</span>
+                      <span className="font-bold text-foreground truncate block">{user?.id?.slice(0, 8) || tr("DEV")}...</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground block text-[8px]">Environment:</span>
-                      <span className="font-bold text-foreground">{process.env.NODE_ENV?.toUpperCase() || "DEV"}</span>
+                      <span className="text-muted-foreground block text-[8px]">{tr("Environment:")}</span>
+                      <span className="font-bold text-foreground">{process.env.NODE_ENV?.toUpperCase() || tr("DEV")}</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground block text-[8px]">RLS Security:</span>
-                      <span className="font-bold text-emerald-500">ENFORCED</span>
+                      <span className="text-muted-foreground block text-[8px]">{tr("RLS Security:")}</span>
+                      <span className="font-bold text-emerald-500">{tr("ENFORCED")}</span>
                     </div>
                   </div>
 
@@ -1684,29 +1597,21 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     <div className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
-                          <Rocket className="h-3.5 w-3.5 text-primary" /> Setup Wizard
-                        </div>
-                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">
-                          Relaunch onboarding setup wizard.
-                        </p>
+                          <Rocket className="h-3.5 w-3.5 text-primary" />{tr(" Setup Wizard")}</div>
+                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Relaunch onboarding setup wizard.")}</p>
                       </div>
                       <Button 
                         onClick={() => { handleOpenChange(false); router.push("/?onboarding=true"); }}
                         variant="outline" 
                         className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
-                      >
-                        Start Setup Wizard
-                      </Button>
+                      >{tr("Start Setup Wizard")}</Button>
                     </div>
 
                     <div className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
-                          <Zap className="h-3.5 w-3.5 text-purple-500" /> Probe AI Bridge
-                        </div>
-                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">
-                          Test AI model latency probe.
-                        </p>
+                          <Zap className="h-3.5 w-3.5 text-purple-500" />{tr(" Probe AI Bridge")}</div>
+                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Test AI model latency probe.")}</p>
                       </div>
                       <Button 
                         onClick={handlePingGemini}
@@ -1714,18 +1619,15 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         variant="outline" 
                         className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
-                        {isPingingAI ? "PROBING..." : "TEST AI LATENCY"}
+                        {isPingingAI ? tr("PROBING...") : tr("TEST AI LATENCY")}
                       </Button>
                     </div>
 
                     <div className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
-                          <Database className="h-3.5 w-3.5 text-amber-500" /> Seed Default Rules
-                        </div>
-                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">
-                          Force-populate merchant categorization rules.
-                        </p>
+                          <Database className="h-3.5 w-3.5 text-amber-500" />{tr(" Seed Default Rules")}</div>
+                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Force-populate merchant categorization rules.")}</p>
                       </div>
                       <Button 
                         onClick={handleSeedHabits}
@@ -1733,26 +1635,21 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         variant="outline" 
                         className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
                       >
-                        {isSeeding ? "INJECTING..." : "SEED DEFAULT RULES"}
+                        {isSeeding ? tr("INJECTING...") : tr("SEED DEFAULT RULES")}
                       </Button>
                     </div>
 
                     <div className="p-3.5 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] space-y-2.5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center gap-1.5 font-bold uppercase text-xs text-foreground">
-                          <FileJson className="h-3.5 w-3.5 text-blue-500" /> Export JSON Log
-                        </div>
-                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">
-                          Download diagnostic telemetry dump.
-                        </p>
+                          <FileJson className="h-3.5 w-3.5 text-blue-500" />{tr(" Export JSON Log")}</div>
+                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Download diagnostic telemetry dump.")}</p>
                       </div>
                       <Button 
                         onClick={handleExportDiagnostics}
                         variant="outline" 
                         className="w-full rounded-[8px] uppercase text-[9px] font-bold tracking-widest h-9 bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] hover:bg-foreground hover:text-background cursor-pointer"
-                      >
-                        DOWNLOAD JSON LOG
-                      </Button>
+                      >{tr("DOWNLOAD JSON LOG")}</Button>
                     </div>
                   </div>
                 </div>
@@ -1762,11 +1659,8 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="font-mono text-xs font-bold uppercase text-foreground flex items-center gap-1.5">
-                        <MessageSquare className="h-3.5 w-3.5 text-emerald-500" /> Admin Support & Feedback Hub
-                      </span>
-                      <span className="font-mono text-[10px] text-muted-foreground block mt-0.5">
-                        Review incoming user tickets, send responses, and resolve anomalies.
-                      </span>
+                        <MessageSquare className="h-3.5 w-3.5 text-emerald-500" />{tr(" Admin Support & Feedback Hub")}</span>
+                      <span className="font-mono text-[10px] text-muted-foreground block mt-0.5">{tr("Review incoming user tickets, send responses, and resolve anomalies.")}</span>
                     </div>
                     <Button
                       type="button"
@@ -1776,9 +1670,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                       disabled={isLoadingAdminTickets}
                       className="h-8 px-2.5 rounded-[7px] text-[10px] font-mono text-muted-foreground hover:text-foreground cursor-pointer"
                     >
-                      <RefreshCw className={cn("h-3 w-3 mr-1", isLoadingAdminTickets && "animate-spin")} />
-                      Refresh
-                    </Button>
+                      <RefreshCw className={cn("h-3 w-3 mr-1", isLoadingAdminTickets && "animate-spin")} />{tr("Refresh")}</Button>
                   </div>
 
                   {/* Filter tabs */}
@@ -1802,12 +1694,11 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
                   {isLoadingAdminTickets ? (
                     <div className="py-8 text-center text-xs font-mono text-muted-foreground flex items-center justify-center gap-2">
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading all user tickets...
-                    </div>
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />{tr(" Loading all user tickets...")}</div>
                   ) : adminTickets.length === 0 ? (
                     <div className="py-6 px-3 rounded-[8px] border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] text-center space-y-1">
-                      <span className="font-mono text-[11px] font-bold uppercase text-foreground block">No Tickets in this Filter</span>
-                      <p className="font-mono text-[10px] text-muted-foreground">All tickets are resolved or no matching reports found.</p>
+                      <span className="font-mono text-[11px] font-bold uppercase text-foreground block">{tr("No Tickets in this Filter")}</span>
+                      <p className="font-mono text-[10px] text-muted-foreground">{tr("All tickets are resolved or no matching reports found.")}</p>
                     </div>
                   ) : (
                     <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
@@ -1821,10 +1712,10 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
                                 <span className="px-2 py-0.5 rounded-[5px] text-[9px] font-bold uppercase border bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.08] text-foreground">
-                                  {ticket.category || "GENERAL"}
+                                  {ticket.category || tr("GENERAL")}
                                 </span>
                                 <span className="text-[10px] text-muted-foreground font-mono truncate max-w-[180px]">
-                                  {ticket.user_email || "Anonymous"}
+                                  {ticket.user_email || tr("Anonymous")}
                                 </span>
                               </div>
                               <span className={cn(
@@ -1833,18 +1724,18 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                 isInProgress && "bg-blue-500/10 text-blue-500 border-blue-500/30",
                                 !isResolved && !isInProgress && "bg-amber-500/10 text-amber-500 border-amber-500/30"
                               )}>
-                                {ticket.status?.toUpperCase().replace("_", " ") || "OPEN"}
+                                {ticket.status?.toUpperCase().replace("_", " ") || tr("OPEN")}
                               </span>
                             </div>
 
                             <p className="text-[11px] text-foreground/90 font-sans leading-relaxed bg-foreground/[0.03] dark:bg-white/[0.03] p-2.5 rounded-[7px] border border-border dark:border-white/[0.06]">
-                              {ticket.message}
+                              {tr(ticket.message)}
                             </p>
 
                             {ticket.admin_reply && (
                               <div className="p-2.5 rounded-[7px] bg-emerald-500/10 border border-emerald-500/30 space-y-1">
                                 <div className="flex items-center justify-between text-[9px] font-bold text-emerald-500 uppercase">
-                                  <span>Admin Response:</span>
+                                  <span>{tr("Admin Response:")}</span>
                                   <span>{ticket.replied_at ? new Date(ticket.replied_at).toLocaleString() : ""}</span>
                                 </div>
                                 <p className="text-[11px] text-foreground font-mono leading-relaxed whitespace-pre-wrap">
@@ -1856,26 +1747,26 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             {isReplying ? (
                               <div className="space-y-2.5 pt-2 border-t border-border dark:border-white/[0.08]">
                                 <div className="space-y-1">
-                                  <label className="text-[9px] uppercase font-bold text-muted-foreground">Admin Response:</label>
+                                  <label className="text-[9px] uppercase font-bold text-muted-foreground">{tr("Admin Response:")}</label>
                                   <textarea
                                     value={adminReplyText}
                                     onChange={(e) => setAdminReplyText(e.target.value)}
-                                    placeholder="Type response to user (e.g. 'Issue fixed in latest release, thank you!')..."
+                                    placeholder={tr("Type response to user (e.g. 'Issue fixed in latest release, thank you!')...")}
                                     className="w-full h-20 p-2.5 text-base sm:text-xs bg-background/80 border border-border dark:border-white/[0.1] rounded-[8px] font-sans text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-foreground resize-none"
                                   />
                                 </div>
 
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-[9px] uppercase font-bold text-muted-foreground">Set Status:</span>
+                                    <span className="text-[9px] uppercase font-bold text-muted-foreground">{tr("Set Status:")}</span>
                                     <Select value={adminReplyStatus} onValueChange={(val) => val && setAdminReplyStatus(String(val) as any)}>
                                       <SelectTrigger className="h-8 px-3">
                                         <SelectValue>{({ "resolved": "Resolved", "in_progress": "In Progress", "open": "Open" } as Record<string, string>)[adminReplyStatus] ?? adminReplyStatus}</SelectValue>
                                       </SelectTrigger>
                                       <SelectContent>
-                                        <SelectItem value="resolved">Resolved</SelectItem>
-                                        <SelectItem value="in_progress">In Progress</SelectItem>
-                                        <SelectItem value="open">Open</SelectItem>
+                                        <SelectItem value="resolved">{tr("Resolved")}</SelectItem>
+                                        <SelectItem value="in_progress">{tr("In Progress")}</SelectItem>
+                                        <SelectItem value="open">{tr("Open")}</SelectItem>
                                       </SelectContent>
                                     </Select>
                                   </div>
@@ -1887,9 +1778,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                       size="sm"
                                       onClick={() => setSelectedTicketForReply(null)}
                                       className="h-8 px-2.5 rounded-[7px] text-[10px] font-mono cursor-pointer"
-                                    >
-                                      Cancel
-                                    </Button>
+                                    >{tr("Cancel")}</Button>
                                     <Button
                                       type="button"
                                       size="sm"
@@ -1897,7 +1786,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                       disabled={isSubmittingReply}
                                       className="h-8 px-3 rounded-[7px] text-[10px] font-mono font-bold uppercase bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center gap-1"
                                     >
-                                      <Send className="h-3 w-3" /> {isSubmittingReply ? "Sending..." : "Submit Reply"}
+                                      <Send className="h-3 w-3" /> {isSubmittingReply ? tr("Sending...") : tr("Submit Reply")}
                                     </Button>
                                   </div>
                                 </div>
@@ -1918,7 +1807,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                                   }}
                                   className="h-7 px-2.5 rounded-[7px] text-[9px] font-mono uppercase font-bold bg-foreground/[0.04] dark:bg-white/[0.04] hover:bg-foreground hover:text-background border-border dark:border-white/[0.1] cursor-pointer"
                                 >
-                                  {ticket.admin_reply ? "Edit Reply / Status" : "Reply to User"}
+                                  {ticket.admin_reply ? tr("Edit Reply / Status") : tr("Reply to User")}
                                 </Button>
                               </div>
                             )}

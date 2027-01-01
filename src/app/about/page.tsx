@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, ShieldCheck, CalendarClock, Radar, PiggyBank, TrendingUp, Sparkles } from "lucide-react"
+import { t as tr } from "@/lib/i18n"
 
 export const metadata: Metadata = {
   title: "About Veril — Payday-Cycle Personal Finance App (EN / PT)",
@@ -55,8 +56,7 @@ export default function AboutVerilPage() {
         {/* Top Nav */}
         <header className="flex items-center justify-between border-b border-zinc-800/80 pb-6">
           <Link href="/" className="flex items-center gap-3">
-            <span className="font-sans text-xl font-black tracking-tight text-white">
-              VERIL<span className="text-emerald-500">.</span>
+            <span className="font-sans text-xl font-black tracking-tight text-white">{tr("VERIL")}<span className="text-emerald-500">.</span>
             </span>
             <span className="font-mono text-[11px] uppercase tracking-widest text-zinc-500">
               getveril.com
@@ -66,45 +66,31 @@ export default function AboutVerilPage() {
             <Link
               href="/login"
               className="px-4 py-2 font-mono text-xs uppercase tracking-wider text-zinc-300 hover:text-white transition-colors"
-            >
-              Sign In
-            </Link>
+            >{tr("Sign In")}</Link>
             <Link
               href="/signup"
               className="inline-flex items-center gap-2 bg-emerald-500 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-emerald-400 transition-colors"
-            >
-              Start Free <ArrowRight className="h-3.5 w-3.5" />
+            >{tr("Start Free ")}<ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </header>
 
         {/* Hero */}
         <section className="space-y-6">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-emerald-500">
-            Payday-Cycle Personal Finance · Finanças Pessoais Sem Passwords Bancárias
-          </p>
-          <h1 className="font-sans text-4xl md:text-6xl font-bold tracking-tight text-white leading-[1.05]">
-            Your bank thinks it&apos;s the 25th. Your wallet knows it&apos;s Day 1.
-          </h1>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-emerald-500">{tr("Payday-Cycle Personal Finance · Finanças Pessoais Sem Passwords Bancárias")}</p>
+          <h1 className="font-sans text-4xl md:text-6xl font-bold tracking-tight text-white leading-[1.05]">{tr("Your bank thinks it's the 25th. Your wallet knows it's Day 1.")}</h1>
           <p className="text-lg text-zinc-400 max-w-2xl leading-relaxed">
-            <strong className="text-zinc-100">Veril</strong> (getveril.com) is an empirical personal finance app
-            built around your actual salary deposit cycle — with zero bank password sharing, real-time expense
-            capture (MB WAY, Revolut, Apple Pay, European banks), recency-decay cash flow forecasting, savings
-            pockets, subscription radar, and portfolio tracking.
-          </p>
+            <strong className="text-zinc-100">{tr("Veril")}</strong>{tr(" (getveril.com) is an empirical personal finance app built around your actual salary deposit cycle — with zero bank password sharing, real-time expense capture (MB WAY, Revolut, Apple Pay, European banks), recency-decay cash flow forecasting, savings pockets, subscription radar, and portfolio tracking.")}</p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               href="/signup"
               className="inline-flex items-center gap-2 bg-emerald-500 px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-emerald-400 transition-colors"
-            >
-              Create Free Account <ArrowRight className="h-4 w-4" />
+            >{tr("Create Free Account ")}<ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/shortcuts/apple-pay"
               className="inline-flex items-center gap-2 border border-zinc-800 bg-zinc-900/60 px-6 py-3 font-mono text-xs uppercase tracking-wider text-zinc-200 hover:border-zinc-700 transition-colors"
-            >
-              iOS Apple Pay Setup
-            </Link>
+            >{tr("iOS Apple Pay Setup")}</Link>
           </div>
         </section>
 
@@ -144,31 +130,23 @@ export default function AboutVerilPage() {
           ].map((feat) => (
             <article key={feat.title} className="border border-zinc-800/90 bg-zinc-950/70 p-6 space-y-3">
               <feat.icon className="h-5 w-5 text-emerald-500" />
-              <h2 className="font-sans text-lg font-bold text-white">{feat.title}</h2>
-              <p className="text-sm text-zinc-400 leading-relaxed">{feat.desc}</p>
+              <h2 className="font-sans text-lg font-bold text-white">{tr(feat.title)}</h2>
+              <p className="text-sm text-zinc-400 leading-relaxed">{tr(feat.desc)}</p>
             </article>
           ))}
         </section>
 
         {/* PT-PT Summary Section for Portuguese Search Intent */}
         <section className="border border-zinc-800/90 bg-zinc-950/60 p-8 space-y-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-500">
-            Portugal &amp; Europa · Gestão Financeira Pessoal
-          </p>
-          <h2 className="font-sans text-2xl font-bold text-white">
-            App de finanças pessoais em Portugal sem partilhar passwords bancárias
-          </h2>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-500">{tr("Portugal & Europa · Gestão Financeira Pessoal")}</p>
+          <h2 className="font-sans text-2xl font-bold text-white">{tr("App de finanças pessoais em Portugal sem partilhar passwords bancárias")}</h2>
           <p className="text-sm text-zinc-400 leading-relaxed">
-            O <strong className="text-zinc-200">Veril</strong> foi criado para quem recebe o ordenado num banco
-            tradicional, usa MB WAY ou Revolut no dia a dia e investe em corretoras como XTB, DEGIRO ou Trade
-            Republic. Em vez de cortar as contas no mês civil (dia 1 a 31), o Veril alinha o orçamento ao dia real
-            em que recebes o salário e calcula quanto podes gastar hoje já com despesas fixas e poupanças protegidas.
-          </p>
+            O <strong className="text-zinc-200">{tr("Veril")}</strong>{tr(" foi criado para quem recebe o ordenado num banco tradicional, usa MB WAY ou Revolut no dia a dia e investe em corretoras como XTB, DEGIRO ou Trade Republic. Em vez de cortar as contas no mês civil (dia 1 a 31), o Veril alinha o orçamento ao dia real em que recebes o salário e calcula quanto podes gastar hoje já com despesas fixas e poupanças protegidas.")}</p>
         </section>
 
         {/* FAQ Section */}
         <section className="space-y-6">
-          <h2 className="font-sans text-2xl font-bold text-white">Frequently Asked Questions</h2>
+          <h2 className="font-sans text-2xl font-bold text-white">{tr("Frequently Asked Questions")}</h2>
           <div className="divide-y divide-zinc-800 border-y border-zinc-800">
             {FAQ_ITEMS.map((item) => (
               <div key={item.q} className="py-5 space-y-2">
@@ -181,11 +159,11 @@ export default function AboutVerilPage() {
 
         {/* Footer */}
         <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800/80 pt-8 font-mono text-xs text-zinc-500">
-          <span>VERIL · https://getveril.com</span>
+          <span>{tr("VERIL · https://getveril.com")}</span>
           <div className="flex items-center gap-5">
-            <Link href="/privacy" className="hover:text-zinc-300">Privacy</Link>
-            <Link href="/terms" className="hover:text-zinc-300">Terms</Link>
-            <Link href="/login" className="hover:text-zinc-300">Sign In</Link>
+            <Link href="/privacy" className="hover:text-zinc-300">{tr("Privacy")}</Link>
+            <Link href="/terms" className="hover:text-zinc-300">{tr("Terms")}</Link>
+            <Link href="/login" className="hover:text-zinc-300">{tr("Sign In")}</Link>
           </div>
         </footer>
       </div>

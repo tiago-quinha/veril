@@ -3,6 +3,7 @@
 import { motion } from "framer-motion"
 import { PrivacyValue } from "@/components/ui/privacy-value"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 // Card finishes. Deliberately generic: no bank or network branding.
 export const CARD_STYLES: Record<string, { face: string; ink: "light" | "dark" }> = {
@@ -69,7 +70,7 @@ export function WalletCard({ name, last4, styleKey, balance, symbol, since, flip
           <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-transparent" />
           <div className="relative h-full p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[13px] font-semibold tracking-tight truncate">{name || "New card"}</span>
+              <span className="text-[13px] font-semibold tracking-tight truncate">{name || tr("New card")}</span>
               <Contactless />
             </div>
             <Chip />
@@ -86,10 +87,10 @@ export function WalletCard({ name, last4, styleKey, balance, symbol, since, flip
           <div className="relative h-full flex flex-col justify-between">
             <div className="mt-5 h-11 bg-black/85" />
             <div className="mx-5 h-9 rounded-md bg-white/85 text-zinc-800 px-3 flex items-center justify-end">
-              <span className="text-sm italic font-serif truncate">{name || "New card"}</span>
+              <span className="text-sm italic font-serif truncate">{name || tr("New card")}</span>
             </div>
             <div className="p-5 pt-0 flex items-end justify-between gap-3 text-[11px] font-mono">
-              <span className="opacity-75">{since ? `Added ${since}` : "Your main account"}</span>
+              <span className="opacity-75">{since ? tr("Added {since}", { since: since }) : tr("Your main account")}</span>
               <span className="font-bold tracking-tight text-sm">veril</span>
             </div>
           </div>

@@ -46,6 +46,7 @@ interface CurvePoint {
 }
 
 import { triggerBackgroundProjectionRecalc, invalidateProjectionCache } from "@/lib/projection-engine"
+import { t as tr, getLocale } from "@/lib/i18n"
 
 
 interface DashboardViewProps {
@@ -553,7 +554,7 @@ export function DashboardView({
     for (let i = 0; i <= daysElapsed; i++) {
       const date = new Date(cycleStart)
       date.setDate(date.getDate() + i)
-      const dateLabel = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).replace(/Sept/g, 'Sep')
+      const dateLabel = date.toLocaleDateString(getLocale(), { day: '2-digit', month: 'short' }).replace(/Sept/g, 'Sep')
       
       const dateEnd = new Date(date)
       dateEnd.setHours(23, 59, 59, 999)
@@ -650,7 +651,7 @@ export function DashboardView({
   const hybridData = useMemo(() => Array.from({ length: totalDaysInCycle + 1 }, (_, i) => {
     const date = new Date(startDate)
     date.setDate(date.getDate() + i)
-    const dateLabel = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).replace(/Sept/g, 'Sep')
+    const dateLabel = date.toLocaleDateString(getLocale(), { day: '2-digit', month: 'short' }).replace(/Sept/g, 'Sep')
 
     const isSameDay = date.toDateString() === today.toDateString()
     const isPastDay = date < today && !isSameDay
@@ -1003,25 +1004,20 @@ export function DashboardView({
     <section className="space-y-4 sm:space-y-6 [content-visibility:auto] [contain-intrinsic-size:1px_300px]">
       <div className="flex items-center justify-between border-b border-foreground/10 pb-3 gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold shrink-0">Budget Limits</h2>
+          <h2 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold shrink-0">{tr("Budget Limits")}</h2>
           {isCurrentCycle && activeBudgets.length > 0 && (
-            <span className="text-[9px] font-mono text-muted-foreground truncate">
-              · | = Day {daysElapsed} pace ({Math.round(cyclePacePct)}%)
+            <span className="text-[9px] font-mono text-muted-foreground truncate">{tr("· | = Day ")}{daysElapsed}{tr(" pace (")}{Math.round(cyclePacePct)}%)
             </span>
           )}
         </div>
-        <span className="text-[10px] font-mono text-muted-foreground shrink-0">{activeBudgets.length} ACTIVE</span>
+        <span className="text-[10px] font-mono text-muted-foreground shrink-0">{activeBudgets.length}{tr(" ACTIVE")}</span>
       </div>
       
       {activeBudgets.length === 0 ? (
         <div className="p-4 sm:p-5 rounded-[10px] surface-instrument flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <h3 className="text-xs font-mono font-bold uppercase text-foreground">
-              No Budget Limits Configured
-            </h3>
-            <p className="text-xs text-muted-foreground font-sans max-w-xl">
-              Establish category spending caps for dining, transport, subscriptions, or leisure to track real-time capacity and surplus.
-            </p>
+            <h3 className="text-xs font-mono font-bold uppercase text-foreground">{tr("No Budget Limits Configured")}</h3>
+            <p className="text-xs text-muted-foreground font-sans max-w-xl">{tr("Establish category spending caps for dining, transport, subscriptions, or leisure to track real-time capacity and surplus.")}</p>
           </div>
           <Button
             type="button"
@@ -1029,8 +1025,7 @@ export function DashboardView({
             onClick={() => router.push('/budgets')}
             className="h-9 rounded-[7px] border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shrink-0 self-start sm:self-auto flex items-center gap-1.5"
           >
-            <Target className="h-3.5 w-3.5" /> Configure Budgets
-          </Button>
+            <Target className="h-3.5 w-3.5" />{tr(" Configure Budgets")}</Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4">
@@ -1069,9 +1064,9 @@ export function DashboardView({
                             : "text-muted-foreground"
                     )}>
                       {isProfitable 
-                        ? `+${currencySymbol}${netBalance.toFixed(0)} net surplus` 
+                        ? tr("+{currencySymbol}{v1} net surplus", { currencySymbol: currencySymbol, v1: netBalance.toFixed(0) }) 
                         : isOver 
-                          ? `${currencySymbol}${(netSpent - cat.limit).toFixed(0)} over limit` 
+                          ? tr("{currencySymbol}{v1} over limit", { currencySymbol: currencySymbol, v1: (netSpent - cat.limit).toFixed(0) }) 
                           : `${currencySymbol}${(cat.limit - netSpent).toFixed(0)} left`
                       }
                     </span>
@@ -1086,7 +1081,7 @@ export function DashboardView({
                     <p className="text-[9px] font-mono text-muted-foreground uppercase">
                       {isProfitable 
                         ? `+${percentage.toFixed(0)}%` 
-                        : `${percentage.toFixed(0)}% used`
+                        : tr("{v0}% used", { v0: percentage.toFixed(0) })
                       }
                     </p>
                   </div>
@@ -1117,7 +1112,7 @@ export function DashboardView({
                   {/* Cycle Time-Pace Needle */}
                   {isCurrentCycle && !isProfitable && (
                     <div
-                      title={`Cycle time pace: ${Math.round(cyclePacePct)}%`}
+                      title={tr("Cycle time pace: {cyclePacePct}%", { cyclePacePct: Math.round(cyclePacePct) })}
                       style={{ left: `${cyclePacePct}%` }}
                       className="absolute -top-1 -bottom-1 w-[2px] -translate-x-1/2 rounded-full bg-foreground/80 shadow-[0_0_6px_rgba(255,255,255,0.45)] z-10 pointer-events-none"
                     />
@@ -1138,13 +1133,9 @@ export function DashboardView({
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 bg-emerald-500 rounded-full inline-block shrink-0" />
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
-                Tracking Fresh From Today
-              </span>
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">{tr("Tracking Fresh From Today")}</span>
             </div>
-            <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-              Your starting balance is calibrated. Every purchase going forward automatically refines your daily burn curve.
-            </p>
+            <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">{tr("Your starting balance is calibrated. Every purchase going forward automatically refines your daily burn curve.")}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Button
@@ -1152,31 +1143,29 @@ export function DashboardView({
               onClick={() => router.push('/expenses?action=add')}
               className="h-8 px-3 rounded-[7px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer flex items-center gap-1.5"
             >
-              <Plus className="h-3 w-3" /> Add Expense
-            </Button>
+              <Plus className="h-3 w-3" />{tr(" Add Expense")}</Button>
             <Button
               type="button"
               variant="outline"
               onClick={() => router.push('/expenses?tab=ingest')}
               className="h-8 px-3 rounded-[7px] border-border bg-secondary/30 hover:bg-secondary text-foreground font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer flex items-center gap-1.5"
             >
-              <Upload className="h-3 w-3" /> History (Opt.)
-            </Button>
+              <Upload className="h-3 w-3" />{tr(" History (Opt.)")}</Button>
           </div>
         </div>
       ) : null
     ) : (
       <div className="space-y-4 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
         <div className="flex items-center justify-between border-b border-border/70 pb-3">
-          <h3 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold">Recent Activity</h3>
-          <span className="text-[10px] font-mono text-muted-foreground uppercase">{expenses.length} in cycle</span>
+          <h3 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold">{tr("Recent Activity")}</h3>
+          <span className="text-[10px] font-mono text-muted-foreground uppercase">{expenses.length}{tr(" in cycle")}</span>
         </div>
 
         <div className="space-y-4">
           {groupedRecentExpenses.map((group) => (
             <div key={group.dayKey} className="space-y-1.5">
               <div className="flex items-center justify-between px-1 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
-                <span className="font-semibold text-foreground/75">{group.label}</span>
+                <span className="font-semibold text-foreground/75">{tr(group.label)}</span>
                 {group.dayOut > 0 && (
                   <span>
                     <PrivacyValue>-{currencySymbol}{group.dayOut.toFixed(2)}</PrivacyValue>
@@ -1208,11 +1197,9 @@ export function DashboardView({
                             {enriched.displayName}
                           </p>
                           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                            <span className="truncate">{cat?.name || "Uncategorized"}</span>
+                            <span className="truncate">{cat?.name || tr("Uncategorized")}</span>
                             {exp.is_anomaly && (
-                              <span className="px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-400 font-mono text-[8px] uppercase">
-                                One-off
-                              </span>
+                              <span className="px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-400 font-mono text-[8px] uppercase">{tr("One-off")}</span>
                             )}
                           </div>
                         </div>
@@ -1239,8 +1226,7 @@ export function DashboardView({
             variant="outline" 
             className="w-full rounded-[10px] text-[10px] font-mono uppercase tracking-[0.2em] py-3.5 opacity-75 hover:opacity-100 border border-border mt-2 bg-card/50 justify-center" 
             onClick={() => router.push('/expenses')}
-          >
-            Open Full Ledger <ArrowUpRight className="ml-2 h-3.5 w-3.5" />
+          >{tr("Open Full Ledger ")}<ArrowUpRight className="ml-2 h-3.5 w-3.5" />
           </MagneticButton>
         </div>
       </div>
@@ -1269,17 +1255,17 @@ export function DashboardView({
               {viewMode === 'all-time' ? <Globe className="h-3.5 w-3.5 shrink-0" /> : <Home className="h-3.5 w-3.5 shrink-0" />}
               <span>
                 {viewMode === 'all-time'
-                  ? 'Global Financial History'
+                  ? tr("Global Financial History")
                   : isCurrentCycle
-                    ? `Day ${Math.min(totalDaysInCycle, Math.max(1, daysElapsed))}/${totalDaysInCycle} · ${cycleBriefing.daysRemaining}d Left`
-                    : 'Closed Paycheck Cycle'}
+                    ? tr("Day {daysElapsed}/{totalDaysInCycle} · {daysRemaining}d Left", { daysElapsed: Math.min(totalDaysInCycle, Math.max(1, daysElapsed)), totalDaysInCycle: totalDaysInCycle, daysRemaining: cycleBriefing.daysRemaining })
+                    : tr("Closed Paycheck Cycle")}
               </span>
             </div>
             {accountSwitcher}
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
               {viewMode === 'all-time'
-                ? 'All-Time'
+                ? tr("All-Time")
                 : (currentCycle?.label?.replace('Cycle: ', '') || 'Current Cycle').replace(' - ', ' – ')}
             </h1>
           </div>
@@ -1290,7 +1276,7 @@ export function DashboardView({
                 onClick={() => navigateCycle('prev')} 
                 disabled={currentIndex >= cycles.length - 1} 
                 className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 border-r border-border cursor-pointer disabled:cursor-not-allowed"
-                aria-label="Previous paycheck cycle"
+                aria-label={tr("Previous paycheck cycle")}
               >
                 <ChevronLeft className="h-3.5 w-3.5 text-foreground" />
               </button>
@@ -1298,7 +1284,7 @@ export function DashboardView({
                 onClick={() => navigateCycle('next')} 
                 disabled={currentIndex <= 0} 
                 className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                aria-label="Next paycheck cycle"
+                aria-label={tr("Next paycheck cycle")}
               >
                 <ChevronRight className="h-3.5 w-3.5 text-foreground" />
               </button>
@@ -1349,9 +1335,7 @@ export function DashboardView({
                     className="flex items-center gap-2 px-1 min-h-[40px]"
                   >
                     <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground font-semibold">
-                      Cycle Calendar
-                    </span>
+                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground font-semibold">{tr("Cycle Calendar")}</span>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -1405,10 +1389,10 @@ export function DashboardView({
                <div className="flex flex-col sm:flex-row items-center sm:justify-start justify-center gap-0.5 sm:gap-1.5 px-1.5 min-w-0">
                  <span className="text-[8px] sm:text-[10px] text-muted-foreground uppercase tracking-wider truncate">
                    {viewMode === 'all-time'
-                     ? "All-Time Net"
+                     ? tr("All-Time Net")
                      : isCurrentCycle
-                       ? (simulatedSafeDaily !== null ? "What-If Safe" : "Safe Today")
-                       : "Cycle Net"}
+                       ? (simulatedSafeDaily !== null ? tr("What-If Safe") : tr("Safe Today"))
+                       : tr("Cycle Net")}
                  </span>
                  <span className={cn(
                    "text-[11px] sm:text-[10px] font-bold whitespace-nowrap num-tabular transition-colors duration-200",
@@ -1431,28 +1415,28 @@ export function DashboardView({
                        const isSigned = viewMode === 'all-time' || !isCurrentCycle
                        const prefix = col1Val < 0 ? `-${currencySymbol}` : (isSigned && col1Val >= 0 ? `+${currencySymbol}` : currencySymbol)
                        const suffix = viewMode !== 'all-time' && isCurrentCycle ? "/d" : ""
-                       return `${prefix}${Math.abs(col1Val).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${suffix}`
+                       return `${prefix}${Math.abs(col1Val).toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${suffix}`
                      })()}
                    </PrivacyValue>
                  </span>
                </div>
                <div className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 min-w-0">
                   <span className="text-[8px] sm:text-[10px] text-muted-foreground uppercase tracking-wider truncate">
-                    {viewMode === 'all-time' ? "Avg Out/Mo" : "Daily Burn"}
+                    {viewMode === 'all-time' ? tr("Avg Out/Mo") : tr("Daily Burn")}
                   </span>
                   <span className="text-[11px] sm:text-[10px] font-bold text-foreground whitespace-nowrap num-tabular">
                     <PrivacyValue>
                       {expenses.length === 0 && balances.length === 0
                         ? "—"
                         : viewMode === 'all-time'
-                          ? `${currencySymbol}${Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB")}/mo`
-                          : `${currencySymbol}${dailyBurn.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/d`}
+                          ? `${currencySymbol}${Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString(getLocale())}/mo`
+                          : `${currencySymbol}${dailyBurn.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/d`}
                     </PrivacyValue>
                   </span>
                </div>
                <div className="flex flex-col sm:flex-row items-center sm:justify-end justify-center gap-0.5 sm:gap-1.5 px-1.5 min-w-0">
                   <span className="text-[8px] sm:text-[10px] text-muted-foreground uppercase tracking-wider truncate">
-                    {viewMode === 'all-time' ? "Liquidity" : "Proj. Close"}
+                    {viewMode === 'all-time' ? tr("Liquidity") : tr("Proj. Close")}
                   </span>
                   <span className={cn(
                     "text-[11px] sm:text-[10px] font-bold whitespace-nowrap num-tabular transition-colors duration-200",
@@ -1471,7 +1455,7 @@ export function DashboardView({
                           ? allTimeTotals.latestBalance
                           : (isSimulating && simulatedImpulse > 0 ? estimatedFinalBalance - simulatedImpulse : estimatedFinalBalance)
                         const prefix = col3Val < 0 ? `-${currencySymbol}` : `+${currencySymbol}`
-                        return `${prefix}${Math.abs(col3Val).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        return `${prefix}${Math.abs(col3Val).toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                       })()}
                     </PrivacyValue>
                   </span>
@@ -1493,12 +1477,8 @@ export function DashboardView({
                     {expenses.length === 0 && balances.length === 0 ? (
                       <div className="w-full max-w-lg mx-auto space-y-4 text-left">
                         <div className="space-y-1.5 border-b border-border/50 pb-3.5">
-                          <h3 className="text-base sm:text-lg font-sans font-bold tracking-tight text-foreground">
-                            See what you can safely spend today
-                          </h3>
-                          <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                            Drop a recent bank statement to detect your payday cycle, calculate your daily spending limit, and spot recurring subscriptions in seconds.
-                          </p>
+                          <h3 className="text-base sm:text-lg font-sans font-bold tracking-tight text-foreground">{tr("See what you can safely spend today")}</h3>
+                          <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Drop a recent bank statement to detect your payday cycle, calculate your daily spending limit, and spot recurring subscriptions in seconds.")}</p>
                         </div>
 
                         {/* Primary 60-second Aha Moment CTA */}
@@ -1512,12 +1492,8 @@ export function DashboardView({
                               <Upload className="h-4 w-4 text-background" />
                             </div>
                             <div className="min-w-0 space-y-0.5">
-                              <span className="text-xs sm:text-sm font-sans font-bold block leading-tight">
-                                Drop Bank Statement (PDF, CSV or TXT)
-                              </span>
-                              <span className="text-[11px] font-sans opacity-75 block leading-snug">
-                                ~10 seconds · Auto-detects subscriptions & payday cycle
-                              </span>
+                              <span className="text-xs sm:text-sm font-sans font-bold block leading-tight">{tr("Drop Bank Statement (PDF, CSV or TXT)")}</span>
+                              <span className="text-[11px] font-sans opacity-75 block leading-snug">{tr("~10 seconds · Auto-detects subscriptions & payday cycle")}</span>
                             </div>
                           </div>
                           <ArrowUpRight className="h-4 w-4 shrink-0 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
@@ -1534,12 +1510,8 @@ export function DashboardView({
                               <Plus className="h-4 w-4" />
                             </div>
                             <div className="min-w-0">
-                              <span className="text-xs font-sans font-semibold text-foreground block leading-tight">
-                                Add First Entry
-                              </span>
-                              <span className="text-[11px] text-muted-foreground font-sans block leading-snug mt-0.5">
-                                Log balance or a quick expense
-                              </span>
+                              <span className="text-xs font-sans font-semibold text-foreground block leading-tight">{tr("Add First Entry")}</span>
+                              <span className="text-[11px] text-muted-foreground font-sans block leading-snug mt-0.5">{tr("Log balance or a quick expense")}</span>
                             </div>
                           </button>
 
@@ -1555,12 +1527,8 @@ export function DashboardView({
                               <Smartphone className="h-4 w-4" />
                             </div>
                             <div className="min-w-0">
-                              <span className="text-xs font-sans font-semibold text-foreground block leading-tight">
-                                Auto-Capture on Phone
-                              </span>
-                              <span className="text-[11px] text-muted-foreground font-sans block leading-snug mt-0.5">
-                                Track card alerts with zero bank logins
-                              </span>
+                              <span className="text-xs font-sans font-semibold text-foreground block leading-tight">{tr("Auto-Capture on Phone")}</span>
+                              <span className="text-[11px] text-muted-foreground font-sans block leading-snug mt-0.5">{tr("Track card alerts with zero bank logins")}</span>
                             </div>
                           </button>
                         </div>
@@ -1594,8 +1562,8 @@ export function DashboardView({
                                       setIsSimulating(true)
                                     }
                                   }}
-                                  aria-label="Simulate purchase"
-                                  title="Simulate purchase"
+                                  aria-label={tr("Simulate purchase")}
+                                  title={tr("Simulate purchase")}
                                   className={cn(
                                     "absolute top-0 right-0 z-20 h-7 w-7 rounded-[7px] border flex items-center justify-center transition-all cursor-pointer active:scale-95",
                                     isSimulating
@@ -1640,8 +1608,8 @@ export function DashboardView({
                               <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center rounded-[10px]">
                                 <div className="max-w-md w-full space-y-3">
                                   <ProLockOverlay 
-                                    title="ADVANCED PROJECTION ENGINE"
-                                    description="Upgrade to Veril PRO to unlock daily recency-decay cash flow forecasting, Monte Carlo simulation paths, and custom AI overrides."
+                                    title={tr("ADVANCED PROJECTION ENGINE")}
+                                    description={tr("Upgrade to Veril PRO to unlock daily recency-decay cash flow forecasting, Monte Carlo simulation paths, and custom AI overrides.")}
                                     className="w-full shadow-2xl border border-emerald-500/30"
                                   />
                                   <Button 
@@ -1652,9 +1620,7 @@ export function DashboardView({
                                     }}
                                     variant="outline"
                                     className="w-full h-9 rounded-[8px] border-border hover:bg-secondary/40 text-muted-foreground font-mono text-[9px] uppercase font-bold tracking-wider cursor-pointer"
-                                  >
-                                    Dismiss (Calendar View)
-                                  </Button>
+                                  >{tr("Dismiss (Calendar View)")}</Button>
                                 </div>
                               </div>
                             )}
@@ -1755,15 +1721,13 @@ export function DashboardView({
               <ClippedCircle />
               <div className="flex items-start justify-between gap-2 z-10">
                 <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-                  {viewMode === 'all-time' ? "Current Position" : "Liquidity Position"}
+                  {viewMode === 'all-time' ? tr("Current Position") : tr("Liquidity Position")}
                 </span>
                 {!cardId && isCurrentCycle && (
-                  <button type="button" onClick={() => setIsSettingBalance(true)} className="mr-auto text-[9px] font-mono uppercase text-muted-foreground underline decoration-dotted hover:text-foreground cursor-pointer">
-                    Correct
-                  </button>
+                  <button type="button" onClick={() => setIsSettingBalance(true)} className="mr-auto text-[9px] font-mono uppercase text-muted-foreground underline decoration-dotted hover:text-foreground cursor-pointer">{tr("Correct")}</button>
                 )}
                 <span className="text-[9px] font-mono text-muted-foreground/70 uppercase">
-                  {viewMode === 'all-time' ? `${dataset.length} Transactions` : `${expenses.length} ${expenses.length === 1 ? "Entry" : "Entries"} · ${cycleBriefing.cleanDaysCount} Clean ${cycleBriefing.cleanDaysCount === 1 ? "Day" : "Days"}`}
+                  {viewMode === 'all-time' ? tr("{length} Transactions", { length: dataset.length }) : tr("{length} {Entries} · {cleanDaysCount} Clean {Days}", { length: expenses.length, Entries: expenses.length === 1 ? "Entry" : "Entries", cleanDaysCount: cycleBriefing.cleanDaysCount, Days: cycleBriefing.cleanDaysCount === 1 ? "Day" : "Days" })}
                 </span>
               </div>
 
@@ -1789,14 +1753,14 @@ export function DashboardView({
                   )}>
                     <PrivacyValue>
                       {viewMode === 'all-time'
-                        ? `All-Time Net: ${allTimeTotals.allNet >= 0 ? "+" : "-"}${currencySymbol}${Math.abs(allTimeTotals.allNet).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                        : `Cycle Net: ${delta >= 0 ? "+" : "-"}${currencySymbol}${Math.abs(delta).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                        ? tr("All-Time Net: {v0}{currencySymbol}{v2}", { v0: allTimeTotals.allNet >= 0 ? "+" : "-", currencySymbol: currencySymbol, v2: Math.abs(allTimeTotals.allNet).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
+                        : tr("Cycle Net: {v0}{currencySymbol}{v2}", { v0: delta >= 0 ? "+" : "-", currencySymbol: currencySymbol, v2: Math.abs(delta).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
                     </PrivacyValue>
                   </span>
                   <span className="text-muted-foreground num-tabular">
                     {viewMode === 'all-time'
-                      ? `${allTimeTotals.monthsElapsed} mo tracked`
-                      : `Pace: ${velocity.toFixed(2)}x`}
+                      ? tr("{monthsElapsed} mo tracked", { monthsElapsed: allTimeTotals.monthsElapsed })
+                      : tr("Pace: {v0}x", { v0: velocity.toFixed(2) })}
                   </span>
                 </div>
                 {/* Cashflow Proportion Beam (Inflow retained vs Outflow consumed) */}
@@ -1829,7 +1793,7 @@ export function DashboardView({
                 <ClippedCircle />
                 <div className="flex items-center justify-between gap-2 z-10">
                   <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                    {viewMode === 'all-time' ? "All-Time Inflow" : "Total Inflow"}
+                    {viewMode === 'all-time' ? tr("All-Time Inflow") : tr("Total Inflow")}
                   </span>
                 </div>
                 <div className="z-10">
@@ -1852,8 +1816,8 @@ export function DashboardView({
                   </div>
                   <span className="text-[9px] font-mono text-muted-foreground block truncate">
                     {viewMode === 'all-time'
-                      ? `Avg ${currencySymbol}${Math.round(allTimeTotals.allIn / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB")}/mo`
-                      : `${inflowPercent.toFixed(0)}% of ${currencySymbol}${targetMonthlyIncome.toLocaleString("en-GB", { maximumFractionDigits: 0 })} target`}
+                      ? tr("Avg {currencySymbol}{GB}/mo", { currencySymbol: currencySymbol, GB: Math.round(allTimeTotals.allIn / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB") })
+                      : tr("{v0}% of {currencySymbol}{v2} target", { v0: inflowPercent.toFixed(0), currencySymbol: currencySymbol, v2: targetMonthlyIncome.toLocaleString("en-GB", { maximumFractionDigits: 0 }) })}
                   </span>
                 </div>
               </Tilt>
@@ -1862,7 +1826,7 @@ export function DashboardView({
                 <ClippedCircle />
                 <div className="flex items-center justify-between gap-2 z-10">
                   <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                    {viewMode === 'all-time' ? "All-Time Outflow" : "Total Outflow"}
+                    {viewMode === 'all-time' ? tr("All-Time Outflow") : tr("Total Outflow")}
                   </span>
                 </div>
                 <div className="z-10">
@@ -1888,8 +1852,8 @@ export function DashboardView({
                   </div>
                   <span className="text-[9px] font-mono text-muted-foreground block truncate">
                     {viewMode === 'all-time'
-                      ? `Avg ${currencySymbol}${Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB")}/mo`
-                      : `${outflowPercent.toFixed(0)}% of ${currencySymbol}${effectiveTargetSpend.toLocaleString("en-GB", { maximumFractionDigits: 0 })} limit`}
+                      ? tr("Avg {currencySymbol}{GB}/mo", { currencySymbol: currencySymbol, GB: Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString("en-GB") })
+                      : tr("{v0}% of {currencySymbol}{v2} limit", { v0: outflowPercent.toFixed(0), currencySymbol: currencySymbol, v2: effectiveTargetSpend.toLocaleString("en-GB", { maximumFractionDigits: 0 }) })}
                   </span>
                 </div>
               </Tilt>
@@ -1906,24 +1870,18 @@ export function DashboardView({
       <footer className="w-full border-t border-border/40 py-4 mt-4 relative z-10 font-mono text-[10px] text-muted-foreground space-y-2.5">
         <div className="mx-auto max-w-[1500px] px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-foreground/80">
-            <span className="font-bold uppercase tracking-wider text-foreground">VERIL</span>
+            <span className="font-bold uppercase tracking-wider text-foreground">{tr("VERIL")}</span>
             <span className="opacity-40">•</span>
-            <span className="uppercase tracking-widest text-[9px]">Payday-Cycle Personal Finance</span>
+            <span className="uppercase tracking-widest text-[9px]">{tr("Payday-Cycle Personal Finance")}</span>
           </div>
 
           <div className="flex items-center gap-4 uppercase tracking-wider text-[9px]">
-            <Link href="/terms" className="hover:text-foreground transition-colors">
-              Terms of Service
-            </Link>
+            <Link href="/terms" className="hover:text-foreground transition-colors">{tr("Terms of Service")}</Link>
             <span className="opacity-40">•</span>
-            <Link href="/privacy" className="hover:text-foreground transition-colors">
-              Privacy Policy
-            </Link>
+            <Link href="/privacy" className="hover:text-foreground transition-colors">{tr("Privacy Policy")}</Link>
           </div>
         </div>
-        <div className="mx-auto max-w-[1500px] px-4 md:px-8 text-center sm:text-left text-[9px] text-muted-foreground/60 leading-relaxed font-sans">
-          Veril is personal financial simulation software and not a registered investment advisor, broker, or banking institution. Projections are mathematical estimates.
-        </div>
+        <div className="mx-auto max-w-[1500px] px-4 md:px-8 text-center sm:text-left text-[9px] text-muted-foreground/60 leading-relaxed font-sans">{tr("Veril is personal financial simulation software and not a registered investment advisor, broker, or banking institution. Projections are mathematical estimates.")}</div>
       </footer>
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
@@ -1931,25 +1889,21 @@ export function DashboardView({
           <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-4 mb-4">
             <DialogTitle className="text-xs uppercase tracking-widest font-mono text-foreground flex items-center gap-2 pr-8">
               <CalendarDays className="h-4 w-4 text-muted-foreground" />
-              <span>Transactions: {selectedDate?.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+              <span>{tr("Transactions: ")}{selectedDate?.toLocaleDateString(getLocale(), { day: '2-digit', month: 'short', year: 'numeric' })}</span>
             </DialogTitle>
-            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">
-              Temporal Audit Trace for Selected Day
-            </DialogDescription>
+            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">{tr("Temporal Audit Trace for Selected Day")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
             {selectedDate && (expensesByDate[selectedDate.toDateString()] || []).length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground opacity-60">
-                NO TRANSACTIONS RECORDED FOR THIS DAY
-              </div>
+              <div className="text-center py-8 text-muted-foreground opacity-60">{tr("NO TRANSACTIONS RECORDED FOR THIS DAY")}</div>
             ) : (
               <div className="surface-instrument rounded-[10px] overflow-hidden">
                 <table className="w-full text-[11px] md:text-xs">
                   <thead className="bg-foreground/[0.03] dark:bg-white/[0.03] border-b border-border dark:border-white/[0.08]">
                     <tr className="text-left font-mono font-bold uppercase tracking-wider text-muted-foreground text-[10px]">
-                      <th className="p-3">Merchant</th>
-                      <th className="p-3 text-right">Amount</th>
+                      <th className="p-3">{tr("Merchant")}</th>
+                      <th className="p-3 text-right">{tr("Amount")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border dark:divide-white/[0.06]">
@@ -1994,29 +1948,27 @@ export function DashboardView({
               {selectedCategoryForGraph?.color && (
                 <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: selectedCategoryForGraph.color }} />
               )}
-              <span>Category Audit: {selectedCategoryForGraph?.name}</span>
+              <span>{tr("Category Audit: ")}{selectedCategoryForGraph?.name}</span>
             </DialogTitle>
-            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">
-              Cumulative Cycle Spend Curve Analysis
-            </DialogDescription>
+            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">{tr("Cumulative Cycle Spend Curve Analysis")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-5">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 surface-instrument rounded-[10px] p-4">
               <div className="space-y-1">
-                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">Budget Limit</span>
+                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">{tr("Budget Limit")}</span>
                 <p className="text-xs font-bold font-mono text-foreground num-tabular">
                   {currencySymbol}{selectedCategoryForGraph?.limit?.toFixed(2) || "0.00"}
                 </p>
               </div>
               <div className="space-y-1">
-                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">Current Spend</span>
+                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">{tr("Current Spend")}</span>
                 <p className="text-xs font-bold font-mono text-foreground num-tabular">
                   {currencySymbol}{categoryGraphData[categoryGraphData.length - 1]?.spend?.toFixed(2) || "0.00"}
                 </p>
               </div>
               <div className="space-y-1 col-span-2 sm:col-span-1">
-                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">Status</span>
+                <span className="text-[8.5px] font-mono text-muted-foreground uppercase">{tr("Status")}</span>
                 <p className={cn(
                   "text-xs font-bold font-mono uppercase",
                   (categoryGraphData[categoryGraphData.length - 1]?.spend || 0) > (selectedCategoryForGraph?.limit || 0)
@@ -2024,8 +1976,8 @@ export function DashboardView({
                     : "text-emerald-500"
                 )}>
                   {(categoryGraphData[categoryGraphData.length - 1]?.spend || 0) > (selectedCategoryForGraph?.limit || 0)
-                    ? "LIMIT EXCEEDED"
-                    : "UNDER LIMIT"}
+                    ? tr("LIMIT EXCEEDED")
+                    : tr("UNDER LIMIT")}
                 </p>
               </div>
             </div>
@@ -2101,17 +2053,17 @@ export function DashboardView({
                               <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{label}</p>
                               <div className="space-y-1 relative z-10">
                                 <p className="flex justify-between items-center gap-2 uppercase">
-                                  <span>Cumulative Spent:</span> 
+                                  <span>{tr("Cumulative Spent:")}</span> 
                                   <span className="font-bold text-foreground shrink-0 whitespace-nowrap">{currencySymbol}{data.spend.toFixed(2)}</span>
                                 </p>
                                 <p className="flex justify-between items-center gap-2 uppercase text-emerald-500 font-semibold">
-                                  <span>Net Position:</span> 
+                                  <span>{tr("Net Position:")}</span> 
                                   <span className={cn("shrink-0 whitespace-nowrap font-bold", data.netProfitLoss >= 0 ? "text-emerald-500" : "text-destructive")}>
                                     {data.netProfitLoss >= 0 ? "+" : ""}{currencySymbol}{data.netProfitLoss.toFixed(2)}
                                   </span>
                                 </p>
                                 <p className="flex justify-between items-center gap-2 opacity-60 uppercase text-[8px] pt-1 border-t border-border/40">
-                                  <span>Budget Limit:</span> 
+                                  <span>{tr("Budget Limit:")}</span> 
                                   <span className="shrink-0 whitespace-nowrap">{currencySymbol}{data.limit.toFixed(2)}</span>
                                 </p>
                               </div>

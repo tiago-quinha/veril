@@ -16,6 +16,7 @@ import { AuthShowcase } from "@/components/AuthShowcase"
 import { VerilLogo } from "@/components/VerilLogo"
 import { Capacitor } from "@capacitor/core"
 import { trackJourneyEvent } from "@/components/VercelAnalyticsTracker"
+import { t as tr } from "@/lib/i18n"
 
 const POP_CULTURE_CHARACTERS = [
   { name: "Joseph Cooper", email: "cooper@endurance.space" },
@@ -178,7 +179,7 @@ export default function LoginPage() {
       // Full load so the server and the browser both pick up the new session.
       window.location.href = "/"
     } catch (err: any) {
-      toast.error(err?.message || "Could not start the demo.")
+      toast.error(tr(err?.message) || tr("Could not start the demo."))
       setIsDemoStarting(false)
     }
   }
@@ -247,7 +248,7 @@ export default function LoginPage() {
       })
       if (error) throw error
     } catch (error: any) {
-      toast.error(error.message || "Failed to initialize Google Sign-In")
+      toast.error(tr(error.message) || tr("Failed to initialize Google Sign-In"))
       setIsGoogleLoading(false)
     }
   }
@@ -261,10 +262,10 @@ export default function LoginPage() {
         password: loginPassword,
       })
       if (error) throw error
-      toast.success("Welcome back to Veril")
+      toast.success(tr("Welcome back to Veril"))
       window.location.href = '/'
     } catch (error: any) {
-      toast.error(error.message || "Invalid credentials")
+      toast.error(tr(error.message) || tr("Invalid credentials"))
     } finally {
       setIsLoading(false)
     }
@@ -285,10 +286,10 @@ export default function LoginPage() {
         }
       })
       if (error) throw error
-      toast.success("Account created! Welcome to Veril")
+      toast.success(tr("Account created! Welcome to Veril"))
       window.location.href = '/'
     } catch (error: any) {
-      toast.error(error.message || "Failed to create account")
+      toast.error(tr(error.message) || tr("Failed to create account"))
     } finally {
       setIsLoading(false)
     }
@@ -325,11 +326,9 @@ export default function LoginPage() {
             <VerilLogo size={48} variant="blade" className="shadow-2xl transition-transform hover:scale-105 duration-300" />
             <div className="space-y-1">
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[0.18em] uppercase leading-none text-foreground flex items-baseline justify-center">
-                <span>VERIL</span>
+                <span>{tr("VERIL")}</span>
               </h1>
-              <p className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.22em] font-medium">
-                Zero Bank Passwords · Payday-Cycle Finance
-              </p>
+              <p className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.22em] font-medium">{tr("Zero Bank Passwords · Payday-Cycle Finance")}</p>
             </div>
           </div>
 
@@ -346,7 +345,7 @@ export default function LoginPage() {
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground"
                   >
-                    {isSignUp ? "Create Free Account" : "Welcome Back"}
+                    {isSignUp ? tr("Create Free Account") : tr("Welcome Back")}
                   </motion.span>
                 </AnimatePresence>
               </div>
@@ -366,12 +365,12 @@ export default function LoginPage() {
                   >
                     <div className="overflow-hidden min-h-0">
                       <div className="space-y-1.5 pb-0.5">
-                        <Label htmlFor="signup-name" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Full Name</Label>
+                        <Label htmlFor="signup-name" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">{tr("Full Name")}</Label>
                         <div className="relative group">
                           <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
                           <Input
                             id="signup-name"
-                            placeholder={nameText || "Your Name"}
+                            placeholder={nameText || tr("Your Name")}
                             value={signUpName}
                             onChange={(e) => setSignUpName(e.target.value)}
                             required={isSignUp}
@@ -384,13 +383,13 @@ export default function LoginPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="auth-email" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Email Address</Label>
+                    <Label htmlFor="auth-email" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">{tr("Email Address")}</Label>
                     <div className="relative group">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
                       <Input
                         id="auth-email"
                         type="email"
-                        placeholder={emailText || "you@domain.com"}
+                        placeholder={emailText || tr("you@domain.com")}
                         value={isSignUp ? signUpEmail : loginEmail}
                         onChange={(e) => (isSignUp ? setSignUpEmail(e.target.value) : setLoginEmail(e.target.value))}
                         required
@@ -401,13 +400,13 @@ export default function LoginPage() {
 
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
-                      <Label htmlFor="auth-password" title="password" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">Password</Label>
+                      <Label htmlFor="auth-password" title="password" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-bold">{tr("Password")}</Label>
                       {!isSignUp && (
                         <button
                           type="button"
                           onClick={async () => {
                             if (!loginEmail) {
-                              toast.info("Please enter your email address first, then click Forgot Password.")
+                              toast.info(tr("Please enter your email address first, then click Forgot Password."))
                               return
                             }
                             try {
@@ -419,15 +418,13 @@ export default function LoginPage() {
                                 redirectTo: `${window.location.origin}/auth/confirm?type=recovery`
                               })
                               if (error) throw error
-                              toast.success("Password reset instructions sent to your email.")
+                              toast.success(tr("Password reset instructions sent to your email."))
                             } catch (err: any) {
-                              toast.error(err.message || "Failed to dispatch password reset.")
+                              toast.error(tr(err.message) || tr("Failed to dispatch password reset."))
                             }
                           }}
                           className="text-[9.5px] font-mono uppercase text-muted-foreground hover:text-foreground underline decoration-dotted cursor-pointer"
-                        >
-                          Forgot Password?
-                        </button>
+                        >{tr("Forgot Password?")}</button>
                       )}
                     </div>
                     <div className="relative group">
@@ -449,9 +446,9 @@ export default function LoginPage() {
                     disabled={isLoading || isGoogleLoading}
                     className="w-full h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase text-xs font-mono font-bold tracking-widest gap-2 cursor-pointer transition-all mt-1"
                   >
-                    {isLoading ? (isSignUp ? "Creating Account..." : "Signing In...") : (
+                    {isLoading ? (isSignUp ? tr("Creating Account...") : tr("Signing In...")) : (
                       <>
-                        {isSignUp ? "Create Free Account" : "Sign In"} <ArrowRight className="h-3.5 w-3.5" />
+                        {isSignUp ? tr("Create Free Account") : tr("Sign In")} <ArrowRight className="h-3.5 w-3.5" />
                       </>
                     )}
                   </Button>
@@ -462,9 +459,7 @@ export default function LoginPage() {
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-white/[0.08]" />
                   </div>
-                  <span className="relative bg-[#101015] px-2.5 text-[9px] uppercase font-mono text-muted-foreground font-bold tracking-widest leading-none select-none">
-                    OR
-                  </span>
+                  <span className="relative bg-[#101015] px-2.5 text-[9px] uppercase font-mono text-muted-foreground font-bold tracking-widest leading-none select-none">{tr("OR")}</span>
                 </div>
 
                 {/* Google OAuth Button (Web + Android Chrome Custom Tab) */}
@@ -475,7 +470,7 @@ export default function LoginPage() {
                   className="w-full h-10 rounded-[8px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.12] text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-xs flex items-center justify-center gap-2.5 transition-all hover:border-white/[0.22] active:scale-[0.99]"
                 >
                   <GoogleIcon />
-                  <span>{isGoogleLoading ? "Connecting..." : (isSignUp ? "Sign Up with Google" : "Continue with Google")}</span>
+                  <span>{isGoogleLoading ? tr("Connecting...") : (isSignUp ? tr("Sign Up with Google") : tr("Continue with Google"))}</span>
                 </Button>
 
                 <Button
@@ -485,22 +480,15 @@ export default function LoginPage() {
                   className="w-full h-10 mt-2.5 rounded-[8px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.12] text-foreground font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2.5 transition-all hover:border-white/[0.22] active:scale-[0.99]"
                 >
                   <Play className="h-3.5 w-3.5" />
-                  <span>{isDemoStarting ? "Preparing demo..." : "Try without account"}</span>
+                  <span>{isDemoStarting ? tr("Preparing demo...") : tr("Try without account")}</span>
                 </Button>
-                <p className="text-[9px] font-mono text-muted-foreground/75 text-center pt-1.5">
-                  Sample data · No sign-up
-                </p>
+                <p className="text-[9px] font-mono text-muted-foreground/75 text-center pt-1.5">{tr("Sample data · No sign-up")}</p>
 
                 {isSignUp && (
-                  <p className="text-[9px] font-mono text-muted-foreground/75 text-center leading-tight pt-3">
-                    By registering, you confirm you are 18+ and agree to the{" "}
-                    <Link href="/terms" className="text-foreground underline hover:text-foreground/80">
-                      Terms
-                    </Link>{" "}
+                  <p className="text-[9px] font-mono text-muted-foreground/75 text-center leading-tight pt-3">{tr("By registering, you confirm you are 18+ and agree to the")}{" "}
+                    <Link href="/terms" className="text-foreground underline hover:text-foreground/80">{tr("Terms")}</Link>{" "}
                     and{" "}
-                    <Link href="/privacy" className="text-foreground underline hover:text-foreground/80">
-                      Privacy
-                    </Link>.
+                    <Link href="/privacy" className="text-foreground underline hover:text-foreground/80">{tr("Privacy")}</Link>.
                   </p>
                 )}
               </CardContent>
@@ -509,15 +497,13 @@ export default function LoginPage() {
               <div className="py-3 px-5 border-t border-white/[0.08] bg-white/[0.02] shrink-0 text-center flex flex-col items-center justify-center space-y-1">
                 {!isSignUp ? (
                   <>
-                    <span className="text-[10px] font-mono text-muted-foreground uppercase">
-                      Don&apos;t have an account?
-                    </span>
+                    <span className="text-[10px] font-mono text-muted-foreground uppercase">{tr("Don't have an account?")}</span>
                     <button
                       type="button"
                       onClick={() => setIsSignUp(true)}
                       className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-foreground hover:underline cursor-pointer"
                     >
-                      <span>Create Account</span>
+                      <span>{tr("Create Account")}</span>
                       <ArrowRight className="h-3 w-3 text-emerald-500" />
                     </button>
                   </>
@@ -528,7 +514,7 @@ export default function LoginPage() {
                     className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-foreground hover:underline cursor-pointer"
                   >
                     <ArrowLeft className="h-3 w-3 text-emerald-500" />
-                    <span>Sign In to Account</span>
+                    <span>{tr("Sign In to Account")}</span>
                   </button>
                 )}
               </div>
@@ -547,26 +533,26 @@ export default function LoginPage() {
               className="flex items-center justify-center gap-1.5 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
             >
               <Smartphone className="h-3 w-3 shrink-0" />
-              <span className="underline underline-offset-4">Get the Android app</span>
+              <span className="underline underline-offset-4">{tr("Get the Android app")}</span>
             </a>
           )}
 
           {/* Real Privacy & Security Guarantees */}
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-center gap-2 text-[9px] sm:text-[10px] font-mono text-muted-foreground/70 uppercase tracking-wider select-none py-0.5 text-center">
-              <span className="flex items-center gap-1"><Lock className="h-3 w-3 text-muted-foreground/60 shrink-0" /> 256-Bit SSL</span>
+              <span className="flex items-center gap-1"><Lock className="h-3 w-3 text-muted-foreground/60 shrink-0" />{tr(" 256-Bit SSL")}</span>
               <span className="text-border">·</span>
-              <span className="flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-muted-foreground/60 shrink-0" /> Zero Bank Passwords</span>
+              <span className="flex items-center gap-1"><ShieldCheck className="h-3 w-3 text-muted-foreground/60 shrink-0" />{tr(" Zero Bank Passwords")}</span>
               <span className="text-border">·</span>
-              <span className="flex items-center gap-1"><EyeOff className="h-3 w-3 text-muted-foreground/60 shrink-0" /> Private Data</span>
+              <span className="flex items-center gap-1"><EyeOff className="h-3 w-3 text-muted-foreground/60 shrink-0" />{tr(" Private Data")}</span>
             </div>
 
             <div className="flex items-center justify-center gap-3 text-[9px] font-mono text-muted-foreground/60 uppercase">
-              <Link href="/about" className="hover:text-foreground underline">About</Link>
+              <Link href="/about" className="hover:text-foreground underline">{tr("About")}</Link>
               <span>·</span>
-              <Link href="/terms" className="hover:text-foreground underline">Terms</Link>
+              <Link href="/terms" className="hover:text-foreground underline">{tr("Terms")}</Link>
               <span>·</span>
-              <Link href="/privacy" className="hover:text-foreground underline">Privacy</Link>
+              <Link href="/privacy" className="hover:text-foreground underline">{tr("Privacy")}</Link>
             </div>
           </div>
         </div>

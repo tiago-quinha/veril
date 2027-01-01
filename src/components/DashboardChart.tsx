@@ -13,6 +13,7 @@ import {
   traceCurveOnCanvas,
 } from "@/lib/chart-morph"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
+import { t as tr } from "@/lib/i18n"
 
 interface DashboardChartProps {
   hybridData: any[]
@@ -914,7 +915,7 @@ export const DashboardChart = React.memo(function DashboardChart({
             </p>
             <div className="space-y-1">
               <p className="flex justify-between items-center gap-2 uppercase">
-                <span>Position:</span>
+                <span>{tr("Position:")}</span>
                 <span className="font-bold text-foreground shrink-0 whitespace-nowrap num-tabular">
                   {currencySymbol}
                   {(activeDatum.actualBalance ?? activeDatum.projectionBalance)?.toFixed(2)}
@@ -922,7 +923,7 @@ export const DashboardChart = React.memo(function DashboardChart({
               </p>
               {activeDatum.actualSpend !== null && activeDatum.actualSpend !== undefined && (
                 <p className="flex justify-between items-center gap-2 opacity-65 uppercase">
-                  <span>Burn:</span>
+                  <span>{tr("Burn:")}</span>
                   <span className="shrink-0 whitespace-nowrap num-tabular">
                     {currencySymbol}
                     {Number(activeDatum.actualSpend).toFixed(2)}
@@ -932,7 +933,7 @@ export const DashboardChart = React.memo(function DashboardChart({
               {isPro && activeDatum.actualBalance === null && (
                 <>
                   <p className="flex justify-between items-center gap-2 opacity-45 uppercase text-[8px]">
-                    <span>Scenario Max:</span>
+                    <span>{tr("Scenario Max:")}</span>
                     <span className="shrink-0 whitespace-nowrap num-tabular">
                       {currencySymbol}
                       {(activeTab === "liquidity"
@@ -942,7 +943,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                     </span>
                   </p>
                   <p className="flex justify-between items-center gap-2 opacity-45 uppercase text-[8px]">
-                    <span>Scenario Min:</span>
+                    <span>{tr("Scenario Min:")}</span>
                     <span className="shrink-0 whitespace-nowrap num-tabular">
                       {currencySymbol}
                       {(activeTab === "liquidity"
@@ -968,7 +969,7 @@ export const DashboardChart = React.memo(function DashboardChart({
                   ) : (
                     <>
                       <div className="flex justify-between items-center gap-2 text-[8px] uppercase tracking-wider text-muted-foreground font-bold">
-                        <span>Scheduled ({activeDatum.scheduledBills.length}):</span>
+                        <span>{tr("Scheduled (")}{activeDatum.scheduledBills.length}):</span>
                         <span className="text-rose-500 font-semibold shrink-0 whitespace-nowrap num-tabular">
                           -{currencySymbol}
                           {activeDatum.scheduledBills
@@ -998,7 +999,7 @@ export const DashboardChart = React.memo(function DashboardChart({
               )}
               {activeDatum.simBalance != null && (
                 <p className="flex justify-between items-center gap-2 uppercase text-amber-400">
-                  <span>What-If:</span>
+                  <span>{tr("What-If:")}</span>
                   <span className="font-bold shrink-0 whitespace-nowrap num-tabular">
                     {currencySymbol}
                     {(activeTab === "liquidity"

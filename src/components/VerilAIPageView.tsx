@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { createSaveQueue, expiryFromOption } from "@/lib/memory-autosave"
 import { Skeleton } from "@/components/ui/skeleton"
 import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
+import { t as tr, getLocale } from "@/lib/i18n"
 
 interface Memory {
   id: string
@@ -135,8 +136,8 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
     if (!textToSave || isSubmitting) return
 
     if (!isPro) {
-      toast.error("Veril AI Context Memory is a Veril PRO feature.", {
-        description: "Upgrade to PRO to unlock conversational routine tracking and active memory gates.",
+      toast.error(tr("Veril AI Context Memory is a Veril PRO feature."), {
+        description: tr("Upgrade to PRO to unlock conversational routine tracking and active memory gates."),
       })
       setSettingsActiveTab("pro")
       setSubscriptionOnly(true)
@@ -158,8 +159,8 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
         const data = await response.json()
         setMemories(data.memories || [])
         setNewMemoryText("")
-        toast.success("Context applied", {
-          description: `Registered: "${data.memory.content}"`
+        toast.success(tr("Context applied"), {
+          description: tr("Registered: \"{content}\"", { content: data.memory.content })
         })
         
         // Refresh system context profile and invalidate projection cache
@@ -170,11 +171,11 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
         }
       } else {
         const err = await response.json()
-        toast.error("Could not save memory", { description: err.error || "Please try again." })
+        toast.error(tr("Could not save memory"), { description: err.error || tr("Please try again.") })
       }
     } catch (err) {
       console.error(err)
-      toast.error("Connection lost", { description: "Could not reach Veril AI." })
+      toast.error(tr("Connection lost"), { description: tr("Could not reach Veril AI.") })
     } finally {
       setIsSubmitting(false)
     }
@@ -234,7 +235,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
 
     if (!ok) {
       setSaveState("error")
-      toast.error("Change not saved", { description: reason })
+      toast.error(tr("Change not saved"), { description: reason })
       if (openMemoryIdRef.current === id) {
         setEditContent(entry.memory.content)
         setEditCategory(entry.memory.category)
@@ -288,7 +289,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
   const handleQuickExtend = async (mem: Memory, event: React.MouseEvent) => {
     event.stopPropagation()
     if (await saveMemory(mem.id, { expiresAt: expiryFromOption("1week", "") })) {
-      toast.success("Extended +7 days", { description: `"${mem.content}" extended.` })
+      toast.success(tr("Extended +7 days"), { description: tr("\"{content}\" extended.", { content: mem.content }) })
     }
   }
 
@@ -308,8 +309,8 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       setSelectedMemory(null)
     }
 
-    toast.success("Memory forgotten", {
-      description: "Context removed from queries."
+    toast.success(tr("Memory forgotten"), {
+      description: tr("Context removed from queries.")
     })
 
     try {
@@ -321,7 +322,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       if (!response.ok) {
         const err = await response.json()
         setMemories(originalMemories) // Rollback
-        toast.error("Clear action failed", { description: err.error })
+        toast.error(tr("Clear action failed"), { description: err.error })
       } else {
         await refreshProfile()
         invalidateProjectionCache()
@@ -333,7 +334,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
     } catch (err) {
       console.error(err)
       setMemories(originalMemories) // Rollback
-      toast.error("Connection error", { description: "Failed to sync memory deletion." })
+      toast.error(tr("Connection error"), { description: tr("Failed to sync memory deletion.") })
     }
   }
 
@@ -419,7 +420,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       } else if (date.toDateString() === yesterday.toDateString()) {
         key = "YESTERDAY"
       } else {
-        key = date.toLocaleDateString("en-GB", {
+        key = date.toLocaleDateString(getLocale(), {
           weekday: "short",
           day: "numeric",
           month: "short",
@@ -570,9 +571,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       {/* 1. Header */}
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 border-b border-foreground/10 pb-3.5 md:pb-5 relative">
         <div className="space-y-2">
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
-            My Memory
-          </h1>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("My Memory")}</h1>
 
           {/* Feature 5: Summary stats bar */}
           {memories.length > 0 && (
@@ -581,7 +580,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               {memoryStats.expiringSoon > 0 && (
                 <>
                   <span className="text-muted-foreground/30">·</span>
-                  <span className="text-amber-500 font-bold">{memoryStats.expiringSoon} expiring soon</span>
+                  <span className="text-amber-500 font-bold">{memoryStats.expiringSoon}{tr(" expiring soon")}</span>
                 </>
               )}
               {memoryStats.expired > 0 && (
@@ -601,8 +600,8 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       {/* Quick Input Box */}
       {!isPro ? (
         <ProLockOverlay 
-          title="Veril AI Context Memory (PRO)"
-          description="Conversational routine tracking, hybrid work overrides, and dynamic active cycle memory gates are exclusive to Veril PRO."
+          title={tr("Veril AI Context Memory (PRO)")}
+          description={tr("Conversational routine tracking, hybrid work overrides, and dynamic active cycle memory gates are exclusive to Veril PRO.")}
           className="rounded-[12px] shadow-xl border border-emerald-500/30"
         />
       ) : (
@@ -643,7 +642,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                   ? "bg-foreground text-background shadow-md hover:scale-105 active:scale-95"
                   : "bg-secondary/40 text-muted-foreground/30 cursor-not-allowed"
               )}
-              title="Ingest Memory"
+              title={tr("Ingest Memory")}
             >
               {isSubmitting ? (
                 <RefreshCcw className="h-3.5 w-3.5 animate-spin" />
@@ -675,7 +674,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                       : "bg-secondary/45 hover:bg-secondary border-border/60 hover:border-foreground/30 text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  + {preset.label}
+                  + {tr(preset.label)}
                 </button>
               )
             })}
@@ -693,7 +692,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search memories..."
+              placeholder={tr("Search memories...")}
               className="w-full h-9 pl-9 pr-3 text-base sm:text-xs bg-card border border-border/60 rounded-[8px] focus:outline-none focus:border-foreground/30 font-sans text-foreground placeholder:text-muted-foreground/40"
             />
           </div>
@@ -714,7 +713,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                     : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
                 )}
               >
-                {tab === "all" ? "Timeline" : tab}
+                {tab === "all" ? tr("Timeline") : tab}
               </button>
             )
           })}
@@ -752,16 +751,14 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       ) : memories.length === 0 ? (
         <div className="p-8 border border-border border-dashed bg-secondary/5 text-center font-mono space-y-2">
           <History className="h-6 w-6 text-muted-foreground/30 mx-auto" />
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">No active memories registered</p>
-          <p className="text-[10px] text-muted-foreground/50 leading-relaxed font-sans max-w-sm mx-auto">
-            Ask the Veril AI Assistant in the sidebar or type routines directly above to record them.
-          </p>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">{tr("No active memories registered")}</p>
+          <p className="text-[10px] text-muted-foreground/50 leading-relaxed font-sans max-w-sm mx-auto">{tr("Ask the Veril AI Assistant in the sidebar or type routines directly above to record them.")}</p>
         </div>
       ) : filteredMemories.length === 0 ? (
         <div className="p-8 border border-border border-dashed bg-secondary/5 text-center font-mono space-y-2">
           <Search className="h-5 w-5 text-muted-foreground/30 mx-auto" />
           <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
-            {searchQuery.trim() ? "No memories match your search" : "No matching category records found"}
+            {searchQuery.trim() ? tr("No memories match your search") : tr("No matching category records found")}
           </p>
         </div>
       ) : (
@@ -811,7 +808,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                                   style={{ backgroundColor: catDetails.color }} 
                                 />
                                 <span className="truncate uppercase font-bold text-foreground/80 tracking-wider text-[9px]">
-                                  {catDetails.label}
+                                  {tr(catDetails.label)}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2">
@@ -820,7 +817,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                                   <button
                                     onClick={(e) => handleQuickExtend(mem, e)}
                                     className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[8px] font-mono font-bold uppercase border border-amber-500/30 text-amber-500 bg-amber-500/5 hover:bg-amber-500/15 transition-colors cursor-pointer"
-                                    title="Extend 7 days"
+                                    title={tr("Extend 7 days")}
                                   >
                                     +7d
                                   </button>
@@ -828,7 +825,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                                 <button 
                                   onClick={(e) => handleDeleteMemory(mem.id, e)}
                                   className="text-muted-foreground hover:text-destructive opacity-40 group-hover:opacity-100 transition-all cursor-pointer"
-                                  title="Forget Fact"
+                                  title={tr("Forget Fact")}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -845,7 +842,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                           <div className="flex items-end justify-between gap-4 mt-6 pt-2 border-t border-border/20 text-[9px] font-mono text-muted-foreground/60 select-none">
                             <span className="flex items-center gap-1">
                               <Calendar className="h-3 w-3" />
-                              {new Date(mem.createdAt).toLocaleDateString("en-GB")}
+                              {new Date(mem.createdAt).toLocaleDateString(getLocale())}
                             </span>
                             <div className="flex flex-col items-end gap-0.5">
                               {projectionImpact && (
@@ -883,7 +880,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                             <div className="flex items-center justify-between gap-3 select-none">
                               <div className="flex items-center gap-1.5 overflow-hidden text-[9px] font-mono uppercase">
                                 <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: catDetails.color }} />
-                                <span className="truncate uppercase font-bold text-foreground/60 tracking-wider text-[9px]">{catDetails.label}</span>
+                                <span className="truncate uppercase font-bold text-foreground/60 tracking-wider text-[9px]">{tr(catDetails.label)}</span>
                               </div>
                               <button onClick={(e) => handleDeleteMemory(mem.id, e)} className="text-muted-foreground hover:text-destructive opacity-40 group-hover:opacity-100 transition-all cursor-pointer">
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -892,8 +889,8 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                             <p className="text-xs text-foreground/60 leading-relaxed line-through">{mem.content}</p>
                           </div>
                           <div className="flex items-center justify-between gap-4 mt-4 pt-2 border-t border-border/20 text-[9px] font-mono text-muted-foreground/50 select-none">
-                            <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(mem.createdAt).toLocaleDateString("en-GB")}</span>
-                            <span className="flex items-center gap-1"><Clock className="h-3 w-3" />Expired</span>
+                            <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(mem.createdAt).toLocaleDateString(getLocale())}</span>
+                            <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{tr("Expired")}</span>
                           </div>
                         </div>
                       )
@@ -910,19 +907,15 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
       <Dialog open={selectedMemory !== null} onOpenChange={(open) => !open && closeEditor()}>
         <DialogContent className="max-w-[440px] bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] p-6 rounded-2xl font-sans shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
           <DialogHeader className="space-y-1.5">
-            <DialogTitle className="text-sm font-bold font-mono uppercase tracking-wider text-foreground">
-              Configure Memory
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Changes are saved automatically.
-            </DialogDescription>
+            <DialogTitle className="text-sm font-bold font-mono uppercase tracking-wider text-foreground">{tr("Configure Memory")}</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">{tr("Changes are saved automatically.")}</DialogDescription>
           </DialogHeader>
 
           {selectedMemory && (
             <div className="space-y-4 py-3">
               {/* Content input */}
               <div className="space-y-1.5">
-                <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">Fact Content</label>
+                <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">{tr("Fact Content")}</label>
                 <input
                   type="text"
                   value={editContent}
@@ -935,7 +928,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
 
               {/* Category Select */}
               <div className="space-y-1.5">
-                <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">Category Class</label>
+                <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">{tr("Category Class")}</label>
                 <Select
                   value={editCategory}
                   onValueChange={(val) => {
@@ -962,7 +955,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                   <SelectContent>
                     {categories && categories.length > 0 && (
                       <SelectGroup>
-                        <SelectLabel>Financial Categories</SelectLabel>
+                        <SelectLabel>{tr("Financial Categories")}</SelectLabel>
                         {categories.map((cat: any) => (
                           <SelectItem key={cat.id} value={cat.name}>
                             <div className="flex items-center gap-2">
@@ -974,11 +967,11 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                       </SelectGroup>
                     )}
                     <SelectGroup>
-                      <SelectLabel>Context & Lifestyle Tags</SelectLabel>
-                      <SelectItem value="goal">Goal</SelectItem>
-                      <SelectItem value="health">Health Condition</SelectItem>
-                      <SelectItem value="financial">Financial</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
+                      <SelectLabel>{tr("Context & Lifestyle Tags")}</SelectLabel>
+                      <SelectItem value="goal">{tr("Goal")}</SelectItem>
+                      <SelectItem value="health">{tr("Health Condition")}</SelectItem>
+                      <SelectItem value="financial">{tr("Financial")}</SelectItem>
+                      <SelectItem value="other">{tr("Other")}</SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
@@ -986,26 +979,26 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
 
               {/* Expiry Selector */}
               <div className="space-y-1.5">
-                <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">Context Duration / Expiration</label>
+                <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">{tr("Context Duration / Expiration")}</label>
                 <Select value={editExpiryOption} onValueChange={(val) => val && handleExpiryChange(String(val))}>
                   <SelectTrigger className="w-full h-10 px-3">
                     <SelectValue>
-                      {EXPIRY_LABELS[editExpiryOption] ?? `Keep Current (${expiresLabel})`}
+                      {EXPIRY_LABELS[editExpiryOption] ?? tr("Keep Current ({expiresLabel})", { expiresLabel: expiresLabel })}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="keep">Keep Current ({expiresLabel})</SelectItem>
-                    <SelectItem value="15mins">Set Active for 15 Minutes</SelectItem>
-                    <SelectItem value="1hour">Set Active for 1 Hour</SelectItem>
-                    <SelectItem value="1day">Set Active for 1 Day (24 hrs)</SelectItem>
-                    <SelectItem value="3days">Set Active for 3 Days</SelectItem>
-                    <SelectItem value="1week">Set Active for 1 Week (7 Days)</SelectItem>
-                    <SelectItem value="14days">Set Active for 14 Days (2 Weeks)</SelectItem>
-                    <SelectItem value="30days">Set Active for 30 Days (1 Month)</SelectItem>
-                    <SelectItem value="90days">Set Active for 90 Days (3 Months)</SelectItem>
-                    <SelectItem value="1year">Set Active for 1 Year (365 Days)</SelectItem>
-                    <SelectItem value="permanent">Make Permanent (No Expiration)</SelectItem>
-                    <SelectItem value="custom">Custom Duration (In Days)...</SelectItem>
+                    <SelectItem value="keep">{tr("Keep Current (")}{expiresLabel})</SelectItem>
+                    <SelectItem value="15mins">{tr("Set Active for 15 Minutes")}</SelectItem>
+                    <SelectItem value="1hour">{tr("Set Active for 1 Hour")}</SelectItem>
+                    <SelectItem value="1day">{tr("Set Active for 1 Day (24 hrs)")}</SelectItem>
+                    <SelectItem value="3days">{tr("Set Active for 3 Days")}</SelectItem>
+                    <SelectItem value="1week">{tr("Set Active for 1 Week (7 Days)")}</SelectItem>
+                    <SelectItem value="14days">{tr("Set Active for 14 Days (2 Weeks)")}</SelectItem>
+                    <SelectItem value="30days">{tr("Set Active for 30 Days (1 Month)")}</SelectItem>
+                    <SelectItem value="90days">{tr("Set Active for 90 Days (3 Months)")}</SelectItem>
+                    <SelectItem value="1year">{tr("Set Active for 1 Year (365 Days)")}</SelectItem>
+                    <SelectItem value="permanent">{tr("Make Permanent (No Expiration)")}</SelectItem>
+                    <SelectItem value="custom">{tr("Custom Duration (In Days)...")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1013,7 +1006,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               {/* Custom Days Input */}
               {editExpiryOption === "custom" && (
                 <div className="space-y-1.5 animate-fade-in">
-                  <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">Active Duration (Number of Days)</label>
+                  <label className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground font-bold">{tr("Active Duration (Number of Days)")}</label>
                   <input
                     type="number"
                     min="1"
@@ -1025,7 +1018,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
                     }}
                     onBlur={commitCustomDays}
                     onKeyDown={(e) => e.key === "Enter" && commitCustomDays()}
-                    placeholder="Enter days (e.g. 14)"
+                    placeholder={tr("Enter days (e.g. 14)")}
                     className="w-full h-10 px-3 text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] focus:outline-none focus:border-foreground/50 rounded-[8px] text-foreground font-mono"
                   />
                 </div>
@@ -1039,20 +1032,16 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               onClick={(e) => selectedMemory && handleDeleteMemory(selectedMemory.id)}
               className="h-9 rounded-[8px] border border-destructive/30 bg-destructive/5 hover:bg-destructive/15 text-destructive font-mono text-[10px] uppercase font-bold tracking-wider px-4 sm:mr-auto cursor-pointer"
             >
-              <Trash2 className="h-3 w-3 mr-1.5" />
-              Forget
-            </Button>
+              <Trash2 className="h-3 w-3 mr-1.5" />{tr("Forget")}</Button>
             <span role="status" className="self-center text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-              {saveState === "saving" && "Saving…"}
-              {saveState === "saved" && "✓ Saved"}
-              {saveState === "error" && <span className="text-destructive">Not saved</span>}
+              {saveState === "saving" && tr("Saving…")}
+              {saveState === "saved" && tr("✓ Saved")}
+              {saveState === "error" && <span className="text-destructive">{tr("Not saved")}</span>}
             </span>
             <Button
               onClick={closeEditor}
               className="h-9 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] uppercase font-bold tracking-wider px-5 cursor-pointer"
-            >
-              Done
-            </Button>
+            >{tr("Done")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

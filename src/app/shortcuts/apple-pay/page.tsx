@@ -13,6 +13,7 @@ import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
 import Link from "next/link"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 export default function ApplePayShortcutsPage() {
   const [copied, setCopied] = useState(false)
@@ -25,7 +26,7 @@ export default function ApplePayShortcutsPage() {
   const copyEndpoint = () => {
     navigator.clipboard.writeText(sampleEndpoint)
     setCopied(true)
-    toast.success("Webhook endpoint template copied!")
+    toast.success(tr("Webhook endpoint template copied!"))
     setTimeout(() => setCopied(false), 2000)
   }
 
@@ -47,8 +48,8 @@ export default function ApplePayShortcutsPage() {
           <Link href="/" className="flex items-center gap-3 group">
             <VerilLogo size={32} variant="blade" className="transition-transform group-hover:scale-105" />
             <div>
-              <span className="text-sm font-bold uppercase tracking-tighter block leading-none">VERIL</span>
-              <span className="text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">Shortcuts Gateway</span>
+              <span className="text-sm font-bold uppercase tracking-tighter block leading-none">{tr("VERIL")}</span>
+              <span className="text-[8px] font-mono text-muted-foreground uppercase tracking-widest block mt-0.5">{tr("Shortcuts Gateway")}</span>
             </div>
           </Link>
 
@@ -56,15 +57,11 @@ export default function ApplePayShortcutsPage() {
             <Link
               href="/login"
               className="px-3 py-1.5 text-muted-foreground hover:text-foreground uppercase text-[11px] font-bold transition-colors"
-            >
-              Sign In
-            </Link>
+            >{tr("Sign In")}</Link>
             <Link
               href="/signup"
               className="px-4 py-2 bg-foreground text-background hover:bg-foreground/90 uppercase text-[11px] font-bold tracking-wider transition-colors shadow-xs"
-            >
-              Launch Mainframe →
-            </Link>
+            >{tr("Launch Mainframe →")}</Link>
           </div>
         </div>
       </header>
@@ -75,54 +72,32 @@ export default function ApplePayShortcutsPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <Apple className="h-3.5 w-3.5 text-foreground" />
-            <span>Shortcuts & Automation Integration</span>
+            <span>{tr("Shortcuts & Automation Integration")}</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
-            Apple Pay Real-Time Ingestion
-          </h1>
-          <p className="text-sm md:text-base text-muted-foreground font-sans max-w-3xl leading-relaxed">
-            Eliminate fragile Open Banking aggregators and manual expense logging. Connect Apple Wallet with zero credentials to stream card transactions into your paycheck cycle in real time.
-          </p>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("Apple Pay Real-Time Ingestion")}</h1>
+          <p className="text-sm md:text-base text-muted-foreground font-sans max-w-3xl leading-relaxed">{tr("Eliminate fragile Open Banking aggregators and manual expense logging. Connect Apple Wallet with zero credentials to stream card transactions into your paycheck cycle in real time.")}</p>
         </div>
 
         {/* Executive Metric Cards (Strict Subpage UI Invariant #13) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
           <Tilt rotationFactor={6} className="p-6 md:p-8 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
-            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">
-              AGGREGATOR-FREE
-            </span>
-            <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter z-10 text-foreground">
-              0 CREDENTIALS
-            </div>
-            <p className="text-xs text-muted-foreground font-sans z-10 leading-relaxed">
-              Never share bank usernames or passwords with third-party data aggregators.
-            </p>
+            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("AGGREGATOR-FREE")}</span>
+            <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter z-10 text-foreground">{tr("0 CREDENTIALS")}</div>
+            <p className="text-xs text-muted-foreground font-sans z-10 leading-relaxed">{tr("Never share bank usernames or passwords with third-party data aggregators.")}</p>
             <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
           </Tilt>
 
           <Tilt rotationFactor={6} className="p-6 md:p-8 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
-            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">
-              DISPATCH LATENCY
-            </span>
-            <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter z-10 text-foreground">
-              &lt; 180 MS
-            </div>
-            <p className="text-xs text-muted-foreground font-sans z-10 leading-relaxed">
-              Apple Wallet triggers on tap, updating your safe daily burn before your receipt prints.
-            </p>
+            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("DISPATCH LATENCY")}</span>
+            <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter z-10 text-foreground">{tr("< 180 MS")}</div>
+            <p className="text-xs text-muted-foreground font-sans z-10 leading-relaxed">{tr("Apple Wallet triggers on tap, updating your safe daily burn before your receipt prints.")}</p>
             <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
           </Tilt>
 
           <Tilt rotationFactor={6} className="p-6 md:p-8 space-y-3 bg-card/20 border border-border relative group overflow-hidden flex flex-col justify-between glow-card">
-            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">
-              MODEL GROUNDING
-            </span>
-            <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter z-10 text-foreground">
-              15-DAY HALF-LIFE
-            </div>
-            <p className="text-xs text-muted-foreground font-sans z-10 leading-relaxed">
-              Transactions instantly recalculate your paycheck forecast using recency-weighted decay.
-            </p>
+            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("MODEL GROUNDING")}</span>
+            <div className="text-3xl md:text-5xl font-mono font-bold tracking-tighter z-10 text-foreground">{tr("15-DAY HALF-LIFE")}</div>
+            <p className="text-xs text-muted-foreground font-sans z-10 leading-relaxed">{tr("Transactions instantly recalculate your paycheck forecast using recency-weighted decay.")}</p>
             <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
           </Tilt>
         </div>
@@ -138,9 +113,7 @@ export default function ApplePayShortcutsPage() {
                   ? "bg-secondary text-foreground border-b-2 border-b-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
-            >
-              1. Step-by-Step Setup
-            </button>
+            >{tr("1. Step-by-Step Setup")}</button>
             <button
               onClick={() => setActiveTab("simulator")}
               className={cn(
@@ -149,9 +122,7 @@ export default function ApplePayShortcutsPage() {
                   ? "bg-secondary text-foreground border-b-2 border-b-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
-            >
-              2. Interactive Simulation
-            </button>
+            >{tr("2. Interactive Simulation")}</button>
             <button
               onClick={() => setActiveTab("schema")}
               className={cn(
@@ -160,9 +131,7 @@ export default function ApplePayShortcutsPage() {
                   ? "bg-secondary text-foreground border-b-2 border-b-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
-            >
-              3. Webhook Schema
-            </button>
+            >{tr("3. Webhook Schema")}</button>
           </div>
 
           {/* TAB 1: STEP BY STEP SETUP */}
@@ -171,17 +140,11 @@ export default function ApplePayShortcutsPage() {
               <div className="p-6 bg-card/40 border border-border space-y-4 flex flex-col justify-between">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase bg-secondary px-2 py-0.5 border border-border font-bold">
-                      Step 01
-                    </span>
+                    <span className="text-[10px] font-mono uppercase bg-secondary px-2 py-0.5 border border-border font-bold">{tr("Step 01")}</span>
                     <Apple className="h-4 w-4 text-muted-foreground" />
                   </div>
-                  <h3 className="text-base font-bold uppercase tracking-tight text-foreground">
-                    Open Apple Shortcuts
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    On your iPhone (iOS 17+), open the <strong>Shortcuts</strong> app. Tap the <strong>Automation</strong> tab at the bottom, then tap the <strong>+</strong> button in the top right.
-                  </p>
+                  <h3 className="text-base font-bold uppercase tracking-tight text-foreground">{tr("Open Apple Shortcuts")}</h3>
+                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("On your iPhone (iOS 17+), open the ")}<strong>{tr("Shortcuts")}</strong>{tr(" app. Tap the ")}<strong>{tr("Automation")}</strong>{tr(" tab at the bottom, then tap the ")}<strong>+</strong>{tr(" button in the top right.")}</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -192,52 +155,36 @@ export default function ApplePayShortcutsPage() {
                     className="w-full mt-2 py-2 px-3 bg-foreground text-background text-[10px] font-mono uppercase font-bold tracking-wider hover:bg-foreground/90 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                   >
                     <Apple className="h-3 w-3" />
-                    <span>Open Shortcuts App</span>
+                    <span>{tr("Open Shortcuts App")}</span>
                   </button>
                 </div>
-                <div className="p-3 bg-secondary/20 border border-border/60 text-[10px] font-mono text-muted-foreground">
-                  Trigger: Transaction → Card: Any
-                </div>
+                <div className="p-3 bg-secondary/20 border border-border/60 text-[10px] font-mono text-muted-foreground">{tr("Trigger: Transaction → Card: Any")}</div>
               </div>
 
               <div className="p-6 bg-card/40 border border-border space-y-4 flex flex-col justify-between">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase bg-secondary px-2 py-0.5 border border-border font-bold">
-                      Step 02
-                    </span>
+                    <span className="text-[10px] font-mono uppercase bg-secondary px-2 py-0.5 border border-border font-bold">{tr("Step 02")}</span>
                     <Zap className="h-4 w-4 text-muted-foreground" />
                   </div>
-                  <h3 className="text-base font-bold uppercase tracking-tight text-foreground">
-                    Select Run Immediately
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Choose <strong>Transaction</strong> as the trigger. Select <strong>Any Card</strong>, and make sure to toggle <strong>Run Immediately</strong> and disable "Notify When Run" for zero friction.
-                  </p>
+                  <h3 className="text-base font-bold uppercase tracking-tight text-foreground">{tr("Select Run Immediately")}</h3>
+                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Choose ")}<strong>{tr("Transaction")}</strong>{tr(" as the trigger. Select ")}<strong>{tr("Any Card")}</strong>{tr(", and make sure to toggle ")}<strong>{tr("Run Immediately")}</strong>{tr(" and disable \"Notify When Run\" for zero friction.")}</p>
                 </div>
-                <div className="p-3 bg-secondary/20 border border-border/60 text-[10px] font-mono text-muted-foreground">
-                  Mode: Zero-touch background execution
-                </div>
+                <div className="p-3 bg-secondary/20 border border-border/60 text-[10px] font-mono text-muted-foreground">{tr("Mode: Zero-touch background execution")}</div>
               </div>
 
               <div className="p-6 bg-card/40 border border-border space-y-4 flex flex-col justify-between">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase bg-secondary px-2 py-0.5 border border-border font-bold">
-                      Step 03
-                    </span>
+                    <span className="text-[10px] font-mono uppercase bg-secondary px-2 py-0.5 border border-border font-bold">{tr("Step 03")}</span>
                     <Terminal className="h-4 w-4 text-muted-foreground" />
                   </div>
-                  <h3 className="text-base font-bold uppercase tracking-tight text-foreground">
-                    POST to Veril
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Add the <strong>Get Contents of URL</strong> action. Set Method to <strong>POST</strong>, paste your private webhook endpoint, and pass <strong>Shortcut Input</strong> in the body.
-                  </p>
+                  <h3 className="text-base font-bold uppercase tracking-tight text-foreground">{tr("POST to Veril")}</h3>
+                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Add the ")}<strong>{tr("Get Contents of URL")}</strong>{tr(" action. Set Method to ")}<strong>{tr("POST")}</strong>{tr(", paste your private webhook endpoint, and pass ")}<strong>{tr("Shortcut Input")}</strong>{tr(" in the body.")}</p>
                 </div>
                 <div className="p-3 bg-secondary/20 border border-border/60 text-[10px] font-mono text-muted-foreground flex items-center justify-between">
-                  <span>Method: POST</span>
-                  <span className="text-emerald-500 font-bold">SSL 256-BIT</span>
+                  <span>{tr("Method: POST")}</span>
+                  <span className="text-emerald-500 font-bold">{tr("SSL 256-BIT")}</span>
                 </div>
               </div>
             </div>
@@ -248,12 +195,8 @@ export default function ApplePayShortcutsPage() {
             <div className="p-6 md:p-8 bg-card/40 border border-border space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-4">
                 <div>
-                  <h3 className="text-lg font-bold uppercase tracking-tight text-foreground">
-                    Live Point-of-Sale Simulation
-                  </h3>
-                  <p className="text-xs text-muted-foreground font-sans">
-                    Simulate an in-person Apple Pay transaction and watch real-time stream ingestion.
-                  </p>
+                  <h3 className="text-lg font-bold uppercase tracking-tight text-foreground">{tr("Live Point-of-Sale Simulation")}</h3>
+                  <p className="text-xs text-muted-foreground font-sans">{tr("Simulate an in-person Apple Pay transaction and watch real-time stream ingestion.")}</p>
                 </div>
                 <Button
                   onClick={runSimulation}
@@ -261,7 +204,7 @@ export default function ApplePayShortcutsPage() {
                   className="rounded-none uppercase font-mono text-xs tracking-wider h-11 px-6 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center gap-2 font-bold shadow-sm"
                 >
                   <Play className="h-3.5 w-3.5" />
-                  <span>{isSimulating ? "Processing Tap..." : "Simulate Apple Pay Tap (€24.50)"}</span>
+                  <span>{isSimulating ? tr("Processing Tap...") : tr("Simulate Apple Pay Tap (€24.50)")}</span>
                 </Button>
               </div>
 
@@ -269,48 +212,46 @@ export default function ApplePayShortcutsPage() {
                 {/* Step 1: Device Tap */}
                 <div className={cn("p-4 border transition-all space-y-2", simStep >= 0 ? "bg-card border-foreground/60" : "bg-card/20 border-border/40 opacity-40")}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">1. Wallet Broadcast</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">{tr("1. Wallet Broadcast")}</span>
                     <Apple className="h-4 w-4 text-foreground" />
                   </div>
-                  <div className="text-foreground font-bold text-sm">
-                    Apple Pay Tap Executed
-                  </div>
+                  <div className="text-foreground font-bold text-sm">{tr("Apple Pay Tap Executed")}</div>
                   <div className="text-[10px] text-muted-foreground space-y-1">
-                    <p>Merchant: Blue Bottle Coffee</p>
-                    <p>Amount: -€24.50 (EUR)</p>
-                    <p>Token: Visa Contactless</p>
+                    <p>{tr("Merchant: Blue Bottle Coffee")}</p>
+                    <p>{tr("Amount: -€24.50 (EUR)")}</p>
+                    <p>{tr("Token: Visa Contactless")}</p>
                   </div>
                 </div>
 
                 {/* Step 2: Mainframe Ingestion */}
                 <div className={cn("p-4 border transition-all space-y-2", simStep >= 1 ? "bg-card border-foreground/60" : "bg-card/20 border-border/40 opacity-40")}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">2. Node Ingestion</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">{tr("2. Node Ingestion")}</span>
                     <Zap className="h-4 w-4 text-foreground" />
                   </div>
                   <div className="text-foreground font-bold text-sm">
-                    {simStep >= 1 ? "Webhook Ingested (14ms)" : "Awaiting Packet..."}
+                    {simStep >= 1 ? tr("Webhook Ingested (14ms)") : tr("Awaiting Packet...")}
                   </div>
                   <div className="text-[10px] text-muted-foreground space-y-1">
-                    <p>Category: Dining & Food</p>
-                    <p>Rule: Auto-Categorized</p>
-                    <p>Dedup: Verified Unique</p>
+                    <p>{tr("Category: Dining & Food")}</p>
+                    <p>{tr("Rule: Auto-Categorized")}</p>
+                    <p>{tr("Dedup: Verified Unique")}</p>
                   </div>
                 </div>
 
                 {/* Step 3: Burn Recalibration */}
                 <div className={cn("p-4 border transition-all space-y-2", simStep >= 2 ? "bg-card border-emerald-500/80 shadow-xs" : "bg-card/20 border-border/40 opacity-40")}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-emerald-500">3. Burn Recalibration</span>
+                    <span className="text-[10px] uppercase font-bold text-emerald-500">{tr("3. Burn Recalibration")}</span>
                     <Sparkles className="h-4 w-4 text-emerald-500" />
                   </div>
                   <div className="text-foreground font-bold text-sm">
-                    {simStep >= 2 ? "Safe Daily Burn: €38.20" : "Awaiting Delta..."}
+                    {simStep >= 2 ? tr("Safe Daily Burn: €38.20") : tr("Awaiting Delta...")}
                   </div>
                   <div className="text-[10px] text-muted-foreground space-y-1">
-                    <p>Decay Half-Life: 15 days</p>
-                    <p>Cycle Delta: -€24.50</p>
-                    <p className="text-emerald-500 font-bold">Push Sent to Watch / Phone</p>
+                    <p>{tr("Decay Half-Life: 15 days")}</p>
+                    <p>{tr("Cycle Delta: -€24.50")}</p>
+                    <p className="text-emerald-500 font-bold">{tr("Push Sent to Watch / Phone")}</p>
                   </div>
                 </div>
               </div>
@@ -321,16 +262,14 @@ export default function ApplePayShortcutsPage() {
           {activeTab === "schema" && (
             <div className="p-6 md:p-8 bg-card/40 border border-border space-y-4 font-mono text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold uppercase tracking-tight text-foreground">
-                  Payload Specification
-                </span>
+                <span className="text-sm font-bold uppercase tracking-tight text-foreground">{tr("Payload Specification")}</span>
                 <button
                   type="button"
                   onClick={copyEndpoint}
                   className="text-[10px] uppercase hover:text-foreground text-muted-foreground flex items-center gap-1 cursor-pointer"
                 >
                   {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
-                  {copied ? "Copied" : "Copy Template"}
+                  {copied ? tr("Copied") : tr("Copy Template")}
                 </button>
               </div>
 
@@ -354,21 +293,15 @@ export default function ApplePayShortcutsPage() {
         {/* Bottom Banner Call to Action */}
         <div className="p-8 md:p-12 bg-card border border-border relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
           <div className="space-y-2 z-10 text-center md:text-left">
-            <h2 className="text-2xl md:text-3xl font-bold uppercase tracking-tight text-foreground">
-              Ready to automate your personal finance?
-            </h2>
-            <p className="text-xs md:text-sm text-muted-foreground font-sans max-w-xl">
-              Initialize your Veril workspace in 45 seconds. Core Base Tier is 100% free with unlimited manual tracking and CSV exports.
-            </p>
+            <h2 className="text-2xl md:text-3xl font-bold uppercase tracking-tight text-foreground">{tr("Ready to automate your personal finance?")}</h2>
+            <p className="text-xs md:text-sm text-muted-foreground font-sans max-w-xl">{tr("Initialize your Veril workspace in 45 seconds. Core Base Tier is 100% free with unlimited manual tracking and CSV exports.")}</p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 z-10 w-full md:w-auto">
             <Link
               href="/signup"
               className="w-full sm:w-auto px-8 py-4 bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-xs font-bold tracking-widest transition-colors text-center shadow-lg"
-            >
-              Get Started Free →
-            </Link>
+            >{tr("Get Started Free →")}</Link>
           </div>
 
           <ClippedCircle circleClassName="bg-foreground/5" circleSize={600} />

@@ -3,6 +3,7 @@ import { STORAGE_MIGRATION_SCRIPT } from "@/lib/storage-migration";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SystemProvider } from "@/lib/SystemContext";
+import { LocaleGate } from "@/components/LocaleGate";
 import { SystemGuard } from "@/components/SystemGuard";
 import { AppLayout } from "@/components/AppLayout";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -177,7 +178,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="pt-PT"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -199,9 +200,11 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <SystemProvider>
+            <LocaleGate>
             <SystemGuard>
               <AppLayout>{children}</AppLayout>
             </SystemGuard>
+            </LocaleGate>
           </SystemProvider>
           <VercelAnalyticsTracker />
         </ThemeProvider>

@@ -4,6 +4,7 @@ import * as React from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Delete } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 interface TactileAmountKeypadProps {
   value: string
@@ -131,7 +132,7 @@ export function TactileAmountKeypad({
               key={key}
               type="button"
               onClick={() => handleKeyPress(key)}
-              aria-label={isBackspace ? "Backspace" : key === "." ? "Decimal point" : `Digit ${key}`}
+              aria-label={isBackspace ? tr("Backspace") : key === "." ? tr("Decimal point") : tr("Digit {key}", { key: key })}
               className={cn(
                 "h-11 rounded-xl border border-border/50 dark:border-white/[0.08] bg-foreground/[0.03] dark:bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.08] active:scale-[0.94] transition-all flex items-center justify-center font-mono text-base font-semibold text-foreground cursor-pointer",
                 isBackspace && "text-muted-foreground hover:text-foreground"

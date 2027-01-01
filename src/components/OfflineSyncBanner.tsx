@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { WifiOff, RefreshCw, CheckCircle2 } from "lucide-react"
 import { getPendingMutations, initOfflineSyncListeners, flushOfflineQueue } from "@/lib/offline-sync"
 import { useSystem } from "@/lib/SystemContext"
+import { t as tr } from "@/lib/i18n"
 
 export function OfflineSyncBanner() {
   const { refreshData } = useSystem()
@@ -78,34 +79,27 @@ export function OfflineSyncBanner() {
           {!isOnline ? (
             <>
               <WifiOff className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
-              <span className="text-amber-400 font-bold uppercase tracking-wider text-[10px]">
-                Offline Vault Mode
-              </span>
+              <span className="text-amber-400 font-bold uppercase tracking-wider text-[10px]">{tr("Offline Vault Mode")}</span>
               {pendingCount > 0 && (
                 <span className="text-muted-foreground text-[10px]">
-                  · {pendingCount} change{pendingCount > 1 ? "s" : ""} queued for auto-sync
-                </span>
+                  · {pendingCount} change{pendingCount > 1 ? "s" : ""}{tr(" queued for auto-sync")}</span>
               )}
             </>
           ) : isSyncing ? (
             <>
               <RefreshCw className="h-3.5 w-3.5 text-blue-400 animate-spin" />
-              <span className="text-blue-400 font-bold uppercase tracking-wider text-[10px]">
-                Syncing {pendingCount} queued change{pendingCount > 1 ? "s" : ""}...
+              <span className="text-blue-400 font-bold uppercase tracking-wider text-[10px]">{tr("Syncing ")}{pendingCount}{tr(" queued change")}{pendingCount > 1 ? "s" : ""}...
               </span>
             </>
           ) : justSynced ? (
             <>
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-              <span className="text-emerald-400 font-bold uppercase tracking-wider text-[10px]">
-                All offline changes synchronized
-              </span>
+              <span className="text-emerald-400 font-bold uppercase tracking-wider text-[10px]">{tr("All offline changes synchronized")}</span>
             </>
           ) : (
             <>
               <span className="text-muted-foreground text-[10px]">
-                {pendingCount} change{pendingCount > 1 ? "s" : ""} awaiting connection
-              </span>
+                {pendingCount} change{pendingCount > 1 ? "s" : ""}{tr(" awaiting connection")}</span>
             </>
           )}
         </div>
@@ -114,9 +108,7 @@ export function OfflineSyncBanner() {
           <button
             onClick={() => flushOfflineQueue(() => refreshData())}
             className="px-2 py-0.5 bg-secondary hover:bg-foreground hover:text-background text-[9px] uppercase font-bold tracking-wider transition-colors cursor-pointer border border-border"
-          >
-            Sync Now
-          </button>
+          >{tr("Sync Now")}</button>
         )}
       </motion.div>
     </AnimatePresence>

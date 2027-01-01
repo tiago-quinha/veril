@@ -20,6 +20,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { t as tr, getLocale } from "@/lib/i18n"
 
 export interface TreemapAsset {
   id: string;
@@ -463,13 +464,11 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
       {/* 1. Header with subtle 24H vs All-Time Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-border/40 pb-3">
         <div className="space-y-0.5">
-          <h3 className="text-xs sm:text-sm font-mono font-bold tracking-widest uppercase text-muted-foreground">
-            ASSET ALLOCATION
-          </h3>
+          <h3 className="text-xs sm:text-sm font-mono font-bold tracking-widest uppercase text-muted-foreground">{tr("ASSET ALLOCATION")}</h3>
           <p className="text-xs text-muted-foreground/80 leading-relaxed font-sans">
             {colorMode === "24h"
-              ? "See the proportion of each asset in your portfolio and track its daily price changes"
-              : "See the proportion of each asset in your portfolio and track its all-time return"}
+              ? tr("See the proportion of each asset in your portfolio and track its daily price changes")
+              : tr("See the proportion of each asset in your portfolio and track its all-time return")}
           </p>
         </div>
 
@@ -496,9 +495,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                 ? "bg-foreground text-background"
                 : "text-muted-foreground hover:text-foreground"
             )}
-          >
-            ALL-TIME
-          </button>
+          >{tr("ALL-TIME")}</button>
         </div>
       </div>
 
@@ -554,7 +551,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                       ? "flex flex-row items-center justify-center gap-2"
                       : "flex flex-col items-center justify-center text-center"
                   )}
-                  title={`${displaySymbol}: ${node.allocationPct.toFixed(1)}% weight · ${colorMode === "24h" ? "24H" : "Total"}: ${isPositive ? "+" : ""}${node.effectiveChange.toFixed(2)}%`}
+                  title={tr("{displaySymbol}: {v1}% weight · {Total}: {isPositive}{v4}%", { displaySymbol: displaySymbol, v1: node.allocationPct.toFixed(1), Total: colorMode === "24h" ? "24H" : "Total", isPositive: isPositive ? "+" : "", v4: node.effectiveChange.toFixed(2) })}
                 >
                   {/* Allocation % Label in top right */}
                   <div className="absolute top-1 right-1.5 text-[8px] sm:text-[9px] font-mono font-bold text-foreground/70 opacity-60 group-hover:opacity-100 transition-opacity pointer-events-none">
@@ -614,12 +611,8 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
       ) : (
         <div className="h-44 border border-dashed border-border flex flex-col items-center justify-center text-center p-6 space-y-2 bg-secondary/10 font-mono">
           <Layers className="h-5 w-5 text-muted-foreground/40" />
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">
-            NO ACTIVE PORTFOLIO POSITIONS
-          </p>
-          <p className="text-[10px] text-muted-foreground/60">
-            Add holdings to generate live asset allocation treemap.
-          </p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wider">{tr("NO ACTIVE PORTFOLIO POSITIONS")}</p>
+          <p className="text-[10px] text-muted-foreground/60">{tr("Add holdings to generate live asset allocation treemap.")}</p>
         </div>
       )}
 
@@ -628,9 +621,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
         type="button"
         onClick={() => setIsSeeAllOpen(true)}
         className="w-full rounded-[8px] surface-instrument hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] text-foreground font-mono text-[9px] sm:text-[10px] uppercase tracking-widest font-bold py-2.5 transition-all duration-150 flex items-center justify-center hover:border-foreground/30 cursor-pointer select-none active:scale-[0.99]"
-      >
-        SEE ALL ALLOCATIONS
-      </button>
+      >{tr("SEE ALL ALLOCATIONS")}</button>
 
       {/* 4. Full Breakdown Dialog */}
       <Dialog open={isSeeAllOpen} onOpenChange={setIsSeeAllOpen}>
@@ -638,12 +629,8 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
           <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-3 mb-3 shrink-0">
             <div className="flex items-center justify-between pr-8">
               <div>
-                <DialogTitle className="text-xs uppercase tracking-widest font-mono font-bold text-foreground">
-                  ASSET ALLOCATION BREAKDOWN
-                </DialogTitle>
-                <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground mt-0.5">
-                  Portfolio weighting and performance dynamics
-                </DialogDescription>
+                <DialogTitle className="text-xs uppercase tracking-widest font-mono font-bold text-foreground">{tr("ASSET ALLOCATION BREAKDOWN")}</DialogTitle>
+                <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground mt-0.5">{tr("Portfolio weighting and performance dynamics")}</DialogDescription>
               </div>
             </div>
           </DialogHeader>
@@ -679,7 +666,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                           {item.asset.symbol || item.asset.asset_name}
                         </span>
                         <span className="text-[8.5px] font-mono text-muted-foreground px-1.5 py-0.5 rounded-[5px] bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.08] uppercase">
-                          {item.asset.asset_type === "stock_etf" ? "STOCKS" : item.asset.asset_type.toUpperCase()}
+                          {item.asset.asset_type === "stock_etf" ? tr("STOCKS") : item.asset.asset_type.toUpperCase()}
                         </span>
                       </div>
                       <p className="text-[10px] text-muted-foreground truncate font-mono mt-0.5">
@@ -693,7 +680,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                       <span className="font-bold text-xs text-foreground font-mono num-tabular">
                         <PrivacyValue>
                           {currencySymbol}
-                          {item.valuation.toLocaleString("en-US", {
+                          {item.valuation.toLocaleString(getLocale(), {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}
@@ -710,8 +697,7 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
                       </span>
                       <span className="text-muted-foreground/40">·</span>
                       <span className={cn(isTotalPos ? "text-emerald-500" : "text-rose-500")}>
-                        {isTotalPos ? "+" : ""}{item.totalPnlPct.toFixed(1)}% (ALL)
-                      </span>
+                        {isTotalPos ? "+" : ""}{item.totalPnlPct.toFixed(1)}{tr("% (ALL)")}</span>
                     </div>
                   </div>
                 </div>
@@ -720,11 +706,11 @@ export const AssetAllocationTreemap = React.memo(function AssetAllocationTreemap
           </div>
 
           <div className="border-t border-border dark:border-white/[0.08] pt-3 mt-3 flex items-center justify-between text-[11px] font-mono shrink-0">
-            <span className="text-muted-foreground uppercase">TOTAL ALLOCATED</span>
+            <span className="text-muted-foreground uppercase">{tr("TOTAL ALLOCATED")}</span>
             <span className="font-bold text-foreground">
               <PrivacyValue>
                 {currencySymbol}
-                {totalPortfolioValuation.toLocaleString("en-US", {
+                {totalPortfolioValuation.toLocaleString(getLocale(), {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}

@@ -32,6 +32,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { VerilLogo } from "@/components/VerilLogo"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
+import { t as tr } from "@/lib/i18n"
 
 const SystemSettingsModal = dynamic(
   () => import("@/components/SystemSettingsModal").then((m) => ({ default: m.SystemSettingsModal })),
@@ -134,12 +135,10 @@ export function Navigation() {
                 {!isSidebarCollapsed && (
                   <div className="min-w-0">
                     <h1 className="text-base font-black tracking-[-0.04em] uppercase leading-none text-foreground truncate flex items-baseline">
-                      <span>VERIL</span>
+                      <span>{tr("VERIL")}</span>
                       <span className="inline-block w-1.5 h-1.5 rounded-[2px] bg-emerald-500 ml-1 mb-[0.06em]" />
                     </h1>
-                    <p className="text-[8.5px] font-mono text-muted-foreground tracking-widest uppercase mt-0.5 truncate">
-                      Personal Finance
-                    </p>
+                    <p className="text-[8.5px] font-mono text-muted-foreground tracking-widest uppercase mt-0.5 truncate">{tr("Personal Finance")}</p>
                   </div>
                 )}
               </Link>
@@ -148,7 +147,7 @@ export function Navigation() {
                 type="button"
                 onClick={toggleSidebar}
                 className="h-7 w-7 rounded-[6px] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors border border-border/60 cursor-pointer shrink-0"
-                title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+                title={isSidebarCollapsed ? tr("Expand Sidebar") : tr("Collapse Sidebar")}
               >
                 {isSidebarCollapsed ? (
                   <PanelLeftOpen className="h-3.5 w-3.5" />
@@ -164,24 +163,21 @@ export function Navigation() {
                 <div className="p-2.5 rounded-[10px] surface-instrument space-y-1.5">
                   <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
                     <span className="flex items-center gap-1.5 uppercase">
-                      <User className="h-2.5 w-2.5" /> Account
-                    </span>
+                      <User className="h-2.5 w-2.5" />{tr(" Account")}</span>
                     <button
                       onClick={signOut}
                       className="hover:text-destructive transition-colors text-[9px] uppercase font-bold flex items-center gap-1 cursor-pointer"
-                      title="Sign Out"
+                      title={tr("Sign Out")}
                     >
-                      <span>Sign Out</span> <LogOut className="h-2.5 w-2.5" />
+                      <span>{tr("Sign Out")}</span> <LogOut className="h-2.5 w-2.5" />
                     </button>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] font-semibold truncate text-foreground">
-                      {profile.username || "User"}
+                      {profile.username || tr("User")}
                     </p>
                     {isPro ? (
-                      <span className="px-2 py-0.5 rounded-[5px] text-[8px] uppercase font-mono font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/30">
-                        PRO
-                      </span>
+                      <span className="px-2 py-0.5 rounded-[5px] text-[8px] uppercase font-mono font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/30">{tr("PRO")}</span>
                     ) : (
                       <button
                         onClick={() => {
@@ -190,9 +186,7 @@ export function Navigation() {
                           setSettingsOpen(true)
                         }}
                         className="px-2 py-0.5 rounded-[5px] bg-foreground text-background text-[8px] uppercase font-mono font-bold tracking-tight hover:bg-emerald-500 hover:text-white transition-colors shrink-0 cursor-pointer"
-                      >
-                        Upgrade
-                      </button>
+                      >{tr("Upgrade")}</button>
                     )}
                   </div>
                 </div>
@@ -202,7 +196,7 @@ export function Navigation() {
                   title={`${profile.username || "User"} (${isPro ? "PRO" : "Core"})`}
                 >
                   <User className="h-3.5 w-3.5 text-muted-foreground" />
-                  {isPro && <span className="text-[7px] font-mono font-bold text-emerald-500 mt-0.5">PRO</span>}
+                  {isPro && <span className="text-[7px] font-mono font-bold text-emerald-500 mt-0.5">{tr("PRO")}</span>}
                 </div>
               ))}
           </div>
@@ -267,29 +261,29 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
-                  aria-label="Toggle Safe-Deposit Privacy Mode"
+                  aria-label={tr("Toggle Safe-Deposit Privacy Mode")}
                   className={cn(
                     "flex items-center justify-center py-1.5 px-1 rounded-[6px] transition-colors text-[9px] font-mono uppercase font-semibold gap-1 select-none cursor-pointer",
                     isPrivacyMode
                       ? "bg-foreground text-background"
                       : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]"
                   )}
-                  title="Toggle Privacy Mode"
+                  title={tr("Toggle Privacy Mode")}
                 >
                   {isPrivacyMode ? (
                     <Shield className="h-3 w-3 shrink-0" />
                   ) : (
                     <ShieldOff className="h-3 w-3 shrink-0 opacity-65" />
                   )}
-                  <span>{isPrivacyMode ? "Hidden" : "Privacy"}</span>
+                  <span>{isPrivacyMode ? tr("Hidden") : tr("Privacy")}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  aria-label="Switch Theme"
+                  aria-label={tr("Switch Theme")}
                   className="flex items-center justify-center py-1.5 px-1 rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors text-[9px] font-mono uppercase font-semibold gap-1 select-none cursor-pointer"
-                  title="Switch Theme"
+                  title={tr("Switch Theme")}
                 >
                   {!mounted ? (
                     <div className="h-3 w-3 animate-pulse bg-muted rounded-full" />
@@ -298,18 +292,18 @@ export function Navigation() {
                   ) : (
                     <Sun className="h-3 w-3 shrink-0" />
                   )}
-                  <span>{!mounted ? "Theme" : theme === "dark" ? "Dark" : "Light"}</span>
+                  <span>{!mounted ? tr("Theme") : theme === "dark" ? tr("Dark") : tr("Light")}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
-                  aria-label="System Settings"
+                  aria-label={tr("System Settings")}
                   className="flex items-center justify-center py-1.5 px-1 rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] transition-colors text-[9px] font-mono uppercase font-semibold gap-1 select-none cursor-pointer"
-                  title="Settings"
+                  title={tr("Settings")}
                 >
                   <Sliders className="h-3 w-3 shrink-0" />
-                  <span>Config</span>
+                  <span>{tr("Config")}</span>
                 </button>
               </div>
             ) : (
@@ -317,14 +311,14 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
-                  aria-label="Toggle Safe-Deposit Privacy Mode"
+                  aria-label={tr("Toggle Safe-Deposit Privacy Mode")}
                   className={cn(
                     "h-8 w-8 rounded-[7px] flex items-center justify-center border transition-colors cursor-pointer select-none",
                     isPrivacyMode
                       ? "bg-foreground text-background border-foreground"
                       : "border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
                   )}
-                  title={isPrivacyMode ? "Privacy Active" : "Enable Privacy Mode"}
+                  title={isPrivacyMode ? tr("Privacy Active") : tr("Enable Privacy Mode")}
                 >
                   {isPrivacyMode ? <Shield className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5 opacity-60" />}
                 </button>
@@ -332,9 +326,9 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  aria-label="Switch Theme"
+                  aria-label={tr("Switch Theme")}
                   className="h-8 w-8 rounded-[7px] flex items-center justify-center border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
-                  title="Toggle Theme"
+                  title={tr("Toggle Theme")}
                 >
                   {theme === "dark" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
                 </button>
@@ -342,9 +336,9 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
-                  aria-label="System Settings"
+                  aria-label={tr("System Settings")}
                   className="h-8 w-8 rounded-[7px] flex items-center justify-center border border-border/60 bg-card/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
-                  title="Settings"
+                  title={tr("Settings")}
                 >
                   <Sliders className="h-3.5 w-3.5" />
                 </button>
@@ -438,14 +432,14 @@ export function Navigation() {
                         triggerHapticImpact(ImpactStyle.Light)
                         setIsMoreOpen((prev) => !prev)
                       }}
-                      aria-label="More navigation and tools"
+                      aria-label={tr("More navigation and tools")}
                       className={cn(
                         "relative z-10 flex flex-col items-center justify-center gap-0.5 h-11 rounded-xl transition-colors select-none cursor-pointer active:scale-95",
                         isMoreOpen || isSecondaryActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <LayoutGrid className="h-[18px] w-[18px] shrink-0" strokeWidth={isMoreOpen || isSecondaryActive ? 2.2 : 1.75} />
-                      <span className="text-[10px] font-medium leading-none tracking-tight">More</span>
+                      <span className="text-[10px] font-medium leading-none tracking-tight">{tr("More")}</span>
                     </button>
                   </div>
                 )
@@ -484,7 +478,7 @@ export function Navigation() {
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">Workspace & Controls</p>
+                    <p className="text-sm font-semibold text-foreground truncate">{tr("Workspace & Controls")}</p>
                     {profile?.username && (
                       <p className="text-[10px] font-mono text-muted-foreground truncate">{profile.username}</p>
                     )}
@@ -493,7 +487,7 @@ export function Navigation() {
                 <button
                   type="button"
                   onClick={() => setIsMoreOpen(false)}
-                  aria-label="Close workspace controls"
+                  aria-label={tr("Close workspace controls")}
                   className="h-10 w-10 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-white/[0.1] cursor-pointer shrink-0"
                 >
                   <X className="h-4 w-4" />
@@ -523,7 +517,7 @@ export function Navigation() {
                       <item.icon className="h-4 w-4 text-foreground shrink-0" />
                       <div className="min-w-0 w-full">
                         <p className="text-xs font-semibold text-foreground leading-tight truncate">{item.name}</p>
-                        <p className="text-[9px] text-muted-foreground mt-0.5 leading-tight truncate">{item.desc}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5 leading-tight truncate">{tr(item.desc)}</p>
                       </div>
                     </Link>
                   )
@@ -546,7 +540,7 @@ export function Navigation() {
                   )}
                 >
                   {isPrivacyMode ? <Shield className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5 opacity-60" />}
-                  <span>{isPrivacyMode ? "Hidden" : "Privacy"}</span>
+                  <span>{isPrivacyMode ? tr("Hidden") : tr("Privacy")}</span>
                 </button>
 
                 <button
@@ -558,7 +552,7 @@ export function Navigation() {
                   className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-[9px] surface-instrument text-[10px] font-mono uppercase font-semibold text-foreground cursor-pointer"
                 >
                   {theme === "dark" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-                  <span>{theme === "dark" ? "Dark" : "Light"}</span>
+                  <span>{theme === "dark" ? tr("Dark") : tr("Light")}</span>
                 </button>
 
                 <button
@@ -571,7 +565,7 @@ export function Navigation() {
                   className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-[9px] surface-elevated text-[10px] font-mono uppercase font-semibold text-foreground cursor-pointer"
                 >
                   <Sliders className="h-3.5 w-3.5" />
-                  <span>Settings</span>
+                  <span>{tr("Settings")}</span>
                 </button>
               </div>
             </motion.div>

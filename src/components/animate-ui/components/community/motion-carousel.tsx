@@ -6,6 +6,7 @@ import { EmblaOptionsType, EmblaCarouselType } from 'embla-carousel';
 import useEmblaCarousel from 'embla-carousel-react';
 import { Button } from '@/components/animate-ui/components/buttons/button';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { t as tr } from "@/lib/i18n"
 
 type PropType = {
   slides: number[];
@@ -138,7 +139,7 @@ function MotionCarousel(props: PropType) {
           {scrollSnaps.map((_, index) => (
             <DotButton
               key={index}
-              label={`Slide ${index + 1}`}
+              label={tr("Slide {v0}", { v0: index + 1 })}
               selected={index === selectedIndex}
               onClick={() => onDotClick(index)}
             />

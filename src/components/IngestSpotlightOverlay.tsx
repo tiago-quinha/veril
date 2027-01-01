@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { useSystem } from "@/lib/SystemContext"
+import { t as tr } from "@/lib/i18n"
 
 export function IngestSpotlightOverlay() {
   const pathname = usePathname()
@@ -205,7 +206,7 @@ export function IngestSpotlightOverlay() {
               height: `${circleSize}px`,
             }}
             className="fixed z-[9999995] rounded-full border-2 border-white/90 shadow-[0_0_24px_rgba(255,255,255,0.7)] bg-transparent transition-all duration-300 flex items-center justify-center pointer-events-auto cursor-pointer"
-            title="Click to navigate to Ledger"
+            title={tr("Click to navigate to Ledger")}
           >
             <div className="w-full h-full rounded-full border border-white/50 animate-ping opacity-30 pointer-events-none" />
           </motion.div>
@@ -251,12 +252,12 @@ export function IngestSpotlightOverlay() {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-              {currentPhase === "nav" ? "Import Statement" : "Upload Statement"}
+              {currentPhase === "nav" ? tr("Import Statement") : tr("Upload Statement")}
             </span>
             <button
               onClick={handleDismiss}
               className="h-7 w-7 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-muted-foreground hover:text-foreground text-xs cursor-pointer"
-              title="Dismiss"
+              title={tr("Dismiss")}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -264,8 +265,8 @@ export function IngestSpotlightOverlay() {
 
           <p className="text-xs text-foreground/80 font-mono leading-relaxed">
             {currentPhase === "nav"
-              ? "You have no transactions in your ledger yet. Click the Ledger button to import your first bank statement extract."
-              : "Upload your PDF, TXT, or CSV statement extract here, or paste extract text below to import your transactions."}
+              ? tr("You have no transactions in your ledger yet. Click the Ledger button to import your first bank statement extract.")
+              : tr("Upload your PDF, TXT, or CSV statement extract here, or paste extract text below to import your transactions.")}
           </p>
         </motion.div>
       </div>

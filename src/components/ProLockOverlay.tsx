@@ -6,6 +6,7 @@ import { Lock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
 import { getProPrice } from "@/lib/format"
+import { t as tr } from "@/lib/i18n"
 
 interface ProLockOverlayProps {
   title?: string
@@ -50,8 +51,7 @@ export function ProLockOverlay({
           type="button"
           onClick={handleUpgrade}
           className="w-full rounded-[8px] h-9 bg-emerald-500 text-black hover:bg-emerald-400 font-mono text-[9px] uppercase font-bold tracking-widest cursor-pointer shadow-sm"
-        >
-          Upgrade to PRO ({proPrice}/mo)
+        >{tr("Upgrade to PRO (")}{proPrice}/mo)
         </Button>
       </div>
     )
@@ -78,8 +78,7 @@ export function ProLockOverlay({
         type="button"
         onClick={handleUpgrade}
         className="h-10 px-6 rounded-[8px] bg-emerald-500 text-black hover:bg-emerald-400 font-mono text-[10px] uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
-      >
-        Upgrade to PRO ({proPrice}/mo)
+      >{tr("Upgrade to PRO (")}{proPrice}/mo)
       </Button>
     </div>
   )

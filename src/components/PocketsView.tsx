@@ -17,6 +17,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { useSystem } from "@/lib/SystemContext"
+import { t as tr } from "@/lib/i18n"
 
 export interface CashPocket {
   id: string
@@ -114,11 +115,11 @@ export function PocketsView() {
     const saved = Math.max(0, parseFloat(pocketSaved) || 0)
     const monthly = Math.max(0, parseFloat(pocketMonthly) || 0)
     if (!cleanName) {
-      toast.error("Enter a pocket name")
+      toast.error(tr("Enter a pocket name"))
       return
     }
     if (target <= 0) {
-      toast.error("Target amount must be greater than 0")
+      toast.error(tr("Target amount must be greater than 0"))
       return
     }
 
@@ -154,12 +155,12 @@ export function PocketsView() {
     setPockets(nextPockets)
     setIsPocketDrawerOpen(false)
     triggerHapticNotification()
-    toast.success(editingPocketId ? `Updated "${cleanName}"` : `Created pocket "${cleanName}"`)
+    toast.success(editingPocketId ? tr("Updated \"{cleanName}\"", { cleanName: cleanName }) : tr("Created pocket \"{cleanName}\"", { cleanName: cleanName }))
 
     const ok = await persistPockets(nextPockets)
     if (!ok) {
       setPockets(prevPockets)
-      toast.error("Failed to save pocket")
+      toast.error(tr("Failed to save pocket"))
     }
   }
 
@@ -176,13 +177,13 @@ export function PocketsView() {
     else triggerHapticImpact()
     toast.success(
       delta > 0
-        ? `Deposited ${currencySymbol}${delta.toFixed(0)}`
-        : `Withdrew ${currencySymbol}${Math.abs(delta).toFixed(0)}`
+        ? tr("Deposited {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: delta.toFixed(0) })
+        : tr("Withdrew {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: Math.abs(delta).toFixed(0) })
     )
     const ok = await persistPockets(nextPockets)
     if (!ok) {
       setPockets(prevPockets)
-      toast.error("Failed to update pocket balance")
+      toast.error(tr("Failed to update pocket balance"))
     }
   }
 
@@ -191,11 +192,11 @@ export function PocketsView() {
     const nextPockets = pockets.filter((p) => p.id !== pocketId)
     setPockets(nextPockets)
     triggerHapticImpact()
-    toast.success(`Deleted pocket "${name}"`)
+    toast.success(tr("Deleted pocket \"{name}\"", { name: name }))
     const ok = await persistPockets(nextPockets)
     if (!ok) {
       setPockets(prevPockets)
-      toast.error("Failed to delete pocket")
+      toast.error(tr("Failed to delete pocket"))
     }
   }
 
@@ -218,11 +219,9 @@ export function PocketsView() {
         <div className="space-y-2.5">
           <div className="flex items-center gap-2.5 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <PiggyBank className="h-3.5 w-3.5" />
-            <span>Savings Goals · {pockets.length} Active</span>
+            <span>{tr("Savings Goals · ")}{pockets.length}{tr(" Active")}</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
-            Pockets
-          </h1>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("Pockets")}</h1>
         </div>
 
         <Button
@@ -231,16 +230,14 @@ export function PocketsView() {
           className="hidden md:inline-flex h-9 px-3.5 rounded-[9px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] font-bold uppercase tracking-wider items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>New Pocket</span>
+          <span>{tr("New Pocket")}</span>
         </Button>
       </header>
 
       {/* Pockets Summary Telemetry Strip */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
-          <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
-            Saved
-          </span>
+          <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">{tr("Saved")}</span>
           <div className="text-lg sm:text-2xl font-mono font-bold text-foreground tabular-nums truncate">
             <PrivacyValue>
               <CurrencyFigure amount={pocketsSummary.totalSaved} symbol={currencySymbol} size="md" animate />
@@ -248,9 +245,7 @@ export function PocketsView() {
           </div>
         </div>
         <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
-          <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
-            Targets
-          </span>
+          <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">{tr("Targets")}</span>
           <div className="text-lg sm:text-2xl font-mono font-bold text-foreground tabular-nums truncate">
             <PrivacyValue>
               <CurrencyFigure amount={pocketsSummary.totalTarget} symbol={currencySymbol} size="md" animate />
@@ -258,9 +253,7 @@ export function PocketsView() {
           </div>
         </div>
         <div className="p-3.5 sm:p-5 rounded-[12px] bg-card/40 border border-border dark:border-white/[0.08] flex flex-col justify-between gap-2">
-          <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">
-            Per Cycle
-          </span>
+          <span className="text-[8.5px] sm:text-[9px] font-mono uppercase tracking-[0.14em] text-muted-foreground block">{tr("Per Cycle")}</span>
           <div className="text-lg sm:text-2xl font-mono font-bold text-emerald-400 tabular-nums truncate">
             <PrivacyValue>
               <CurrencyFigure amount={pocketsSummary.totalMonthly} symbol={currencySymbol} size="md" animate />
@@ -281,12 +274,8 @@ export function PocketsView() {
         >
           <Plus className="h-5 w-5 md:h-8 md:w-8 text-muted-foreground group-hover:text-foreground group-hover:scale-110 transition-all md:mb-3 shrink-0" />
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest font-mono block">
-              Create Cash Pocket
-            </span>
-            <span className="text-[9px] text-muted-foreground uppercase mt-0.5 block">
-              Save toward travel, taxes, or irregular goals
-            </span>
+            <span className="text-xs font-bold uppercase tracking-widest font-mono block">{tr("Create Cash Pocket")}</span>
+            <span className="text-[9px] text-muted-foreground uppercase mt-0.5 block">{tr("Save toward travel, taxes, or irregular goals")}</span>
           </div>
         </button>
 
@@ -323,7 +312,7 @@ export function PocketsView() {
                       type="button"
                       onClick={() => openEditPocketDrawer(pocket)}
                       className="p-1.5 rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
-                      title="Edit pocket"
+                      title={tr("Edit pocket")}
                     >
                       <Edit2 className="h-3.5 w-3.5" />
                     </button>
@@ -331,7 +320,7 @@ export function PocketsView() {
                       type="button"
                       onClick={() => handleDeletePocket(pocket.id, pocket.name)}
                       className="p-1.5 rounded-[6px] text-muted-foreground hover:text-destructive hover:bg-destructive/15 transition-colors cursor-pointer"
-                      title="Delete pocket"
+                      title={tr("Delete pocket")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -361,9 +350,9 @@ export function PocketsView() {
                     <div className="flex justify-between text-[9px] font-mono uppercase text-muted-foreground">
                       <span>
                         {isFunded
-                          ? "Goal Funded"
+                          ? tr("Goal Funded")
                           : cyclesLeft
-                            ? `~${cyclesLeft} cycle${cyclesLeft === 1 ? "" : "s"} left`
+                            ? tr("~{cyclesLeft} cycle{s} left", { cyclesLeft: cyclesLeft, s: cyclesLeft === 1 ? "" : "s" })
                             : `${currencySymbol}${remaining.toFixed(0)} remaining`}
                       </span>
                       <span className={cn("font-bold", isFunded ? "text-emerald-400" : "text-foreground/80")}>
@@ -418,7 +407,7 @@ export function PocketsView() {
                     <input
                       type="number"
                       step="any"
-                      placeholder="+50 or -25"
+                      placeholder={tr("+50 or -25")}
                       value={customAdjustAmt}
                       onChange={(e) => setCustomAdjustAmt(e.target.value)}
                       autoFocus
@@ -427,9 +416,7 @@ export function PocketsView() {
                     <button
                       type="submit"
                       className="h-8 px-2.5 rounded-[7px] bg-foreground text-background text-[10px] font-mono font-bold uppercase cursor-pointer"
-                    >
-                      Apply
-                    </button>
+                    >{tr("Apply")}</button>
                     <button
                       type="button"
                       onClick={() => {
@@ -464,9 +451,7 @@ export function PocketsView() {
                         setCustomAdjustAmt("")
                       }}
                       className="h-7 rounded-[7px] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] border border-border dark:border-white/[0.08] text-[10px] font-mono font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    >
-                      ± Custom
-                    </button>
+                    >{tr("± Custom")}</button>
                   </div>
                 )}
               </CardContent>
@@ -482,7 +467,7 @@ export function PocketsView() {
           triggerHapticImpact()
           openCreatePocketDrawer()
         }}
-        aria-label="New cash pocket"
+        aria-label={tr("New cash pocket")}
         className="md:hidden fixed bottom-[calc(5rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] right-4 z-[99985] h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
       >
         <Plus className="h-5 w-5 stroke-[2.5]" />
@@ -532,11 +517,9 @@ export function PocketsView() {
                   <div className="px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0">
                     <div>
                       <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
-                        {editingPocketId ? "Edit Cash Pocket" : "New Cash Pocket"}
+                        {editingPocketId ? tr("Edit Cash Pocket") : tr("New Cash Pocket")}
                       </h3>
-                      <p className="text-[10px] text-muted-foreground font-sans mt-0.5">
-                        Set aside funds for irregular or upcoming goals.
-                      </p>
+                      <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Set aside funds for irregular or upcoming goals.")}</p>
                     </div>
                     <button
                       type="button"
@@ -555,12 +538,10 @@ export function PocketsView() {
                       <Label
                         htmlFor="pocketName"
                         className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground"
-                      >
-                        Pocket Name
-                      </Label>
+                      >{tr("Pocket Name")}</Label>
                       <Input
                         id="pocketName"
-                        placeholder="e.g. Emergency Fund, Car Tax, Summer Trip"
+                        placeholder={tr("e.g. Emergency Fund, Car Tax, Summer Trip")}
                         value={pocketName}
                         onChange={(e) => setPocketName(e.target.value)}
                         required
@@ -573,8 +554,7 @@ export function PocketsView() {
                         <Label
                           htmlFor="pocketTarget"
                           className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground"
-                        >
-                          Target ({currencySymbol})
+                        >{tr("Target (")}{currencySymbol})
                         </Label>
                         <Input
                           id="pocketTarget"
@@ -592,8 +572,7 @@ export function PocketsView() {
                         <Label
                           htmlFor="pocketSaved"
                           className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground"
-                        >
-                          Saved So Far ({currencySymbol})
+                        >{tr("Saved So Far (")}{currencySymbol})
                         </Label>
                         <Input
                           id="pocketSaved"
@@ -613,8 +592,7 @@ export function PocketsView() {
                         <Label
                           htmlFor="pocketMonthly"
                           className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground"
-                        >
-                          Per Cycle ({currencySymbol})
+                        >{tr("Per Cycle (")}{currencySymbol})
                         </Label>
                         <Input
                           id="pocketMonthly"
@@ -631,9 +609,7 @@ export function PocketsView() {
                         <Label
                           htmlFor="pocketDate"
                           className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground"
-                        >
-                          Target Date (Opt)
-                        </Label>
+                        >{tr("Target Date (Opt)")}</Label>
                         <Input
                           id="pocketDate"
                           type="date"
@@ -645,9 +621,7 @@ export function PocketsView() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                        Accent Color
-                      </Label>
+                      <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Accent Color")}</Label>
                       <div className="flex gap-2.5">
                         {["#10B981", "#3B82F6", "#F59E0B", "#A855F7", "#F43F5E", "#94A3B8"].map((c) => (
                           <button
@@ -670,7 +644,7 @@ export function PocketsView() {
                       type="submit"
                       className="w-full h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 font-mono text-xs font-bold uppercase tracking-wider cursor-pointer"
                     >
-                      {editingPocketId ? "Save Changes" : "Create Cash Pocket"}
+                      {editingPocketId ? tr("Save Changes") : tr("Create Cash Pocket")}
                     </Button>
                   </form>
                 </motion.div>

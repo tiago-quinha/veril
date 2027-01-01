@@ -6,6 +6,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { PrivacyValue } from "@/components/ui/privacy-value"
 import type { CycleBriefing, UpcomingBillItem } from "@/lib/briefing-engine"
 import { enrichMerchant } from "@/lib/merchant-enrichment"
+import { t as tr } from "@/lib/i18n"
 
 interface CycleRunwayStripProps {
   briefing: CycleBriefing
@@ -109,7 +110,7 @@ export const CycleRunwayStrip = React.memo(function CycleRunwayStrip({
         {isCurrentCycle && (
           <div className="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-1 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/50 shrink-0">
             <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-              {isSimulating ? "What-If Safe / Day" : "Safe to Spend Today"}
+              {isSimulating ? tr("What-If Safe / Day") : tr("Safe to Spend Today")}
             </span>
             <div className={cn("flex items-baseline gap-1", isSimulating && "text-amber-400")}>
               <PrivacyValue>
@@ -156,7 +157,7 @@ export const CycleRunwayStrip = React.memo(function CycleRunwayStrip({
           {billMarkers.map((pin) => (
             <div
               key={pin.dayIdx}
-              title={pin.label}
+              title={tr(pin.label)}
               style={{ left: `${pin.pct}%` }}
               className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-rose-500/85 border border-background shadow-xs cursor-help z-10"
             />
@@ -166,7 +167,7 @@ export const CycleRunwayStrip = React.memo(function CycleRunwayStrip({
           {isCurrentCycle && (
             <div
               style={{ left: `${Math.min(98, Math.max(2.5, progressPct))}%` }}
-              title={`Day ${clampedElapsed} of ${safeTotalDays}`}
+              title={tr("Day {clampedElapsed} of {safeTotalDays}", { clampedElapsed: clampedElapsed, safeTotalDays: safeTotalDays })}
               className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-3 rounded-full bg-foreground ring-2 ring-background shadow-[0_0_8px_rgba(255,255,255,0.5)] z-20"
             />
           )}
@@ -174,23 +175,20 @@ export const CycleRunwayStrip = React.memo(function CycleRunwayStrip({
 
         {/* Balanced 3-Point Ruler Micro-Telemetry */}
         <div className="flex items-center justify-between gap-2 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
-          <span className="shrink-0">
-            Day {clampedElapsed} / {safeTotalDays}
+          <span className="shrink-0">{tr("Day ")}{clampedElapsed} / {safeTotalDays}
           </span>
           {billMarkers.length > 0 ? (
             <span className="flex items-center gap-1 text-rose-400/90 truncate">
               <span className="h-1.5 w-1.5 rounded-full bg-rose-500 inline-block shrink-0" />
-              {billMarkers.length} {billMarkers.length === 1 ? "Bill" : "Bills"} Ahead
-            </span>
+              {billMarkers.length} {billMarkers.length === 1 ? tr("Bill") : tr("Bills")}{tr(" Ahead")}</span>
           ) : briefing.cleanDaysCount > 0 ? (
             <span className="text-foreground/70 truncate">
-              {briefing.cleanDaysCount} Clean {briefing.cleanDaysCount === 1 ? "Day" : "Days"}
+              {briefing.cleanDaysCount}{tr(" Clean ")}{briefing.cleanDaysCount === 1 ? tr("Day") : tr("Days")}
             </span>
           ) : null}
           {isCurrentCycle && (
             <span className="text-foreground font-semibold shrink-0">
-              {briefing.daysRemaining}d to Payday
-            </span>
+              {briefing.daysRemaining}{tr("d to Payday")}</span>
           )}
         </div>
       </div>

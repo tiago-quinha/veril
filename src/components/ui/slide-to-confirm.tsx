@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react"
 import { Check, ChevronRight, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 interface SlideToConfirmProps {
   label?: string
@@ -173,7 +174,7 @@ export function SlideToConfirm({
         ref={textRef}
         className="pointer-events-none absolute inset-0 flex items-center justify-center pl-6 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
       >
-        {isSubmitting ? "Committing..." : label}
+        {isSubmitting ? tr("Committing...") : label}
       </span>
 
       {/* Draggable thumb knob */}

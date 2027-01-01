@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { ClippedCircle } from "@/components/unlumen-ui/clipped-circle"
+import { t as tr } from "@/lib/i18n"
 
 interface FeatureSlide {
   id: string
@@ -85,13 +86,10 @@ export function AuthShowcase() {
     >
       {/* Header */}
       <div className="space-y-2 border-b border-border/80 pb-4 relative">
-        <h2 className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tighter text-foreground leading-[0.95] uppercase font-sans">
-          MASTER YOUR MONEY <br className="hidden sm:inline" />
-          <span className="text-muted-foreground font-light">WITHOUT SPREADSHEET ANXIETY.</span>
+        <h2 className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tighter text-foreground leading-[0.95] uppercase font-sans">{tr("MASTER YOUR MONEY ")}<br className="hidden sm:inline" />
+          <span className="text-muted-foreground font-light">{tr("WITHOUT SPREADSHEET ANXIETY.")}</span>
         </h2>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xl font-mono">
-          Payday-cycle personal finance engineered for clarity. Real-time capture, mathematical burn forecasting, and zero bank passwords.
-        </p>
+        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xl font-mono">{tr("Payday-cycle personal finance engineered for clarity. Real-time capture, mathematical burn forecasting, and zero bank passwords.")}</p>
       </div>
 
       {/* 4-Column Tab Switcher */}
@@ -146,12 +144,12 @@ export function AuthShowcase() {
                   {currentSlide.badge}
                 </span>
                 <h3 className="text-lg xl:text-xl font-black tracking-tight text-foreground uppercase font-sans leading-tight">
-                  {currentSlide.title}
+                  {tr(currentSlide.title)}
                 </h3>
               </div>
 
               <p className="text-xs text-muted-foreground leading-relaxed font-mono">
-                {currentSlide.description}
+                {tr(currentSlide.description)}
               </p>
 
               <div className="pt-2 border-t border-border/50 flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground font-mono">

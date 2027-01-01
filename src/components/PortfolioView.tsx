@@ -62,6 +62,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { t as tr, getLocale } from "@/lib/i18n"
 
 export interface PortfolioAsset {
   id: string;
@@ -168,7 +169,7 @@ const ASSET_TYPE_CONFIG: Record<string, { label: string; icon: any; color: strin
 
 function format2Decimals(num: number): string {
   if (isNaN(num)) return "0.00";
-  const text = num.toLocaleString("en-US", {
+  const text = num.toLocaleString(getLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -180,24 +181,24 @@ function formatSmartPrice(num: number): string {
   if (isNaN(num) || num === 0) return "0.00";
   const abs = Math.abs(num);
   if (abs < 0.0001) {
-    return num.toLocaleString("en-US", {
+    return num.toLocaleString(getLocale(), {
       minimumFractionDigits: 6,
       maximumFractionDigits: 8,
     });
   }
   if (abs < 0.01) {
-    return num.toLocaleString("en-US", {
+    return num.toLocaleString(getLocale(), {
       minimumFractionDigits: 4,
       maximumFractionDigits: 6,
     });
   }
   if (abs < 1) {
-    return num.toLocaleString("en-US", {
+    return num.toLocaleString(getLocale(), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 4,
     });
   }
-  return num.toLocaleString("en-US", {
+  return num.toLocaleString(getLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -205,8 +206,8 @@ function formatSmartPrice(num: number): string {
 
 function formatSmartQuantity(num: number): string {
   if (isNaN(num)) return "0";
-  if (Number.isInteger(num)) return num.toLocaleString("en-US");
-  return num.toLocaleString("en-US", {
+  if (Number.isInteger(num)) return num.toLocaleString(getLocale());
+  return num.toLocaleString(getLocale(), {
     maximumFractionDigits: 8,
   });
 }
@@ -394,7 +395,7 @@ function CustomPortfolioTooltip({
           )}
         >
           <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
-          <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{displayLabel} - HOLDINGS</p>
+          <p className="font-bold border-b border-border/70 pb-1 uppercase tracking-wider text-muted-foreground relative z-10">{displayLabel}{tr(" - HOLDINGS")}</p>
           <div className="space-y-1 relative z-10">
             {assets.map((a: any, idx: number) => {
               const val = data[`asset_${a.id}`];
@@ -453,11 +454,11 @@ function CustomPortfolioTooltip({
         {hasIntradayRange && (
           <div className="border-b border-border/40 pb-1 space-y-0.5 text-[7.5px] sm:text-[8px] relative z-10">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground uppercase">High:</span>
+              <span className="text-muted-foreground uppercase">{tr("High:")}</span>
               <span className="text-emerald-500 font-semibold">{formatCurrency(data.maxValuation)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground uppercase">Low:</span>
+              <span className="text-muted-foreground uppercase">{tr("Low:")}</span>
               <span className="text-rose-500 font-semibold">{formatCurrency(data.minValuation)}</span>
             </div>
           </div>
@@ -466,7 +467,7 @@ function CustomPortfolioTooltip({
         {/* Day Return */}
         {data.dayReturn != null && (
           <div className="border-b border-border/40 pb-1 space-y-0.5 relative z-10">
-            <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">Day Return</div>
+            <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">{tr("Day Return")}</div>
             <div className={cn("font-bold font-mono text-[8.5px] sm:text-[9px]", data.dayReturn >= 0 ? "text-emerald-500" : "text-rose-500")}>
               {data.dayReturn >= 0 ? "+" : ""}{formatCurrency(data.dayReturn)}
               {data.dayReturnPct != null && !isNaN(data.dayReturnPct) && (
@@ -481,7 +482,7 @@ function CustomPortfolioTooltip({
         {/* Total Return */}
         {data.gainLoss != null && (
           <div className="border-b border-border/40 pb-1 space-y-0.5 relative z-10">
-            <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">Total Return</div>
+            <div className="text-muted-foreground text-[7.5px] uppercase tracking-wider">{tr("Total Return")}</div>
             <div className={cn("font-bold font-mono text-[8.5px] sm:text-[9px]", data.gainLoss >= 0 ? "text-emerald-500" : "text-rose-500")}>
               {data.gainLoss >= 0 ? "+" : ""}{formatCurrency(data.gainLoss)}
               {data.invested > 0 && (
@@ -496,7 +497,7 @@ function CustomPortfolioTooltip({
         {/* Invested Cost Basis */}
         {data.invested > 0 && (
           <div className="flex items-center justify-between text-[7.5px] sm:text-[8px] text-muted-foreground/80 pt-0.5 relative z-10">
-            <span className="uppercase">Cost:</span>
+            <span className="uppercase">{tr("Cost:")}</span>
             <span className="font-mono font-medium text-foreground/80">{formatCurrency(data.invested)}</span>
           </div>
         )}
@@ -539,11 +540,11 @@ function SyncStatusBadge({
         onClick={onSync}
         disabled={isSyncing}
         className={cn("flex items-center gap-1.5 text-foreground/80 font-bold hover:text-foreground transition-colors cursor-pointer select-none group", className)}
-        title="Admin Quote Refresh"
+        title={tr("Admin Quote Refresh")}
       >
         <span className={cn("h-1.5 w-1.5 rounded-full bg-muted-foreground/60", isSyncing && "bg-foreground animate-pulse")} />
         <RefreshCw className={cn("h-3 w-3 text-muted-foreground group-hover:text-foreground transition-all", isSyncing && "animate-spin text-foreground")} />
-        <span suppressHydrationWarning>SYNC: {isSyncing ? "UPDATING..." : countdown}</span>
+        <span suppressHydrationWarning>{tr("SYNC: ")}{isSyncing ? tr("UPDATING...") : countdown}</span>
       </button>
     );
   }
@@ -552,7 +553,7 @@ function SyncStatusBadge({
     <div className={cn("flex items-center gap-1.5 text-foreground/80 font-bold select-none", className)}>
       <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
       <Clock className="h-3 w-3 text-muted-foreground" />
-      <span suppressHydrationWarning>SYNC: {isSyncing ? "UPDATING..." : countdown}</span>
+      <span suppressHydrationWarning>{tr("SYNC: ")}{isSyncing ? tr("UPDATING...") : countdown}</span>
     </div>
   );
 }
@@ -721,7 +722,7 @@ export function PortfolioView({
 
   const handleYAxisDoubleClick = () => {
     setYZoomMultiplier(1.0);
-    toast.success("Vertical scale reset to auto");
+    toast.success(tr("Vertical scale reset to auto"));
   };
 
   useEffect(() => {
@@ -835,16 +836,16 @@ export function PortfolioView({
       if (val === null || isNaN(val) || val < 0) {
         localStorage.removeItem(storageKey);
         setCustomInvestedCapital(null);
-        toast.success("Invested capital reset to auto-calculated cost basis.");
+        toast.success(tr("Invested capital reset to auto-calculated cost basis."));
       } else {
         localStorage.setItem(storageKey, val.toString());
         setCustomInvestedCapital(val);
-        toast.success(`Invested capital manually set to ${formatCurrency(val)}`);
+        toast.success(tr("Invested capital manually set to {val}", { val: formatCurrency(val) }));
       }
       setIsInvestedDrawerOpen(false);
     } catch (e) {
       console.error("Failed to save custom invested capital:", e);
-      toast.error("Failed to save custom invested capital.");
+      toast.error(tr("Failed to save custom invested capital."));
     }
   };
 
@@ -1013,7 +1014,7 @@ export function PortfolioView({
     setIsSyncing(true);
 
     if (showToast) {
-      toast.info("Fetching live market prices...");
+      toast.info(tr("Fetching live market prices..."));
     }
 
     try {
@@ -1048,7 +1049,7 @@ export function PortfolioView({
           );
         }
         if (showToast) {
-          toast.success(`Market quotes updated (${data.updatedCount || 0} positions synced).`);
+          toast.success(tr("Market quotes updated ({v0} positions synced).", { v0: data.updatedCount || 0 }));
         }
         // Non-blocking refresh of snapshots in background
         fetchPortfolioData();
@@ -1058,13 +1059,13 @@ export function PortfolioView({
       } else if (res.status === 429) {
         const errData = await res.json();
         if (showToast) {
-          toast.warning(errData.error || "Rate limit reached. Please wait 30s.");
+          toast.warning(errData.error || tr("Rate limit reached. Please wait 30s."));
         }
       }
     } catch (err) {
       console.warn("Live market sync failed:", err);
       if (showToast) {
-        toast.error("Failed to sync live market quotes.");
+        toast.error(tr("Failed to sync live market quotes."));
       }
     } finally {
       setIsSyncing(false);
@@ -1291,7 +1292,7 @@ export function PortfolioView({
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.asset_name.trim()) {
-      toast.error("Please select an asset from popular picks or enter a custom asset name.");
+      toast.error(tr("Please select an asset from popular picks or enter a custom asset name."));
       return;
     }
     const qty = parseFloat(formData.quantity.replace(/,/g, ""));
@@ -1299,11 +1300,11 @@ export function PortfolioView({
     const currP = formData.current_price ? parseFloat(formData.current_price.replace(/,/g, "")) : buyP;
 
     if (isNaN(qty) || qty <= 0) {
-      toast.error("Quantity must be greater than zero.");
+      toast.error(tr("Quantity must be greater than zero."));
       return;
     }
     if (isNaN(buyP) || buyP < 0) {
-      toast.error("Please enter a valid buy price.");
+      toast.error(tr("Please enter a valid buy price."));
       return;
     }
 
@@ -1331,7 +1332,7 @@ export function PortfolioView({
           throw new Error(errData.error || "Failed to update asset.");
         }
         const data = await res.json();
-        toast.success("Position updated.");
+        toast.success(tr("Position updated."));
         setAssets((prev) => prev.map((a) => (a.id === editingAsset.id ? data.asset : a)));
       } else {
         const res = await fetch("/api/portfolio/assets", {
@@ -1344,7 +1345,7 @@ export function PortfolioView({
           throw new Error(errData.error || "Failed to add asset.");
         }
         const data = await res.json();
-        toast.success("Position recorded in portfolio.");
+        toast.success(tr("Position recorded in portfolio."));
         setAssets((prev) => [data.asset, ...prev]);
       }
 
@@ -1352,7 +1353,7 @@ export function PortfolioView({
       setEditingAsset(null);
       fetch("/api/portfolio/snapshots", { method: "POST" });
     } catch (err: any) {
-      toast.error(err.message || "Failed to save asset.");
+      toast.error(tr(err.message) || tr("Failed to save asset."));
     } finally {
       setFormSubmitting(false);
     }
@@ -1372,14 +1373,14 @@ export function PortfolioView({
       const res = await fetch(`/api/portfolio/assets?id=${id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json();
-        toast.error(data.error || "Failed to delete asset.");
+        toast.error(data.error || tr("Failed to delete asset."));
         fetchPortfolioData();
         return;
       }
-      toast.success("Asset removed.");
+      toast.success(tr("Asset removed."));
       fetch("/api/portfolio/snapshots", { method: "POST" });
     } catch (err: any) {
-      toast.error(err.message || "Failed to delete asset.");
+      toast.error(tr(err.message) || tr("Failed to delete asset."));
       fetchPortfolioData();
     } finally {
       setDeletingId(null);
@@ -1513,7 +1514,7 @@ export function PortfolioView({
       }
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep");
+      return d.toLocaleDateString(getLocale(), { day: "2-digit", month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep");
     };
 
     // Determine earliest active acquisition / snapshot date
@@ -2056,7 +2057,7 @@ export function PortfolioView({
       if (!dateStr) return "";
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
+      return d.toLocaleDateString(getLocale(), { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
     };
 
     if (!snapshots || snapshots.length === 0) {
@@ -2142,7 +2143,7 @@ export function PortfolioView({
       if (!dateStr) return "";
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
+      return d.toLocaleDateString(getLocale(), { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
     };
 
     // Determine earliest active acquisition / snapshot date
@@ -2678,7 +2679,7 @@ export function PortfolioView({
     if (!sample) return null;
     const d = new Date(sample);
     if (isNaN(d.getTime())) return null;
-    return d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" }).replace(/Sept/g, "Sep").toUpperCase();
+    return d.toLocaleDateString(getLocale(), { weekday: "short", day: "2-digit", month: "short" }).replace(/Sept/g, "Sep").toUpperCase();
   }, [selectedTimeframe, activeDisplayChartData]);
 
   const portfolioXAxisTicks = useMemo(() => {
@@ -2874,7 +2875,7 @@ export function PortfolioView({
         startIndex: startIdx,
         endIndex: endIdx,
       });
-      toast.info("Ruler active: double-tap on chart to measure +3 hours, drag handles to adjust", { id: "ruler-active", duration: 3000 });
+      toast.info(tr("Ruler active: double-tap on chart to measure +3 hours, drag handles to adjust"), { id: "ruler-active", duration: 3000 });
     }
   }, [rulerState.isActive, activeDisplayChartData, handleDismissRuler, selectedTimeframe, getIntraday3HourSpan]);
 
@@ -3209,17 +3210,17 @@ export function PortfolioView({
         <div className="space-y-2">
           <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <Briefcase className="h-3.5 w-3.5" />
-            <span>{viewMode === "all-time" ? "Global Portfolio History" : "Portfolio Valuation"}</span>
+            <span>{viewMode === "all-time" ? tr("Global Portfolio History") : tr("Portfolio Valuation")}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
             {isPending ? (
               <Skeleton className="h-10 w-64 rounded-[8px]" />
             ) : viewMode === "all-time" ? (
-              "All-Time"
+              tr("All-Time")
             ) : currentCycle ? (
               currentCycle.label.replace("Cycle: ", "").replace(" - ", " – ")
             ) : (
-              "PORTFOLIO"
+              tr("PORTFOLIO")
             )}
           </h1>
         </div>
@@ -3230,7 +3231,7 @@ export function PortfolioView({
               onClick={() => navigateCycle('prev')} 
               disabled={isPending || currentIndex >= cycles.length - 1} 
               className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 border-r border-border cursor-pointer disabled:cursor-not-allowed"
-              aria-label="Previous paycheck cycle"
+              aria-label={tr("Previous paycheck cycle")}
             >
               <ChevronLeft className="h-3.5 w-3.5 text-foreground" />
             </button>
@@ -3238,7 +3239,7 @@ export function PortfolioView({
               onClick={() => navigateCycle('next')} 
               disabled={isPending || currentIndex <= 0} 
               className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              aria-label="Next paycheck cycle"
+              aria-label={tr("Next paycheck cycle")}
             >
               <ChevronRight className="h-3.5 w-3.5 text-foreground" />
             </button>
@@ -3289,8 +3290,8 @@ export function PortfolioView({
                       ? "bg-foreground text-background border-foreground shadow-xs"
                       : "surface-well border-border/60 text-muted-foreground hover:text-foreground"
                   )}
-                  aria-label="Ruler Measurement Tool"
-                  title="Ruler Tool (Double tap & drag on chart to measure +€ and +%)"
+                  aria-label={tr("Ruler Measurement Tool")}
+                  title={tr("Ruler Tool (Double tap & drag on chart to measure +€ and +%)")}
                 >
                   <Ruler className="h-3.5 w-3.5" />
                 </button>
@@ -3310,13 +3311,13 @@ export function PortfolioView({
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">TOTAL PORTFOLIO VALUATION</SelectItem>
-                <SelectItem value="compare">MULTI-ASSET COMPARISON (ALL)</SelectItem>
-                <SelectItem value="stock_etf">STOCKS & ETFS</SelectItem>
-                <SelectItem value="crypto">CRYPTO</SelectItem>
-                <SelectItem value="commodity">COMMODITIES</SelectItem>
+                <SelectItem value="all">{tr("TOTAL PORTFOLIO VALUATION")}</SelectItem>
+                <SelectItem value="compare">{tr("MULTI-ASSET COMPARISON (ALL)")}</SelectItem>
+                <SelectItem value="stock_etf">{tr("STOCKS & ETFS")}</SelectItem>
+                <SelectItem value="crypto">{tr("CRYPTO")}</SelectItem>
+                <SelectItem value="commodity">{tr("COMMODITIES")}</SelectItem>
                 <SelectGroup>
-                  <SelectLabel>INDIVIDUAL HOLDINGS</SelectLabel>
+                  <SelectLabel>{tr("INDIVIDUAL HOLDINGS")}</SelectLabel>
                   {assets.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
                       {a.symbol ? `${a.symbol.toUpperCase()} - ${a.asset_name}` : a.asset_name}
@@ -3333,8 +3334,8 @@ export function PortfolioView({
           {!isLoading && !isPro && (
             <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center">
               <ProLockOverlay
-                title="PORTFOLIO TRAJECTORY & ANALYTICS"
-                description="Upgrade to Veril PRO to unlock multi-asset historical valuation charts and holdings analytics."
+                title={tr("PORTFOLIO TRAJECTORY & ANALYTICS")}
+                description={tr("Upgrade to Veril PRO to unlock multi-asset historical valuation charts and holdings analytics.")}
               />
             </div>
           )}
@@ -3454,12 +3455,8 @@ export function PortfolioView({
                         <TrendingUp className="h-5 w-5" />
                       </div>
                       <div className="space-y-1.5">
-                        <h3 className="text-sm sm:text-base font-bold font-mono uppercase tracking-wider text-foreground">
-                          Portfolio Engine Calibrated
-                        </h3>
-                        <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                          Add your first stock, crypto, or commodity holding to begin generating daily valuation curves.
-                        </p>
+                        <h3 className="text-sm sm:text-base font-bold font-mono uppercase tracking-wider text-foreground">{tr("Portfolio Engine Calibrated")}</h3>
+                        <p className="text-xs text-muted-foreground max-w-xs mx-auto">{tr("Add your first stock, crypto, or commodity holding to begin generating daily valuation curves.")}</p>
                       </div>
                       <Button
                         onClick={() => {
@@ -3468,8 +3465,7 @@ export function PortfolioView({
                         }}
                         className="w-full sm:w-auto h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2 px-5 shadow-sm"
                       >
-                        <Plus className="h-4 w-4" /> Add Position
-                      </Button>
+                        <Plus className="h-4 w-4" />{tr(" Add Position")}</Button>
                     </div>
                   </div>
                 )}
@@ -3481,7 +3477,7 @@ export function PortfolioView({
                     "absolute left-0 top-0 bottom-6 w-[28px] z-10 cursor-ns-resize touch-none select-none group",
                     isYDragging ? "cursor-grabbing bg-foreground/[0.06]" : "hover:bg-foreground/[0.03]"
                   )}
-                  title="Drag up/down on Y-axis to zoom vertical scale · Double click to reset"
+                  title={tr("Drag up/down on Y-axis to zoom vertical scale · Double click to reset")}
                   onPointerDown={handleYAxisPointerDown}
                   onPointerMove={handleYAxisPointerMove}
                   onPointerUp={handleYAxisPointerUp}
@@ -3504,13 +3500,13 @@ export function PortfolioView({
                     onClick={(e) => {
                       e.stopPropagation();
                       setYZoomMultiplier(1.0);
-                      toast.success("Vertical zoom reset to auto");
+                      toast.success(tr("Vertical zoom reset to auto"));
                     }}
                     className="absolute top-2 left-8 z-30 flex items-center gap-1.5 px-2 py-0.5 bg-card/90 backdrop-blur-xs border border-border text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-all cursor-pointer shadow-xs"
                   >
                     <ArrowUpDown className="h-2.5 w-2.5" />
-                    <span>ZOOM {yZoomMultiplier > 1 ? `+${Math.round((yZoomMultiplier - 1) * 100)}%` : `-${Math.round((1 - yZoomMultiplier) * 100)}%`}</span>
-                    <span className="text-[8px] text-muted-foreground/60 border-l border-border/60 pl-1">RESET</span>
+                    <span>{tr("ZOOM ")}{yZoomMultiplier > 1 ? `+${Math.round((yZoomMultiplier - 1) * 100)}%` : `-${Math.round((1 - yZoomMultiplier) * 100)}%`}</span>
+                    <span className="text-[8px] text-muted-foreground/60 border-l border-border/60 pl-1">{tr("RESET")}</span>
                   </button>
                 )}
 
@@ -3658,13 +3654,13 @@ export function PortfolioView({
                         <div className="w-full flex items-center justify-between gap-2 border-b border-border/60 pb-1">
                           <div className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-wider text-muted-foreground">
                             <Ruler className="h-3 w-3 text-foreground shrink-0" />
-                            <span>RULER MEASUREMENT</span>
+                            <span>{tr("RULER MEASUREMENT")}</span>
                           </div>
                           <button
                             type="button"
                             onClick={handleDismissRuler}
                             className="p-0.5 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                            title="Dismiss ruler"
+                            title={tr("Dismiss ruler")}
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -3756,7 +3752,7 @@ export function PortfolioView({
                             : "bg-card/60 border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
                         )}
                       >
-                        {tf.label}
+                        {tr(tf.label)}
                       </button>
                     );
                   })}
@@ -3772,7 +3768,7 @@ export function PortfolioView({
         {/* Card 1: Portfolio Valuation (Big - col-span-2 on mobile, col-span-1 on desktop) */}
         <div className="col-span-2 md:col-span-1 min-w-0">
           <Tilt rotationFactor={6} className="p-4 sm:p-5 relative group overflow-hidden flex flex-col justify-start gap-2 glow-card h-full min-w-0">
-            <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">PORTFOLIO VALUATION</span>
+            <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">{tr("PORTFOLIO VALUATION")}</span>
             <div className="text-2xl sm:text-3xl md:text-5xl font-mono font-bold tracking-tighter truncate tabular-nums z-10">
               <PrivacyValue>{formatCurrency(metrics.displayValuation)}</PrivacyValue>
             </div>
@@ -3788,7 +3784,7 @@ export function PortfolioView({
                 </PrivacyValue>
               </span>
               <span className="text-[8px] sm:text-[9px] text-muted-foreground/70 uppercase font-mono tracking-widest font-semibold shrink-0">
-                {metrics.isCurrentCycle ? "24H" : "CYCLE"}
+                {metrics.isCurrentCycle ? "24H" : tr("CYCLE")}
               </span>
             </div>
             <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
@@ -3808,13 +3804,9 @@ export function PortfolioView({
             className="p-3.5 sm:p-6 md:p-8 relative group overflow-hidden flex flex-col justify-between glow-card h-full min-w-0 hover:border-foreground/30 transition-all select-none"
           >
             <div className="flex items-center justify-between z-10 w-full">
-              <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit whitespace-nowrap truncate">
-                INVESTED CAPITAL
-              </span>
+              <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit whitespace-nowrap truncate">{tr("INVESTED CAPITAL")}</span>
               {metrics.isManualInvested && (
-                <span className="text-[8px] sm:text-[9px] text-muted-foreground/70 uppercase font-mono tracking-widest font-semibold shrink-0">
-                  MANUAL
-                </span>
+                <span className="text-[8px] sm:text-[9px] text-muted-foreground/70 uppercase font-mono tracking-widest font-semibold shrink-0">{tr("MANUAL")}</span>
               )}
             </div>
             <div className="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-mono font-bold tracking-tighter truncate tabular-nums z-10 my-1 sm:my-2">
@@ -3823,8 +3815,8 @@ export function PortfolioView({
             <div className="flex items-center pt-0.5 min-w-0 z-10 mt-auto">
               <span className="px-2 py-0.5 rounded-[6px] border border-border text-[7.5px] sm:text-[9px] font-mono font-bold uppercase bg-secondary/50 text-muted-foreground truncate max-w-full inline-block">
                 {metrics.isManualInvested 
-                  ? `NET DEPOSIT (AUTO: ${formatCurrency(metrics.calculatedInvested)})`
-                  : `${assets.length} ACTIVE ${assets.length === 1 ? "HOLDING" : "HOLDINGS"}`
+                  ? tr("NET DEPOSIT (AUTO: {calculatedInvested})", { calculatedInvested: formatCurrency(metrics.calculatedInvested) })
+                  : tr("{length} ACTIVE {HOLDINGS}", { length: assets.length, HOLDINGS: assets.length === 1 ? "HOLDING" : "HOLDINGS" })
                 }
               </span>
             </div>
@@ -3836,7 +3828,7 @@ export function PortfolioView({
         <div className="col-span-1 min-w-0">
           <Tilt rotationFactor={6} className="p-3.5 sm:p-6 md:p-8 relative group overflow-hidden flex flex-col justify-between glow-card h-full min-w-0">
             <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">
-              {metrics.isCurrentCycle ? "ALL-TIME RETURN" : "CYCLE RETURN"}
+              {metrics.isCurrentCycle ? tr("ALL-TIME RETURN") : tr("CYCLE RETURN")}
             </span>
             <div className={cn(
               "text-xl sm:text-3xl md:text-4xl lg:text-5xl font-mono font-bold tracking-tighter truncate tabular-nums z-10 my-1 sm:my-2",
@@ -3873,7 +3865,7 @@ export function PortfolioView({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search holdings..."
+            placeholder={tr("Search holdings...")}
             className="w-full h-9 pl-9 pr-3 text-base sm:text-xs bg-card border border-border/60 rounded-[8px] focus:outline-none focus:border-foreground/30 font-sans text-foreground placeholder:text-muted-foreground/40"
           />
         </div>
@@ -3887,8 +3879,7 @@ export function PortfolioView({
                 ? "bg-foreground border-foreground text-background font-black"
                 : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
             )}
-          >
-            All ({assets.length})
+          >{tr("All (")}{assets.length})
           </button>
           {Object.entries(ASSET_TYPE_CONFIG).map(([typeKey, config]) => {
             const count = assets.filter((a) => a.asset_type === typeKey).length;
@@ -3904,7 +3895,7 @@ export function PortfolioView({
                     : "bg-card border-border/60 text-muted-foreground hover:border-border hover:text-foreground"
                 )}
               >
-                {config.label} ({count})
+                {tr(config.label)} ({count})
               </button>
             );
           })}
@@ -3927,16 +3918,14 @@ export function PortfolioView({
             }}
           >
             <SelectTrigger className="h-8 px-3">
-              <ArrowUpDown className="h-3.5 w-3.5" />
-              Sort
-            </SelectTrigger>
+              <ArrowUpDown className="h-3.5 w-3.5" />{tr("Sort")}</SelectTrigger>
             <SelectContent className="min-w-[240px]">
-              <SelectItem value="valuation_desc">Valuation (High to Low)</SelectItem>
-              <SelectItem value="valuation_asc">Valuation (Low to High)</SelectItem>
-              <SelectItem value="pnl_desc">Return % (High to Low)</SelectItem>
-              <SelectItem value="pnl_asc">Return % (Low to High)</SelectItem>
-              <SelectItem value="cost_desc">Invested Capital (High to Low)</SelectItem>
-              <SelectItem value="name_asc">Alphabetical (A - Z)</SelectItem>
+              <SelectItem value="valuation_desc">{tr("Valuation (High to Low)")}</SelectItem>
+              <SelectItem value="valuation_asc">{tr("Valuation (Low to High)")}</SelectItem>
+              <SelectItem value="pnl_desc">{tr("Return % (High to Low)")}</SelectItem>
+              <SelectItem value="pnl_asc">{tr("Return % (Low to High)")}</SelectItem>
+              <SelectItem value="cost_desc">{tr("Invested Capital (High to Low)")}</SelectItem>
+              <SelectItem value="name_asc">{tr("Alphabetical (A - Z)")}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -3951,20 +3940,18 @@ export function PortfolioView({
               } catch {}
             }}
             className="flex items-center gap-1.5 text-xs font-mono font-medium text-muted-foreground hover:text-foreground cursor-pointer select-none transition-colors py-1"
-            title={holdingsView === "broker" ? "Switch to compact summary list" : "Switch to 3-column broker view"}
+            title={holdingsView === "broker" ? tr("Switch to compact summary list") : tr("Switch to 3-column broker view")}
           >
             {holdingsView === "broker" ? <LayoutList className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />}
-            <span className="uppercase tracking-wider">Change View</span>
+            <span className="uppercase tracking-wider">{tr("Change View")}</span>
           </button>
         </div>
 
         <div className="flex items-center justify-between border-b border-border/40 pb-2 flex-wrap gap-2">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl md:text-2xl font-bold tracking-tighter uppercase font-sans">
-              Holdings
-            </h2>
+            <h2 className="text-xl md:text-2xl font-bold tracking-tighter uppercase font-sans">{tr("Holdings")}</h2>
             <span className="text-[10px] font-mono text-muted-foreground bg-secondary/40 px-2 py-0.5 rounded-[6px] border border-border/60 uppercase">
-              {filteredAssets.length} {filteredAssets.length === 1 ? "Asset" : "Assets"}
+              {filteredAssets.length} {filteredAssets.length === 1 ? tr("Asset") : tr("Assets")}
             </span>
           </div>
 
@@ -4014,7 +4001,7 @@ export function PortfolioView({
                               {asset.symbol || asset.asset_name}
                             </span>
                             <span className="inline-flex items-center justify-center text-[8.5px] font-mono leading-none px-2 py-0.5 rounded-[5px] bg-secondary/60 border border-border/80 text-muted-foreground uppercase shrink-0 font-bold tracking-wider">
-                              {asset.asset_type === "stock_etf" ? "STOCKS" : asset.asset_type.toUpperCase()}
+                              {asset.asset_type === "stock_etf" ? tr("STOCKS") : asset.asset_type.toUpperCase()}
                             </span>
                           </div>
                           <p className="text-[10.5px] font-mono text-muted-foreground mt-0.5 truncate">
@@ -4067,14 +4054,14 @@ export function PortfolioView({
                           <div className="grid grid-cols-[0.85fr_1.3fr_0.95fr] gap-2 pt-2.5 border-t border-border/30 text-xs font-mono">
                             {/* Col 1: Volume */}
                             <div className="min-w-0">
-                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">Volume</span>
+                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">{tr("Volume")}</span>
                               <p className="font-bold text-foreground truncate">{formatSmartQuantity(qty)}</p>
                               <p className="text-[9.5px] text-muted-foreground/80 truncate">@ <PrivacyValue>{currencySymbol}{formatSmartPrice(buyP)}</PrivacyValue></p>
                             </div>
 
                             {/* Col 2: Market Value */}
                             <div className="min-w-0">
-                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">Market Value</span>
+                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">{tr("Market Value")}</span>
                               <p className="font-bold text-foreground truncate">
                                 <PrivacyValue>{currencySymbol}{valuation > 0 && valuation < 0.01 ? formatSmartPrice(valuation) : format2Decimals(valuation)}</PrivacyValue>
                               </p>
@@ -4101,7 +4088,7 @@ export function PortfolioView({
 
                             {/* Col 3: Net Return */}
                             <div className="text-right min-w-0">
-                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">Net Return</span>
+                              <span className="technical-label text-[8.5px] text-muted-foreground uppercase block">{tr("Net Return")}</span>
                               <p className={cn("font-bold truncate num-tabular", pnl >= 0 ? "text-emerald-500" : "text-rose-500")}>
                                 <PrivacyValue>{pnl >= 0 ? "+" : "-"}{currencySymbol}{format2Decimals(Math.abs(pnl))}</PrivacyValue>
                               </p>
@@ -4141,7 +4128,7 @@ export function PortfolioView({
                             <div className="grid grid-cols-2 gap-3 text-[11px]">
                               {/* Row 1, Col 1: Buy Price */}
                               <div>
-                                <span className="technical-label text-[9px]">BUY PRICE:</span>{" "}
+                                <span className="technical-label text-[9px]">{tr("BUY PRICE:")}</span>{" "}
                                 <span className="text-foreground font-bold">
                                   <PrivacyValue>{currencySymbol}{formatSmartPrice(buyP)}</PrivacyValue>
                                 </span>
@@ -4150,7 +4137,7 @@ export function PortfolioView({
                               {/* Row 1, Col 2: Market Price Native (or Market Price Base if domestic) */}
                               <div>
                                 <span className="technical-label text-[9px]">
-                                  {isForeign ? `MARKET PRICE (${nativeCurr}):` : `MARKET PRICE (${userCurr}):`}
+                                  {isForeign ? tr("MARKET PRICE ({nativeCurr}):", { nativeCurr: nativeCurr }) : tr("MARKET PRICE ({userCurr}):", { userCurr: userCurr })}
                                 </span>{" "}
                                 <span className="text-foreground font-bold">
                                   <PrivacyValue>
@@ -4161,7 +4148,7 @@ export function PortfolioView({
 
                               {/* Row 2, Col 1: Cost Basis */}
                               <div>
-                                <span className="technical-label text-[9px]">COST BASIS:</span>{" "}
+                                <span className="technical-label text-[9px]">{tr("COST BASIS:")}</span>{" "}
                                 <span className="text-foreground font-bold">
                                   <PrivacyValue>{currencySymbol}{invested > 0 && invested < 0.01 ? formatSmartPrice(invested) : format2Decimals(invested)}</PrivacyValue>
                                 </span>
@@ -4170,7 +4157,7 @@ export function PortfolioView({
                               {/* Row 2, Col 2: Market Price Base (or Current Valuation if domestic) */}
                               <div>
                                 <span className="technical-label text-[9px]">
-                                  {isForeign ? `MARKET PRICE (${userCurr}):` : `CURRENT VALUATION:`}
+                                  {isForeign ? tr("MARKET PRICE ({userCurr}):", { userCurr: userCurr }) : tr("CURRENT VALUATION:")}
                                 </span>{" "}
                                 <span className="text-foreground font-bold">
                                   <PrivacyValue>
@@ -4183,7 +4170,7 @@ export function PortfolioView({
 
                               {/* Row 3, Col 1: 24H Market Move */}
                               <div>
-                                <span className="technical-label text-[9px]">24H MARKET MOVE:</span>{" "}
+                                <span className="technical-label text-[9px]">{tr("24H MARKET MOVE:")}</span>{" "}
                                 <span className={cn("font-bold font-mono", (meta.change24h || 0) >= 0 ? "text-emerald-500" : "text-rose-500")}>
                                   {(meta.change24h || 0) >= 0 ? "+" : ""}{meta.change24h !== undefined ? meta.change24h : 0}%
                                 </span>
@@ -4191,7 +4178,7 @@ export function PortfolioView({
 
                               {/* Row 3, Col 2: FX Impact Currency Amount (or Domestic status) */}
                               <div>
-                                <span className="technical-label text-[9px]">FX IMPACT (24H):</span>{" "}
+                                <span className="technical-label text-[9px]">{tr("FX IMPACT (24H):")}</span>{" "}
                                 {isForeign ? (
                                   <span className={cn("font-bold font-mono", fxImpactAmount >= 0 ? "text-emerald-500" : "text-rose-500")}>
                                     <PrivacyValue>
@@ -4203,8 +4190,7 @@ export function PortfolioView({
                                   </span>
                                 ) : (
                                   <span className="text-muted-foreground font-bold font-mono">
-                                    0.00 {currencySymbol} (DOMESTIC)
-                                  </span>
+                                    0.00 {currencySymbol}{tr(" (DOMESTIC)")}</span>
                                 )}
                               </div>
                             </div>
@@ -4221,8 +4207,7 @@ export function PortfolioView({
                             }}
                             className="h-8 rounded-[7px] font-mono text-[9px] uppercase tracking-widest border-border hover:bg-secondary cursor-pointer"
                           >
-                            <TrendingUp className="h-3 w-3 mr-1" /> Chart
-                          </Button>
+                            <TrendingUp className="h-3 w-3 mr-1" />{tr(" Chart")}</Button>
                           <Button
                             variant="outline"
                             size="sm"
@@ -4232,8 +4217,7 @@ export function PortfolioView({
                             }}
                             className="h-8 rounded-[7px] font-mono text-[9px] uppercase tracking-widest border-border hover:bg-secondary"
                           >
-                            <Edit2 className="h-3 w-3 mr-1" /> Edit
-                          </Button>
+                            <Edit2 className="h-3 w-3 mr-1" />{tr(" Edit")}</Button>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -4245,8 +4229,7 @@ export function PortfolioView({
                             disabled={deletingId === asset.id}
                             className="h-8 rounded-[7px] font-mono text-[9px] uppercase tracking-widest text-rose-500 hover:text-rose-400 hover:bg-rose-500/10"
                           >
-                            <Trash2 className="h-3 w-3 mr-1" /> Delete
-                          </Button>
+                            <Trash2 className="h-3 w-3 mr-1" />{tr(" Delete")}</Button>
                         </div>
                       </motion.div>
                     )}
@@ -4255,9 +4238,7 @@ export function PortfolioView({
               );
             })
           ) : (
-            <div className="p-8 text-center font-mono text-xs text-muted-foreground border border-dashed border-border">
-              NO TRANSACTIONS FOUND
-            </div>
+            <div className="p-8 text-center font-mono text-xs text-muted-foreground border border-dashed border-border">{tr("NO TRANSACTIONS FOUND")}</div>
           )}
         </div>
 
@@ -4315,11 +4296,9 @@ export function PortfolioView({
               >
                 <div>
                   <h3 className="text-xs uppercase tracking-widest font-mono font-bold">
-                    {editingAsset ? "EDIT POSITION" : "ADD POSITION"}
+                    {editingAsset ? tr("EDIT POSITION") : tr("ADD POSITION")}
                   </h3>
-                  <p className="text-[10px] text-muted-foreground font-sans mt-0.5">
-                    Select a popular asset below or configure a custom asset.
-                  </p>
+                  <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Select a popular asset below or configure a custom asset.")}</p>
                 </div>
                 <button
                   type="button"
@@ -4338,8 +4317,8 @@ export function PortfolioView({
                     <div className="flex items-center justify-between">
                       <span className="technical-label text-[9px]">
                         {presetSearch.trim().length >= 2
-                          ? "LIVE MARKET SEARCH RESULTS"
-                          : "SELECT ASSET (POPULAR PICKS)"}
+                          ? tr("LIVE MARKET SEARCH RESULTS")
+                          : tr("SELECT ASSET (POPULAR PICKS)")}
                       </span>
                       <button
                         type="button"
@@ -4350,9 +4329,7 @@ export function PortfolioView({
                             ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30 font-bold"
                             : "bg-foreground/[0.04] dark:bg-white/[0.04] text-muted-foreground hover:text-foreground border-border dark:border-white/[0.1]"
                         )}
-                      >
-                        + Custom Unlisted Asset
-                      </button>
+                      >{tr("+ Custom Unlisted Asset")}</button>
                     </div>
 
                     <div className="relative">
@@ -4362,7 +4339,7 @@ export function PortfolioView({
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
                       )}
                       <Input
-                        placeholder="SEARCH ANY STOCK, ETF, CRYPTO, OR COMMODITY..."
+                        placeholder={tr("SEARCH ANY STOCK, ETF, CRYPTO, OR COMMODITY...")}
                         value={presetSearch}
                         onChange={(e) => setPresetSearch(e.target.value)}
                         className="pl-9 pr-9 text-base sm:text-xs h-10 sm:h-9 rounded-[8px] border-border dark:border-white/[0.12] bg-foreground/[0.04] dark:bg-white/[0.04] uppercase"
@@ -4450,16 +4427,12 @@ export function PortfolioView({
                                   {isFetchingPrice ? (
                                     <div className="flex items-center gap-1 text-[9px] font-mono text-muted-foreground">
                                       <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                                      <span>PRICE...</span>
+                                      <span>{tr("PRICE...")}</span>
                                     </div>
                                   ) : isSelected ? (
-                                    <span className="text-[8px] font-mono text-emerald-500 font-bold uppercase">
-                                      ✓ SELECTED
-                                    </span>
+                                    <span className="text-[8px] font-mono text-emerald-500 font-bold uppercase">{tr("✓ SELECTED")}</span>
                                   ) : (
-                                    <span className="text-[9px] font-mono text-muted-foreground uppercase hover:text-foreground">
-                                      SELECT →
-                                    </span>
+                                    <span className="text-[9px] font-mono text-muted-foreground uppercase hover:text-foreground">{tr("SELECT →")}</span>
                                   )}
                                 </div>
                               </div>
@@ -4468,8 +4441,7 @@ export function PortfolioView({
                         ) : (
                           // No results matched
                           <div className="p-4 rounded-[10px] border border-dashed border-border dark:border-white/[0.14] bg-foreground/[0.02] dark:bg-white/[0.02] text-center space-y-2">
-                            <p className="text-[10px] text-muted-foreground uppercase font-mono">
-                              No live tickers found for &ldquo;{presetSearch.toUpperCase()}&rdquo;
+                            <p className="text-[10px] text-muted-foreground uppercase font-mono">{tr("No live tickers found for “")}{presetSearch.toUpperCase()}&rdquo;
                             </p>
                             <button
                               type="button"
@@ -4488,8 +4460,7 @@ export function PortfolioView({
                                 });
                               }}
                               className="text-[10px] font-mono uppercase px-3 py-1.5 rounded-[7px] bg-foreground/[0.06] dark:bg-white/[0.06] text-foreground hover:bg-white/[0.12] border border-border dark:border-white/[0.12] transition-colors cursor-pointer"
-                            >
-                              + Create Custom Asset &ldquo;{presetSearch.toUpperCase()}&rdquo;
+                            >{tr("+ Create Custom Asset “")}{presetSearch.toUpperCase()}&rdquo;
                             </button>
                           </div>
                         )
@@ -4531,9 +4502,7 @@ export function PortfolioView({
                                   €{formatSmartPrice(livePrice)}
                                 </p>
                                 {isSelected && (
-                                  <span className="text-[8px] font-mono text-emerald-500 font-bold uppercase">
-                                    ✓ SELECTED
-                                  </span>
+                                  <span className="text-[8px] font-mono text-emerald-500 font-bold uppercase">{tr("✓ SELECTED")}</span>
                                 )}
                               </div>
                             </div>
@@ -4550,9 +4519,9 @@ export function PortfolioView({
                   {(isCustomMode || editingAsset) && (
                     <div className="grid grid-cols-2 gap-3 border-b border-border dark:border-white/[0.08] pb-4">
                       <div className="space-y-1.5">
-                        <Label className="technical-label">Asset Name *</Label>
+                        <Label className="technical-label">{tr("Asset Name *")}</Label>
                         <Input
-                          placeholder="e.g. APPLE INC or BITCOIN"
+                          placeholder={tr("e.g. APPLE INC or BITCOIN")}
                           value={formData.asset_name}
                           onChange={(e) => setFormData({ ...formData, asset_name: e.target.value })}
                           className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
@@ -4561,9 +4530,9 @@ export function PortfolioView({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="technical-label">Ticker Symbol</Label>
+                        <Label className="technical-label">{tr("Ticker Symbol")}</Label>
                         <Input
-                          placeholder="AAPL, BTC"
+                          placeholder={tr("AAPL, BTC")}
                           value={formData.symbol}
                           onChange={(e) => setFormData({ ...formData, symbol: e.target.value.toUpperCase() })}
                           className="rounded-[8px] h-10 sm:h-9 text-base sm:text-xs uppercase font-mono bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
@@ -4575,7 +4544,7 @@ export function PortfolioView({
                   <div className="space-y-4">
                     {/* Price Input Mode Selector */}
                     <div className="flex items-center justify-between border-b border-border dark:border-white/[0.08] pb-2.5">
-                      <Label className="technical-label">Entry Mode</Label>
+                      <Label className="technical-label">{tr("Entry Mode")}</Label>
                       <div className="flex items-center gap-1 border border-border dark:border-white/[0.1] rounded-[8px] p-0.5 surface-well">
                         <button
                           type="button"
@@ -4586,9 +4555,7 @@ export function PortfolioView({
                             "px-2.5 py-1 rounded-[6px] text-[9px] font-mono font-bold uppercase transition-all select-none cursor-pointer",
                             priceInputMode === "unit" ? "bg-foreground text-background font-black shadow-sm" : "text-muted-foreground hover:text-foreground"
                           )}
-                        >
-                          Price per Share
-                        </button>
+                        >{tr("Price per Share")}</button>
                         <button
                           type="button"
                           onClick={() => {
@@ -4603,15 +4570,14 @@ export function PortfolioView({
                             "px-2.5 py-1 rounded-[6px] text-[9px] font-mono font-bold uppercase transition-all select-none cursor-pointer",
                             priceInputMode === "total" ? "bg-foreground text-background font-black shadow-sm" : "text-muted-foreground hover:text-foreground"
                           )}
-                        >
-                          Total Invested ({currencySymbol})
+                        >{tr("Total Invested (")}{currencySymbol})
                         </button>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label className="technical-label">Quantity *</Label>
+                        <Label className="technical-label">{tr("Quantity *")}</Label>
                         <Input
                           type="number"
                           step="any"
@@ -4640,7 +4606,7 @@ export function PortfolioView({
 
                       {priceInputMode === "unit" ? (
                         <div className="space-y-1.5">
-                          <Label className="technical-label">Buy Price ({currencySymbol}) *</Label>
+                          <Label className="technical-label">{tr("Buy Price (")}{currencySymbol}) *</Label>
                           <Input
                             type="number"
                             step="any"
@@ -4661,7 +4627,7 @@ export function PortfolioView({
                         </div>
                       ) : (
                         <div className="space-y-1.5">
-                          <Label className="technical-label">Total Spent ({currencySymbol}) *</Label>
+                          <Label className="technical-label">{tr("Total Spent (")}{currencySymbol}) *</Label>
                           <Input
                             type="number"
                             step="any"
@@ -4687,7 +4653,7 @@ export function PortfolioView({
                     {/* Dynamic Calculation Helper Banner */}
                     <div className="p-3 surface-instrument rounded-[8px] text-[10px] font-mono flex items-center justify-between">
                       <span className="text-muted-foreground">
-                        {priceInputMode === "total" ? "Calculated Share Price:" : "Total Position Cost:"}
+                        {priceInputMode === "total" ? tr("Calculated Share Price:") : tr("Total Position Cost:")}
                       </span>
                       <span className="font-bold text-foreground num-tabular">
                         {priceInputMode === "total"
@@ -4702,7 +4668,7 @@ export function PortfolioView({
 
                     {/* Quick Quantity Step Buttons */}
                     <div className="space-y-2 pt-1.5">
-                      <Label className="technical-label block">Quick Quantity Adjust</Label>
+                      <Label className="technical-label block">{tr("Quick Quantity Adjust")}</Label>
                       <div className="grid grid-cols-6 gap-1.5">
                         {[-5, -2, -1, 1, 2, 5].map((delta) => (
                           <button
@@ -4727,9 +4693,7 @@ export function PortfolioView({
                   variant="outline"
                   onClick={() => setIsAddModalOpen(false)}
                   className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] cursor-pointer"
-                >
-                  CANCEL
-                </Button>
+                >{tr("CANCEL")}</Button>
                 <Button
                   type="submit"
                   form="portfolio-asset-form"
@@ -4744,7 +4708,7 @@ export function PortfolioView({
                   disabled={formSubmitting}
                   className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest font-bold bg-foreground text-background hover:bg-foreground/90 cursor-pointer active:scale-95 transition-all"
                 >
-                  {formSubmitting ? "SAVING..." : editingAsset ? "SAVE CHANGES" : "ADD POSITION"}
+                  {formSubmitting ? tr("SAVING...") : editingAsset ? tr("SAVE CHANGES") : tr("ADD POSITION")}
                 </Button>
               </div>
             </motion.div>
@@ -4800,12 +4764,8 @@ export function PortfolioView({
                 >
                   <div>
                     <h3 className="text-xs uppercase tracking-widest font-mono font-bold flex items-center gap-2">
-                      <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
-                      INVESTED CAPITAL OVERRIDE
-                    </h3>
-                    <p className="text-[10px] text-muted-foreground font-sans mt-0.5">
-                      Set lifetime net deposited cash to track true portfolio P&L
-                    </p>
+                      <Wallet className="h-3.5 w-3.5 text-muted-foreground" />{tr("INVESTED CAPITAL OVERRIDE")}</h3>
+                    <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Set lifetime net deposited cash to track true portfolio P&L")}</p>
                   </div>
                   <button
                     type="button"
@@ -4820,17 +4780,12 @@ export function PortfolioView({
                 <div className="p-5 space-y-4 overflow-y-auto overscroll-contain">
                   <div className="p-3.5 surface-instrument rounded-[10px] text-muted-foreground space-y-1">
                     <div className="text-[10px] uppercase font-mono font-bold text-foreground flex items-center gap-1.5">
-                      <Info className="h-3.5 w-3.5 text-muted-foreground" />
-                      HOW IT WORKS
-                    </div>
-                    <p className="text-[11px] leading-relaxed font-sans text-muted-foreground">
-                      Auto-calculation only tracks current active positions ({formatCurrency(metrics.calculatedInvested)}). If you deposited a specific total (like {currencySymbol}150) or have gifted shares, set your exact deposit here to track true P&L.
-                    </p>
+                      <Info className="h-3.5 w-3.5 text-muted-foreground" />{tr("HOW IT WORKS")}</div>
+                    <p className="text-[11px] leading-relaxed font-sans text-muted-foreground">{tr("Auto-calculation only tracks current active positions (")}{formatCurrency(metrics.calculatedInvested)}{tr("). If you deposited a specific total (like ")}{currencySymbol}{tr("150) or have gifted shares, set your exact deposit here to track true P&L.")}</p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">
-                      LIFETIME NET DEPOSITED CASH ({currencySymbol})
+                    <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">{tr("LIFETIME NET DEPOSITED CASH (")}{currencySymbol})
                     </Label>
                     <div className="relative">
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-muted-foreground font-bold">
@@ -4854,8 +4809,7 @@ export function PortfolioView({
                       type="button"
                       onClick={() => setInvestedInputStr(metrics.calculatedInvested.toFixed(2))}
                       className="px-3 py-1.5 rounded-[7px] text-[9.5px] font-mono uppercase border border-border dark:border-white/[0.1] bg-foreground/[0.04] dark:bg-white/[0.04] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-muted-foreground hover:text-foreground shrink-0 select-none active:scale-95"
-                    >
-                      Use Calculated: {formatCurrency(metrics.calculatedInvested)}
+                    >{tr("Use Calculated: ")}{formatCurrency(metrics.calculatedInvested)}
                     </button>
                     {[100, 500, 1000].map((delta) => (
                       <button
@@ -4876,27 +4830,25 @@ export function PortfolioView({
                   {/* Real-Time Preview */}
                   {investedInputStr.trim() !== "" && !isNaN(parseFloat(investedInputStr)) && (
                     <div className="p-3.5 rounded-[10px] surface-instrument space-y-2 font-mono">
-                      <span className="text-[9px] uppercase tracking-widest text-muted-foreground block border-b border-border dark:border-white/[0.08] pb-1.5">
-                        P&L IMPACT PREVIEW
-                      </span>
+                      <span className="text-[9px] uppercase tracking-widest text-muted-foreground block border-b border-border dark:border-white/[0.08] pb-1.5">{tr("P&L IMPACT PREVIEW")}</span>
                       <div className="grid grid-cols-2 gap-2.5 text-xs">
                         <div>
-                          <span className="text-[9px] text-muted-foreground block">PORTFOLIO VALUE</span>
+                          <span className="text-[9px] text-muted-foreground block">{tr("PORTFOLIO VALUE")}</span>
                           <span className="font-bold text-foreground num-tabular">{formatCurrency(metrics.totalValuation)}</span>
                         </div>
                         <div>
-                          <span className="text-[9px] text-muted-foreground block">INVESTED CAPITAL</span>
+                          <span className="text-[9px] text-muted-foreground block">{tr("INVESTED CAPITAL")}</span>
                           <span className="font-bold text-foreground num-tabular">{formatCurrency(parseFloat(investedInputStr) || 0)}</span>
                         </div>
                         <div>
-                          <span className="text-[9px] text-muted-foreground block">NET GAIN / LOSS</span>
+                          <span className="text-[9px] text-muted-foreground block">{tr("NET GAIN / LOSS")}</span>
                           <span className={cn("font-bold num-tabular", (metrics.totalValuation - (parseFloat(investedInputStr) || 0)) >= 0 ? "text-emerald-500" : "text-rose-500")}>
                             {(metrics.totalValuation - (parseFloat(investedInputStr) || 0)) >= 0 ? "+" : ""}
                             {formatCurrency(metrics.totalValuation - (parseFloat(investedInputStr) || 0))}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[9px] text-muted-foreground block">ALL-TIME RETURN</span>
+                          <span className="text-[9px] text-muted-foreground block">{tr("ALL-TIME RETURN")}</span>
                           <span className={cn("font-bold num-tabular", (metrics.totalValuation - (parseFloat(investedInputStr) || 0)) >= 0 ? "text-emerald-500" : "text-rose-500")}>
                             {(parseFloat(investedInputStr) || 0) > 0 
                               ? `${((metrics.totalValuation - (parseFloat(investedInputStr) || 0)) / (parseFloat(investedInputStr) || 1) * 100).toFixed(2)}%`
@@ -4917,33 +4869,27 @@ export function PortfolioView({
                       onClick={() => handleSaveCustomInvested(null)}
                       className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] cursor-pointer flex items-center justify-center gap-1.5 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
                     >
-                      <RotateCcw className="h-3 w-3" />
-                      RESET TO AUTO
-                    </Button>
+                      <RotateCcw className="h-3 w-3" />{tr("RESET TO AUTO")}</Button>
                   ) : (
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => setIsInvestedDrawerOpen(false)}
                       className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] cursor-pointer"
-                    >
-                      CANCEL
-                    </Button>
+                    >{tr("CANCEL")}</Button>
                   )}
                   <Button
                     type="button"
                     onClick={() => {
                       const num = parseFloat(investedInputStr);
                       if (isNaN(num) || num < 0) {
-                        toast.error("Please enter a valid positive number for invested capital.");
+                        toast.error(tr("Please enter a valid positive number for invested capital."));
                         return;
                       }
                       handleSaveCustomInvested(num);
                     }}
                     className="w-full rounded-[8px] h-11 font-mono text-[10px] uppercase tracking-widest font-bold bg-foreground text-background hover:bg-foreground/90 cursor-pointer active:scale-95 transition-all"
-                  >
-                    SAVE CAPITAL
-                  </Button>
+                  >{tr("SAVE CAPITAL")}</Button>
                 </div>
               </motion.div>
             </motion.div>
@@ -4957,26 +4903,19 @@ export function PortfolioView({
         <DialogContent className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-6 font-mono text-xs w-[92vw] max-w-sm shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
           <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-4 mb-4">
             <DialogTitle className="text-xs uppercase tracking-widest font-mono flex items-center gap-2 text-destructive pr-8">
-              <AlertTriangle className="h-4 w-4" /> Deletion Warning
-            </DialogTitle>
-            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground mt-1">
-              Confirm permanent database removal
-            </DialogDescription>
+              <AlertTriangle className="h-4 w-4" />{tr(" Deletion Warning")}</DialogTitle>
+            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground mt-1">{tr("Confirm permanent database removal")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
-            <p className="text-[11px] leading-relaxed text-muted-foreground uppercase">
-              Are you sure you want to permanently delete this asset position? This action is irreversible and will update portfolio valuations.
-            </p>
+            <p className="text-[11px] leading-relaxed text-muted-foreground uppercase">{tr("Are you sure you want to permanently delete this asset position? This action is irreversible and will update portfolio valuations.")}</p>
 
             <div className="flex gap-2.5 pt-2">
               <Button
                 variant="outline"
                 onClick={() => setDeleteConfirmOpen(false)}
                 className="flex-1 rounded-[8px] h-10 font-mono text-[10px] uppercase tracking-widest font-bold border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
-              >
-                Cancel
-              </Button>
+              >{tr("Cancel")}</Button>
               <Button
                 onClick={() => {
                   if (deleteTargetId) {
@@ -4987,9 +4926,7 @@ export function PortfolioView({
                   }
                 }}
                 className="flex-1 rounded-[8px] h-10 font-mono text-[10px] uppercase tracking-widest font-bold bg-destructive text-white hover:bg-destructive/85 transition-colors cursor-pointer"
-              >
-                Confirm Delete
-              </Button>
+              >{tr("Confirm Delete")}</Button>
             </div>
           </div>
         </DialogContent>
@@ -5013,7 +4950,7 @@ export function PortfolioView({
       type="button"
       onClick={handleOpenAddModal}
       className="fixed bottom-[calc(6.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] md:bottom-8 right-4 md:right-8 z-[99985] h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
-      aria-label="Add asset manual entry"
+      aria-label={tr("Add asset manual entry")}
     >
       <Plus className="h-6 w-6 stroke-[3]" />
     </button>

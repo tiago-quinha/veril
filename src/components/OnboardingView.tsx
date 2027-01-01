@@ -33,6 +33,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core"
 import { trackJourneyEvent } from "@/components/VercelAnalyticsTracker"
 import { DEFAULT_CATEGORIES } from "@/lib/default-categories"
 import { PRESET_BANK_APPS } from "@/lib/banking-apps-registry"
+import { t as tr } from "@/lib/i18n"
 
 const DEFAULT_HABIT_RULES = [
   { category: "Food", keywords: ["Supermarket", "Grocery", "Market", "Restaurant", "Cafe", "Coffee"] },
@@ -234,7 +235,7 @@ export function OnboardingView() {
     e.preventDefault()
     const parsedBal = parseFloat(currentBalance.replace(",", "."))
     if (isNaN(parsedBal)) {
-      toast.error("Enter your current account balance to calibrate today's curve.")
+      toast.error(tr("Enter your current account balance to calibrate today's curve."))
       return
     }
 
@@ -288,7 +289,7 @@ export function OnboardingView() {
 
   const handleEnableAndroidCapture = async () => {
     if (!Capacitor.isNativePlatform()) {
-      toast.info("Auto-capture runs natively on the Android app.")
+      toast.info(tr("Auto-capture runs natively on the Android app."))
       return
     }
     const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
@@ -298,14 +299,14 @@ export function OnboardingView() {
       if (targetId) await syncDeviceContext(targetId)
       const perm = await BankSync?.isNotificationAccessGranted()
       if (!perm?.granted) {
-        toast.info("Enable notification access for Veril, then return here.")
+        toast.info(tr("Enable notification access for Veril, then return here."))
         await BankSync?.openNotificationAccessSettings()
       } else {
         setNotifGranted(true)
-        toast.success("Auto-capture active! New bank alerts will log automatically.")
+        toast.success(tr("Auto-capture active! New bank alerts will log automatically."))
       }
     } catch {
-      toast.error("Could not open Android notification settings.")
+      toast.error(tr("Could not open Android notification settings."))
     }
   }
 
@@ -345,16 +346,16 @@ export function OnboardingView() {
 
   const handleCopyWebhook = async () => {
     if (!syncToken) {
-      toast.error("Your private link is not ready yet. Try again in a moment.")
+      toast.error(tr("Your private link is not ready yet. Try again in a moment."))
       return
     }
     try {
       await navigator.clipboard.writeText(webhookUrl)
       setCopiedWebhook(true)
-      toast.success("Private Veril sync link copied")
+      toast.success(tr("Private Veril sync link copied"))
       setTimeout(() => setCopiedWebhook(false), 2000)
     } catch {
-      toast.error("Could not copy link")
+      toast.error(tr("Could not copy link"))
     }
   }
 
@@ -371,23 +372,22 @@ export function OnboardingView() {
                 className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span>Back</span>
+                <span>{tr("Back")}</span>
               </button>
               <div className="h-3.5 w-px bg-border/60" />
               <div className="flex items-center gap-1.5">
                 <VerilLogo size={18} variant="blade" />
-                <span className="font-black text-xs tracking-wider uppercase text-foreground">VERIL</span>
+                <span className="font-black text-xs tracking-wider uppercase text-foreground">{tr("VERIL")}</span>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-2">
               <VerilLogo size={20} variant="blade" />
-              <span className="font-black text-xs tracking-wider uppercase text-foreground">VERIL</span>
+              <span className="font-black text-xs tracking-wider uppercase text-foreground">{tr("VERIL")}</span>
             </div>
           )}
 
-          <div className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider">
-            Step {step} / 2
+          <div className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider">{tr("Step ")}{step} / 2
           </div>
         </div>
 
@@ -423,21 +423,15 @@ export function OnboardingView() {
                 <div className="space-y-1.5 pt-1">
                   <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
                     <ShieldCheck className="h-3.5 w-3.5 text-foreground/70" />
-                    <span>Start fresh from today · Zero bank passwords</span>
+                    <span>{tr("Start fresh from today · Zero bank passwords")}</span>
                   </div>
-                  <h1 className="text-[clamp(1.6rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05]">
-                    Know what you can spend today.
-                  </h1>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                    One clear daily number across all your accounts. Enter your current balance and payday schedule to calibrate in 30 seconds.
-                  </p>
+                  <h1 className="text-[clamp(1.6rem,6.5vw,2.15rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.05]">{tr("Know what you can spend today.")}</h1>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{tr("One clear daily number across all your accounts. Enter your current balance and payday schedule to calibrate in 30 seconds.")}</p>
                 </div>
 
                 {/* Primary Input: Current Account Balance */}
                 <div className="space-y-2">
-                  <Label htmlFor="current-balance" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-                    Current Account Balance
-                  </Label>
+                  <Label htmlFor="current-balance" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{tr("Current Account Balance")}</Label>
                   <div className="relative flex items-center">
                     <span className="absolute left-4 font-mono text-xl font-bold text-muted-foreground pointer-events-none">
                       {currencySymbol}
@@ -459,9 +453,7 @@ export function OnboardingView() {
 
                 {/* Payday Cadence */}
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-                    Paycheck Cycle
-                  </Label>
+                  <Label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{tr("Paycheck Cycle")}</Label>
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       { id: "monthly" as const, label: "Monthly", sub: "Payday to payday", icon: CalendarDays },
@@ -484,8 +476,8 @@ export function OnboardingView() {
                         >
                           <opt.icon className="h-4 w-4 shrink-0" />
                           <div className="min-w-0">
-                            <div className="text-xs font-bold leading-tight">{opt.label}</div>
-                            <div className="text-[10px] opacity-70 truncate">{opt.sub}</div>
+                            <div className="text-xs font-bold leading-tight">{tr(opt.label)}</div>
+                            <div className="text-[10px] opacity-70 truncate">{tr(opt.sub)}</div>
                           </div>
                         </button>
                       )
@@ -496,31 +488,25 @@ export function OnboardingView() {
                 {/* Salary keyword: new cycles start on the transaction that contains it */}
                 {paycheckFrequency !== "calendar" && (
                   <div className="space-y-1.5">
-                    <Label htmlFor="salary-keyword" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-                      Salary Keyword
-                    </Label>
+                    <Label htmlFor="salary-keyword" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{tr("Salary Keyword")}</Label>
                     <Input
                       id="salary-keyword"
                       required
                       maxLength={40}
-                      placeholder="e.g. ORDENADO or your employer's name"
+                      placeholder={tr("e.g. ORDENADO or your employer's name")}
                       value={salaryKeyword}
                       onChange={(e) => setSalaryKeyword(e.target.value)}
                       className="h-11 px-3.5 text-sm font-mono font-semibold rounded-[10px] surface-instrument border-border/70"
                     />
-                    <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
-                      A word from the description of your salary in the bank. Each time it shows up, a new cycle starts.
-                    </p>
+                    <p className="text-[10px] text-muted-foreground/70 leading-relaxed">{tr("A word from the description of your salary in the bank. Each time it shows up, a new cycle starts.")}</p>
                   </div>
                 )}
 
                 {/* Optional Monthly Spend Target */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="target-spend" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-                      Monthly Spend Target
-                    </Label>
-                    <span className="text-[9px] font-mono uppercase text-muted-foreground/60">Optional</span>
+                    <Label htmlFor="target-spend" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{tr("Monthly Spend Target")}</Label>
+                    <span className="text-[9px] font-mono uppercase text-muted-foreground/60">{tr("Optional")}</span>
                   </div>
                   <div className="relative flex items-center">
                     <span className="absolute left-3.5 font-mono text-sm font-bold text-muted-foreground pointer-events-none">
@@ -545,7 +531,7 @@ export function OnboardingView() {
                   type="submit"
                   className="w-full h-12 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <span>Continue</span>
+                  <span>{tr("Continue")}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -563,12 +549,8 @@ export function OnboardingView() {
             >
               <div className="flex-1 flex flex-col min-h-0 space-y-3">
                 <div className="space-y-1 shrink-0 pt-1">
-                  <h1 className="text-[clamp(1.45rem,6vw,1.95rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.08]">
-                    Auto-track new spending.
-                  </h1>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Optional — capture future card payments automatically with zero bank logins, or skip and log manually anytime.
-                  </p>
+                  <h1 className="text-[clamp(1.45rem,6vw,1.95rem)] font-extrabold tracking-tighter uppercase text-foreground leading-[1.08]">{tr("Auto-track new spending.")}</h1>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{tr("Optional — capture future card payments automatically with zero bank logins, or skip and log manually anytime.")}</p>
                 </div>
 
                 {/* OS Selector */}
@@ -584,7 +566,7 @@ export function OnboardingView() {
                     )}
                   >
                     <Smartphone className="h-3.5 w-3.5" />
-                    <span>Android Auto</span>
+                    <span>{tr("Android Auto")}</span>
                   </button>
                   <button
                     type="button"
@@ -597,7 +579,7 @@ export function OnboardingView() {
                     )}
                   >
                     <Apple className="h-3.5 w-3.5" />
-                    <span>Apple Pay</span>
+                    <span>{tr("Apple Pay")}</span>
                   </button>
                 </div>
 
@@ -608,16 +590,14 @@ export function OnboardingView() {
                       <Input
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search your bank apps (Revolut, MB WAY, Santander...)"
+                        placeholder={tr("Search your bank apps (Revolut, MB WAY, Santander...)")}
                         className="h-9 pl-8 text-xs rounded-lg bg-card/70 border-border/70"
                       />
                     </div>
 
                     <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5 min-h-0">
                       {isLoadingNativeApps ? (
-                        <div className="p-4 text-center text-xs font-mono text-muted-foreground">
-                          Scanning installed banking apps...
-                        </div>
+                        <div className="p-4 text-center text-xs font-mono text-muted-foreground">{tr("Scanning installed banking apps...")}</div>
                       ) : (
                         displayBanks.map((bank) => {
                           const isSelected =
@@ -662,13 +642,9 @@ export function OnboardingView() {
                         <BellRing className="h-3.5 w-3.5 text-foreground/80 mt-0.5 shrink-0" />
                         <p className="text-[10.5px] text-muted-foreground leading-snug">
                           {notifGranted ? (
-                            <span className="text-emerald-500 font-semibold">
-                              Auto-capture is active. New bank notifications will log automatically.
-                            </span>
+                            <span className="text-emerald-500 font-semibold">{tr("Auto-capture is active. New bank notifications will log automatically.")}</span>
                           ) : (
-                            <>
-                              Tap <strong className="text-foreground">Enable Auto-Capture</strong> below, toggle <strong className="text-foreground">Veril</strong> ON, then come right back. Veril only reads alerts from the banking apps you select and sends purchase alerts to your account. No bank passwords.
-                            </>
+                            <>{tr("Tap ")}<strong className="text-foreground">{tr("Enable Auto-Capture")}</strong>{tr(" below, toggle ")}<strong className="text-foreground">{tr("Veril")}</strong>{tr(" ON, then come right back. Veril only reads alerts from the banking apps you select and sends purchase alerts to your account. No bank passwords.")}</>
                           )}
                         </p>
                       </div>
@@ -679,18 +655,14 @@ export function OnboardingView() {
                     <div className="p-3.5 rounded-xl bg-card/60 border border-border/70 space-y-2.5">
                       <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                         <Wallet className="h-4 w-4" />
-                        <span>30-Second Apple Pay Setup (Once Forever)</span>
+                        <span>{tr("30-Second Apple Pay Setup (Once Forever)")}</span>
                       </div>
                       <ol className="space-y-2 text-[11px] text-muted-foreground leading-relaxed list-decimal list-inside">
-                        <li>
-                          Tap <strong className="text-foreground">Copy Sync Link</strong> below.
+                        <li>{tr("Tap ")}<strong className="text-foreground">{tr("Copy Sync Link")}</strong> below.
                         </li>
-                        <li>
-                          Open <strong className="text-foreground">Shortcuts → Automation → + → Transaction</strong> and pick <strong className="text-foreground">Run Immediately</strong>.
+                        <li>{tr("Open ")}<strong className="text-foreground">{tr("Shortcuts → Automation → + → Transaction")}</strong>{tr(" and pick ")}<strong className="text-foreground">{tr("Run Immediately")}</strong>.
                         </li>
-                        <li>
-                          Add <strong className="text-foreground">Get Contents of URL</strong> (POST → paste link → Body: Shortcut Input). Every tap-to-pay logs instantly with exact store &amp; amount.
-                        </li>
+                        <li>{tr("Add ")}<strong className="text-foreground">{tr("Get Contents of URL")}</strong>{tr(" (POST → paste link → Body: Shortcut Input). Every tap-to-pay logs instantly with exact store & amount.")}</li>
                       </ol>
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <Button
@@ -700,7 +672,7 @@ export function OnboardingView() {
                           className="h-9 rounded-lg text-[10px] font-mono uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"
                         >
                           {copiedWebhook ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                          <span>{copiedWebhook ? "Copied" : "Copy Sync Link"}</span>
+                          <span>{copiedWebhook ? tr("Copied") : tr("Copy Sync Link")}</span>
                         </Button>
                         <Button
                           type="button"
@@ -711,7 +683,7 @@ export function OnboardingView() {
                           className="h-9 rounded-lg text-[10px] font-mono uppercase font-bold cursor-pointer flex items-center justify-center gap-1.5"
                         >
                           <Apple className="h-3.5 w-3.5" />
-                          <span>Open Shortcuts</span>
+                          <span>{tr("Open Shortcuts")}</span>
                         </Button>
                       </div>
                     </div>
@@ -729,7 +701,7 @@ export function OnboardingView() {
                       className="w-full h-12 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2"
                     >
                       <BellRing className="h-4 w-4" />
-                      <span>Enable Auto-Capture ({selectedBankApps.length})</span>
+                      <span>{tr("Enable Auto-Capture (")}{selectedBankApps.length})</span>
                     </Button>
                     <button
                       type="button"
@@ -737,7 +709,7 @@ export function OnboardingView() {
                       onClick={handleFinishOnboarding}
                       className="w-full py-1.5 text-center text-[11px] font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                     >
-                      {isFinishing ? "Calibrating..." : "Skip for now — launch dashboard →"}
+                      {isFinishing ? tr("Calibrating...") : tr("Skip for now — launch dashboard →")}
                     </button>
                   </>
                 ) : (
@@ -748,12 +720,10 @@ export function OnboardingView() {
                       onClick={handleFinishOnboarding}
                       className="w-full h-12 rounded-xl bg-foreground text-background hover:bg-foreground/90 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2"
                     >
-                      <span>{isFinishing ? "Calibrating..." : "Launch My Dashboard"}</span>
+                      <span>{isFinishing ? tr("Calibrating...") : tr("Launch My Dashboard")}</span>
                       <ArrowRight className="h-4 w-4" />
                     </Button>
-                    <p className="text-center text-[10px] font-mono text-muted-foreground/70">
-                      Past bank statements are 100% optional — import anytime in Ledger → Ingest.
-                    </p>
+                    <p className="text-center text-[10px] font-mono text-muted-foreground/70">{tr("Past bank statements are 100% optional — import anytime in Ledger → Ingest.")}</p>
                   </>
                 )}
               </div>

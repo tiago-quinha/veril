@@ -1,0 +1,32 @@
+import ptPT from "@/locales/pt-PT.json"
+
+/** The app is Portuguese first; English is what the code is written in. */
+export const DEFAULT_LOCALE = "pt-PT"
+
+let current = DEFAULT_LOCALE
+
+export function getLocale() {
+  return current
+}
+
+export function setLocale(locale: string | null | undefined) {
+  current = locale || DEFAULT_LOCALE
+}
+
+type Vars = Record<string, unknown>
+
+export function translate(locale: string, text: string, vars?: Vars, dictionary: Record<string, string> = ptPT) {
+  if (typeof text !== "string") return text
+  const key = text.trim()
+  const found = locale.startsWith("pt") ? dictionary[key] : undefined
+  const out = found === undefined ? text : text.replace(key, () => found)
+  if (!vars) return out
+  return out.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? String(vars[name] ?? "") : all))
+}
+
+/** The sentence in the person's language. Call it while rendering, not at module load. */
+export function t(text: string, vars?: Vars): string
+export function t<T>(text: T, vars?: Vars): T
+export function t(text: string, vars?: Vars) {
+  return translate(current, text, vars)
+}

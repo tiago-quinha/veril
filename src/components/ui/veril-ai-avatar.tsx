@@ -2,6 +2,7 @@
 
 import React from "react"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 interface VerilAIAvatarProps {
   size?: "xs" | "sm" | "md" | "lg" | "xl"
@@ -58,7 +59,7 @@ export function VerilAIAvatar({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/images/veril-ai-avatar.png"
-          alt="Veril AI"
+          alt={tr("Veril AI")}
           draggable={false}
           className="h-full w-full object-cover select-none pointer-events-none"
         />

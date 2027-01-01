@@ -5,6 +5,7 @@ import { useSystem } from "@/lib/SystemContext"
 import { cn } from "@/lib/utils"
 import { motion, AnimatePresence } from "framer-motion"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
+import { t as tr } from "@/lib/i18n"
 
 interface PrivacyValueProps {
   children: React.ReactNode
@@ -73,7 +74,7 @@ export function PrivacyValue({ children, className }: PrivacyValueProps) {
       onMouseEnter={() => isPrivacyMode && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onClick={handleTapPeek}
-      title={isPrivacyMode ? (showValue ? "Tap to conceal" : "Tap to peek") : undefined}
+      title={isPrivacyMode ? (showValue ? tr("Tap to conceal") : tr("Tap to peek")) : undefined}
     >
       <span
         className={cn(

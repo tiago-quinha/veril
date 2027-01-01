@@ -9,6 +9,7 @@ import { useSystem } from "@/lib/SystemContext"
 import { parseFlexibleAmount } from "@/lib/csv-bank-parser"
 import { snapshotFor } from "@/lib/balance"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 const field = "w-full h-11 px-3 rounded-[7px] surface-well border border-border text-base text-foreground outline-none focus:border-foreground/50"
 const primary = "w-full h-11 rounded-[7px] bg-foreground text-background text-sm font-bold disabled:opacity-50 cursor-pointer"
@@ -63,14 +64,14 @@ export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTra
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     const value = Math.abs(parseFlexibleAmount(amount) ?? 0)
-    if (!value) return toast.error("Type an amount above zero.")
+    if (!value) return toast.error(tr("Type an amount above zero."))
     setBusy(true)
     const { error } = await supabase
       .from("tracker_expense")
       .update({ merchant: name.trim(), amount: income ? value : -value })
       .eq("id", tx.id)
     setBusy(false)
-    if (error) return toast.error("Could not save the change.")
+    if (error) return toast.error(tr("Could not save the change."))
     done("Saved.")
   }
 
@@ -79,14 +80,14 @@ export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTra
     setBusy(true)
     const { error } = await supabase.from("tracker_expense").delete().eq("id", tx.id)
     setBusy(false)
-    if (error) return toast.error("Could not delete it.")
+    if (error) return toast.error(tr("Could not delete it."))
     done("Deleted.")
   }
 
   return (
-    <Sheet title="Edit transaction" onClose={onClose}>
+    <Sheet title={tr("Edit transaction")} onClose={onClose}>
       <form onSubmit={save} className="space-y-3">
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Type">
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label={tr("Type")}>
           {[false, true].map((isIncome) => (
             <button
               key={String(isIncome)}
@@ -95,21 +96,21 @@ export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTra
               onClick={() => setIncome(isIncome)}
               className={cn("h-9 rounded-[7px] border text-xs font-bold cursor-pointer", income === isIncome ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground")}
             >
-              {isIncome ? "Money in" : "Money out"}
+              {isIncome ? tr("Money in") : tr("Money out")}
             </button>
           ))}
         </div>
         <label className="block space-y-1">
-          <span className="text-xs text-muted-foreground">Amount ({currencySymbol})</span>
+          <span className="text-xs text-muted-foreground">{tr("Amount (")}{currencySymbol})</span>
           <input className={field} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs text-muted-foreground">Name</span>
+          <span className="text-xs text-muted-foreground">{tr("Name")}</span>
           <input className={field} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <button type="submit" disabled={busy} className={primary}>Save</button>
+        <button type="submit" disabled={busy} className={primary}>{tr("Save")}</button>
         <button type="button" disabled={busy} onClick={remove} className="w-full h-11 rounded-[7px] border border-destructive/30 text-destructive text-sm font-semibold cursor-pointer">
-          {confirmDelete ? "Tap again to delete" : "Delete transaction"}
+          {confirmDelete ? tr("Tap again to delete") : tr("Delete transaction")}
         </button>
       </form>
     </Sheet>
@@ -124,28 +125,28 @@ export function SetBalanceSheet({ txs, onClose, onSaved }: { txs: { amount: numb
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     const value = parseFlexibleAmount(amount)
-    if (value === null || !user) return toast.error("Type what is in the account now.")
+    if (value === null || !user) return toast.error(tr("Type what is in the account now."))
     setBusy(true)
     const { error } = await supabase
       .from("account_balance")
       .upsert({ ...snapshotFor(value, txs), user_id: user.id }, { onConflict: "user_id,date" })
     setBusy(false)
-    if (error) return toast.error("Could not save the balance.")
-    toast.success("Balance updated.")
+    if (error) return toast.error(tr("Could not save the balance."))
+    toast.success(tr("Balance updated."))
     announce()
     onSaved()
     onClose()
   }
 
   return (
-    <Sheet title="Correct the balance" onClose={onClose}>
+    <Sheet title={tr("Correct the balance")} onClose={onClose}>
       <form onSubmit={save} className="space-y-3">
         <label className="block space-y-1">
-          <span className="text-xs text-muted-foreground">What is in your account right now ({currencySymbol})</span>
+          <span className="text-xs text-muted-foreground">{tr("What is in your account right now (")}{currencySymbol})</span>
           <input autoFocus className={field} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
-        <p className="text-xs text-muted-foreground">Your transactions stay as they are. The balance counts from this figure.</p>
-        <button type="submit" disabled={busy} className={primary}>Save balance</button>
+        <p className="text-xs text-muted-foreground">{tr("Your transactions stay as they are. The balance counts from this figure.")}</p>
+        <button type="submit" disabled={busy} className={primary}>{tr("Save balance")}</button>
       </form>
     </Sheet>
   )

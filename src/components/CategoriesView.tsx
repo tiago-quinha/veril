@@ -57,6 +57,7 @@ import {
   ResponsiveContainer, 
   ReferenceLine 
 } from "recharts"
+import { t as tr, getLocale } from "@/lib/i18n"
 
 interface Category {
   id: number
@@ -132,7 +133,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newCatName.trim()) {
-      toast.error("Please enter a category name.")
+      toast.error(tr("Please enter a category name."))
       return
     }
     try {
@@ -150,21 +151,21 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
       if (error) {
         if (error.code === "23505") {
-          toast.error("You already have a category with this name.")
+          toast.error(tr("You already have a category with this name."))
         } else {
           throw error
         }
         return
       }
 
-      toast.success(`Category "${catData.name}" created`)
+      toast.success(tr("Category \"{name}\" created", { name: catData.name }))
       setCategories(prev => [...prev, catData])
       setSelectedCategoryId(catData.id.toString())
       setNewCatName("")
       setIsAddingCategory(false)
       router.refresh()
     } catch (err: any) {
-      toast.error(`Failed to create category: ${err.message}`)
+      toast.error(tr("Failed to create category: {message}", { message: err.message }))
     }
   }
 
@@ -177,7 +178,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
     if (selectedCategoryId === catId.toString()) {
       setSelectedCategoryId("ALL")
     }
-    toast.success(`Category "${catName}" deleted`)
+    toast.success(tr("Category \"{catName}\" deleted", { catName: catName }))
 
     try {
       const { error } = await supabase
@@ -189,7 +190,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
       router.refresh()
     } catch (err: any) {
       setCategories(previousCats)
-      toast.error(`Failed to delete category: ${err.message}`)
+      toast.error(tr("Failed to delete category: {message}", { message: err.message }))
     }
   }
 
@@ -365,7 +366,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         
         if (!monthlyBuckets[key]) {
           monthlyBuckets[key] = {
-            label: d.toLocaleDateString("en-GB", { month: "short", year: "2-digit" }),
+            label: d.toLocaleDateString(getLocale(), { month: "short", year: "2-digit" }),
             date: new Date(d.getFullYear(), d.getMonth(), 1),
             outflow: 0,
             inflow: 0
@@ -407,7 +408,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
       while (tempDate <= dateBoundaries.end && safetyCounter < 120) {
         const key = tempDate.toISOString().split("T")[0]
         dailyBuckets[key] = {
-          label: tempDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep"),
+          label: tempDate.toLocaleDateString(getLocale(), { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep"),
           date: new Date(tempDate),
           outflow: 0,
           inflow: 0
@@ -423,7 +424,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         if (!dailyBuckets[key]) {
           const d = new Date(tx.date)
           dailyBuckets[key] = {
-            label: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep"),
+            label: d.toLocaleDateString(getLocale(), { day: "2-digit", month: "short" }).replace(/Sept/g, "Sep"),
             date: d,
             outflow: 0,
             inflow: 0
@@ -463,7 +464,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
       const startDateObj = new Date(dateBoundaries.start)
       // Prepend 1 day prior for clean horizontal axis spacing
       startDateObj.setDate(startDateObj.getDate() - 1)
-      const startLabel = startDateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+      const startLabel = startDateObj.toLocaleDateString(getLocale(), { day: "2-digit", month: "short" })
 
       return [
         {
@@ -597,9 +598,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
               <span>{currentCycle.label.replace('Cycle: ', '')}</span>
             </div>
           )}
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
-            Categories
-          </h1>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("Categories")}</h1>
         </div>
 
         {cycles.length > 0 && (
@@ -608,7 +607,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
               onClick={() => navigateCycle('prev')} 
               disabled={currentIndex >= cycles.length - 1} 
               className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 border-r border-border cursor-pointer disabled:cursor-not-allowed"
-              aria-label="Previous paycheck cycle"
+              aria-label={tr("Previous paycheck cycle")}
             >
               <ChevronLeft className="h-4 w-4 text-foreground" />
             </button>
@@ -616,7 +615,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
               onClick={() => navigateCycle('next')} 
               disabled={currentIndex <= 0} 
               className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              aria-label="Next paycheck cycle"
+              aria-label={tr("Next paycheck cycle")}
             >
               <ChevronRight className="h-4 w-4 text-foreground" />
             </button>
@@ -628,10 +627,9 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         {/* 2. Interactive Category Grid */}
         <section className="space-y-3.5">
         <div className="flex justify-between items-center border-b border-foreground/10 pb-3">
-          <h2 className="technical-label">All Categories</h2>
+          <h2 className="technical-label">{tr("All Categories")}</h2>
           <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">
-            {categories.length + 1} CATEGORIES
-          </span>
+            {categories.length + 1}{tr(" CATEGORIES")}</span>
         </div>
         
         {/* Responsive grid on mobile and desktop (no horizontal clipping) */}
@@ -644,14 +642,14 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
               className="w-full min-w-0 border border-dashed border-border hover:border-foreground/40 hover:bg-secondary/15 transition-all p-3.5 flex flex-col items-center justify-center text-center cursor-pointer min-h-[92px] rounded-[10px] group select-none"
             >
               <Plus className="h-4 w-4 text-muted-foreground group-hover:text-foreground group-hover:scale-110 transition-all mb-1" />
-              <span className="text-[10px] font-bold uppercase tracking-widest font-mono text-muted-foreground group-hover:text-foreground">New Category</span>
-              <span className="text-[8px] text-muted-foreground/60 uppercase mt-0.5">Add Category</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest font-mono text-muted-foreground group-hover:text-foreground">{tr("New Category")}</span>
+              <span className="text-[8px] text-muted-foreground/60 uppercase mt-0.5">{tr("Add Category")}</span>
             </button>
           ) : (
             <div className="col-span-2 sm:col-span-1 w-full min-w-0 border border-foreground/50 p-2.5 bg-card relative z-20 flex flex-col justify-between min-h-[92px] shadow-lg rounded-[10px]">
               <form onSubmit={handleAddCategory} className="space-y-1.5 h-full flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-mono font-bold uppercase text-foreground">New Category</span>
+                  <span className="text-[9px] font-mono font-bold uppercase text-foreground">{tr("New Category")}</span>
                   <button
                     type="button"
                     onClick={() => setIsAddingCategory(false)}
@@ -663,7 +661,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 <input
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  placeholder="Category Name"
+                  placeholder={tr("Category Name")}
                   className="w-full h-7 px-2 text-xs font-sans bg-secondary/40 border border-border focus:border-foreground text-foreground outline-none rounded-[6px]"
                   autoFocus
                   required
@@ -686,9 +684,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   <button
                     type="submit"
                     className="h-6 px-2.5 text-[9px] font-mono font-bold uppercase bg-foreground text-background hover:bg-foreground/90 transition-colors cursor-pointer rounded-[6px]"
-                  >
-                    Save
-                  </button>
+                  >{tr("Save")}</button>
                 </div>
               </form>
             </div>
@@ -705,17 +701,17 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             )}
           >
             <div className="flex items-center justify-between gap-1.5 z-10 min-w-0">
-              <span className="font-bold text-[11px] uppercase tracking-tight truncate">ALL CATEGORIES</span>
+              <span className="font-bold text-[11px] uppercase tracking-tight truncate">{tr("ALL CATEGORIES")}</span>
               {selectedCategoryId === "ALL" && (
                 <div className="h-1.5 w-1.5 bg-foreground rounded-full shrink-0" />
               )}
             </div>
             
             <div className="mt-3.5 z-10">
-              <span className="technical-label text-[8px] opacity-55 block">NET POSITION</span>
+              <span className="technical-label text-[8px] opacity-55 block">{tr("NET POSITION")}</span>
               <span className={cn("font-mono font-bold text-sm tracking-tight num-tabular", totalQuickStats.net >= 0 ? "text-emerald-500" : "text-destructive")}>
                 <PrivacyValue>
-                  {totalQuickStats.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(totalQuickStats.net)).toLocaleString("en-GB")}
+                  {totalQuickStats.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(totalQuickStats.net)).toLocaleString(getLocale())}
                 </PrivacyValue>
               </span>
             </div>
@@ -747,7 +743,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                       type="button"
                       onClick={(e) => handleDeleteCategory(cat.id, cat.name, e)}
                       className="opacity-65 md:opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/15 transition-all rounded-[6px] cursor-pointer"
-                      title={`Delete ${cat.name}`}
+                      title={tr("Delete {name}", { name: cat.name })}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -758,10 +754,10 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                 </div>
 
                 <div className="mt-3.5 z-10">
-                  <span className="technical-label text-[8px] opacity-55 block">NET POSITION</span>
+                  <span className="technical-label text-[8px] opacity-55 block">{tr("NET POSITION")}</span>
                   <span className={cn("font-mono font-bold text-sm tracking-tight num-tabular", cat.net >= 0 ? "text-emerald-500" : "text-destructive")}>
                     <PrivacyValue>
-                      {cat.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(cat.net)).toLocaleString("en-GB")}
+                      {cat.net >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(Math.round(cat.net)).toLocaleString(getLocale())}
                     </PrivacyValue>
                   </span>
                 </div>
@@ -775,7 +771,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
       <section className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
         {/* Net Profit/Loss Card */}
         <Tilt rotationFactor={6} className="col-span-2 md:col-span-1 p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
-          <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Net Position</span>
+          <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Net Position")}</span>
           <div className={cn("text-2xl sm:text-4xl font-mono font-bold tracking-tighter z-10", metrics.net >= 0 ? "text-emerald-500" : "text-destructive")}>
             <PrivacyValue>
               <NumberTicker value={Math.abs(metrics.net)} prefix={`${metrics.net >= 0 ? "+" : "-"}${currencySymbol}`} />
@@ -786,7 +782,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
         {/* Inflow Card */}
         <Tilt rotationFactor={6} className="p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
-          <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Total Inflow</span>
+          <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Total Inflow")}</span>
           <div className="text-2xl sm:text-4xl font-mono font-bold tracking-tighter text-foreground z-10">
             <PrivacyValue>
               <NumberTicker value={metrics.inflow} prefix={currencySymbol} />
@@ -796,7 +792,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             const creditCount = filteredExpenses.filter(e => (Number(e.amount) || 0) > 0).length
             return (
               <p className="text-[8px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-wider z-10">
-                {creditCount} {creditCount === 1 ? "Credit Record" : "Credit Records"}
+                {creditCount} {creditCount === 1 ? tr("Credit Record") : tr("Credit Records")}
               </p>
             )
           })()}
@@ -805,7 +801,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
         {/* Outflow Card */}
         <Tilt rotationFactor={6} className="p-4 sm:p-6 space-y-2 relative group overflow-hidden flex flex-col justify-between glow-card">
-          <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Total Spending</span>
+          <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Total Spending")}</span>
           <div className="text-2xl sm:text-4xl font-mono font-bold tracking-tighter text-foreground z-10">
             <PrivacyValue>
               <NumberTicker value={metrics.outflow} prefix={currencySymbol} />
@@ -815,7 +811,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             const debitCount = filteredExpenses.filter(e => (Number(e.amount) || 0) < 0).length
             return (
               <p className="text-[8px] md:text-[9px] font-mono text-muted-foreground uppercase tracking-wider z-10">
-                {debitCount} {debitCount === 1 ? "Debit Record" : "Debit Records"}
+                {debitCount} {debitCount === 1 ? tr("Debit Record") : tr("Debit Records")}
               </p>
             )
           })()}
@@ -828,23 +824,23 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         {/* Left Side: Filter Matrix Block */}
         <div className="lg:col-span-4 space-y-6">
           <div className="flex items-center justify-between border-b border-foreground/10 pb-4">
-            <h2 className="technical-label">Filters</h2>
+            <h2 className="technical-label">{tr("Filters")}</h2>
             <Sliders className="h-3.5 w-3.5 text-muted-foreground" />
           </div>
 
           <div className="border border-border ledger-border bg-card/30 p-5 space-y-5 font-mono text-xs">
             {/* Category Dropdown (Alternative to clicking Cards) */}
             <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Selected Category</Label>
+              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Selected Category")}</Label>
               <Select 
                 value={selectedCategoryId} 
                 onValueChange={(val: string | null) => setSelectedCategoryId(val || "ALL")}
               >
                 <SelectTrigger className="w-full h-10 px-3">
                   {(() => {
-                    if (selectedCategoryId === "ALL") return <span>ALL CATEGORIES</span>
+                    if (selectedCategoryId === "ALL") return <span>{tr("ALL CATEGORIES")}</span>
                     const cat = categories.find(c => c.id.toString() === selectedCategoryId)
-                    if (!cat) return <span>ALL CATEGORIES</span>
+                    if (!cat) return <span>{tr("ALL CATEGORIES")}</span>
                     return (
                       <div className="flex items-center gap-2 overflow-hidden">
                         <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
@@ -854,7 +850,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   })()}
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">ALL CATEGORIES</SelectItem>
+                  <SelectItem value="ALL">{tr("ALL CATEGORIES")}</SelectItem>
                   {categories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id.toString()}>
                       <div className="flex items-center gap-2">
@@ -869,27 +865,27 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
             {/* Date Preset */}
             <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Time Period</Label>
+              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Time Period")}</Label>
               <Select
                 value={datePreset}
                 onValueChange={(val: string | null) => setDatePreset((val || "cycle") as DatePreset)}
               >
                 <SelectTrigger className="w-full h-10 px-3">
                   <span className="truncate">
-                    {datePreset === "cycle" ? "Paycheck Cycle" :
-                     datePreset === "30days" ? "Last 30 Days" :
-                     datePreset === "90days" ? "Last 90 Days" :
-                     datePreset === "ytd" ? "Year to Date (YTD)" :
-                     datePreset === "all" ? "All Time" : "Custom Range"}
+                    {datePreset === "cycle" ? tr("Paycheck Cycle") :
+                     datePreset === "30days" ? tr("Last 30 Days") :
+                     datePreset === "90days" ? tr("Last 90 Days") :
+                     datePreset === "ytd" ? tr("Year to Date (YTD)") :
+                     datePreset === "all" ? tr("All Time") : tr("Custom Range")}
                   </span>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cycle">Paycheck Cycle</SelectItem>
-                  <SelectItem value="30days">Last 30 Days</SelectItem>
-                  <SelectItem value="90days">Last 90 Days</SelectItem>
-                  <SelectItem value="ytd">Year to Date (YTD)</SelectItem>
-                  <SelectItem value="all">All Time</SelectItem>
-                  <SelectItem value="custom">Custom Range</SelectItem>
+                  <SelectItem value="cycle">{tr("Paycheck Cycle")}</SelectItem>
+                  <SelectItem value="30days">{tr("Last 30 Days")}</SelectItem>
+                  <SelectItem value="90days">{tr("Last 90 Days")}</SelectItem>
+                  <SelectItem value="ytd">{tr("Year to Date (YTD)")}</SelectItem>
+                  <SelectItem value="all">{tr("All Time")}</SelectItem>
+                  <SelectItem value="custom">{tr("Custom Range")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -897,19 +893,19 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             {/* Cycle Selector (only if Preset is 'cycle') */}
             {datePreset === "cycle" && cycles.length > 0 && (
               <div className="space-y-1.5">
-                <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Paycheck Cycle</Label>
+                <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Paycheck Cycle")}</Label>
                 <Select
                   value={selectedCycleId}
                   onValueChange={(val: string | null) => val && handleCycleSelect(val)}
                 >
                   <SelectTrigger className="w-full h-10 px-3">
                     <span className="truncate">
-                      {cycles.find(c => c.id === selectedCycleId)?.label || "Select Cycle"}
+                      {tr(cycles.find(c => c.id === selectedCycleId)?.label) || tr("Select Cycle")}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
                     {cycles.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
+                      <SelectItem key={c.id} value={c.id}>{tr(c.label)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -920,7 +916,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             {datePreset === "custom" && (
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1.5">
-                  <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Start Date</Label>
+                  <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Start Date")}</Label>
                   <Input
                     type="date"
                     value={customStartDate}
@@ -929,7 +925,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">End Date</Label>
+                  <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("End Date")}</Label>
                   <Input
                     type="date"
                     value={customEndDate}
@@ -942,7 +938,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
             {/* Transaction Type Filter */}
             <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Record Type</Label>
+              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Record Type")}</Label>
               <div className="grid grid-cols-3 border border-border bg-card rounded-[8px] p-1 gap-1">
                 {[
                   { value: "all", label: "ALL" },
@@ -959,7 +955,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                         : "hover:bg-secondary/40 text-muted-foreground"
                     )}
                   >
-                    {opt.label}
+                    {tr(opt.label)}
                   </button>
                 ))}
               </div>
@@ -967,11 +963,11 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
             {/* Merchant / Text Search */}
             <div className="space-y-1.5">
-              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">Search Matcher</Label>
+              <Label className="technical-label text-[9px] text-muted-foreground uppercase font-bold">{tr("Search Matcher")}</Label>
               <div className="relative">
                 <Input
                   type="text"
-                  placeholder="e.g. SUPERMARKET, SALARY..."
+                  placeholder={tr("e.g. SUPERMARKET, SALARY...")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="rounded-[8px] h-10 border-border pl-8 text-xs uppercase bg-card"
@@ -985,22 +981,17 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         {/* Right Side: Graph Panel */}
         <div className="lg:col-span-8 space-y-6">
           <div className="flex items-center justify-between border-b border-foreground/10 pb-4">
-            <h2 className="technical-label">
-              Trajectory Graph: {selectedCategoryId === "ALL" ? "Global" : `${selectedCategoryDetails?.name}`}
+            <h2 className="technical-label">{tr("Trajectory Graph: ")}{selectedCategoryId === "ALL" ? tr("Global") : `${selectedCategoryDetails?.name}`}
             </h2>
             <div className="flex items-center gap-2 border border-border p-0.5 bg-card text-[9px] font-mono">
               <button 
                 onClick={() => setGraphMode("cumulative")}
                 className={cn("px-2 py-1 uppercase font-bold", graphMode === "cumulative" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-              >
-                Cumulative
-              </button>
+              >{tr("Cumulative")}</button>
               <button 
                 onClick={() => setGraphMode("daily")}
                 className={cn("px-2 py-1 uppercase font-bold", graphMode === "daily" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-              >
-                Interval
-              </button>
+              >{tr("Interval")}</button>
             </div>
           </div>
 
@@ -1011,9 +1002,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             className="h-[320px] md:h-[350px] w-full border border-border ledger-border p-4 bg-card relative overflow-hidden flex flex-col justify-center cursor-pointer"
           >
             {graphData.length === 0 ? (
-              <div className="text-center text-muted-foreground font-mono uppercase text-xs">
-                Insufficient data points in selected temporal window.
-              </div>
+              <div className="text-center text-muted-foreground font-mono uppercase text-xs">{tr("Insufficient data points in selected temporal window.")}</div>
             ) : (
               <div className="h-[270px] w-full mt-4">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1057,15 +1046,15 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                               <div className="bg-card/95 backdrop-blur-md border border-border p-3 font-mono text-[9px] md:text-[10px] space-y-1.5 shadow-md z-50 text-foreground max-w-[280px] pointer-events-none select-none">
                                 <p className="font-bold border-b border-border pb-1 uppercase">{label}</p>
                                 <p className="flex justify-between gap-8 uppercase">
-                                  <span>Cum. Outflow:</span> 
+                                  <span>{tr("Cum. Outflow:")}</span> 
                                   <span className="text-muted-foreground">{currencySymbol}{data.cumOutflow.toFixed(2)}</span>
                                 </p>
                                 <p className="flex justify-between gap-8 uppercase">
-                                  <span>Cum. Inflow:</span> 
+                                  <span>{tr("Cum. Inflow:")}</span> 
                                   <span className="text-emerald-500">{currencySymbol}{data.cumInflow.toFixed(2)}</span>
                                 </p>
                                 <p className={cn("flex justify-between gap-8 uppercase font-bold border-t border-border pt-1 mt-1", data.cumNet >= 0 ? "text-emerald-500" : "text-destructive")}>
-                                  <span>Net Position:</span> 
+                                  <span>{tr("Net Position:")}</span> 
                                   <span>{data.cumNet >= 0 ? "+" : ""}{currencySymbol}{data.cumNet.toFixed(2)}</span>
                                 </p>
                               </div>
@@ -1122,15 +1111,15 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                               <div className="bg-card/95 backdrop-blur-md border border-border p-3 font-mono text-[9px] md:text-[10px] space-y-1.5 shadow-md z-50 text-foreground max-w-[280px] pointer-events-none select-none">
                                 <p className="font-bold border-b border-border pb-1 uppercase">{label}</p>
                                 <p className="flex justify-between gap-8 uppercase text-destructive font-semibold">
-                                  <span>Spend:</span> 
+                                  <span>{tr("Spend:")}</span> 
                                   <span>-{currencySymbol}{data.outflow.toFixed(2)}</span>
                                 </p>
                                 <p className="flex justify-between gap-8 uppercase text-emerald-500 font-semibold">
-                                  <span>Inflow:</span> 
+                                  <span>{tr("Inflow:")}</span> 
                                   <span>+{currencySymbol}{data.inflow.toFixed(2)}</span>
                                 </p>
                                 <p className={cn("flex justify-between gap-8 uppercase font-bold border-t border-border pt-1 mt-1", data.net >= 0 ? "text-emerald-500" : "text-destructive")}>
-                                  <span>Net Diff:</span> 
+                                  <span>{tr("Net Diff:")}</span> 
                                   <span>{data.net >= 0 ? "+" : ""}{currencySymbol}{data.net.toFixed(2)}</span>
                                 </p>
                               </div>
@@ -1154,25 +1143,20 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
       {/* 5. Detailed Transactions Table */}
       <section className="space-y-6 text-foreground">
         <div className="flex items-center justify-between border-b border-foreground/10 pb-4">
-          <h2 className="technical-label">Matching Transactions</h2>
-          <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">
-            Showing {filteredExpenses.length} Matches
-          </span>
+          <h2 className="technical-label">{tr("Matching Transactions")}</h2>
+          <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">{tr("Showing ")}{filteredExpenses.length}{tr(" Matches")}</span>
         </div>
 
         <Card className="rounded-[12px] surface-instrument border-border ledger-border">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
-            <CardTitle className="text-base sm:text-lg font-mono tracking-tight">Audit Trail</CardTitle>
-            <span className="text-[10px] font-mono text-muted-foreground uppercase border border-border rounded-[6px] px-2 py-0.5">
-              Page {currentPage} of {Math.max(1, totalPages)}
+            <CardTitle className="text-base sm:text-lg font-mono tracking-tight">{tr("Audit Trail")}</CardTitle>
+            <span className="text-[10px] font-mono text-muted-foreground uppercase border border-border rounded-[6px] px-2 py-0.5">{tr("Page ")}{currentPage} of {Math.max(1, totalPages)}
             </span>
           </CardHeader>
           
           <CardContent className="p-0 sm:p-6">
             {filteredExpenses.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground font-mono uppercase text-xs">
-                No matching transactions found.
-              </div>
+              <div className="p-8 text-center text-muted-foreground font-mono uppercase text-xs">{tr("No matching transactions found.")}</div>
             ) : (
               <>
                 {/* Mobile stacked list (zero horizontal overflow) */}
@@ -1193,7 +1177,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                           </p>
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-[10px] font-mono text-muted-foreground whitespace-nowrap shrink-0">
-                              {new Date(expense.date).toLocaleDateString("en-GB", {
+                              {new Date(expense.date).toLocaleDateString(getLocale(), {
                                 day: "2-digit",
                                 month: "short",
                               })}
@@ -1204,7 +1188,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                                 <span className="truncate">{cat.name}</span>
                               </span>
                             ) : (
-                              <span className="text-[9px] font-mono text-muted-foreground/60">Uncategorized</span>
+                              <span className="text-[9px] font-mono text-muted-foreground/60">{tr("Uncategorized")}</span>
                             )}
                           </div>
                         </div>
@@ -1226,11 +1210,11 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-[100px] pl-4 sm:pl-6">Date</TableHead>
-                        <TableHead>Merchant</TableHead>
-                        <TableHead className="min-w-[120px]">Category</TableHead>
-                        <TableHead className="min-w-[100px] hidden md:table-cell">Source</TableHead>
-                        <TableHead className="text-right pr-4 sm:pr-6">Amount</TableHead>
+                        <TableHead className="w-[100px] pl-4 sm:pl-6">{tr("Date")}</TableHead>
+                        <TableHead>{tr("Merchant")}</TableHead>
+                        <TableHead className="min-w-[120px]">{tr("Category")}</TableHead>
+                        <TableHead className="min-w-[100px] hidden md:table-cell">{tr("Source")}</TableHead>
+                        <TableHead className="text-right pr-4 sm:pr-6">{tr("Amount")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1246,7 +1230,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                             className="cursor-pointer group hover:bg-secondary/40"
                           >
                             <TableCell className="text-[10px] md:text-xs text-muted-foreground group-hover:text-foreground pl-4 sm:pl-6 whitespace-nowrap">
-                              {new Date(expense.date).toLocaleDateString("en-GB", {
+                              {new Date(expense.date).toLocaleDateString(getLocale(), {
                                 day: "2-digit",
                                 month: "short",
                                 year: "numeric"
@@ -1264,7 +1248,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                                   {cat.name}
                                 </div>
                               ) : (
-                                <span className="text-[9px] font-mono text-muted-foreground/60 tracking-wider">Uncategorized</span>
+                                <span className="text-[9px] font-mono text-muted-foreground/60 tracking-wider">{tr("Uncategorized")}</span>
                               )}
                             </TableCell>
 
@@ -1292,8 +1276,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             {/* Pagination Controls */}
             {totalPages > 1 && (
               <div className="flex items-center justify-between border-t border-border p-4 font-mono text-xs bg-card/10 select-none">
-                <span className="text-[10px] text-muted-foreground uppercase">
-                  Showing {paginatedExpenses.length} of {filteredExpenses.length} matches
+                <span className="text-[10px] text-muted-foreground uppercase">{tr("Showing ")}{paginatedExpenses.length} of {filteredExpenses.length} matches
                 </span>
                 
                 <div className="flex gap-2">
@@ -1304,16 +1287,14 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
                     onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => Math.max(1, prev - 1)); }}
                     disabled={currentPage === 1}
                   >
-                    <ChevronLeft className="h-4 w-4 mr-1" /> PREV
-                  </Button>
+                    <ChevronLeft className="h-4 w-4 mr-1" />{tr(" PREV")}</Button>
                   <Button
                     size="sm"
                     variant="outline"
                     className="h-8 rounded-[7px] px-3 font-bold bg-card"
                     onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => Math.min(totalPages, prev + 1)); }}
                     disabled={currentPage === totalPages}
-                  >
-                    NEXT <ChevronRight className="h-4 w-4 ml-1" />
+                  >{tr("NEXT ")}<ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
                 </div>
               </div>

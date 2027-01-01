@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { Check, ChevronDown } from "lucide-react"
 import { cardStyle } from "@/components/WalletCard"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 const swatch = (style: string) => ({ background: cardStyle(style).face })
 
@@ -38,7 +39,7 @@ export function CardSwitcher({ cards, activeId }: { cards: { id: string; name: s
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} className="fixed inset-0 z-[100030] bg-black/70 backdrop-blur-sm flex items-end justify-center">
               <motion.div
                 role="dialog"
-                aria-label="Choose card"
+                aria-label={tr("Choose card")}
                 onClick={(e) => e.stopPropagation()}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
@@ -63,7 +64,7 @@ export function CardSwitcher({ cards, activeId }: { cards: { id: string; name: s
                     {c.id === active.id && <Check className="h-4 w-4" />}
                   </Link>
                 ))}
-                <Link href="/cards" className="block text-center text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground py-2">Manage cards</Link>
+                <Link href="/cards" className="block text-center text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground py-2">{tr("Manage cards")}</Link>
               </motion.div>
             </motion.div>
           )}

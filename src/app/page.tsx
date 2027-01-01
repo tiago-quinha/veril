@@ -6,6 +6,7 @@ import { computeCyclesFromExpenses } from "@/lib/cycles"
 import { DashboardView } from "@/components/DashboardView"
 import { OnboardingView } from "@/components/OnboardingView"
 import { redirect } from "next/navigation"
+import { getLocale } from "@/lib/i18n"
 
 export const dynamic = "force-dynamic"
 
@@ -75,7 +76,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
     cycles.push({
       id: "default-0",
-      label: `Cycle: 01 ${now.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })} - Present`,
+      label: `Cycle: 01 ${now.toLocaleDateString(getLocale(), { month: 'short', timeZone: 'UTC' })} - Present`,
       startDate: startOfMonth,
       endDate: null,
       paycheckAmount: 0

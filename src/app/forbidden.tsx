@@ -6,6 +6,7 @@ import { motion } from "framer-motion"
 import { ShieldAlert, ArrowLeft, Sliders, Home, LogIn } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
+import { t as tr } from "@/lib/i18n"
 
 export default function ForbiddenPage() {
   return (
@@ -19,51 +20,38 @@ export default function ForbiddenPage() {
         <div className="flex items-center justify-between border-b border-border pb-4">
           <div className="flex items-center gap-2 text-[10px] text-muted-foreground uppercase tracking-widest">
             <ShieldAlert className="h-4 w-4 text-destructive" />
-            <span>Security & Permissions</span>
+            <span>{tr("Security & Permissions")}</span>
           </div>
-          <span className="text-[9px] font-mono font-bold uppercase text-destructive bg-destructive/10 border border-destructive/30 px-2 py-0.5">
-            Access Forbidden
-          </span>
+          <span className="text-[9px] font-mono font-bold uppercase text-destructive bg-destructive/10 border border-destructive/30 px-2 py-0.5">{tr("Access Forbidden")}</span>
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-4xl sm:text-5xl font-black tracking-tighter uppercase text-destructive">
-            403 Forbidden
-          </h1>
-          <p className="text-xs uppercase tracking-wider text-muted-foreground font-bold">
-            Access Restricted to Authorized Nodes
-          </p>
+          <h1 className="text-4xl sm:text-5xl font-black tracking-tighter uppercase text-destructive">{tr("403 Forbidden")}</h1>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground font-bold">{tr("Access Restricted to Authorized Nodes")}</p>
         </div>
 
-        <p className="text-xs text-muted-foreground font-sans leading-relaxed text-left bg-secondary/20 p-4 border border-border">
-          The resource you are trying to access requires elevated **Veril PRO** permissions or an active session key. If you were attempting to use automated bank push sync, simulations, or statement parsing, please upgrade your subscription tier below.
-        </p>
+        <p className="text-xs text-muted-foreground font-sans leading-relaxed text-left bg-secondary/20 p-4 border border-border">{tr("The resource you are trying to access requires elevated **Veril PRO** permissions or an active session key. If you were attempting to use automated bank push sync, simulations, or statement parsing, please upgrade your subscription tier below.")}</p>
 
         <div className="space-y-3 pt-2">
           <Link href="/system?tab=pro" className="block">
-            <Button className="w-full h-11 rounded-none bg-emerald-500 hover:bg-emerald-400 text-black font-mono text-xs uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer">
-              Upgrade to PRO Tier (€4.99/mo)
-            </Button>
+            <Button className="w-full h-11 rounded-none bg-emerald-500 hover:bg-emerald-400 text-black font-mono text-xs uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer">{tr("Upgrade to PRO Tier (€4.99/mo)")}</Button>
           </Link>
 
           <div className="grid grid-cols-2 gap-2">
             <Link href="/" className="w-full">
               <Button variant="outline" className="w-full h-10 rounded-none font-mono text-[10px] uppercase font-bold tracking-widest border-border hover:bg-secondary cursor-pointer">
-                <Home className="h-3.5 w-3.5 mr-1.5" /> Dashboard
-              </Button>
+                <Home className="h-3.5 w-3.5 mr-1.5" />{tr(" Dashboard")}</Button>
             </Link>
 
             <Link href="/system" className="w-full">
               <Button variant="outline" className="w-full h-10 rounded-none font-mono text-[10px] uppercase font-bold tracking-widest border-border hover:bg-secondary cursor-pointer">
-                <Sliders className="h-3.5 w-3.5 mr-1.5" /> Settings
-              </Button>
+                <Sliders className="h-3.5 w-3.5 mr-1.5" />{tr(" Settings")}</Button>
             </Link>
           </div>
 
           <Link href="/login" className="block pt-1">
             <span className="text-[10px] text-muted-foreground hover:text-foreground uppercase tracking-widest underline flex items-center justify-center gap-1 cursor-pointer">
-              <LogIn className="h-3 w-3" /> Re-authenticate / Switch Account
-            </span>
+              <LogIn className="h-3 w-3" />{tr(" Re-authenticate / Switch Account")}</span>
           </Link>
         </div>
       </motion.div>

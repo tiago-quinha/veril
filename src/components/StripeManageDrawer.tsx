@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
 import { getProPrice } from "@/lib/format"
 import { toast } from "sonner"
+import { t as tr } from "@/lib/i18n"
 
 interface StripeManageDrawerProps {
   isOpen: boolean
@@ -44,7 +45,7 @@ function SetupForm({ onClose }: { onClose: () => void }) {
       setErrorMessage(error.message || "Failed to update payment method")
       setIsProcessing(false)
     } else if (setupIntent && setupIntent.status === "succeeded") {
-      toast.success("Payment method updated successfully!")
+      toast.success(tr("Payment method updated successfully!"))
       setIsProcessing(false)
       onClose()
     } else {
@@ -82,17 +83,17 @@ function SetupForm({ onClose }: { onClose: () => void }) {
           disabled={!stripe || isProcessing}
           className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm disabled:opacity-40"
         >
-          {isProcessing ? "Updating Method..." : "Save New Payment Method"}
+          {isProcessing ? tr("Updating Method...") : tr("Save New Payment Method")}
         </Button>
 
         {/* Official Stripe Standard Compliance Footer */}
         <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[10px] font-mono text-muted-foreground/80 select-none">
           <div className="flex items-center gap-1.5">
             <Lock className="h-3 w-3 text-emerald-500 shrink-0" />
-            <span className="uppercase tracking-wider text-[9px]">256-Bit SSL Encrypted</span>
+            <span className="uppercase tracking-wider text-[9px]">{tr("256-Bit SSL Encrypted")}</span>
           </div>
           <div className="flex items-center gap-1 text-[10px]">
-            <span className="text-muted-foreground/70 uppercase tracking-wider text-[9px]">Powered by</span>
+            <span className="text-muted-foreground/70 uppercase tracking-wider text-[9px]">{tr("Powered by")}</span>
             <span className="font-extrabold text-zinc-100 text-[12px] font-sans lowercase tracking-tight leading-none">
               stripe
             </span>
@@ -209,12 +210,8 @@ export function StripeManageDrawer({
           <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
             <div className="space-y-0.5">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold whitespace-nowrap flex items-center gap-1.5">
-                <CreditCard className="h-3.5 w-3.5 text-emerald-500" />
-                Veril · Subscription Management
-              </p>
-              <p className="text-xs font-bold text-foreground whitespace-nowrap">
-                Manage Payment Methods & Invoices
-              </p>
+                <CreditCard className="h-3.5 w-3.5 text-emerald-500" />{tr("Veril · Subscription Management")}</p>
+              <p className="text-xs font-bold text-foreground whitespace-nowrap">{tr("Manage Payment Methods & Invoices")}</p>
             </div>
             <button
               onClick={onClose}
@@ -231,21 +228,21 @@ export function StripeManageDrawer({
                 <CheckCircle2 className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-xs font-bold text-foreground">Veril PRO Membership</p>
+                <p className="text-xs font-bold text-foreground">{tr("Veril PRO Membership")}</p>
                 <p className={`text-[10px] font-mono ${isPaidPro ? "text-emerald-400" : "text-destructive"}`}>
                   {!isPaidPro
-                    ? "Payment failed. Update your card to restore PRO"
+                    ? tr("Payment failed. Update your card to restore PRO")
                     : proEndsAt
-                      ? `Ends ${formatDate(proEndsAt)}`
+                      ? tr("Ends {proEndsAt}", { proEndsAt: formatDate(proEndsAt) })
                       : renewsAt
-                        ? `Renews ${formatDate(renewsAt)}`
-                        : "Active"}
+                        ? tr("Renews {renewsAt}", { renewsAt: formatDate(renewsAt) })
+                        : tr("Active")}
                 </p>
               </div>
             </div>
             <div className="text-right">
               <p className="text-xs font-bold text-foreground">{getProPrice(currency).formatted}/mo</p>
-              <p className="text-[9px] text-muted-foreground uppercase">Tax Inclusive</p>
+              <p className="text-[9px] text-muted-foreground uppercase">{tr("Tax Inclusive")}</p>
             </div>
           </div>
 
@@ -258,9 +255,7 @@ export function StripeManageDrawer({
                   ? "border-emerald-500 text-emerald-400 bg-emerald-500/5"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
-            >
-              Update Payment Card
-            </button>
+            >{tr("Update Payment Card")}</button>
             <button
               onClick={() => setActiveTab("portal")}
               className={`flex-1 py-2.5 text-xs font-bold font-mono transition-colors border-b-2 cursor-pointer ${
@@ -268,9 +263,7 @@ export function StripeManageDrawer({
                   ? "border-emerald-500 text-emerald-400 bg-emerald-500/5"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
-            >
-              Invoices & Portal
-            </button>
+            >{tr("Invoices & Portal")}</button>
           </div>
 
           {/* Content */}
@@ -281,29 +274,23 @@ export function StripeManageDrawer({
                   <SetupForm onClose={onClose} />
                 </Elements>
               ) : (
-                <div className="py-8 text-center text-xs text-muted-foreground">
-                  Loading embedded payment manager...
-                </div>
+                <div className="py-8 text-center text-xs text-muted-foreground">{tr("Loading embedded payment manager...")}</div>
               )
             ) : (
               <div className="space-y-4 py-2">
                 <div className="p-3.5 rounded-[10px] surface-instrument space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-foreground">Official Stripe Billing Portal</span>
+                    <span className="font-bold text-foreground">{tr("Official Stripe Billing Portal")}</span>
                     <ShieldCheck className="h-4 w-4 text-emerald-500" />
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    View payment history, download official VAT invoices, or change your billing address directly in the Stripe Billing Portal.
-                  </p>
+                  <p className="text-[11px] text-muted-foreground">{tr("View payment history, download official VAT invoices, or change your billing address directly in the Stripe Billing Portal.")}</p>
                 </div>
 
                 <Button
                   onClick={openStripePortal}
                   className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  Open Stripe Billing & Invoices Portal
-                </Button>
+                  <ExternalLink className="h-3.5 w-3.5" />{tr("Open Stripe Billing & Invoices Portal")}</Button>
               </div>
             )}
           </div>

@@ -9,6 +9,7 @@ import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 import { MagneticButton } from "@/components/unlumen-ui/magnetic-button"
 import { useSystem } from "@/lib/SystemContext"
 import { getAIHeaders } from "@/lib/ai-client"
+import { t as tr } from "@/lib/i18n"
 
 interface IntelligenceHubProps {
   isOpen: boolean
@@ -72,7 +73,7 @@ export function IntelligenceHub({ isOpen, onClose, cycleData }: IntelligenceHubP
                   <div className="p-1.5 bg-background text-foreground border border-border">
                     <Brain className="h-4 w-4" />
                   </div>
-                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] font-bold">AI Strategy Insights</div>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] font-bold">{tr("AI Strategy Insights")}</div>
                 </div>
                 <button onClick={onClose} className="opacity-60 hover:opacity-100 transition-opacity">
                   <X className="h-4 w-4" />
@@ -86,14 +87,14 @@ export function IntelligenceHub({ isOpen, onClose, cycleData }: IntelligenceHubP
                        <Cpu className="h-12 w-12 text-foreground animate-pulse" />
                        <div className="absolute inset-0 border-2 border-foreground/10 animate-spin rounded-full" />
                     </div>
-                    <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground animate-pulse">Analyzing paycheck cycle data...</p>
+                    <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground animate-pulse">{tr("Analyzing paycheck cycle data...")}</p>
                   </div>
                 ) : analysis ? (
                   <>
                     {/* Status Grid */}
                     <div className="grid grid-cols-3 gap-6">
                        <div className="space-y-2 flex flex-col justify-start">
-                          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">Cycle Status</p>
+                          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Cycle Status")}</p>
                           <span className={cn(
                             "px-3 py-1 text-[10px] text-center w-full justify-center font-mono font-bold border",
                             analysis.status === "OPTIMAL" 
@@ -106,7 +107,7 @@ export function IntelligenceHub({ isOpen, onClose, cycleData }: IntelligenceHubP
                           </span>
                        </div>
                        <div className="space-y-2">
-                          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">Spend velocity</p>
+                          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Spend velocity")}</p>
                           <div className="h-5 w-full bg-secondary border border-border relative">
                              <div 
                                 className={cn("h-full transition-all duration-1000", analysis.threatLevel > 70 ? "bg-destructive" : "bg-foreground")} 
@@ -115,8 +116,8 @@ export function IntelligenceHub({ isOpen, onClose, cycleData }: IntelligenceHubP
                           </div>
                        </div>
                        <div className="space-y-2 text-right">
-                          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">Verification</p>
-                          <p className="font-mono text-xs font-bold uppercase text-emerald-500">100% SECURE</p>
+                          <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Verification")}</p>
+                          <p className="font-mono text-xs font-bold uppercase text-emerald-500">{tr("100% SECURE")}</p>
                        </div>
                     </div>
 
@@ -125,7 +126,7 @@ export function IntelligenceHub({ isOpen, onClose, cycleData }: IntelligenceHubP
                        <div className="space-y-3">
                           <div className="flex items-center gap-2 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
                              <Target className="h-3 w-3" />
-                             <span>Core Insight</span>
+                             <span>{tr("Core Insight")}</span>
                           </div>
                           <p className="text-2xl font-bold tracking-tight uppercase leading-tight">
                             {analysis.insight}
@@ -135,7 +136,7 @@ export function IntelligenceHub({ isOpen, onClose, cycleData }: IntelligenceHubP
                        <div className="space-y-3 p-6 bg-secondary/10 border border-border">
                           <div className="flex items-center gap-2 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
                              <ShieldCheck className="h-3 w-3" />
-                             <span>Strategic recommendation</span>
+                             <span>{tr("Strategic recommendation")}</span>
                           </div>
                           <p className="text-xs leading-relaxed text-muted-foreground">
                             "{analysis.recommendation}"
@@ -145,15 +146,14 @@ export function IntelligenceHub({ isOpen, onClose, cycleData }: IntelligenceHubP
 
                     {/* Meta Footer */}
                     <div className="pt-8 border-t border-border flex items-center justify-between opacity-40 font-mono text-[8px] uppercase">
-                       <span>Processed by AI Processing Engine</span>
-                       <span>Veril Secure Workspace</span>
+                       <span>{tr("Processed by AI Processing Engine")}</span>
+                       <span>{tr("Veril Secure Workspace")}</span>
                     </div>
                   </>
                 ) : (
                   <div className="h-64 flex items-center justify-center">
                     <MagneticButton onClick={runAnalysis} variant="outline" className="rounded-none uppercase text-[10px] font-bold tracking-widest gap-2 justify-center" strength={0.35}>
-                      <Zap className="h-3 w-3" /> Initialize Intelligence Hub
-                    </MagneticButton>
+                      <Zap className="h-3 w-3" />{tr(" Initialize Intelligence Hub")}</MagneticButton>
                   </div>
                 )}
               </div>

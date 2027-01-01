@@ -49,6 +49,7 @@ function BankLogo({ name, className = "h-5 w-5" }: { name: string; className?: s
 }
 
 import { BANKING_APPS_REGISTRY } from "@/lib/banking-apps-registry"
+import { t as tr } from "@/lib/i18n"
 
 const PRESET_BANK_APPS = BANKING_APPS_REGISTRY
 
@@ -192,16 +193,16 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
     if (Capacitor.isNativePlatform()) {
       const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
       BankSync?.openNotificationAccessSettings().then(() => {
-        toast.info("Enable Veril in Device & App Notifications settings.")
+        toast.info(tr("Enable Veril in Device & App Notifications settings."))
       }).catch(() => {
-        toast.error("Could not open system notification settings automatically.")
+        toast.error(tr("Could not open system notification settings automatically."))
       })
     }
   }
 
   const handleSyncActiveNotifications = async () => {
     if (!Capacitor.isNativePlatform()) {
-      toast.info("Active notification scanning is enabled on Android native app.")
+      toast.info(tr("Active notification scanning is enabled on Android native app."))
       return
     }
     setIsSyncingNotifications(true)
@@ -210,16 +211,16 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
       const res = await BankSync?.syncActiveNotifications?.()
       if (res?.success) {
         if (res.processedCount > 0) {
-          toast.success(`Captured ${res.processedCount} missed bank alert(s)!`)
+          toast.success(tr("Captured {processedCount} missed bank alert(s)!", { processedCount: res.processedCount }))
         } else {
-          toast.success("Active bank alerts up to date.")
+          toast.success(tr("Active bank alerts up to date."))
         }
       } else {
-        toast.info("Notification scan complete.")
+        toast.info(tr("Notification scan complete."))
       }
     } catch (err: any) {
       console.error("Failed to sync notifications:", err)
-      toast.error("Could not scan active notifications.")
+      toast.error(tr("Could not scan active notifications."))
     } finally {
       setIsSyncingNotifications(false)
     }
@@ -276,13 +277,13 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
       setCustomBanks([...customBanks, trimmed])
       saveSelectedBanks([...selectedBanks, trimmed])
       setCustomBankInput("")
-      toast.success("Custom banking app registered")
+      toast.success(tr("Custom banking app registered"))
     }
   }
 
   const handleCopyUrl = (url: string, label: string) => {
     navigator.clipboard.writeText(url)
-    toast.success(`${label} copied to clipboard!`)
+    toast.success(tr("{label} copied to clipboard!", { label: label }))
   }
 
   const [appScopeTab, setAppScopeTab] = useState<"finance" | "all">("finance")
@@ -338,12 +339,12 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
     const visibleIds = filteredBanks.map(b => b.id)
     const combined = Array.from(new Set([...selectedBanks, ...visibleIds]))
     saveSelectedBanks(combined)
-    toast.success(`Selected all ${visibleIds.length} visible banking apps`)
+    toast.success(tr("Selected all {length} visible banking apps", { length: visibleIds.length }))
   }
 
   const handleClearSelection = () => {
     saveSelectedBanks([])
-    toast.info("Cleared bank app selection")
+    toast.info(tr("Cleared bank app selection"))
   }
 
   const showPlatformSwitcher = isSuperUser || detectedOS === "desktop"
@@ -359,21 +360,17 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
             </div>
             <div className="space-y-0.5 min-w-0">
               <div className="flex items-center gap-2">
-                <h4 className="text-xs font-semibold text-foreground">
-                  Push Alerts
-                </h4>
+                <h4 className="text-xs font-semibold text-foreground">{tr("Push Alerts")}</h4>
                 <span className={cn(
                   "inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-medium border leading-none",
                   isPushSubscribed
                     ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/30"
                     : "text-muted-foreground bg-secondary/80 border-border"
                 )}>
-                  {isPushSubscribed ? "On" : "Off"}
+                  {isPushSubscribed ? tr("On") : tr("Off")}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                Instant alerts for new purchases, budget warnings, and renewals.
-              </p>
+              <p className="text-[11px] text-muted-foreground leading-snug">{tr("Instant alerts for new purchases, budget warnings, and renewals.")}</p>
             </div>
           </div>
         </div>
@@ -388,8 +385,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 onClick={sendTestPush}
                 className="flex-1 h-9 rounded-lg border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] text-xs font-medium cursor-pointer flex items-center justify-center gap-1.5"
               >
-                <Send className="h-3.5 w-3.5" /> Send Test Alert
-              </Button>
+                <Send className="h-3.5 w-3.5" />{tr(" Send Test Alert")}</Button>
               <Button
                 type="button"
                 variant="outline"
@@ -397,9 +393,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 disabled={isPushLoading}
                 onClick={unsubscribePush}
                 className="h-9 px-3 rounded-lg border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                Turn Off
-              </Button>
+              >{tr("Turn Off")}</Button>
             </>
           ) : (
             <Button
@@ -409,7 +403,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
               onClick={subscribePush}
               className="w-full h-10 rounded-lg bg-foreground text-background hover:bg-foreground/90 text-xs font-semibold cursor-pointer"
             >
-              {isPushLoading ? "Enabling..." : "Enable Push Alerts"}
+              {isPushLoading ? tr("Enabling...") : tr("Enable Push Alerts")}
             </Button>
           )}
         </div>
@@ -429,7 +423,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
             )}
           >
             <AndroidIcon className="h-3.5 w-3.5" />
-            <span>Android</span>
+            <span>{tr("Android")}</span>
           </button>
 
           <button
@@ -443,7 +437,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
             )}
           >
             <Apple className="h-3.5 w-3.5" />
-            <span>iPhone (Apple Pay)</span>
+            <span>{tr("iPhone (Apple Pay)")}</span>
           </button>
 
           {isSuperUser && (
@@ -458,7 +452,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
               )}
             >
               <Terminal className="h-3.5 w-3.5" />
-              <span>Advanced</span>
+              <span>{tr("Advanced")}</span>
             </button>
           )}
         </div>
@@ -468,16 +462,16 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
             {detectedOS === "ios" ? (
               <>
                 <Apple className="h-4 w-4 text-foreground" />
-                <span className="font-semibold text-foreground">iPhone Auto-Capture</span>
+                <span className="font-semibold text-foreground">{tr("iPhone Auto-Capture")}</span>
               </>
             ) : (
               <>
                 <AndroidIcon className="h-4 w-4 text-emerald-500" />
-                <span className="font-semibold text-foreground">Android Auto-Capture</span>
+                <span className="font-semibold text-foreground">{tr("Android Auto-Capture")}</span>
               </>
             )}
           </div>
-          <span className="text-[11px] font-medium text-muted-foreground">Ready</span>
+          <span className="text-[11px] font-medium text-muted-foreground">{tr("Ready")}</span>
         </div>
       )}
 
@@ -489,8 +483,8 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
         </div>
       ) : !isPro ? (
         <ProLockOverlay 
-          title="Auto-Capture (PRO)"
-          description="Automatically log card purchases from your banking apps or Apple Pay in real time."
+          title={tr("Auto-Capture (PRO)")}
+          description={tr("Automatically log card purchases from your banking apps or Apple Pay in real time.")}
         />
       ) : (
         <div className="space-y-4">
@@ -505,12 +499,12 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 )}>
                   <div className="min-w-0">
                     <span className={cn("text-xs font-semibold block", hasNotificationAccess ? "text-emerald-400" : "text-amber-300")}>
-                      {hasNotificationAccess ? "Auto-Capture is Active" : "Allow Notification Access"}
+                      {hasNotificationAccess ? tr("Auto-Capture is Active") : tr("Allow Notification Access")}
                     </span>
                     <span className="text-[11px] text-muted-foreground block mt-0.5 leading-snug">
                       {hasNotificationAccess
-                        ? "Logging purchases from your selected banking apps automatically."
-                        : "Turn on access in Android settings so Veril can log card purchases."}
+                        ? tr("Logging purchases from your selected banking apps automatically.")
+                        : tr("Turn on access in Android settings so Veril can log card purchases.")}
                     </span>
                   </div>
                   {hasNotificationAccess ? (
@@ -522,16 +516,14 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                       className="h-9 px-3 text-xs font-medium bg-card/60 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/20 shrink-0 rounded-lg cursor-pointer flex items-center gap-1.5"
                     >
                       <RotateCcw className={cn("h-3.5 w-3.5", isSyncingNotifications && "animate-spin")} />
-                      <span>{isSyncingNotifications ? "Checking..." : "Check Now"}</span>
+                      <span>{isSyncingNotifications ? tr("Checking...") : tr("Check Now")}</span>
                     </Button>
                   ) : (
                     <Button
                       size="sm"
                       onClick={handleOpenNativeSettings}
                       className="h-9 px-3.5 text-xs font-semibold bg-amber-500 text-black hover:bg-amber-400 shrink-0 rounded-lg cursor-pointer"
-                    >
-                      Enable
-                    </Button>
+                    >{tr("Enable")}</Button>
                   )}
                 </div>
               )}
@@ -541,11 +533,9 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <span className="text-xs font-semibold text-foreground block">
-                      {installedApps.length > 0 ? "Choose Your Banking Apps" : "Select Your Banks"}
+                      {installedApps.length > 0 ? tr("Choose Your Banking Apps") : tr("Select Your Banks")}
                     </span>
-                    <span className="text-[11px] text-muted-foreground block mt-0.5 leading-snug">
-                      Veril only reads payment alerts from the apps you select. Personal messages and 2FA codes are never read.
-                    </span>
+                    <span className="text-[11px] text-muted-foreground block mt-0.5 leading-snug">{tr("Veril only reads payment alerts from the apps you select. Personal messages and 2FA codes are never read.")}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="inline-flex items-center justify-center h-6 px-2 rounded-md border bg-secondary border-border text-[11px] font-medium text-foreground">
@@ -556,9 +546,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                         type="button"
                         onClick={handleClearSelection}
                         className="text-[11px] font-medium text-muted-foreground hover:text-destructive underline cursor-pointer"
-                      >
-                        Clear
-                      </button>
+                      >{tr("Clear")}</button>
                     )}
                   </div>
                 </div>
@@ -566,7 +554,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 <div className="relative flex items-center">
                   <Search className="absolute left-3 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                   <Input
-                    placeholder="Search banks (Revolut, Santander, MB WAY...)"
+                    placeholder={tr("Search banks (Revolut, Santander, MB WAY...)")}
                     value={bankSearchQuery}
                     onChange={(e) => setBankSearchQuery(e.target.value)}
                     className="pl-9 text-xs h-10 rounded-lg bg-background/80 border-border dark:border-white/[0.1]"
@@ -584,8 +572,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                           ? "bg-foreground border-foreground text-background"
                           : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                       )}
-                    >
-                      Banks ({financeAppsCount})
+                    >{tr("Banks (")}{financeAppsCount})
                     </button>
                     <button
                       type="button"
@@ -596,8 +583,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                           ? "bg-foreground border-foreground text-background"
                           : "bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.08] text-muted-foreground hover:text-foreground"
                       )}
-                    >
-                      All Apps ({allAppsCount})
+                    >{tr("All Apps (")}{allAppsCount})
                     </button>
                   </div>
                 )}
@@ -608,12 +594,12 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                       <Building2 className="h-4 w-4" />
                     </div>
                     <p className="text-xs font-semibold text-foreground">
-                      {appScopeTab === "finance" ? "No banking apps found" : "No matching apps"}
+                      {appScopeTab === "finance" ? tr("No banking apps found") : tr("No matching apps")}
                     </p>
                     <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
                       {appScopeTab === "finance"
-                        ? "You can browse all installed apps on your phone or add your bank below."
-                        : `No apps matching "${bankSearchQuery}".`}
+                        ? tr("You can browse all installed apps on your phone or add your bank below.")
+                        : tr("No apps matching \"{bankSearchQuery}\".", { bankSearchQuery: bankSearchQuery })}
                     </p>
                     {appScopeTab === "finance" && installedApps.length > 0 && (
                       <Button
@@ -622,8 +608,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                         size="sm"
                         onClick={() => setAppScopeTab("all")}
                         className="text-xs font-medium h-8 rounded-lg border-border cursor-pointer"
-                      >
-                        Show all {allAppsCount} apps
+                      >{tr("Show all ")}{allAppsCount} apps
                       </Button>
                     )}
                   </div>
@@ -688,21 +673,19 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
 
                 <div className="flex items-center gap-2 text-[11px] text-muted-foreground pt-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                  <span>Zero bank passwords required. Alerts with security codes or marketing are dropped on your phone.</span>
+                  <span>{tr("Zero bank passwords required. Alerts with security codes or marketing are dropped on your phone.")}</span>
                 </div>
               </div>
 
-              <AdvancedSection hint="Add unlisted bank">
+              <AdvancedSection hint={tr("Add unlisted bank")}>
                 <div className="p-3.5 surface-instrument rounded-xl space-y-2.5">
                   <div>
-                    <span className="text-xs font-semibold text-foreground block">Add Unlisted Bank App</span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Don&apos;t see your bank above? Add its name or Android package ID manually.
-                    </p>
+                    <span className="text-xs font-semibold text-foreground block">{tr("Add Unlisted Bank App")}</span>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{tr("Don't see your bank above? Add its name or Android package ID manually.")}</p>
                   </div>
                   <form onSubmit={handleAddCustomBank} className="flex gap-2">
                     <Input
-                      placeholder="Bank name or package ID"
+                      placeholder={tr("Bank name or package ID")}
                       value={customBankInput}
                       onChange={(e) => setCustomBankInput(e.target.value)}
                       className="rounded-lg text-xs h-10 bg-background/80 border-border dark:border-white/[0.1]"
@@ -710,9 +693,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                     <Button
                       type="submit"
                       className="rounded-lg text-xs font-semibold h-10 px-4 bg-foreground text-background hover:bg-foreground/90 shrink-0 cursor-pointer"
-                    >
-                      Add
-                    </Button>
+                    >{tr("Add")}</Button>
                   </form>
                 </div>
               </AdvancedSection>
@@ -725,15 +706,10 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 <div className="flex items-center justify-between border-b border-border dark:border-white/[0.08] pb-3">
                   <div className="space-y-0.5">
                     <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                      <Apple className="h-4 w-4 text-foreground" /> Apple Pay Auto-Capture
-                    </span>
-                    <p className="text-[11px] text-muted-foreground">
-                      Log every Apple Pay purchase automatically using iPhone Shortcuts.
-                    </p>
+                      <Apple className="h-4 w-4 text-foreground" />{tr(" Apple Pay Auto-Capture")}</span>
+                    <p className="text-[11px] text-muted-foreground">{tr("Log every Apple Pay purchase automatically using iPhone Shortcuts.")}</p>
                   </div>
-                  <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full border text-[10px] font-medium text-emerald-500 bg-emerald-500/10 border-emerald-500/30">
-                    Ready
-                  </span>
+                  <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full border text-[10px] font-medium text-emerald-500 bg-emerald-500/10 border-emerald-500/30">{tr("Ready")}</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -747,7 +723,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                     className="w-full rounded-lg text-xs font-semibold h-10 bg-foreground text-background hover:bg-foreground/90 cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Apple className="h-4 w-4" />
-                    <span>Open Shortcuts App</span>
+                    <span>{tr("Open Shortcuts App")}</span>
                   </Button>
 
                   <Button
@@ -755,7 +731,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                     variant="outline"
                     onClick={async () => {
                       if (!user?.id) return
-                      const toastId = toast.loading("Sending test transaction...")
+                      const toastId = toast.loading(tr("Sending test transaction..."))
                       try {
                         const res = await fetch("/api/transactions/device-push", {
                           method: "POST",
@@ -773,33 +749,31 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                         const data = await res.json()
                         toast.dismiss(toastId)
                         if (res.ok && data.success) {
-                          toast.success("Test transaction added (-€3.80)")
+                          toast.success(tr("Test transaction added (-€3.80)"))
                         } else {
-                          toast.error(data.error || "Test failed")
+                          toast.error(data.error || tr("Test failed"))
                         }
                       } catch (err: any) {
                         toast.dismiss(toastId)
-                        toast.error(err.message || "Failed to send test")
+                        toast.error(tr(err.message) || tr("Failed to send test"))
                       }
                     }}
                     className="w-full rounded-lg text-xs font-medium h-10 bg-foreground/[0.03] dark:bg-white/[0.03] border-border dark:border-white/[0.1] hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] text-foreground cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Check className="h-3.5 w-3.5 text-emerald-500" />
-                    <span>Send Test Purchase</span>
+                    <span>{tr("Send Test Purchase")}</span>
                   </Button>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">
-                    Your Personal Sync Link
-                  </Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{tr("Your Personal Sync Link")}</Label>
                   <div className="surface-well border border-border dark:border-white/[0.08] rounded-lg px-3 py-2 font-mono text-[11px] flex items-center justify-between gap-2 text-foreground">
                     <span className="truncate">{productionEndpoint}</span>
                     <button
                       type="button"
                       onClick={() => handleCopyUrl(productionEndpoint, "Sync link")}
                       className="hover:text-emerald-500 shrink-0 p-1.5 rounded-md hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] cursor-pointer"
-                      title="Copy link"
+                      title={tr("Copy link")}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -807,11 +781,11 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 </div>
 
                 <div className="space-y-1.5 pt-2 border-t border-border dark:border-white/[0.08] text-[11px] text-muted-foreground leading-relaxed">
-                  <p className="text-xs font-semibold text-foreground">1-Minute Setup:</p>
+                  <p className="text-xs font-semibold text-foreground">{tr("1-Minute Setup:")}</p>
                   <ol className="list-decimal list-inside space-y-1">
-                    <li>Open <strong className="text-foreground">Shortcuts</strong> &rarr; <strong className="text-foreground">Automation</strong> &rarr; tap <strong className="text-foreground">+</strong>.</li>
-                    <li>Pick <strong className="text-foreground">Transaction</strong> (Apple Pay) &rarr; <strong className="text-foreground">Run Immediately</strong>.</li>
-                    <li>Add <strong className="text-foreground">Get Contents of URL</strong> &rarr; Method: <strong className="text-foreground">POST</strong> &rarr; paste your link above &rarr; Body: <strong className="text-foreground">Shortcut Input</strong>.</li>
+                    <li>{tr("Open ")}<strong className="text-foreground">{tr("Shortcuts")}</strong> &rarr; <strong className="text-foreground">{tr("Automation")}</strong>{tr(" → tap ")}<strong className="text-foreground">+</strong>.</li>
+                    <li>{tr("Pick ")}<strong className="text-foreground">{tr("Transaction")}</strong>{tr(" (Apple Pay) → ")}<strong className="text-foreground">{tr("Run Immediately")}</strong>.</li>
+                    <li>{tr("Add ")}<strong className="text-foreground">{tr("Get Contents of URL")}</strong>{tr(" → Method: ")}<strong className="text-foreground">{tr("POST")}</strong>{tr(" → paste your link above → Body: ")}<strong className="text-foreground">{tr("Shortcut Input")}</strong>.</li>
                   </ol>
                 </div>
               </div>
@@ -824,25 +798,20 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 <div className="flex items-center justify-between border-b border-border dark:border-white/[0.08] pb-2.5">
                   <div>
                     <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                      <Terminal className="h-3.5 w-3.5" /> MacroDroid / Tasker Webhook
-                    </span>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Custom webhook for external Android automation apps.
-                    </p>
+                      <Terminal className="h-3.5 w-3.5" />{tr(" MacroDroid / Tasker Webhook")}</span>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{tr("Custom webhook for external Android automation apps.")}</p>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">
-                    Webhook URL
-                  </Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{tr("Webhook URL")}</Label>
                   <div className="surface-well border border-border dark:border-white/[0.08] rounded-lg px-3 py-2 font-mono text-[11px] flex items-center justify-between gap-2 text-foreground">
                     <span className="truncate">{legacyMacrodroidEndpoint}</span>
                     <button
                       type="button"
                       onClick={() => handleCopyUrl(legacyMacrodroidEndpoint, "Webhook URL")}
                       className="hover:text-emerald-500 shrink-0 p-1.5 rounded-md hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] cursor-pointer"
-                      title="Copy URL"
+                      title={tr("Copy URL")}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -850,10 +819,10 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                 </div>
 
                 <div className="space-y-1 pt-2 border-t border-border dark:border-white/[0.08] text-[11px] text-muted-foreground">
-                  <p className="text-xs font-semibold text-foreground">Parameters:</p>
+                  <p className="text-xs font-semibold text-foreground">{tr("Parameters:")}</p>
                   <ul className="list-disc list-inside space-y-1 font-mono text-[11px]">
-                    <li>Method: <span className="text-foreground">POST (application/json)</span></li>
-                    <li>Body: <span className="text-foreground">{"{\"raw_text\": \"[not_title] - [not_text]\"}"}</span></li>
+                    <li>{tr("Method: ")}<span className="text-foreground">{tr("POST (application/json)")}</span></li>
+                    <li>{tr("Body: ")}<span className="text-foreground">{tr("{\"raw_text\": \"[not_title] - [not_text]\"}")}</span></li>
                   </ul>
                 </div>
               </div>

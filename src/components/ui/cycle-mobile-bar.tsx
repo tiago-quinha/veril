@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 interface CycleMobileBarProps {
   cycles: { id: string; label: string }[]
@@ -103,7 +104,7 @@ export function CycleMobileBar({
             onClick={() => navigateToCycleIndex(currentIndex + 1)}
             disabled={!canPrev || !visible}
             className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-90 transition-all disabled:opacity-20 disabled:active:scale-100 shrink-0 cursor-pointer"
-            aria-label="Previous (older) paycheck cycle"
+            aria-label={tr("Previous (older) paycheck cycle")}
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
@@ -126,7 +127,7 @@ export function CycleMobileBar({
                         ? "w-3.5 bg-foreground"
                         : "w-1 bg-muted-foreground/25 hover:bg-muted-foreground/50"
                     )}
-                    aria-label={`Switch to ${c.label}`}
+                    aria-label={tr("Switch to {label}", { label: c.label })}
                   />
                 )
               })}
@@ -156,7 +157,7 @@ export function CycleMobileBar({
             onClick={() => navigateToCycleIndex(currentIndex - 1)}
             disabled={!canNext || !visible}
             className="h-7 w-7 flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-90 transition-all disabled:opacity-20 disabled:active:scale-100 shrink-0 cursor-pointer"
-            aria-label="Next (newer) paycheck cycle"
+            aria-label={tr("Next (newer) paycheck cycle")}
           >
             <ChevronRight className="h-3.5 w-3.5" />
           </button>

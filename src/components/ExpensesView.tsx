@@ -67,6 +67,7 @@ import {
   MULTI_LANG_OUTFLOW_KW,
   MULTI_LANG_INFLOW_KW
 } from "@/lib/csv-bank-parser"
+import { t as tr, getLocale } from "@/lib/i18n"
 
 interface Category {
   id: number
@@ -152,7 +153,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     mode: "ingest",
     onTranscript: (transcript) => {
       setExtractText((prev) => (prev.trim() ? `${prev.trimEnd()}\n${transcript}` : transcript))
-      toast.success("Voice note transcribed")
+      toast.success(tr("Voice note transcribed"))
     },
   })
 
@@ -543,7 +544,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   const runProAiThinkingPipeline = async (textToProcess: string) => {
     if (!textToProcess.trim()) {
-      toast.error("Please paste statement text or upload a file first.")
+      toast.error(tr("Please paste statement text or upload a file first."))
       return
     }
 
@@ -625,10 +626,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         transactions: reconciled.transactions
       })
 
-      toast.success(`Veril AI processed ${reconciled.transactions.length} transactions with verified parity!`)
+      toast.success(tr("Veril AI processed {length} transactions with verified parity!", { length: reconciled.transactions.length }))
     } catch (err: any) {
       console.error(err)
-      toast.error(`Import error: ${err.message}`)
+      toast.error(tr("Import error: {message}", { message: err.message }))
     } finally {
       setIsAiParsing(false)
       setAiThinkingStage(0)
@@ -641,7 +642,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     if (!file) return
 
     if (file.name.endsWith(".pdf")) {
-      const toastId = toast.loading(`Extracting text from PDF: ${file.name}...`)
+      const toastId = toast.loading(tr("Extracting text from PDF: {name}...", { name: file.name }))
       try {
         const arrayBuffer = await file.arrayBuffer()
         const res = await fetch("/api/ingest/parse-pdf", {
@@ -655,7 +656,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         if (!res.ok) throw new Error(data.error || "Failed to extract PDF text")
         
         setExtractText(data.text)
-        toast.success(`Successfully loaded and extracted PDF text!`, { id: toastId })
+        toast.success(tr("Successfully loaded and extracted PDF text!"), { id: toastId })
         
         if (isPro) {
           runProAiThinkingPipeline(data.text)
@@ -666,14 +667,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         }
       } catch (err: any) {
         console.error(err)
-        toast.error(`PDF Import error: ${err.message}`, { id: toastId })
+        toast.error(tr("PDF Import error: {message}", { message: err.message }), { id: toastId })
       }
     } else {
       const reader = new FileReader()
       reader.onload = (event) => {
         const text = decodeStatement(event.target?.result as ArrayBuffer)
         setExtractText(text)
-        toast.success(`Loaded file: ${file.name}`)
+        toast.success(tr("Loaded file: {name}", { name: file.name }))
         
         if (isPro) {
           runProAiThinkingPipeline(text)
@@ -684,7 +685,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         }
       }
       reader.onerror = () => {
-        toast.error("Error reading text file.")
+        toast.error(tr("Error reading text file."))
       }
       reader.readAsArrayBuffer(file)
     }
@@ -693,7 +694,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
   const handleParseExtract = (inputText?: string | React.MouseEvent) => {
     const textToParse = typeof inputText === "string" ? inputText : extractText
     if (!textToParse.trim()) {
-      toast.error("Please paste bank statement text first.")
+      toast.error(tr("Please paste bank statement text first."))
       return
     }
 
@@ -708,7 +709,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           year: csvResult.year,
           transactions: csvResult.transactions,
         })
-        toast.success(`Parsed ${csvResult.transactions.length} transactions from bank CSV extract.`)
+        toast.success(tr("Parsed {length} transactions from bank CSV extract.", { length: csvResult.transactions.length }))
         return
       }
 
@@ -722,7 +723,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           year: blockResult.year,
           transactions: blockResult.transactions,
         })
-        toast.success(`Parsed ${blockResult.transactions.length} transactions from bank PDF statement.`)
+        toast.success(tr("Parsed {length} transactions from bank PDF statement.", { length: blockResult.transactions.length }))
         return
       }
 
@@ -821,7 +822,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       }
 
       if (txList.length === 0) {
-        toast.error("Could not parse any transactions. Check statement format.")
+        toast.error(tr("Could not parse any transactions. Check statement format."))
         return
       }
 
@@ -837,17 +838,17 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         transactions: reconciled.transactions
       })
 
-      toast.success(`Parsed ${reconciled.transactions.length} transactions successfully across universal statement formats.`)
+      toast.success(tr("Parsed {length} transactions successfully across universal statement formats.", { length: reconciled.transactions.length }))
     } catch (err: any) {
       console.error(err)
-      toast.error(`Statement import failed: ${err.message}`)
+      toast.error(tr("Statement import failed: {message}", { message: err.message }))
     }
   }
 
   const handleAiSmartParse = async () => {
     if (!isPro) {
-      toast.error("AI Statement Import is a Veril PRO feature.", {
-        description: "Upgrade to PRO to import bank statements automatically.",
+      toast.error(tr("AI Statement Import is a Veril PRO feature."), {
+        description: tr("Upgrade to PRO to import bank statements automatically."),
       })
       setSettingsActiveTab("pro")
       setSubscriptionOnly(true)
@@ -856,7 +857,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
 
     if (!extractText.trim()) {
-      toast.error("Please paste statement text or upload a file first.")
+      toast.error(tr("Please paste statement text or upload a file first."))
       return
     }
 
@@ -870,7 +871,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     try {
       const selectedTxs = parsedData.transactions.filter(t => t.checked)
       if (selectedTxs.length === 0) {
-        toast.error("No transactions selected to import.")
+        toast.error(tr("No transactions selected to import."))
         setIsIngesting(false)
         return
       }
@@ -926,13 +927,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         if (txError) throw txError
       }
 
-      toast.success(`Successfully committed ${selectedTxs.length} transactions to the database!`)
+      toast.success(tr("Successfully committed {length} transactions to the database!", { length: selectedTxs.length }))
       setExtractText("")
       setParsedData(null)
       refreshData()
     } catch (err: any) {
       console.error(err)
-      toast.error(`Failed to save imported transactions: ${err.message}`)
+      toast.error(tr("Failed to save imported transactions: {message}", { message: err.message }))
     } finally {
       setIsIngesting(false)
     }
@@ -953,7 +954,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         exp.id.toString() === expenseId.toString() ? { ...exp, category_id: catId } : exp
       )
     )
-    toast.success("Category updated")
+    toast.success(tr("Category updated"))
 
     const { error } = await supabase
       .from("tracker_expense")
@@ -961,7 +962,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       .eq("id", expenseId)
 
     if (error) {
-      toast.error("Failed to update category")
+      toast.error(tr("Failed to update category"))
       setExpenses(previousExpenses)
       console.error(error)
       return
@@ -982,7 +983,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     )
     const selectedCopy = new Set(selectedIds)
     setSelectedIds(new Set())
-    toast.success("Bulk categories updated")
+    toast.success(tr("Bulk categories updated"))
 
     const { error } = await supabase
       .from("tracker_expense")
@@ -990,7 +991,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       .in("id", idsArray)
 
     if (error) {
-      toast.error("Failed to bulk update categories")
+      toast.error(tr("Failed to bulk update categories"))
       setExpenses(previousExpenses)
       setSelectedIds(selectedCopy)
       console.error(error)
@@ -1008,7 +1009,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     // Optimistically update state instantly
     setExpenses(prev => prev.filter(exp => !selectedIds.has(exp.id.toString())))
     setSelectedIds(new Set())
-    toast.success(`Deleted ${selectedCopy.size} transactions`)
+    toast.success(tr("Deleted {size} transactions", { size: selectedCopy.size }))
 
     const { error } = await supabase
       .from("tracker_expense")
@@ -1016,7 +1017,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       .in("id", idsArray)
 
     if (error) {
-      toast.error("Failed to delete transactions")
+      toast.error(tr("Failed to delete transactions"))
       setExpenses(previousExpenses)
       setSelectedIds(selectedCopy)
       console.error(error)
@@ -1039,7 +1040,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       prev.map(exp => exp.id.toString() === expenseId.toString() ? { ...exp, merchant: trimmed } : exp)
     )
     setEditingMerchantId(null)
-    toast.success("Merchant updated")
+    toast.success(tr("Merchant updated"))
 
     const { error } = await supabase
       .from("tracker_expense")
@@ -1047,7 +1048,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       .eq("id", expenseId)
 
     if (error) {
-      toast.error("Failed to update merchant")
+      toast.error(tr("Failed to update merchant"))
       setExpenses(previousExpenses)
       console.error(error)
       return
@@ -1094,7 +1095,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       prev.map(exp => exp.id.toString() === expenseId.toString() ? { ...exp, date: formattedIsoDate } : exp)
     )
     setEditingDateId(null)
-    toast.success("Transaction date updated")
+    toast.success(tr("Transaction date updated"))
 
     const { error } = await supabase
       .from("tracker_expense")
@@ -1102,7 +1103,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       .eq("id", expenseId)
 
     if (error) {
-      toast.error("Failed to update date")
+      toast.error(tr("Failed to update date"))
       setExpenses(previousExpenses)
       console.error(error)
       return
@@ -1204,8 +1205,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   const smartCategorize = async () => {
     if (!isPro) {
-      toast.error("AI Cleanse & Categorize is a Veril PRO feature.", {
-        description: "Upgrade to PRO to unlock automatic categorization.",
+      toast.error(tr("AI Cleanse & Categorize is a Veril PRO feature."), {
+        description: tr("Upgrade to PRO to unlock automatic categorization."),
       })
       setSettingsActiveTab("pro")
       setSubscriptionOnly(true)
@@ -1214,7 +1215,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     }
     const uncategorized = expenses.filter(e => !e.category_id)
     if (uncategorized.length === 0) {
-      toast.info("No uncategorized expenses found")
+      toast.info(tr("No uncategorized expenses found"))
       return
     }
 
@@ -1247,14 +1248,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 )}
                 <span className="text-[13px] font-medium leading-tight truncate">
                   {isActive
-                    ? "Categorizing transactions..."
+                    ? tr("Categorizing transactions...")
                     : opts.status === "done"
-                      ? `Done · ${rulesCount + aiCount} categorized`
+                      ? tr("Done · {aiCount} categorized", { aiCount: rulesCount + aiCount })
                       : opts.status === "stopped"
-                        ? `Stopped · ${rulesCount + aiCount} saved`
+                        ? tr("Stopped · {aiCount} saved", { aiCount: rulesCount + aiCount })
                         : opts.status === "rate_limited"
-                          ? `Paused · API limit reached`
-                          : "Categorization interrupted"}
+                          ? tr("Paused · API limit reached")
+                          : tr("Categorization interrupted")}
                 </span>
               </div>
 
@@ -1269,8 +1270,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       categorizeAbortRef.current.aborted = true
                       categorizeAbortRef.current.controller?.abort()
                     }}
-                    title="Stop categorization"
-                    aria-label="Stop categorization"
+                    title={tr("Stop categorization")}
+                    aria-label={tr("Stop categorization")}
                     className="h-6 w-6 rounded-md bg-destructive/15 hover:bg-destructive/25 border border-destructive/30 text-destructive flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <Square className="h-2.5 w-2.5 fill-current" />
@@ -1279,7 +1280,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                   <button
                     type="button"
                     onClick={() => toast.dismiss(toastId)}
-                    aria-label="Dismiss"
+                    aria-label={tr("Dismiss")}
                     className="h-6 w-6 rounded-md hover:bg-foreground/[0.06] text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -1304,7 +1305,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             </div>
 
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span className="truncate">{opts.subtitle}</span>
+              <span className="truncate">{tr(opts.subtitle)}</span>
               <span className="font-mono text-[11px] shrink-0 ml-2">{pct}%</span>
             </div>
           </div>
@@ -1456,8 +1457,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   const handleBulkAiCleanse = async () => {
     if (!isPro) {
-      toast.error("AI Cleanse & Categorize is a Veril PRO feature.", {
-        description: "Upgrade to PRO to unlock automatic categorization.",
+      toast.error(tr("AI Cleanse & Categorize is a Veril PRO feature."), {
+        description: tr("Upgrade to PRO to unlock automatic categorization."),
       })
       setSettingsActiveTab("pro")
       setSubscriptionOnly(true)
@@ -1469,7 +1470,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     if (selectedTxs.length === 0) return
 
     setIsCategorizing(true)
-    toast.info(`Consulting Veril AI to cleanse & categorize ${selectedTxs.length} selected items...`)
+    toast.info(tr("Consulting Veril AI to cleanse & categorize {length} selected items...", { length: selectedTxs.length }))
 
     try {
       const response = await fetch("/api/categorize", {
@@ -1479,7 +1480,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       })
 
       if (response.status === 429) {
-        toast.error("Veril AI Quota Exceeded. Please try again later.")
+        toast.error(tr("Veril AI Quota Exceeded. Please try again later."))
       } else if (response.ok) {
         const data = await response.json()
         const updates: { id: string, category_id?: number, merchant?: string }[] = []
@@ -1503,18 +1504,18 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             const update = updates.find(u => u.id === exp.id)
             return update ? { ...exp, ...update } : exp
           }))
-          toast.success(`Veril AI cleansed & categorized ${updates.length} transactions!`)
+          toast.success(tr("Veril AI cleansed & categorized {length} transactions!", { length: updates.length }))
           setSelectedIds(new Set())
           refreshData()
         } else {
-          toast.info("No new updates generated for selected items.")
+          toast.info(tr("No new updates generated for selected items."))
         }
       } else {
-        toast.error("AI cleansing failed")
+        toast.error(tr("AI cleansing failed"))
       }
     } catch (err) {
       console.error("AI Error:", err)
-      toast.error("Failed to connect to AI service")
+      toast.error(tr("Failed to connect to AI service"))
     } finally {
       setIsCategorizing(false)
     }
@@ -1530,7 +1531,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       .select()
 
     if (error) {
-      toast.error("Failed to add rule")
+      toast.error(tr("Failed to add rule"))
       console.error(error)
       return
     }
@@ -1539,7 +1540,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       setRules([...rules, data[0]])
       setNewRuleKeyword("")
       setNewRuleCategoryId("")
-      toast.success("Rule added")
+      toast.success(tr("Rule added"))
     }
   }
 
@@ -1550,7 +1551,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       .eq("id", expense.id)
 
     if (error) {
-      toast.error("Failed to delete transaction")
+      toast.error(tr("Failed to delete transaction"))
       setExpenses((prev) => {
         if (prev.some((e) => String(e.id) === String(expense.id))) return prev
         const next = [...prev]
@@ -1635,7 +1636,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       next.splice(Math.min(pending.index, next.length), 0, pending.expense)
       return next
     })
-    toast.success("Transaction restored")
+    toast.success(tr("Transaction restored"))
   }
 
   const handleToggleAnomaly = async (id: string, currentStatus?: boolean) => {
@@ -1651,7 +1652,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       )
     )
 
-    toast.success(newStatus ? "Flagged as anomaly (excluded from burn rate)" : "Removed anomaly flag")
+    toast.success(newStatus ? tr("Flagged as anomaly (excluded from burn rate)") : tr("Removed anomaly flag"))
 
     const { error } = await supabase
       .from("tracker_expense")
@@ -1659,7 +1660,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       .eq("id", id)
 
     if (error) {
-      toast.error("Failed to update transaction status")
+      toast.error(tr("Failed to update transaction status"))
       setExpenses(previousExpenses)
       return
     }
@@ -1676,7 +1677,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     if (type === "rule") {
       const previousRules = [...rules]
       setRules(rules.filter(r => Number(r.id) !== Number(id)))
-      toast.success("Rule deleted")
+      toast.success(tr("Rule deleted"))
 
       const { error } = await supabase
         .from("merchant_rules")
@@ -1684,14 +1685,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         .eq("id", id)
 
       if (error) {
-        toast.error("Failed to delete rule")
+        toast.error(tr("Failed to delete rule"))
         setRules(previousRules)
         return
       }
     } else {
       const previousExpenses = [...expenses]
       setExpenses(prev => prev.filter(exp => exp.id.toString() !== id.toString()))
-      toast.success("Transaction deleted")
+      toast.success(tr("Transaction deleted"))
 
       const { error } = await supabase
         .from("tracker_expense")
@@ -1699,7 +1700,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         .eq("id", id)
 
       if (error) {
-        toast.error("Failed to delete transaction")
+        toast.error(tr("Failed to delete transaction"))
         setExpenses(previousExpenses)
         return
       }
@@ -1729,8 +1730,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         category_id: entry.category_id,
         wallet_id: entry.wallet_id,
       })
-      if (error) toast.error(`Manual insert failure: ${error.message}`)
-      else toast.success(`Added to ${entry.wallet_name}.`)
+      if (error) toast.error(tr("Manual insert failure: {message}", { message: error.message }))
+      else toast.success(tr("Added to {name}.", { name: entry.wallet_name }))
       return
     }
     const tempId = `temp-${Date.now()}`
@@ -1747,7 +1748,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
     // Optimistically update list state and show immediate feedback
     setExpenses(prev => [newTx, ...prev])
-    toast.success("Transaction committed successfully.")
+    toast.success(tr("Transaction committed successfully."))
 
     try {
       const { data, error } = await supabase
@@ -1770,7 +1771,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       }
     } catch (err: any) {
       console.error(err)
-      toast.error(`Manual insert failure: ${err.message}`)
+      toast.error(tr("Manual insert failure: {message}", { message: err.message }))
       setExpenses(prev => prev.filter(exp => exp.id.toString() !== tempId.toString()))
     }
   }
@@ -1787,9 +1788,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         {/* 1. Header */}
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-5 border-b border-foreground/10 pb-3.5 md:pb-5 relative">
           <div className="space-y-3">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
-              Ledger
-            </h1>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("Ledger")}</h1>
           </div>
           
           <AddTransactionDrawer
@@ -1811,8 +1810,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 onClick={() => setIsAddOpen(true)}
                 className="inline-flex rounded-[8px] px-5 font-mono text-[10px] uppercase tracking-widest h-10 border border-border bg-card hover:bg-secondary items-center justify-center cursor-pointer select-none transition-all whitespace-nowrap outline-none"
               >
-                <Plus className="mr-2 h-4 w-4" /> Add Entry
-              </Button>
+                <Plus className="mr-2 h-4 w-4" />{tr(" Add Entry")}</Button>
 
              <MagneticButton 
                onClick={smartCategorize} 
@@ -1822,12 +1820,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                strength={0.2}
              >
                {isCategorizing ? (
-                 "Categorizing..."
+                 tr("Categorizing...")
                ) : (
                  <>
-                   <Wand2 className="h-3.5 w-3.5 mr-2 shrink-0" />
-                   Auto-Categorize
-                 </>
+                   <Wand2 className="h-3.5 w-3.5 mr-2 shrink-0" />{tr("Auto-Categorize")}</>
                )}
              </MagneticButton>
            </div>
@@ -1843,14 +1839,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         {/* Compact Executive Ledger Summary Bento (1+2 on mobile so transactions sit above the fold) */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5">
           <Tilt rotationFactor={6} className="col-span-2 sm:col-span-1 p-4 sm:p-6 space-y-1.5 relative group overflow-hidden flex flex-col justify-between glow-card">
-            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Total Ledger Entries</span>
+            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Total Ledger Entries")}</span>
             <div className="text-2xl sm:text-4xl font-mono font-bold tracking-tighter z-10 num-tabular">
-              {summaryStats.total.toLocaleString("en-GB")} <span className="text-[10px] font-normal text-muted-foreground">ENTRIES</span>
+              {summaryStats.total.toLocaleString(getLocale())} <span className="text-[10px] font-normal text-muted-foreground">{tr("ENTRIES")}</span>
             </div>
             <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
           </Tilt>
           <Tilt rotationFactor={6} className="p-4 sm:p-6 space-y-1.5 relative group overflow-hidden flex flex-col justify-between glow-card">
-            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Total Inflow</span>
+            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Total Inflow")}</span>
             <div className="z-10">
               <PrivacyValue>
                 <CurrencyFigure amount={summaryStats.inflow} symbol={currencySymbol} size="lg" className="text-emerald-500" />
@@ -1859,7 +1855,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             <ClippedCircle circleClassName="bg-foreground/5" circleSize={400} />
           </Tilt>
           <Tilt rotationFactor={6} className="p-4 sm:p-6 space-y-1.5 relative group overflow-hidden flex flex-col justify-between glow-card">
-            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">Total Outflow</span>
+            <span className="technical-label text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10">{tr("Total Outflow")}</span>
             <div className="z-10">
               <PrivacyValue>
                 <CurrencyFigure amount={summaryStats.outflow} symbol={currencySymbol} size="lg" className="text-foreground" />
@@ -1901,14 +1897,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           ? "bg-foreground border-foreground text-background shadow-sm"
                           : "border-border/80 bg-card/40 hover:border-foreground/50 text-transparent"
                       )}
-                      title="Toggle select all matching active filter"
+                      title={tr("Toggle select all matching active filter")}
                     >
                       <Check className="h-3 w-3 stroke-[3]" />
                     </button>
 
                     <div className="flex items-center gap-1.5 font-mono text-xs">
                       <span className="bg-foreground text-background px-1.5 py-0.5 rounded-[5px] font-bold text-[11px] sm:text-xs">{selectedIds.size}</span>
-                      <span className="text-muted-foreground uppercase tracking-wider text-[10px] sm:text-[11px] hidden sm:inline">Selected</span>
+                      <span className="text-muted-foreground uppercase tracking-wider text-[10px] sm:text-[11px] hidden sm:inline">{tr("Selected")}</span>
 
                       {filteredExpenses.length > 0 && (
                         <Select
@@ -1930,18 +1926,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           }}
                         >
                           <SelectTrigger className="h-7 text-[10px] cursor-pointer px-2 w-[90px] xs:w-[110px] sm:w-[160px]">
-                            <SelectValue placeholder="Scope..." />
+                            <SelectValue placeholder={tr("Scope...")} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all_filtered">
-                              All {filteredExpenses.length} Filtered
+                            <SelectItem value="all_filtered">{tr("All ")}{filteredExpenses.length}{tr(" Filtered")}</SelectItem>
+                            <SelectItem value="current_page">{tr("Current Page (")}{paginatedExpenses.length})
                             </SelectItem>
-                            <SelectItem value="current_page">
-                              Current Page ({paginatedExpenses.length})
-                            </SelectItem>
-                            <SelectItem value="none">
-                              Clear Selection
-                            </SelectItem>
+                            <SelectItem value="none">{tr("Clear Selection")}</SelectItem>
                           </SelectContent>
                         </Select>
                       )}
@@ -1956,20 +1947,20 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       className="h-7 sm:h-8 rounded-[7px] text-[11px] sm:text-xs font-mono text-foreground hover:bg-secondary transition-colors cursor-pointer px-2 sm:px-3 shrink-0 border border-border/60"
                       onClick={handleBulkAiCleanse}
                       disabled={isCategorizing}
-                      title="AI Cleanse & Categorize selected"
+                      title={tr("AI Cleanse & Categorize selected")}
                     >
                       <Wand2 className="h-3.5 w-3.5 sm:mr-1.5 shrink-0" />
-                      <span className="hidden sm:inline">Auto-Categorize</span>
+                      <span className="hidden sm:inline">{tr("Auto-Categorize")}</span>
                     </Button>
 
                     <Select onValueChange={(val: string | null) => {
                       handleBulkCategoryChange(val)
                     }}>
                       <SelectTrigger className="w-[100px] sm:w-[170px] h-7 sm:h-8 text-[10px] sm:text-xs cursor-pointer px-2">
-                        <SelectValue placeholder="Categorize..." />
+                        <SelectValue placeholder={tr("Categorize...")} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Uncategorized</SelectItem>
+                        <SelectItem value="none">{tr("Uncategorized")}</SelectItem>
                         {categories.map((cat) => (
                           <SelectItem key={cat.id} value={cat.id.toString()}>
                             <div className="flex items-center gap-2">
@@ -1986,10 +1977,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       variant="ghost"
                       className="h-7 sm:h-8 rounded-[7px] text-xs font-mono text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer px-2 sm:px-3 shrink-0"
                       onClick={handleBulkDelete}
-                      title="Delete selected"
+                      title={tr("Delete selected")}
                     >
                       <Trash2 className="h-3.5 w-3.5 sm:mr-1" />
-                      <span className="hidden sm:inline">Delete</span>
+                      <span className="hidden sm:inline">{tr("Delete")}</span>
                     </Button>
 
                     <div className="h-4 w-px bg-border hidden sm:block" />
@@ -1999,7 +1990,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       variant="ghost"
                       className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
                       onClick={() => setSelectedIds(new Set())}
-                      title="Clear selection"
+                      title={tr("Clear selection")}
                     >
                       <X className="h-3.5 w-3.5" />
                     </Button>
@@ -2009,36 +2000,34 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             )}
             <Card className="rounded-[10px] surface-instrument">
               <CardHeader className="flex flex-row items-center justify-between pb-3.5 border-b border-border/40 gap-2 flex-wrap sm:flex-nowrap">
-                <CardTitle className="text-base sm:text-lg font-mono tracking-tight flex items-center gap-2 shrink-0">
-                  Transactions
-                </CardTitle>
+                <CardTitle className="text-base sm:text-lg font-mono tracking-tight flex items-center gap-2 shrink-0">{tr("Transactions")}</CardTitle>
                 <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 max-w-full">
                   {hasActiveFilters && (
                     <Button
                       variant="ghost"
                       onClick={handleResetFilters}
-                      aria-label="Clear active filters"
+                      aria-label={tr("Clear active filters")}
                       className="h-9 text-[9px] uppercase font-mono tracking-wider text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 rounded-[8px] border border-amber-500/30 px-2.5 sm:px-3 cursor-pointer shrink-0 flex items-center gap-1"
-                      title="Reset active filters"
+                      title={tr("Reset active filters")}
                     >
                       <RotateCcw className="h-3 w-3" />
-                      <span>Clear</span>
+                      <span>{tr("Clear")}</span>
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     onClick={smartCategorize}
                     disabled={isCategorizing}
-                    aria-label="AI Cleanse and categorize"
+                    aria-label={tr("AI Cleanse and categorize")}
                     className="md:hidden h-9 text-[9px] uppercase font-mono tracking-wider border border-border hover:bg-secondary/30 text-foreground rounded-[8px] px-2.5 cursor-pointer flex items-center gap-1.5 transition-all select-none shrink-0"
                   >
                     <Wand2 className="h-3.5 w-3.5 shrink-0" />
-                    <span>{isCategorizing ? "Categorizing..." : "Categorize"}</span>
+                    <span>{isCategorizing ? tr("Categorizing...") : tr("Categorize")}</span>
                   </Button>
                   <Button
                     variant="ghost"
                     onClick={() => setIsFiltersVisible(!isFiltersVisible)}
-                    aria-label="Toggle filters"
+                    aria-label={tr("Toggle filters")}
                     className={cn(
                       "h-9 text-[9px] uppercase font-mono tracking-wider rounded-[8px] border px-2.5 sm:px-3 cursor-pointer flex items-center gap-1.5 transition-all select-none shrink-0",
                       isFiltersVisible 
@@ -2047,7 +2036,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                     )}
                   >
                     <Filter className="h-3.5 w-3.5" />
-                    <span className="hidden xs:inline">Filters {isFiltersVisible ? "[Close]" : "[Open]"}</span>
+                    <span className="hidden xs:inline">{tr("Filters ")}{isFiltersVisible ? tr("[Close]") : tr("[Open]")}</span>
                   </Button>
                 </div>
               </CardHeader>
@@ -2058,11 +2047,11 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 font-mono text-[10px] uppercase">
                     {/* Search Matcher */}
                     <div className="space-y-1.5">
-                      <label htmlFor="filter-search" className="text-muted-foreground font-bold tracking-wider">Search Matcher</label>
+                      <label htmlFor="filter-search" className="text-muted-foreground font-bold tracking-wider">{tr("Search Matcher")}</label>
                       <div className="relative">
                         <Input
                           id="filter-search"
-                          placeholder="E.g. Uber, Lidl..."
+                          placeholder={tr("E.g. Uber, Lidl...")}
                           value={filterSearch}
                           onChange={(e) => setFilterSearch(e.target.value)}
                           className="h-9 rounded-[8px] pl-8 text-[11px] placeholder:opacity-50"
@@ -2073,17 +2062,17 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
                     {/* Category */}
                     <div className="space-y-1.5">
-                      <label className="text-muted-foreground font-bold tracking-wider">Category</label>
+                      <label className="text-muted-foreground font-bold tracking-wider">{tr("Category")}</label>
                       <Select 
                         value={filterCategory} 
                         onValueChange={(val) => setFilterCategory(val || "ALL")}
                       >
                         <SelectTrigger className="w-full h-9 px-3">
                           {(() => {
-                            if (filterCategory === "ALL") return <span>All Categories</span>
-                            if (filterCategory === "UNCATEGORIZED") return <span>Uncategorized</span>
+                            if (filterCategory === "ALL") return <span>{tr("All Categories")}</span>
+                            if (filterCategory === "UNCATEGORIZED") return <span>{tr("Uncategorized")}</span>
                             const cat = categoryById.get(String(filterCategory))
-                            if (!cat) return <span>All Categories</span>
+                            if (!cat) return <span>{tr("All Categories")}</span>
                             return (
                               <div className="flex items-center gap-2 overflow-hidden">
                                 <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
@@ -2093,8 +2082,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           })()}
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="ALL">All Categories</SelectItem>
-                          <SelectItem value="UNCATEGORIZED">Uncategorized</SelectItem>
+                          <SelectItem value="ALL">{tr("All Categories")}</SelectItem>
+                          <SelectItem value="UNCATEGORIZED">{tr("Uncategorized")}</SelectItem>
                           {categories.map((cat) => (
                             <SelectItem key={cat.id} value={cat.id.toString()}>
                               <div className="flex items-center gap-2">
@@ -2109,16 +2098,16 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
                     {/* Record Type */}
                     <div className="space-y-1.5">
-                      <label htmlFor="filter-type" className="text-muted-foreground font-bold tracking-wider">Record Type</label>
+                      <label htmlFor="filter-type" className="text-muted-foreground font-bold tracking-wider">{tr("Record Type")}</label>
                       <div className="relative">
                         <Select value={filterType} onValueChange={(val) => val && setFilterType(String(val) as any)}>
                           <SelectTrigger id="filter-type" className="w-full h-9 px-3">
                             <SelectValue>{({ "all": "All Types", "inflow": "Inflow (Credits)", "outflow": "Outflow (Debits)" } as Record<string, string>)[filterType] ?? filterType}</SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All Types</SelectItem>
-                            <SelectItem value="inflow">Inflow (Credits)</SelectItem>
-                            <SelectItem value="outflow">Outflow (Debits)</SelectItem>
+                            <SelectItem value="all">{tr("All Types")}</SelectItem>
+                            <SelectItem value="inflow">{tr("Inflow (Credits)")}</SelectItem>
+                            <SelectItem value="outflow">{tr("Outflow (Debits)")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -2126,14 +2115,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
                     {/* Source */}
                     <div className="space-y-1.5">
-                      <label htmlFor="filter-source" className="text-muted-foreground font-bold tracking-wider">Source</label>
+                      <label htmlFor="filter-source" className="text-muted-foreground font-bold tracking-wider">{tr("Source")}</label>
                       <div className="relative">
                         <Select value={filterSource} onValueChange={(val) => val && setFilterSource(String(val))}>
                           <SelectTrigger id="filter-source" className="w-full h-9 px-3">
                             <SelectValue>{({ "ALL": "All Sources" } as Record<string, string>)[filterSource] ?? filterSource}</SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="ALL">All Sources</SelectItem>
+                            <SelectItem value="ALL">{tr("All Sources")}</SelectItem>
                             {uniqueSources.map(src => (
                             <SelectItem key={src} value={src}>{src}</SelectItem>
                             ))}
@@ -2146,19 +2135,19 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 font-mono text-[10px] uppercase">
                     {/* Date Preset */}
                     <div className="space-y-1.5">
-                      <label htmlFor="filter-preset" className="text-muted-foreground font-bold tracking-wider">Temporal Window</label>
+                      <label htmlFor="filter-preset" className="text-muted-foreground font-bold tracking-wider">{tr("Temporal Window")}</label>
                       <div className="relative">
                         <Select value={filterDatePreset} onValueChange={(val) => val && setFilterDatePreset(String(val))}>
                           <SelectTrigger id="filter-preset" className="w-full h-9 px-3">
                             <SelectValue>{({ "all": "All Time", "cycle": "Paycheck Cycle", "30days": "Last 30 Days", "90days": "Last 90 Days", "ytd": "Year to Date (YTD)", "custom": "Custom Range" } as Record<string, string>)[filterDatePreset] ?? filterDatePreset}</SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All Time</SelectItem>
-                            {cycles && cycles.length > 0 && <SelectItem value="cycle">Paycheck Cycle</SelectItem>}
-                            <SelectItem value="30days">Last 30 Days</SelectItem>
-                            <SelectItem value="90days">Last 90 Days</SelectItem>
-                            <SelectItem value="ytd">Year to Date (YTD)</SelectItem>
-                            <SelectItem value="custom">Custom Range</SelectItem>
+                            <SelectItem value="all">{tr("All Time")}</SelectItem>
+                            {cycles && cycles.length > 0 && <SelectItem value="cycle">{tr("Paycheck Cycle")}</SelectItem>}
+                            <SelectItem value="30days">{tr("Last 30 Days")}</SelectItem>
+                            <SelectItem value="90days">{tr("Last 90 Days")}</SelectItem>
+                            <SelectItem value="ytd">{tr("Year to Date (YTD)")}</SelectItem>
+                            <SelectItem value="custom">{tr("Custom Range")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -2168,7 +2157,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                     {filterDatePreset === "custom" ? (
                       <>
                         <div className="space-y-1.5">
-                          <label htmlFor="filter-start-date" className="text-muted-foreground font-bold tracking-wider">Start Date</label>
+                          <label htmlFor="filter-start-date" className="text-muted-foreground font-bold tracking-wider">{tr("Start Date")}</label>
                           <Input
                             id="filter-start-date"
                             type="date"
@@ -2178,7 +2167,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label htmlFor="filter-end-date" className="text-muted-foreground font-bold tracking-wider">End Date</label>
+                          <label htmlFor="filter-end-date" className="text-muted-foreground font-bold tracking-wider">{tr("End Date")}</label>
                           <Input
                             id="filter-end-date"
                             type="date"
@@ -2192,7 +2181,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       <>
                         {/* Min Amount */}
                         <div className="space-y-1.5">
-                          <label htmlFor="filter-min-amount" className="text-muted-foreground font-bold tracking-wider">Min Absolute Amount</label>
+                          <label htmlFor="filter-min-amount" className="text-muted-foreground font-bold tracking-wider">{tr("Min Absolute Amount")}</label>
                           <Input
                             id="filter-min-amount"
                             type="number"
@@ -2204,7 +2193,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         </div>
                         {/* Max Amount */}
                         <div className="space-y-1.5">
-                          <label htmlFor="filter-max-amount" className="text-muted-foreground font-bold tracking-wider">Max Absolute Amount</label>
+                          <label htmlFor="filter-max-amount" className="text-muted-foreground font-bold tracking-wider">{tr("Max Absolute Amount")}</label>
                           <Input
                             id="filter-max-amount"
                             type="number"
@@ -2241,16 +2230,16 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               ? "bg-foreground border-foreground text-background shadow-sm"
                               : "border-border/80 bg-card/40 hover:border-foreground/50 text-transparent"
                           )}
-                          title="Select all on page"
+                          title={tr("Select all on page")}
                         >
                           <Check className="h-3.5 w-3.5 sm:h-3 sm:w-3 stroke-[3]" />
                         </button>
                       </TableHead>
-                      <TableHead className="w-[60px] sm:w-[100px] px-1 sm:px-2">Date</TableHead>
-                      <TableHead className="px-1 sm:px-2">Merchant</TableHead>
-                      <TableHead className="w-[105px] sm:min-w-[110px] px-1 sm:px-2">Category</TableHead>
-                      <TableHead className="min-w-[80px] hidden md:table-cell">Source</TableHead>
-                      <TableHead className="text-right px-1 sm:px-2">Amount</TableHead>
+                      <TableHead className="w-[60px] sm:w-[100px] px-1 sm:px-2">{tr("Date")}</TableHead>
+                      <TableHead className="px-1 sm:px-2">{tr("Merchant")}</TableHead>
+                      <TableHead className="w-[105px] sm:min-w-[110px] px-1 sm:px-2">{tr("Category")}</TableHead>
+                      <TableHead className="min-w-[80px] hidden md:table-cell">{tr("Source")}</TableHead>
+                      <TableHead className="text-right px-1 sm:px-2">{tr("Amount")}</TableHead>
                       <TableHead className="w-[40px] md:w-[50px] hidden md:table-cell"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -2303,10 +2292,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                 setEditingDateValue(`${yyyy}-${mm}-${dd}`)
                               }}
                               className="flex items-center gap-1 group/date cursor-pointer w-fit py-0.5 px-1 -ml-1 rounded hover:bg-secondary/60 transition-colors"
-                              title="Click to edit date inline"
+                              title={tr("Click to edit date inline")}
                             >
                               <span>
-                                {new Date(expense.date).toLocaleDateString("en-GB", {
+                                {new Date(expense.date).toLocaleDateString(getLocale(), {
                                   day: "2-digit",
                                   month: "short",
                                   year: "numeric"
@@ -2336,7 +2325,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                 setEditingMerchantValue(expense.merchant || "")
                               }}
                               className="flex items-center gap-2.5 group/merch cursor-pointer w-fit py-1 sm:py-0.5 px-1 -ml-1 rounded hover:bg-secondary/60 transition-colors"
-                              title="Click to rename merchant inline"
+                              title={tr("Click to rename merchant inline")}
                             >
                               <MerchantTile
                                 merchant={expense.merchant}
@@ -2368,7 +2357,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                     <span className="truncate uppercase text-foreground">{cat.name}</span>
                                   </span>
                                 ) : (
-                                  <span className="truncate text-muted-foreground">No category</span>
+                                  <span className="truncate text-muted-foreground">{tr("No category")}</span>
                                 )}
                                 <ChevronDown className="h-3 w-3 text-muted-foreground/70 shrink-0" />
                               </button>
@@ -2377,7 +2366,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         </TableCell>
                         <TableCell className="text-[10px] md:text-xs hidden md:table-cell">
                           <GlowingBadge variant="neutral" pulse={false} dot={false} className="text-[9px] md:text-[10px] uppercase tracking-wider">
-                            {expense.source || "Direct"}
+                            {expense.source || tr("Direct")}
                           </GlowingBadge>
                         </TableCell>
                         <TableCell className="text-right font-mono font-bold text-[11px] sm:text-xs md:text-sm px-1 sm:px-2">
@@ -2398,7 +2387,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                   : "text-muted-foreground hover:text-amber-500"
                               )}
                               onClick={() => handleToggleAnomaly(expense.id, expense.is_anomaly)}
-                              title={expense.is_anomaly ? "Flagged as anomaly (excluded from burn rate)" : "Flag as anomaly"}
+                              title={expense.is_anomaly ? tr("Flagged as anomaly (excluded from burn rate)") : tr("Flag as anomaly")}
                             >
                               <Flame className="h-4 w-4" />
                             </Button>
@@ -2407,7 +2396,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               size="icon" 
                               className="h-8 w-8 text-muted-foreground hover:text-destructive transition-colors md:opacity-0 group-hover:opacity-100 cursor-pointer"
                               onClick={() => handleDeleteExpense(expense.id.toString())}
-                              aria-label="Delete transaction"
+                              aria-label={tr("Delete transaction")}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -2421,12 +2410,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           {expenses.length === 0 ? (
                             <div className="max-w-md mx-auto space-y-4 py-4">
                               <div className="space-y-1">
-                                <p className="text-sm font-bold uppercase font-mono text-foreground">
-                                  No Transactions Recorded Yet
-                                </p>
-                                <p className="text-xs font-sans text-muted-foreground">
-                                  Ingest your first bank extract or record a transaction to initialize your ledger archive.
-                                </p>
+                                <p className="text-sm font-bold uppercase font-mono text-foreground">{tr("No Transactions Recorded Yet")}</p>
+                                <p className="text-xs font-sans text-muted-foreground">{tr("Ingest your first bank extract or record a transaction to initialize your ledger archive.")}</p>
                               </div>
                               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                                 <Button
@@ -2434,20 +2419,18 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                   onClick={() => setActiveTab("ingest")}
                                   className="h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-xs font-bold tracking-wider cursor-pointer flex items-center gap-2"
                                 >
-                                  <Upload className="h-3.5 w-3.5" /> Upload Statement
-                                </Button>
+                                  <Upload className="h-3.5 w-3.5" />{tr(" Upload Statement")}</Button>
                                 <Button
                                   type="button"
                                   variant="outline"
                                   onClick={() => setIsAddOpen(true)}
                                   className="h-10 rounded-[8px] border-border bg-secondary/30 hover:bg-secondary text-foreground uppercase font-mono text-xs font-bold tracking-wider cursor-pointer flex items-center gap-2"
                                 >
-                                  <Plus className="h-3.5 w-3.5" /> Add Transaction
-                                </Button>
+                                  <Plus className="h-3.5 w-3.5" />{tr(" Add Transaction")}</Button>
                               </div>
                             </div>
                           ) : (
-                            <span className="font-mono text-xs uppercase">No transactions match current filters.</span>
+                            <span className="font-mono text-xs uppercase">{tr("No transactions match current filters.")}</span>
                           )}
                         </TableCell>
                       </TableRow>
@@ -2471,7 +2454,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             const displayMerchant = enrichMerchant(expense.merchant).displayName
                             const amtNum = parseFloat(expense.amount.toString())
                             const formattedAmt = `${amtNum < 0 ? "-" : "+"}${currencySymbol}${Math.abs(amtNum).toFixed(2)}`
-                            const dateStr = new Date(expense.date).toLocaleDateString("en-GB", {
+                            const dateStr = new Date(expense.date).toLocaleDateString(getLocale(), {
                               day: "2-digit",
                               month: "short",
                               year: "numeric",
@@ -2566,10 +2549,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                       setEditingDateValue(`${yyyy}-${mm}-${dd}`)
                                     }}
                                     className="text-[10px] text-muted-foreground font-mono cursor-pointer hover:underline flex items-center gap-1.5 mt-0.5 min-w-0"
-                                    title="Tap to edit date inline"
+                                    title={tr("Tap to edit date inline")}
                                   >
                                     <span className="whitespace-nowrap shrink-0">
-                                      {new Date(expense.date).toLocaleDateString("en-GB", {
+                                      {new Date(expense.date).toLocaleDateString(getLocale(), {
                                         day: "2-digit",
                                         month: "short",
                                       })}
@@ -2608,8 +2591,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                       ? "text-amber-400 bg-amber-500/10 border-amber-500/25" 
                                       : "text-muted-foreground/70 hover:text-amber-400"
                                   )}
-                                  title={expense.is_anomaly ? "Flagged as anomaly" : "Flag as anomaly"}
-                                  aria-label="Toggle one-off anomaly"
+                                  title={expense.is_anomaly ? tr("Flagged as anomaly") : tr("Flag as anomaly")}
+                                  aria-label={tr("Toggle one-off anomaly")}
                                 >
                                   <Flame className="h-3.5 w-3.5" />
                                 </button>
@@ -2618,7 +2601,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                 type="button"
                                 onClick={() => handleDeleteExpense(expense.id.toString())}
                                 className="h-8 w-8 rounded-[7px] text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 flex items-center justify-center transition-colors cursor-pointer"
-                                aria-label="Delete transaction"
+                                aria-label={tr("Delete transaction")}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -2642,7 +2625,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                     <span className="truncate uppercase text-foreground">{catObj.name}</span>
                                   </span>
                                 ) : (
-                                  <span className="truncate text-muted-foreground">No category</span>
+                                  <span className="truncate text-muted-foreground">{tr("No category")}</span>
                                 )}
                                 <ChevronDown className="h-3 w-3 text-muted-foreground/70 shrink-0" />
                               </button>
@@ -2656,12 +2639,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       {expenses.length === 0 ? (
                         <div className="space-y-4">
                           <div className="space-y-1">
-                            <p className="text-xs font-bold uppercase font-mono text-foreground">
-                              No Transactions Recorded Yet
-                            </p>
-                            <p className="text-[11px] font-sans text-muted-foreground">
-                              Ingest your first statement or add a manual entry to get started.
-                            </p>
+                            <p className="text-xs font-bold uppercase font-mono text-foreground">{tr("No Transactions Recorded Yet")}</p>
+                            <p className="text-[11px] font-sans text-muted-foreground">{tr("Ingest your first statement or add a manual entry to get started.")}</p>
                           </div>
                           <div className="flex flex-col gap-2 pt-1">
                             <Button
@@ -2669,20 +2648,18 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               onClick={() => setActiveTab("ingest")}
                               className="h-10 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase font-mono text-xs font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2 w-full"
                             >
-                              <Upload className="h-3.5 w-3.5" /> Upload Statement
-                            </Button>
+                              <Upload className="h-3.5 w-3.5" />{tr(" Upload Statement")}</Button>
                             <Button
                               type="button"
                               variant="outline"
                               onClick={() => setIsAddOpen(true)}
                               className="h-10 rounded-[8px] border-border bg-secondary/30 hover:bg-secondary text-foreground uppercase font-mono text-xs font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2 w-full"
                             >
-                              <Plus className="h-3.5 w-3.5" /> Add Transaction
-                            </Button>
+                              <Plus className="h-3.5 w-3.5" />{tr(" Add Transaction")}</Button>
                           </div>
                         </div>
                       ) : (
-                        <span className="font-mono text-xs uppercase">No transactions match current filters.</span>
+                        <span className="font-mono text-xs uppercase">{tr("No transactions match current filters.")}</span>
                       )}
                     </div>
                   )}
@@ -2690,8 +2667,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 )}
                 {filteredExpenses.length > 0 && (
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-border bg-card/40">
-                    <div className="text-xs font-mono text-muted-foreground">
-                      Showing <span className="font-bold text-foreground">{filteredExpenses.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}</span> - <span className="font-bold text-foreground">{Math.min(filteredExpenses.length, currentPage * pageSize)}</span> of <span className="font-bold text-foreground">{filteredExpenses.length}</span> entries
+                    <div className="text-xs font-mono text-muted-foreground">{tr("Showing ")}<span className="font-bold text-foreground">{filteredExpenses.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}</span> - <span className="font-bold text-foreground">{Math.min(filteredExpenses.length, currentPage * pageSize)}</span> of <span className="font-bold text-foreground">{filteredExpenses.length}</span> entries
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -2699,20 +2675,15 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         disabled={currentPage === 1}
                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                         className="h-8 px-3 rounded-[7px] text-xs font-mono border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-bold uppercase cursor-pointer"
-                      >
-                        Previous
-                      </button>
-                      <div className="text-xs font-mono font-bold px-3 py-1 rounded-[7px] border border-border dark:border-white/[0.08] bg-foreground/[0.04] dark:bg-white/[0.04]">
-                        Page {currentPage} / {totalPages || 1}
+                      >{tr("Previous")}</button>
+                      <div className="text-xs font-mono font-bold px-3 py-1 rounded-[7px] border border-border dark:border-white/[0.08] bg-foreground/[0.04] dark:bg-white/[0.04]">{tr("Page ")}{currentPage} / {totalPages || 1}
                       </div>
                       <button
                         type="button"
                         disabled={currentPage >= totalPages}
                         onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                         className="h-8 px-3 rounded-[7px] text-xs font-mono border border-border dark:border-white/[0.1] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-bold uppercase cursor-pointer"
-                      >
-                        Next
-                      </button>
+                      >{tr("Next")}</button>
                     </div>
                   </div>
                 )}
@@ -2725,15 +2696,15 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
               <Card className="md:col-span-1 rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
                 <CardHeader>
-                  <CardTitle className="text-sm font-mono uppercase tracking-wider">Add New Rule</CardTitle>
+                  <CardTitle className="text-sm font-mono uppercase tracking-wider">{tr("Add New Rule")}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleAddRule} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="keyword" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Merchant Keyword</Label>
+                      <Label htmlFor="keyword" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Merchant Keyword")}</Label>
                       <Input
                         id="keyword"
-                        placeholder="e.g. Supermarket, Coffee..."
+                        placeholder={tr("e.g. Supermarket, Coffee...")}
                         value={newRuleKeyword}
                         onChange={(e) => setNewRuleKeyword(e.target.value)}
                         required
@@ -2741,7 +2712,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="category" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Default Category</Label>
+                      <Label htmlFor="category" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Default Category")}</Label>
                       <Select
                         value={newRuleCategoryId}
                         onValueChange={(val: string | null) => {
@@ -2753,7 +2724,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           {newRuleCategoryId ? (
                             (() => {
                               const cat = categoryById.get(String(newRuleCategoryId))
-                              if (!cat) return <span className="truncate text-muted-foreground">Select category</span>
+                              if (!cat) return <span className="truncate text-muted-foreground">{tr("Select category")}</span>
                               return (
                                 <div className="flex items-center gap-1.5 overflow-hidden w-full text-xs">
                                   <div 
@@ -2765,7 +2736,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               )
                             })()
                           ) : (
-                            <span className="truncate text-muted-foreground">Select category</span>
+                            <span className="truncate text-muted-foreground">{tr("Select category")}</span>
                           )}
                         </SelectTrigger>
                         <SelectContent>
@@ -2780,22 +2751,22 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button type="submit" className="w-full h-10 rounded-[8px] font-mono text-xs uppercase tracking-wider font-bold cursor-pointer">Add Rule</Button>
+                    <Button type="submit" className="w-full h-10 rounded-[8px] font-mono text-xs uppercase tracking-wider font-bold cursor-pointer">{tr("Add Rule")}</Button>
                   </form>
                 </CardContent>
               </Card>
 
               <Card className="md:col-span-2 rounded-[12px] surface-instrument border-border dark:border-white/[0.08]">
                 <CardHeader>
-                  <CardTitle className="text-sm font-mono uppercase tracking-wider">Rules List</CardTitle>
+                  <CardTitle className="text-sm font-mono uppercase tracking-wider">{tr("Rules List")}</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 sm:p-6">
                   <div className="overflow-x-auto w-full">
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Keyword</TableHead>
-                          <TableHead>Category</TableHead>
+                          <TableHead>{tr("Keyword")}</TableHead>
+                          <TableHead>{tr("Category")}</TableHead>
                           <TableHead></TableHead>
                         </TableRow>
                       </TableHeader>
@@ -2812,11 +2783,11 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                     <span>{cat.name}</span>
                                   </div>
                                 ) : (
-                                  <span className="text-[9px] font-mono text-muted-foreground/60 tracking-wider">Unclassified</span>
+                                  <span className="text-[9px] font-mono text-muted-foreground/60 tracking-wider">{tr("Unclassified")}</span>
                                 )}
                               </TableCell>
                               <TableCell className="text-right">
-                                <Button variant="ghost" size="icon" className="rounded-[7px] hover:bg-destructive/10 hover:text-destructive cursor-pointer" onClick={() => handleDeleteRule(rule.id.toString())} aria-label="Delete rule">
+                                <Button variant="ghost" size="icon" className="rounded-[7px] hover:bg-destructive/10 hover:text-destructive cursor-pointer" onClick={() => handleDeleteRule(rule.id.toString())} aria-label={tr("Delete rule")}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </TableCell>
@@ -2841,12 +2812,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                   <CardHeader className="border-b border-border dark:border-white/[0.07] p-4 sm:p-5">
                     <div className="flex items-center justify-between gap-3">
                       <div className="space-y-0.5">
-                        <CardTitle className="text-sm sm:text-base font-bold tracking-tight">
-                          Import Transactions
-                        </CardTitle>
-                        <CardDescription className="text-xs text-muted-foreground font-sans">
-                          Drop a bank statement or paste raw notes — Veril structures every entry.
-                        </CardDescription>
+                        <CardTitle className="text-sm sm:text-base font-bold tracking-tight">{tr("Import Transactions")}</CardTitle>
+                        <CardDescription className="text-xs text-muted-foreground font-sans">{tr("Drop a bank statement or paste raw notes — Veril structures every entry.")}</CardDescription>
                       </div>
                       <div className="hidden sm:flex items-center gap-1.5 shrink-0">
                         {["PDF", "CSV", "TXT"].map((fmt) => (
@@ -2872,13 +2839,9 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                               </span>
-                              <span className="font-mono text-[10px] font-bold tracking-widest uppercase text-muted-foreground">
-                                Processing Statement
-                              </span>
+                              <span className="font-mono text-[10px] font-bold tracking-widest uppercase text-muted-foreground">{tr("Processing Statement")}</span>
                             </div>
-                            <p className="text-xs text-muted-foreground font-sans">
-                              Reconciling transactions, running balance deltas, and categories
-                            </p>
+                            <p className="text-xs text-muted-foreground font-sans">{tr("Reconciling transactions, running balance deltas, and categories")}</p>
                           </div>
                           <span className="font-mono text-xs font-bold text-foreground bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.1] px-2.5 py-1 rounded-[7px] select-none shrink-0">
                             {aiThinkingProgress}%
@@ -2927,7 +2890,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                     <div className="h-3.5 w-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
                                   )}
                                   <span className={cn("font-medium", isDone && "text-foreground", isActive && "text-foreground font-semibold", !isDone && !isActive && "text-muted-foreground/50")}>
-                                    {step.label}
+                                    {tr(step.label)}
                                   </span>
                                 </div>
                                 <span className="text-[10px] font-mono text-muted-foreground hidden sm:inline">
@@ -2954,20 +2917,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           <div className="w-9 h-9 rounded-full bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.12] flex items-center justify-center mb-2.5 group-hover:bg-foreground group-hover:text-background group-hover:border-foreground transition-all shrink-0">
                             <Upload className="h-4 w-4 stroke-[2]" />
                           </div>
-                          <p className="text-xs font-semibold tracking-tight text-foreground">
-                            Drop statement file or tap to browse
-                          </p>
-                          <p className="text-[11px] font-sans text-muted-foreground mt-0.5">
-                            PDF, CSV, TXT, or JSON extracts
-                          </p>
+                          <p className="text-xs font-semibold tracking-tight text-foreground">{tr("Drop statement file or tap to browse")}</p>
+                          <p className="text-[11px] font-sans text-muted-foreground mt-0.5">{tr("PDF, CSV, TXT, or JSON extracts")}</p>
                         </div>
 
                         {/* Subtle Divider */}
                         <div className="flex items-center gap-3">
                           <div className="h-px flex-1 bg-border dark:bg-white/[0.08]" />
-                          <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground/70">
-                            Or paste text / quick notes
-                          </span>
+                          <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground/70">{tr("Or paste text / quick notes")}</span>
                           <div className="h-px flex-1 bg-border dark:bg-white/[0.08]" />
                         </div>
 
@@ -2975,14 +2932,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         <textarea
                           id="extractText"
                           rows={4}
-                          aria-label="Paste statement text or quick notes"
+                          aria-label={tr("Paste statement text or quick notes")}
                           className="w-full p-3 rounded-[10px] border border-border dark:border-white/[0.1] font-mono text-xs sm:text-[11px] leading-relaxed bg-foreground/[0.025] dark:bg-white/[0.025] focus:bg-white/[0.04] focus:border-foreground/40 focus:outline-none transition-all resize-none placeholder:text-muted-foreground/45 block"
                           placeholder={
                             ingestVoice.isRecording
-                              ? "Listening in any language... speak your expenses naturally."
+                              ? tr("Listening in any language... speak your expenses naturally.")
                               : ingestVoice.isTranscribing
-                                ? "Transcribing voice note..."
-                                : "Paste bank lines or jot quick expenses:\n02-06-2026 SALARY +2450.00\nyesterday 14.80 lidl · uber 9.50 today"
+                                ? tr("Transcribing voice note...")
+                                : tr("Paste bank lines or jot quick expenses:\n02-06-2026 SALARY +2450.00\nyesterday 14.80 lidl · uber 9.50 today")
                           }
                           value={extractText}
                           onChange={(e) => setExtractText(e.target.value)}
@@ -2996,7 +2953,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             className="flex-1 min-w-0 rounded-[9px] h-10 px-2.5 font-mono text-[10px] uppercase font-bold tracking-wider border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] text-muted-foreground hover:text-foreground cursor-pointer hover:bg-foreground/[0.07] dark:hover:bg-white/[0.07] flex items-center justify-center gap-1.5 whitespace-nowrap"
                           >
                             <FileText className="h-3.5 w-3.5 shrink-0" />
-                            <span>Standard</span>
+                            <span>{tr("Standard")}</span>
                           </Button>
 
                           <Button 
@@ -3005,7 +2962,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             className="flex-[1.3] min-w-0 rounded-[9px] h-10 px-2.5 font-mono text-[10px] uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-1.5 transition-all leading-none bg-foreground text-background hover:bg-foreground/90 shadow-sm whitespace-nowrap"
                           >
                             <ScanText className="h-3.5 w-3.5 shrink-0" />
-                            <span>{isAiParsing ? "Extracting..." : "Smart Extract"}</span>
+                            <span>{isAiParsing ? tr("Extracting...") : tr("Smart Extract")}</span>
                           </Button>
 
                           <button
@@ -3014,13 +2971,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                             disabled={ingestVoice.isTranscribing || isAiParsing}
                             title={
                               ingestVoice.isRecording
-                                ? "Stop recording and transcribe"
-                                : "Dictate transactions by voice (any language)"
+                                ? tr("Stop recording and transcribe")
+                                : tr("Dictate transactions by voice (any language)")
                             }
                             aria-label={
                               ingestVoice.isRecording
-                                ? "Stop voice recording"
-                                : "Dictate transactions by voice"
+                                ? tr("Stop voice recording")
+                                : tr("Dictate transactions by voice")
                             }
                             className={cn(
                               "h-10 rounded-[9px] border font-mono text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer select-none shrink-0",
@@ -3056,17 +3013,12 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                   <CardHeader className="border-b border-border dark:border-white/[0.08] p-4 sm:p-5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
-                        <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight">
-                          Statement Preview
-                        </CardTitle>
-                        <CardDescription className="font-mono text-[9px] uppercase text-muted-foreground">
-                          Verify entries before staging to ledger archive
-                        </CardDescription>
+                        <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight">{tr("Statement Preview")}</CardTitle>
+                        <CardDescription className="font-mono text-[9px] uppercase text-muted-foreground">{tr("Verify entries before staging to ledger archive")}</CardDescription>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-sans font-medium h-[22px] px-2.5 rounded-[7px] border bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] text-muted-foreground grid place-items-center leading-none select-none">
-                          Period: {parsedData.month}/{parsedData.year}
+                        <span className="text-[10px] font-sans font-medium h-[22px] px-2.5 rounded-[7px] border bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.1] text-muted-foreground grid place-items-center leading-none select-none">{tr("Period: ")}{parsedData.month}/{parsedData.year}
                         </span>
                         <Button
                           type="button"
@@ -3074,13 +3026,13 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           size="sm"
                           onClick={() => {
                             setParsedData(null)
-                            toast.info("Statement preview discarded")
+                            toast.info(tr("Statement preview discarded"))
                           }}
                           className="h-7 px-2.5 rounded-[7px] uppercase font-mono text-[10px] font-bold tracking-wider border-destructive/40 text-destructive hover:bg-destructive/10 cursor-pointer flex items-center gap-1"
-                          title="Decline and upload different statement"
+                          title={tr("Decline and upload different statement")}
                         >
                           <X className="h-3.5 w-3.5" />
-                          <span>Decline</span>
+                          <span>{tr("Decline")}</span>
                         </Button>
                       </div>
                     </div>
@@ -3100,25 +3052,25 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         <>
                           <div className="grid grid-cols-2 sm:grid-cols-4 rounded-[10px] overflow-hidden border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] divide-y sm:divide-y-0 sm:divide-x divide-border dark:divide-white/[0.08]">
                             <div className="p-4 sm:p-5 space-y-1">
-                              <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">Starting Balance</span>
+                              <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">{tr("Starting Balance")}</span>
                               <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-foreground">{currencySymbol}{parsedData.startBalance.toFixed(2)}</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
-                              <span className="technical-label text-[9px] text-emerald-500 uppercase tracking-wider">Total Income</span>
+                              <span className="technical-label text-[9px] text-emerald-500 uppercase tracking-wider">{tr("Total Income")}</span>
                               <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-emerald-500">
                                 +{currencySymbol}{totalInflow.toFixed(2)}
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">{inflows.length} items</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
-                              <span className="technical-label text-[9px] text-destructive uppercase tracking-wider">Total Expenses</span>
+                              <span className="technical-label text-[9px] text-destructive uppercase tracking-wider">{tr("Total Expenses")}</span>
                               <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-destructive">
                                 -{currencySymbol}{totalOutflow.toFixed(2)}
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">{outflows.length} items</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
-                              <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">Net Cash Flow</span>
+                              <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">{tr("Net Cash Flow")}</span>
                               <p className={cn("text-xl sm:text-2xl font-mono font-bold tracking-tight", netFlow >= 0 ? "text-emerald-500" : "text-destructive")}>
                                 {netFlow >= 0 ? "+" : "-"}{currencySymbol}{Math.abs(netFlow).toFixed(2)}
                               </p>
@@ -3141,14 +3093,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                           const updatedTxs = parsedData.transactions.map(t => ({ ...t, checked: checkedVal }))
                                           setParsedData({ ...parsedData, transactions: updatedTxs })
                                         }}
-                                        title="Select / Deselect All"
+                                        title={tr("Select / Deselect All")}
                                       />
                                     </div>
                                   </th>
-                                  <th className="w-14 sm:w-16 text-[9px] font-mono font-bold uppercase tracking-wider p-2 whitespace-nowrap sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Date</th>
-                                  <th className="text-[9px] font-mono font-bold uppercase tracking-wider p-2 sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Merchant</th>
-                                  <th className="w-24 sm:w-28 text-[9px] font-mono font-bold uppercase tracking-wider p-2 sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">Category</th>
-                                  <th className="w-20 sm:w-24 text-right text-[9px] font-mono font-bold uppercase tracking-wider p-2 whitespace-nowrap sticky top-[-1px] bg-card z-30 border-b border-border align-middle m-0">Amount</th>
+                                  <th className="w-14 sm:w-16 text-[9px] font-mono font-bold uppercase tracking-wider p-2 whitespace-nowrap sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">{tr("Date")}</th>
+                                  <th className="text-[9px] font-mono font-bold uppercase tracking-wider p-2 sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">{tr("Merchant")}</th>
+                                  <th className="w-24 sm:w-28 text-[9px] font-mono font-bold uppercase tracking-wider p-2 sticky top-[-1px] bg-card z-30 border-b border-border text-left align-middle m-0">{tr("Category")}</th>
+                                  <th className="w-20 sm:w-24 text-right text-[9px] font-mono font-bold uppercase tracking-wider p-2 whitespace-nowrap sticky top-[-1px] bg-card z-30 border-b border-border align-middle m-0">{tr("Amount")}</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -3167,7 +3119,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                       </div>
                                     </td>
                                     <td className="font-mono text-[9px] p-1.5 whitespace-nowrap">
-                                      {new Date(tx.date).toLocaleDateString("en-GB", { day: '2-digit', month: 'short' })}
+                                      {new Date(tx.date).toLocaleDateString(getLocale(), { day: '2-digit', month: 'short' })}
                                     </td>
                                     <td className="font-mono text-[9px] p-1.5 uppercase truncate" title={tx.merchant}>
                                       {tx.merchant}
@@ -3186,7 +3138,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                           {tx.category_id ? (
                                             (() => {
                                               const cat = categoryById.get(String(tx.category_id))
-                                              if (!cat) return <span className="truncate text-muted-foreground">Categorize</span>
+                                              if (!cat) return <span className="truncate text-muted-foreground">{tr("Categorize")}</span>
                                               return (
                                                 <div className="flex items-center gap-1 overflow-hidden w-full text-[8px]">
                                                   <div 
@@ -3198,11 +3150,11 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                               )
                                             })()
                                           ) : (
-                                            <span className="truncate text-muted-foreground">Categorize</span>
+                                            <span className="truncate text-muted-foreground">{tr("Categorize")}</span>
                                           )}
                                         </SelectTrigger>
                                         <SelectContent>
-                                          <SelectItem value="none">Uncategorized</SelectItem>
+                                          <SelectItem value="none">{tr("Uncategorized")}</SelectItem>
                                           {categories.map((cat) => (
                                             <SelectItem key={cat.id} value={cat.id.toString()}>
                                               <div className="flex items-center gap-2">
@@ -3233,12 +3185,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                         variant="outline"
                         onClick={() => {
                           setParsedData(null)
-                          toast.info("Statement preview discarded")
+                          toast.info(tr("Statement preview discarded"))
                         }}
                         className="w-full sm:w-1/3 rounded-[8px] h-11 uppercase font-mono text-[10px] font-bold tracking-widest border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        Decline & Re-upload
-                      </Button>
+                      >{tr("Decline & Re-upload")}</Button>
 
                       <MagneticButton 
                         onClick={handleCommitIngestion} 
@@ -3249,14 +3199,10 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                       >
                         {isIngesting ? (
                           <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Importing Transactions...
-                          </>
+                            <Loader2 className="h-4 w-4 animate-spin" />{tr("Importing Transactions...")}</>
                         ) : (
                           <>
-                            <Check className="h-4 w-4" />
-                            Import {parsedData.transactions.filter(t => t.checked).length} Transactions to Ledger
-                          </>
+                            <Check className="h-4 w-4" />{tr("Import ")}{parsedData.transactions.filter(t => t.checked).length}{tr(" Transactions to Ledger")}</>
                         )}
                       </MagneticButton>
                     </div>
@@ -3291,8 +3237,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
               <div className="flex items-center gap-2 min-w-0">
                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                <span className="text-[11px] font-mono text-foreground truncate">
-                  Deleted{" "}
+                <span className="text-[11px] font-mono text-foreground truncate">{tr("Deleted")}{" "}
                   <span className="font-bold">
                     {enrichMerchant(pendingUndoDelete.expense.merchant).displayName}
                   </span>
@@ -3303,9 +3248,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 onClick={handleUndoDelete}
                 className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-foreground text-background hover:bg-foreground/90 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer active:scale-95 transition-transform"
               >
-                <RotateCcw className="h-3 w-3" />
-                Undo
-              </button>
+                <RotateCcw className="h-3 w-3" />{tr("Undo")}</button>
             </div>
             <motion.div
               initial={{ scaleX: 1 }}
@@ -3334,32 +3277,23 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         <DialogContent className="bg-popover dark:bg-[#101015] border border-border dark:border-white/[0.12] rounded-2xl p-6 font-mono text-xs w-[92vw] max-w-sm shadow-[0_24px_64px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
           <DialogHeader className="border-b border-border dark:border-white/[0.08] pb-4 mb-4">
             <DialogTitle className="text-xs uppercase tracking-widest font-mono flex items-center gap-2 text-destructive pr-8">
-              <AlertTriangle className="h-4 w-4" /> Deletion Warning
-            </DialogTitle>
-            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground mt-1">
-              Confirm permanent database removal
-            </DialogDescription>
+              <AlertTriangle className="h-4 w-4" />{tr(" Deletion Warning")}</DialogTitle>
+            <DialogDescription className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground mt-1">{tr("Confirm permanent database removal")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
-            <p className="text-[11px] leading-relaxed text-muted-foreground uppercase">
-              Are you sure you want to permanently delete this {deleteTarget?.type}? This action is irreversible and will update all balances.
-            </p>
+            <p className="text-[11px] leading-relaxed text-muted-foreground uppercase">{tr("Are you sure you want to permanently delete this ")}{deleteTarget?.type}{tr("? This action is irreversible and will update all balances.")}</p>
 
             <div className="flex gap-2.5 pt-2">
               <Button
                 variant="outline"
                 onClick={() => setDeleteConfirmOpen(false)}
                 className="flex-1 rounded-[8px] h-10 font-mono text-[10px] uppercase tracking-widest font-bold border border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
-              >
-                Cancel
-              </Button>
+              >{tr("Cancel")}</Button>
               <Button
                 onClick={executeDelete}
                 className="flex-1 rounded-[8px] h-10 font-mono text-[10px] uppercase tracking-widest font-bold bg-destructive text-white hover:bg-destructive/85 transition-colors cursor-pointer"
-              >
-                Confirm Delete
-              </Button>
+              >{tr("Confirm Delete")}</Button>
             </div>
           </div>
         </DialogContent>
@@ -3437,8 +3371,8 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
                 className="w-48 h-12 flex items-center justify-end gap-2.5 pl-3 pr-1.5 py-1.5 bg-card/95 backdrop-blur-md border border-border text-foreground shadow-2xl hover:bg-secondary/90 transition-all cursor-pointer group active:scale-95 rounded-xl"
               >
                 <div className="text-right">
-                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground leading-tight whitespace-nowrap">SCAN RECEIPT</p>
-                  <p className="text-[9px] font-mono text-muted-foreground uppercase leading-tight whitespace-nowrap">Camera OCR & AI Split</p>
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground leading-tight whitespace-nowrap">{tr("SCAN RECEIPT")}</p>
+                  <p className="text-[9px] font-mono text-muted-foreground uppercase leading-tight whitespace-nowrap">{tr("Camera OCR & AI Split")}</p>
                 </div>
                 <div className="w-9 h-9 rounded-lg bg-secondary border border-border flex items-center justify-center text-foreground group-hover:bg-foreground group-hover:text-background transition-colors shrink-0">
                   <Camera className="h-4 w-4 stroke-[2]" />
@@ -3454,8 +3388,8 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
                 className="w-48 h-12 flex items-center justify-end gap-2.5 pl-3 pr-1.5 py-1.5 bg-card/95 backdrop-blur-md border border-border text-foreground shadow-2xl hover:bg-secondary/90 transition-all cursor-pointer group active:scale-95 rounded-xl"
               >
                 <div className="text-right">
-                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground leading-tight whitespace-nowrap">INGEST STATEMENT</p>
-                  <p className="text-[9px] font-mono text-muted-foreground uppercase leading-tight whitespace-nowrap">PDF / CSV Bank Extract</p>
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground leading-tight whitespace-nowrap">{tr("INGEST STATEMENT")}</p>
+                  <p className="text-[9px] font-mono text-muted-foreground uppercase leading-tight whitespace-nowrap">{tr("PDF / CSV Bank Extract")}</p>
                 </div>
                 <div className="w-9 h-9 rounded-lg bg-secondary border border-border flex items-center justify-center text-foreground group-hover:bg-foreground group-hover:text-background transition-colors shrink-0">
                   <Upload className="h-4 w-4" />
@@ -3471,8 +3405,8 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
                 className="w-48 h-12 flex items-center justify-end gap-2.5 pl-3 pr-1.5 py-1.5 bg-card/95 backdrop-blur-md border border-border text-foreground shadow-2xl hover:bg-secondary/90 transition-all cursor-pointer group active:scale-95 rounded-xl"
               >
                 <div className="text-right">
-                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground leading-tight whitespace-nowrap">ADD TRANSACTION</p>
-                  <p className="text-[9px] font-mono text-muted-foreground uppercase leading-tight whitespace-nowrap">Manual Ledger Entry</p>
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-foreground leading-tight whitespace-nowrap">{tr("ADD TRANSACTION")}</p>
+                  <p className="text-[9px] font-mono text-muted-foreground uppercase leading-tight whitespace-nowrap">{tr("Manual Ledger Entry")}</p>
                 </div>
                 <div className="w-9 h-9 rounded-lg bg-secondary border border-border flex items-center justify-center text-foreground group-hover:bg-foreground group-hover:text-background transition-colors shrink-0">
                   <Plus className="h-4 w-4 stroke-[2]" />
@@ -3490,7 +3424,7 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
           "relative z-50 h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95 pointer-events-auto",
           isOpen && "bg-zinc-800 text-white border-border"
         )}
-        aria-label="Ledger quick actions menu"
+        aria-label={tr("Ledger quick actions menu")}
       >
         <motion.div
           animate={{ rotate: isOpen ? 45 : 0 }}
@@ -3569,17 +3503,17 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!manualAmount.trim() || !manualMerchant.trim() || isSaving) {
-      toast.error("Merchant and Amount are required.")
+      toast.error(tr("Merchant and Amount are required."))
       return
     }
 
     const amtVal = parseFloat(manualAmount)
     if (isNaN(amtVal) || amtVal <= 0) {
-      toast.error("Please enter a valid positive number for the amount.")
+      toast.error(tr("Please enter a valid positive number for the amount."))
       return
     }
     if (amtVal > 1000000) {
-      toast.error("Amount exceeds realistic limits (max €1,000,000 per transaction).")
+      toast.error(tr("Amount exceeds realistic limits (max €1,000,000 per transaction)."))
       return
     }
 
@@ -3658,12 +3592,8 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
               className="px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none touch-none"
             >
               <div>
-                <h3 className="text-xs uppercase tracking-widest font-mono font-bold">
-                  Add Entry
-                </h3>
-                <p className="text-[10px] text-muted-foreground font-sans mt-0.5">
-                  Register transaction details manually
-                </p>
+                <h3 className="text-xs uppercase tracking-widest font-mono font-bold">{tr("Add Entry")}</h3>
+                <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Register transaction details manually")}</p>
               </div>
               <button
                 type="button"
@@ -3676,7 +3606,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
 
             <form onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-3.5 font-mono text-xs overscroll-contain">
               {wallets.length > 0 && (
-                <div role="radiogroup" aria-label="Card" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+                <div role="radiogroup" aria-label={tr("Card")} className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
                   {[{ id: "", name: "Main", style: "graphite" }, ...wallets].map((w) => (
                     <button
                       key={w.id}
@@ -3726,7 +3656,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                           )}
                         />
                       )}
-                      {opt.label}
+                      {tr(opt.label)}
                     </button>
                   )
                 })}
@@ -3743,20 +3673,20 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
               {/* Merchant + Date compact row */}
               <div className="grid grid-cols-5 gap-2">
                 <div className="col-span-3 space-y-1">
-                  <Label htmlFor="manualMerchant" className="text-[10px] font-sans font-medium text-muted-foreground">Merchant</Label>
+                  <Label htmlFor="manualMerchant" className="text-[10px] font-sans font-medium text-muted-foreground">{tr("Merchant")}</Label>
                   <Input
                     id="manualMerchant"
                     type="text"
                     inputMode="text"
                     required
-                    placeholder="e.g. Supermarket, Coffee"
+                    placeholder={tr("e.g. Supermarket, Coffee")}
                     value={manualMerchant}
                     onChange={(e) => setManualMerchant(e.target.value)}
                     className="rounded-xl h-10 text-base sm:text-xs font-sans bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12]"
                   />
                 </div>
                 <div className="col-span-2 space-y-1">
-                  <Label htmlFor="manualDate" className="text-[10px] font-sans font-medium text-muted-foreground">Date</Label>
+                  <Label htmlFor="manualDate" className="text-[10px] font-sans font-medium text-muted-foreground">{tr("Date")}</Label>
                   <Input
                     id="manualDate"
                     type="date"
@@ -3770,7 +3700,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
 
               {/* Single-row Horizontal Category Pill Bar */}
               <div className="space-y-1">
-                <Label className="text-[10px] font-sans font-medium text-muted-foreground">Category</Label>
+                <Label className="text-[10px] font-sans font-medium text-muted-foreground">{tr("Category")}</Label>
                 <HorizontalPillBar className="border-b-0 pb-1">
                   <button
                     type="button"
@@ -3783,7 +3713,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                     )}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground shrink-0" />
-                    <span>Uncategorized</span>
+                    <span>{tr("Uncategorized")}</span>
                   </button>
                   {categories.map((cat) => {
                     const isSelected = manualCategoryId === cat.id.toString()
@@ -3829,7 +3759,7 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
                     transition={{ duration: 0.16 }}
                     className="inline-block"
                   >
-                    {isSaving ? "Saving..." : isIncome ? "Save Income" : "Save Expense"}
+                    {isSaving ? tr("Saving...") : isIncome ? tr("Save Income") : tr("Save Expense")}
                   </motion.span>
                 </AnimatePresence>
               </Button>
@@ -3914,9 +3844,7 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
 
             <div className="px-5 pb-3 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
-                  Assign Category
-                </h3>
+                <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">{tr("Assign Category")}</h3>
                 <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                   {target.merchant}
                 </p>
@@ -3942,7 +3870,7 @@ const RowCategoryPickerDrawer = memo(function RowCategoryPickerDrawer({
                 )}
               >
                 <span className="h-2 w-2 rounded-full bg-muted-foreground shrink-0" />
-                <span className="truncate">Uncategorized</span>
+                <span className="truncate">{tr("Uncategorized")}</span>
               </button>
               {categories.map((cat) => {
                 const isSelected = String(target.currentCategoryId) === String(cat.id)

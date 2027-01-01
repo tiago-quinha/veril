@@ -1,6 +1,7 @@
 import React from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 export type PageSkeletonVariant =
   | "dashboard"
@@ -99,7 +100,7 @@ export function PageSkeleton({ variant = "dashboard" }: PageSkeletonProps) {
   return (
     <div
       aria-busy="true"
-      aria-label="Loading"
+      aria-label={tr("Loading")}
       className="mx-auto max-w-[1500px] p-3.5 md:p-6 space-y-4 md:space-y-6 pb-36 md:pb-8 w-full animate-fade-in"
     >
       {variant === "dashboard" && (

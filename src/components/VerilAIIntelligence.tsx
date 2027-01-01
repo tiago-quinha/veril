@@ -6,6 +6,7 @@ import { VerilAIAvatar } from "@/components/ui/veril-ai-avatar"
 import { cn } from "@/lib/utils"
 import { useSystem } from "@/lib/SystemContext"
 import { getAIHeaders } from "@/lib/ai-client"
+import { t as tr } from "@/lib/i18n"
 
 interface VerilAIIntelligenceProps {
   cycleData: any
@@ -116,11 +117,9 @@ export function VerilAIIntelligence({ cycleData }: VerilAIIntelligenceProps) {
         <div className="space-y-2 max-w-md z-10 font-mono">
           <div className="flex items-center justify-center gap-2">
             <VerilAIAvatar size="xs" />
-            <p className="font-mono text-[9px] font-bold text-emerald-500 uppercase tracking-widest">Veril AI PRO Strategy Locked</p>
+            <p className="font-mono text-[9px] font-bold text-emerald-500 uppercase tracking-widest">{tr("Veril AI PRO Strategy Locked")}</p>
           </div>
-          <p className="text-[10px] text-muted-foreground leading-normal uppercase">
-            Upgrade to PRO to unlock real-time spending insights, category alerts, and cash flow forecasting.
-          </p>
+          <p className="text-[10px] text-muted-foreground leading-normal uppercase">{tr("Upgrade to PRO to unlock real-time spending insights, category alerts, and cash flow forecasting.")}</p>
         </div>
       </div>
     )
@@ -133,32 +132,32 @@ export function VerilAIIntelligence({ cycleData }: VerilAIIntelligenceProps) {
           <div className="flex items-center gap-3">
             <VerilAIAvatar size="md" thinking={isLoading} />
             <div className="space-y-0.5">
-              <h3 className="text-xs font-bold uppercase tracking-[0.2em] font-sans">Veril AI Strategy Node</h3>
-              <p className="text-[9px] uppercase font-sans font-bold text-muted-foreground opacity-60">Active Analysis Engine</p>
+              <h3 className="text-xs font-bold uppercase tracking-[0.2em] font-sans">{tr("Veril AI Strategy Node")}</h3>
+              <p className="text-[9px] uppercase font-sans font-bold text-muted-foreground opacity-60">{tr("Active Analysis Engine")}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
              <div className="flex flex-col items-end">
-                <span className="text-[8px] font-sans font-bold uppercase text-muted-foreground tracking-wider">Status</span>
+                <span className="text-[8px] font-sans font-bold uppercase text-muted-foreground tracking-wider">{tr("Status")}</span>
                 <span className={cn(
                   "font-sans text-[10px] font-bold uppercase",
                   analysis?.status === "HEALTHY" ? "text-emerald-600 dark:text-emerald-400" : 
                   analysis?.status === "WATCHING" ? "text-amber-500" : "text-muted-foreground"
                 )}>
-                  {isLoading ? "Analyzing..." : (analysis?.status || "Idle")}
+                  {isLoading ? tr("Analyzing...") : (analysis?.status || tr("Idle"))}
                 </span>
              </div>
           </div>
         </div>
 
         <div className="relative min-h-[100px] bg-secondary/10 p-6 rounded-lg border border-dashed border-border">
-          <div className="absolute top-2 right-4 text-[8px] font-mono opacity-15">OUTPUT_FEED</div>
+          <div className="absolute top-2 right-4 text-[8px] font-mono opacity-15">{tr("OUTPUT_FEED")}</div>
           
           {isLoading ? (
             <div className="flex items-center gap-4 py-4">
                <VerilAIAvatar size="sm" thinking />
-               <span className="text-sm font-mono text-muted-foreground italic">Analyzing your movements, {userName}...</span>
+               <span className="text-sm font-mono text-muted-foreground italic">{tr("Analyzing your movements, ")}{userName}...</span>
             </div>
           ) : analysis ? (
             <div className="space-y-5">
@@ -173,7 +172,7 @@ export function VerilAIIntelligence({ cycleData }: VerilAIIntelligenceProps) {
                        <div className="p-3 bg-amber-500/[0.04] border border-amber-500/10 rounded-lg flex items-start gap-2.5">
                           <VerilAIAvatar size="xs" className="mt-0.5" />
                           <div className="space-y-0.5">
-                             <p className="text-[8px] font-mono uppercase font-bold text-amber-500 tracking-wider">Tactical Advisory</p>
+                             <p className="text-[8px] font-mono uppercase font-bold text-amber-500 tracking-wider">{tr("Tactical Advisory")}</p>
                              <p className="text-xs text-foreground font-medium leading-relaxed">
                                 {renderFormattedText(analysis.actionItem)}
                              </p>
@@ -184,7 +183,7 @@ export function VerilAIIntelligence({ cycleData }: VerilAIIntelligenceProps) {
                      {analysis.threatLevel !== undefined && (
                        <div className="space-y-1.5">
                           <div className="flex justify-between text-[8px] font-mono uppercase tracking-wider text-muted-foreground opacity-60">
-                             <span>Anomaly Threat Index</span>
+                             <span>{tr("Anomaly Threat Index")}</span>
                              <span>{analysis.threatLevel}%</span>
                           </div>
                           <div className="w-full h-1 bg-secondary rounded-full overflow-hidden">
@@ -203,16 +202,14 @@ export function VerilAIIntelligence({ cycleData }: VerilAIIntelligenceProps) {
                </div>
                  <div className="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center pt-4 border-t border-border/50">
                     <div className="flex items-center gap-4 text-[8px] font-mono opacity-40 italic uppercase">
-                       <span>Engine: AI Intelligence Node</span>
+                       <span>{tr("Engine: AI Intelligence Node")}</span>
                     </div>
                     <div className="flex gap-3">
                        <button 
                          onClick={() => runAnalysis(true)} 
                          disabled={isLoading}
                          className="px-3 py-1.5 border border-border bg-secondary hover:bg-secondary/80 text-foreground font-sans text-[9px] uppercase font-bold tracking-wider transition-colors cursor-pointer"
-                       >
-                          Re-run Analysis
-                       </button>
+                       >{tr("Re-run Analysis")}</button>
                         <button 
                           onClick={() => {
                             if (typeof window !== "undefined") {
@@ -220,9 +217,7 @@ export function VerilAIIntelligence({ cycleData }: VerilAIIntelligenceProps) {
                             }
                           }} 
                           className="px-3 py-1.5 border border-border bg-foreground text-background hover:bg-foreground/90 font-sans text-[9px] uppercase font-bold tracking-wider transition-colors cursor-pointer select-none"
-                        >
-                           Open AI Terminal
-                        </button>
+                        >{tr("Open AI Terminal")}</button>
                     </div>
                  </div>
              </div>
@@ -231,9 +226,7 @@ export function VerilAIIntelligence({ cycleData }: VerilAIIntelligenceProps) {
                 <button 
                   onClick={() => runAnalysis(true)} 
                   className="px-4 py-2 border border-border bg-secondary hover:bg-secondary/80 text-foreground font-sans text-[10px] uppercase font-bold tracking-widest transition-colors cursor-pointer select-none"
-                >
-                  Analyze Cycle
-                </button>
+                >{tr("Analyze Cycle")}</button>
              </div>
            )}
         </div>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
 import { getProPrice, formatCurrency } from "@/lib/format"
 import { toast } from "sonner"
+import { t as tr } from "@/lib/i18n"
 
 interface CancelProModalProps {
   isOpen: boolean
@@ -63,7 +64,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
       reset()
       onClose()
     } catch {
-      toast.error("Failed to claim discount")
+      toast.error(tr("Failed to claim discount"))
     } finally {
       setIsSubmitting(false)
     }
@@ -76,7 +77,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
       reset()
       onClose()
     } catch {
-      toast.error("Failed to cancel subscription")
+      toast.error(tr("Failed to cancel subscription"))
     } finally {
       setIsSubmitting(false)
     }
@@ -107,14 +108,12 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
           {/* Header Bar */}
           <div className="px-5 py-4 border-b border-border dark:border-white/[0.08] flex items-center justify-between shrink-0 bg-popover dark:bg-[#101015]">
             <div className="space-y-0.5">
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
-                Subscription & Plan
-              </p>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">{tr("Subscription & Plan")}</p>
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground/60">
                 {[1, 2, 3].map((s) => (
                   <React.Fragment key={s}>
                     <span className={step === s ? "text-foreground font-bold" : ""}>
-                      {s === 1 ? "1. Lost Access" : s === 2 ? "2. Exit Survey" : canOfferDiscount ? "3. Special Offer" : "3. Confirm"}
+                      {s === 1 ? tr("1. Lost Access") : s === 2 ? tr("2. Exit Survey") : canOfferDiscount ? tr("3. Special Offer") : tr("3. Confirm")}
                     </span>
                     {s < 3 && <Minus className="h-2.5 w-2.5 opacity-30" />}
                   </React.Fragment>
@@ -124,7 +123,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
             <button
               onClick={handleKeepPro}
               className="h-9 w-9 rounded-full bg-foreground/[0.05] dark:bg-white/[0.05] hover:bg-white/[0.1] border border-border dark:border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              title="Close and stay on PRO"
+              title={tr("Close and stay on PRO")}
             >
               <X className="h-4 w-4" />
             </button>
@@ -138,11 +137,8 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
               {step === 1 && (
                 <div className="space-y-6">
                   <div className="space-y-1">
-                    <h3 className="text-base font-bold uppercase tracking-wide text-foreground">
-                      We'd hate to see you go
-                    </h3>
-                    <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                      Downgrading to Free pauses automatic capture and AI forecasts {paidUntil ? `on ${paidUntil}` : "immediately"} ({fullPriceFormatted}/mo).
+                    <h3 className="text-base font-bold uppercase tracking-wide text-foreground">{tr("We'd hate to see you go")}</h3>
+                    <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Downgrading to Free pauses automatic capture and AI forecasts ")}{paidUntil ? `on ${paidUntil}` : "immediately"} ({fullPriceFormatted}/mo).
                     </p>
                   </div>
 
@@ -153,8 +149,8 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           <X className="h-3 w-3" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-foreground">{f.label}</p>
-                          <p className="text-[11px] text-muted-foreground font-sans mt-0.5 leading-relaxed">{f.sub}</p>
+                          <p className="text-xs font-bold text-foreground">{tr(f.label)}</p>
+                          <p className="text-[11px] text-muted-foreground font-sans mt-0.5 leading-relaxed">{tr(f.sub)}</p>
                         </div>
                       </div>
                     ))}
@@ -164,16 +160,13 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     <Button
                       onClick={handleKeepPro}
                       className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm"
-                    >
-                      Keep My PRO Access — {fullPriceFormatted}/mo
+                    >{tr("Keep My PRO Access — ")}{fullPriceFormatted}/mo
                     </Button>
                     <button
                       type="button"
                       onClick={() => setStep(2)}
                       className="w-full text-center text-[10px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1.5"
-                    >
-                      I still want to downgrade...
-                    </button>
+                    >{tr("I still want to downgrade...")}</button>
                   </div>
                 </div>
               )}
@@ -182,12 +175,8 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
               {step === 2 && (
                 <div className="space-y-6">
                   <div className="space-y-1">
-                    <h3 className="text-base font-bold uppercase tracking-wide text-foreground">
-                      Help us understand
-                    </h3>
-                    <p className="text-xs text-muted-foreground font-sans">
-                      What is the primary reason for considering a downgrade?
-                    </p>
+                    <h3 className="text-base font-bold uppercase tracking-wide text-foreground">{tr("Help us understand")}</h3>
+                    <p className="text-xs text-muted-foreground font-sans">{tr("What is the primary reason for considering a downgrade?")}</p>
                   </div>
 
                   <div className="divide-y divide-border dark:divide-white/[0.08] surface-instrument rounded-[12px] overflow-hidden">
@@ -202,7 +191,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                             isSelected ? "bg-foreground/[0.06] dark:bg-white/[0.06] font-bold text-foreground" : "hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03] text-muted-foreground"
                           }`}
                         >
-                          <span className="text-xs text-foreground">{item.label}</span>
+                          <span className="text-xs text-foreground">{tr(item.label)}</span>
                           <div className={`w-4 h-4 rounded-[4px] border shrink-0 flex items-center justify-center transition-colors ${
                             isSelected ? "bg-foreground border-foreground text-background" : "border-border dark:border-white/[0.2]"
                           }`}>
@@ -214,13 +203,11 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase text-muted-foreground/70">
-                      Additional feedback (optional)
-                    </label>
+                    <label className="text-[10px] uppercase text-muted-foreground/70">{tr("Additional feedback (optional)")}</label>
                     <textarea
                       value={feedbackText}
                       onChange={(e) => setFeedbackText(e.target.value)}
-                      placeholder="Tell us what we could improve..."
+                      placeholder={tr("Tell us what we could improve...")}
                       rows={2}
                       className="w-full rounded-[8px] bg-foreground/[0.04] dark:bg-white/[0.04] border border-border dark:border-white/[0.12] px-3 py-2.5 text-base sm:text-xs text-foreground outline-none focus:border-foreground/50 resize-none placeholder:text-muted-foreground/40 font-sans"
                     />
@@ -232,14 +219,12 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                       onClick={() => setStep(1)}
                       className="rounded-[8px] h-10 text-xs uppercase w-1/3 border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] cursor-pointer"
                     >
-                      <ArrowLeft className="h-3 w-3 mr-1" /> Back
-                    </Button>
+                      <ArrowLeft className="h-3 w-3 mr-1" />{tr(" Back")}</Button>
                     <Button
                       disabled={!selectedReason}
                       onClick={() => setStep(3)}
                       className="rounded-[8px] h-10 text-xs uppercase font-bold bg-foreground text-background hover:bg-foreground/90 w-2/3 cursor-pointer disabled:opacity-30"
-                    >
-                      Continue <ArrowRight className="h-3 w-3 ml-1" />
+                    >{tr("Continue ")}<ArrowRight className="h-3 w-3 ml-1" />
                     </Button>
                   </div>
                 </div>
@@ -252,11 +237,8 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     /* No offer available — respectful farewell */
                     <>
                       <div className="space-y-1">
-                        <h3 className="text-base font-bold uppercase tracking-wide text-foreground">
-                          We Understand
-                        </h3>
-                        <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                          Your PRO membership will end {paidUntil ? `on ${paidUntil}` : "immediately"}. You're always welcome back anytime.
+                        <h3 className="text-base font-bold uppercase tracking-wide text-foreground">{tr("We Understand")}</h3>
+                        <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Your PRO membership will end ")}{paidUntil ? `on ${paidUntil}` : "immediately"}. You're always welcome back anytime.
                         </p>
                       </div>
 
@@ -264,21 +246,17 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                         <div className="flex items-start gap-3 px-4 py-3.5">
                           <Check className="h-3.5 w-3.5 text-emerald-500 mt-0.5 shrink-0" />
                           <p className="text-xs font-sans text-muted-foreground">
-                            <strong className="text-foreground font-mono">Transactions & categories</strong> stay stored permanently on Core.
-                          </p>
+                            <strong className="text-foreground font-mono">{tr("Transactions & categories")}</strong>{tr(" stay stored permanently on Core.")}</p>
                         </div>
                       </div>
 
-                      <p className="text-[11px] text-muted-foreground font-sans text-center">
-                        Your data will remain active for 90 days if you decide to come back.
-                      </p>
+                      <p className="text-[11px] text-muted-foreground font-sans text-center">{tr("Your data will remain active for 90 days if you decide to come back.")}</p>
 
                       <div className="space-y-2.5">
                         <Button
                           onClick={handleKeepPro}
                           className="w-full h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 text-xs uppercase font-bold tracking-wider cursor-pointer"
-                        >
-                          Actually, I'll Stay on PRO ({fullPriceFormatted}/mo)
+                        >{tr("Actually, I'll Stay on PRO (")}{fullPriceFormatted}/mo)
                         </Button>
                         <button
                           type="button"
@@ -286,7 +264,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           onClick={handleFinalCancel}
                           className="w-full text-center text-[9px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1.5 disabled:opacity-30"
                         >
-                          {isSubmitting ? "Processing..." : "Complete cancellation"}
+                          {isSubmitting ? tr("Processing...") : tr("Complete cancellation")}
                         </button>
                       </div>
                     </>
@@ -294,13 +272,11 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     /* First-time churner — 50% discount offer */
                     <>
                       <div className="space-y-1">
-                        <h3 className="text-base font-bold uppercase tracking-wide text-foreground">
-                          Special Offer
-                        </h3>
+                        <h3 className="text-base font-bold uppercase tracking-wide text-foreground">{tr("Special Offer")}</h3>
                         <p className="text-xs text-muted-foreground font-sans leading-relaxed">
                           {isTechnicalReason
-                            ? "We're actively shipping fixes. Stay on PRO at a reduced rate while we upgrade your experience:"
-                            : "Before you go — keep your complete automation & forecasting setup at 50% off:"}
+                            ? tr("We're actively shipping fixes. Stay on PRO at a reduced rate while we upgrade your experience:")
+                            : tr("Before you go — keep your complete automation & forecasting setup at 50% off:")}
                         </p>
                       </div>
 
@@ -309,12 +285,8 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                         {/* Price & Savings Header */}
                         <div className="px-4 py-3.5 flex items-center justify-between">
                           <div className="space-y-0.5">
-                            <span className="text-[9px] uppercase bg-emerald-500 text-emerald-950 font-bold px-2 py-0.5 rounded-[5px] tracking-wider inline-block">
-                              ONE-TIME 50% DISCOUNT
-                            </span>
-                            <p className="text-xs font-bold text-foreground mt-1">
-                              Save {totalSavedFormatted} over next 3 months
-                            </p>
+                            <span className="text-[9px] uppercase bg-emerald-500 text-emerald-950 font-bold px-2 py-0.5 rounded-[5px] tracking-wider inline-block">{tr("ONE-TIME 50% DISCOUNT")}</span>
+                            <p className="text-xs font-bold text-foreground mt-1">{tr("Save ")}{totalSavedFormatted}{tr(" over next 3 months")}</p>
                           </div>
                           <div className="text-right shrink-0 ml-2">
                             <p className="text-[10px] text-muted-foreground line-through">{fullPriceFormatted}/mo</p>
@@ -324,9 +296,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
 
                         {/* Offer Details */}
                         <div className="px-4 py-2.5 text-xs text-foreground font-sans leading-relaxed">
-                          <p>
-                            Lock in <strong>{halfPriceFormatted}/month</strong> (50% OFF) for your next 3 billing cycles.
-                          </p>
+                          <p>{tr("Lock in ")}<strong>{halfPriceFormatted}/month</strong>{tr(" (50% OFF) for your next 3 billing cycles.")}</p>
                         </div>
 
                         {/* Embedded Features List (All 4 Step 1 features with checks) */}
@@ -334,16 +304,14 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           {LOST_FEATURES.map((f) => (
                             <div key={f.label} className="flex items-center gap-2">
                               <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                              <span className="text-foreground text-[11px] font-mono">{f.label}</span>
+                              <span className="text-foreground text-[11px] font-mono">{tr(f.label)}</span>
                             </div>
                           ))}
                         </div>
                       </div>
 
                       {/* Clean 90-day retention text outside the green card */}
-                      <p className="text-[11px] text-muted-foreground font-sans text-center leading-relaxed">
-                        Your data will remain active for 90 days if you decide to come back.
-                      </p>
+                      <p className="text-[11px] text-muted-foreground font-sans text-center leading-relaxed">{tr("Your data will remain active for 90 days if you decide to come back.")}</p>
 
                       <div className="space-y-2.5">
                         <Button
@@ -351,7 +319,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           onClick={handleClaimDiscount}
                           className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm"
                         >
-                          {isSubmitting ? "Applying Offer..." : `Claim 50% Discount (${halfPriceFormatted}/mo)`}
+                          {isSubmitting ? tr("Applying Offer...") : tr("Claim 50% Discount ({halfPriceFormatted}/mo)", { halfPriceFormatted: halfPriceFormatted })}
                         </Button>
                         <button
                           type="button"
@@ -359,7 +327,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                           onClick={handleFinalCancel}
                           className="w-full text-center text-[9px] uppercase text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-1.5 disabled:opacity-30"
                         >
-                          {isSubmitting ? "Processing..." : "No thanks, complete cancellation"}
+                          {isSubmitting ? tr("Processing...") : tr("No thanks, complete cancellation")}
                         </button>
                       </div>
                     </>

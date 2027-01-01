@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { supabase } from "@/lib/supabase"
 import { useSystem } from "@/lib/SystemContext"
 import { suggestSplit, type SplitTx } from "@/lib/split"
+import { t as tr } from "@/lib/i18n"
 
 const DISMISSED_KEY = "veril_split_dismissed"
 
@@ -54,8 +55,8 @@ export function SplitPrompt() {
     }).eq("id", expense.id)
     const removed = error ? { error } : await supabase.from("tracker_expense").delete().eq("id", payback.id)
     setBusy(false)
-    if (removed.error) return toast.error("Could not split that expense.")
-    toast.success(`${expense.merchant || "Expense"} now counts ${currencySymbol}${Math.abs(Number(expense.amount) + Number(payback.amount)).toFixed(2)}`)
+    if (removed.error) return toast.error(tr("Could not split that expense."))
+    toast.success(tr("{Expense} now counts {currencySymbol}{v2}", { Expense: expense.merchant || "Expense", currencySymbol: currencySymbol, v2: Math.abs(Number(expense.amount) + Number(payback.amount)).toFixed(2) }))
     await load()
     router.refresh()
   }
@@ -72,13 +73,13 @@ export function SplitPrompt() {
           className="border border-border bg-card/40 p-4 space-y-3"
         >
           <p className="text-sm">
-            <strong className="font-mono">{currencySymbol}{Number(match.payback.amount).toFixed(2)}</strong> came in. Is it a share of{" "}
-            <strong>{match.expense.merchant || "your expense"}</strong>{" "}
+            <strong className="font-mono">{currencySymbol}{Number(match.payback.amount).toFixed(2)}</strong>{tr(" came in. Is it a share of")}{" "}
+            <strong>{match.expense.merchant || tr("your expense")}</strong>{" "}
             <span className="font-mono">({currencySymbol}{Math.abs(Number(match.expense.amount)).toFixed(2)})</span>?
           </p>
           <div className="flex gap-2">
-            <button onClick={accept} disabled={busy} className="px-5 py-2 bg-foreground text-background text-[11px] font-mono font-bold uppercase cursor-pointer disabled:opacity-50">Yes</button>
-            <button onClick={dismiss} disabled={busy} className="px-5 py-2 border border-border text-[11px] font-mono font-bold uppercase cursor-pointer hover:border-foreground">No</button>
+            <button onClick={accept} disabled={busy} className="px-5 py-2 bg-foreground text-background text-[11px] font-mono font-bold uppercase cursor-pointer disabled:opacity-50">{tr("Yes")}</button>
+            <button onClick={dismiss} disabled={busy} className="px-5 py-2 border border-border text-[11px] font-mono font-bold uppercase cursor-pointer hover:border-foreground">{tr("No")}</button>
           </div>
         </motion.div>
       )}

@@ -28,6 +28,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { useSystem } from "@/lib/SystemContext"
+import { t as tr } from "@/lib/i18n"
 
 export interface CashPocket {
   id: string
@@ -139,11 +140,11 @@ export function BudgetsView({
     const nextMap = { ...rolloverMap, [key]: nextVal }
     setRolloverMap(nextMap)
     triggerHapticImpact()
-    toast.success(nextVal ? "Budget rollover enabled" : "Budget rollover disabled")
+    toast.success(nextVal ? tr("Budget rollover enabled") : tr("Budget rollover disabled"))
     const ok = await persistAiJournalFields({ budget_rollovers: nextMap })
     if (!ok) {
       setRolloverMap(prevMap)
-      toast.error("Failed to save rollover preference")
+      toast.error(tr("Failed to save rollover preference"))
     }
   }
 
@@ -176,11 +177,11 @@ export function BudgetsView({
     const saved = Math.max(0, parseFloat(pocketSaved) || 0)
     const monthly = Math.max(0, parseFloat(pocketMonthly) || 0)
     if (!cleanName) {
-      toast.error("Enter a pocket name")
+      toast.error(tr("Enter a pocket name"))
       return
     }
     if (target <= 0) {
-      toast.error("Target amount must be greater than 0")
+      toast.error(tr("Target amount must be greater than 0"))
       return
     }
 
@@ -208,12 +209,12 @@ export function BudgetsView({
     setPockets(nextPockets)
     setIsPocketDrawerOpen(false)
     triggerHapticNotification()
-    toast.success(editingPocketId ? `Updated "${cleanName}"` : `Created pocket "${cleanName}"`)
+    toast.success(editingPocketId ? tr("Updated \"{cleanName}\"", { cleanName: cleanName }) : tr("Created pocket \"{cleanName}\"", { cleanName: cleanName }))
 
     const ok = await persistAiJournalFields({ pockets: nextPockets })
     if (!ok) {
       setPockets(prevPockets)
-      toast.error("Failed to save pocket")
+      toast.error(tr("Failed to save pocket"))
     }
   }
 
@@ -226,11 +227,11 @@ export function BudgetsView({
     setPockets(nextPockets)
     if (delta > 0) triggerHapticNotification()
     else triggerHapticImpact()
-    toast.success(delta > 0 ? `Deposited ${currencySymbol}${delta.toFixed(0)}` : `Withdrew ${currencySymbol}${Math.abs(delta).toFixed(0)}`)
+    toast.success(delta > 0 ? tr("Deposited {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: delta.toFixed(0) }) : tr("Withdrew {currencySymbol}{v1}", { currencySymbol: currencySymbol, v1: Math.abs(delta).toFixed(0) }))
     const ok = await persistAiJournalFields({ pockets: nextPockets })
     if (!ok) {
       setPockets(prevPockets)
-      toast.error("Failed to update pocket balance")
+      toast.error(tr("Failed to update pocket balance"))
     }
   }
 
@@ -239,11 +240,11 @@ export function BudgetsView({
     const nextPockets = pockets.filter((p) => p.id !== pocketId)
     setPockets(nextPockets)
     triggerHapticImpact()
-    toast.success(`Deleted pocket "${name}"`)
+    toast.success(tr("Deleted pocket \"{name}\"", { name: name }))
     const ok = await persistAiJournalFields({ pockets: nextPockets })
     if (!ok) {
       setPockets(prevPockets)
-      toast.error("Failed to delete pocket")
+      toast.error(tr("Failed to delete pocket"))
     }
   }
   const [selectedCycleId, setSelectedCycleId] = useState<string>(currentCycleId || cycles[0]?.id || "")
@@ -332,17 +333,17 @@ export function BudgetsView({
   const handleAddBudget = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newCatName.trim()) {
-      toast.error("Please specify a category name.")
+      toast.error(tr("Please specify a category name."))
       return
     }
 
     const limit = parseFloat(newCatLimit) || 0
     if (limit <= 0) {
-      toast.error("Please specify a budget limit greater than 0.")
+      toast.error(tr("Please specify a budget limit greater than 0."))
       return
     }
     if (limit > 1000000) {
-      toast.error("Budget limit exceeds realistic limits (max €1,000,000).")
+      toast.error(tr("Budget limit exceeds realistic limits (max €1,000,000)."))
       return
     }
 
@@ -362,7 +363,7 @@ export function BudgetsView({
 
       if (catError) {
         if (catError.code === "23505") { // Unique violation check
-          toast.error("You already have a category with this name.")
+          toast.error(tr("You already have a category with this name."))
         } else {
           throw catError
         }
@@ -384,7 +385,7 @@ export function BudgetsView({
 
       if (budError) throw budError
 
-      toast.success(`Category "${newCategory.name}" created with budget target`)
+      toast.success(tr("Category \"{name}\" created with budget target", { name: newCategory.name }))
       setNewCatName("")
       setNewCatLimit("")
       setIsAdding(false)
@@ -407,7 +408,7 @@ export function BudgetsView({
       router.refresh()
     } catch (err: any) {
       console.error(err)
-      toast.error(`Failed to store budget target: ${err.message}`)
+      toast.error(tr("Failed to store budget target: {message}", { message: err.message }))
     }
   }
 
@@ -419,7 +420,7 @@ export function BudgetsView({
     const previousBudgets = [...budgets]
     setCategories(prev => prev.filter(c => c.id !== catId))
     setBudgets(prev => prev.filter(b => b.category_id !== catId))
-    toast.success(`Category "${catName}" deleted`)
+    toast.success(tr("Category \"{catName}\" deleted", { catName: catName }))
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("veril_budget_updated"))
     }
@@ -436,7 +437,7 @@ export function BudgetsView({
       // Revert state on failure
       setCategories(previousCategories)
       setBudgets(previousBudgets)
-      toast.error(`Failed to delete category: ${err.message}`)
+      toast.error(tr("Failed to delete category: {message}", { message: err.message }))
     }
   }
 
@@ -461,11 +462,11 @@ export function BudgetsView({
   const handleSaveBudget = async (categoryId: string | number) => {
     const amount = parseFloat(editingBudgets[categoryId]) || 0
     if (amount < 0) {
-      toast.error("Budget must be a non-negative number.")
+      toast.error(tr("Budget must be a non-negative number."))
       return
     }
     if (amount > 1000000) {
-      toast.error("Budget amount exceeds realistic limits (max €1,000,000).")
+      toast.error(tr("Budget amount exceeds realistic limits (max €1,000,000)."))
       return
     }
     const existingBudget = budgets.find(b => String(b.category_id) === String(categoryId) && b.month === (cycleMonth + 1) && b.year === cycleYear)
@@ -480,7 +481,7 @@ export function BudgetsView({
       const tempId = `temp-bud-${Date.now()}`
       setBudgets(prev => [...prev, { id: tempId, category_id: categoryId, amount, month: cycleMonth + 1, year: cycleYear }])
     }
-    toast.success("Budget updated")
+    toast.success(tr("Budget updated"))
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("veril_budget_updated"))
     }
@@ -508,7 +509,7 @@ export function BudgetsView({
     }
 
     if (error) {
-      toast.error("Failed to save budget")
+      toast.error(tr("Failed to save budget"))
       setBudgets(previousBudgets)
       console.error(error)
     } else {
@@ -543,13 +544,10 @@ export function BudgetsView({
         <div className="space-y-2.5">
           <div className="flex items-center gap-2.5 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <PieChart className="h-3.5 w-3.5" />
-            <span>
-              Budget Limits {currentCycle ? `[${currentCycle.label.replace('Cycle: ', '')}]` : ''}
+            <span>{tr("Budget Limits ")}{currentCycle ? `[${currentCycle.label.replace('Cycle: ', '')}]` : ''}
             </span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
-            Budgets
-          </h1>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("Budgets")}</h1>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
@@ -559,7 +557,7 @@ export function BudgetsView({
                 onClick={() => navigateCycle('prev')} 
                 disabled={currentIndex >= cycles.length - 1} 
                 className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 border-r border-border cursor-pointer disabled:cursor-not-allowed"
-                aria-label="Previous paycheck cycle"
+                aria-label={tr("Previous paycheck cycle")}
               >
                 <ChevronLeft className="h-4 w-4 text-foreground" />
               </button>
@@ -567,7 +565,7 @@ export function BudgetsView({
                 onClick={() => navigateCycle('next')} 
                 disabled={currentIndex <= 0} 
                 className="px-3.5 py-2 hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                aria-label="Next paycheck cycle"
+                aria-label={tr("Next paycheck cycle")}
               >
                 <ChevronRight className="h-4 w-4 text-foreground" />
               </button>
@@ -588,25 +586,25 @@ export function BudgetsView({
           >
             <Plus className="h-5 w-5 md:h-8 md:w-8 text-muted-foreground group-hover:text-foreground group-hover:scale-110 transition-all md:mb-3 shrink-0" />
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest font-mono block">Create Budget Target</span>
-              <span className="text-[9px] text-muted-foreground uppercase mt-0.5 block">Add new category limit</span>
+              <span className="text-xs font-bold uppercase tracking-widest font-mono block">{tr("Create Budget Target")}</span>
+              <span className="text-[9px] text-muted-foreground uppercase mt-0.5 block">{tr("Add new category limit")}</span>
             </div>
           </button>
         ) : (
           <Card className="border-border ledger-border bg-card relative overflow-hidden flex flex-col group min-h-[220px]">
             <CardHeader className="p-4 sm:p-5 pb-2.5">
               <CardTitle className="text-sm font-bold uppercase tracking-widest flex items-center justify-between">
-                <span>New Budget</span>
-                <button onClick={() => setIsAdding(false)} className="text-muted-foreground hover:text-foreground text-xs uppercase font-mono">Cancel</button>
+                <span>{tr("New Budget")}</span>
+                <button onClick={() => setIsAdding(false)} className="text-muted-foreground hover:text-foreground text-xs uppercase font-mono">{tr("Cancel")}</button>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 sm:p-5 pt-0 flex-1 space-y-3">
               <form onSubmit={handleAddBudget} className="space-y-4">
                 <div className="space-y-1">
-                  <Label htmlFor="newCatName" className="text-[9px] font-mono uppercase text-muted-foreground">Category Name</Label>
+                  <Label htmlFor="newCatName" className="text-[9px] font-mono uppercase text-muted-foreground">{tr("Category Name")}</Label>
                   <Input 
                     id="newCatName"
-                    placeholder="e.g. Subscriptions"
+                    placeholder={tr("e.g. Subscriptions")}
                     value={newCatName}
                     onChange={(e) => setNewCatName(e.target.value)}
                     required
@@ -615,7 +613,7 @@ export function BudgetsView({
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="newCatLimit" className="text-[9px] font-mono uppercase text-muted-foreground">Monthly Limit ({currencySymbol})</Label>
+                  <Label htmlFor="newCatLimit" className="text-[9px] font-mono uppercase text-muted-foreground">{tr("Monthly Limit (")}{currencySymbol})</Label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">{currencySymbol}</span>
                     <Input 
@@ -635,7 +633,7 @@ export function BudgetsView({
 
                 {/* Accent selection */}
                 <div className="space-y-1.5">
-                  <Label className="text-[9px] font-mono uppercase text-muted-foreground">Color</Label>
+                  <Label className="text-[9px] font-mono uppercase text-muted-foreground">{tr("Color")}</Label>
                   <div className="flex gap-2.5">
                     {["#3357FF", "#8B5CF6", "#10B981", "#F59E0B", "#F43F5E", "#64748B"].map((color) => (
                       <button
@@ -652,9 +650,7 @@ export function BudgetsView({
                   </div>
                 </div>
 
-                <Button type="submit" className="w-full h-9 uppercase font-mono text-[9px] tracking-wider font-bold">
-                  Initialize Target
-                </Button>
+                <Button type="submit" className="w-full h-9 uppercase font-mono text-[9px] tracking-wider font-bold">{tr("Initialize Target")}</Button>
               </form>
             </CardContent>
           </Card>
@@ -716,12 +712,9 @@ export function BudgetsView({
                   <div className="flex items-center gap-1.5 shrink-0">
                     {isProfitable ? (
                       <span className="text-[10px] font-mono font-bold uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/30 rounded-[6px] px-2 py-0.5">
-                        +{netProfit.toFixed(2)} Surplus
-                      </span>
+                        +{netProfit.toFixed(2)}{tr(" Surplus")}</span>
                     ) : isOverBudget ? (
-                      <span className="text-[10px] font-mono font-bold uppercase text-destructive bg-destructive/10 border border-destructive/30 rounded-[6px] px-2 py-0.5">
-                        Over Target
-                      </span>
+                      <span className="text-[10px] font-mono font-bold uppercase text-destructive bg-destructive/10 border border-destructive/30 rounded-[6px] px-2 py-0.5">{tr("Over Target")}</span>
                     ) : null}
 
                     <button
@@ -738,10 +731,10 @@ export function BudgetsView({
                       )}
                       title={
                         isRolloverEnabled
-                          ? "Rollover active — unused budget carries into next cycle (tap to disable)"
-                          : "Rollover off — tap to carry unused budget into next cycle"
+                          ? tr("Rollover active — unused budget carries into next cycle (tap to disable)")
+                          : tr("Rollover off — tap to carry unused budget into next cycle")
                       }
-                      aria-label={isRolloverEnabled ? `Disable rollover for ${cat.name}` : `Enable rollover for ${cat.name}`}
+                      aria-label={isRolloverEnabled ? tr("Disable rollover for {name}", { name: cat.name }) : tr("Enable rollover for {name}", { name: cat.name })}
                     >
                       <RotateCw className="h-3.5 w-3.5" />
                     </button>
@@ -753,7 +746,7 @@ export function BudgetsView({
                         handleDeleteCategory(cat.id, cat.name)
                       }}
                       className="opacity-70 md:opacity-0 group-hover:opacity-100 p-1 hover:bg-destructive/15 text-muted-foreground hover:text-destructive transition-all cursor-pointer rounded-[6px] border border-transparent hover:border-destructive/30"
-                      title={`Delete ${cat.name}`}
+                      title={tr("Delete {name}", { name: cat.name })}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -764,7 +757,7 @@ export function BudgetsView({
                 <div className="space-y-2.5">
                   <div className="flex justify-between items-center text-xs font-mono">
                     <span className="text-muted-foreground uppercase text-[10px] tracking-wider font-semibold">
-                      {isProfitable ? "Net Surplus" : "Net Spent"}
+                      {isProfitable ? tr("Net Surplus") : tr("Net Spent")}
                     </span>
                     <span className={cn("font-bold text-right tabular-nums", isProfitable ? "text-emerald-600 dark:text-emerald-400" : "text-foreground")}>
                       <PrivacyValue>
@@ -779,11 +772,11 @@ export function BudgetsView({
                       "flex justify-between items-center text-xs font-mono border-b border-border/50 pb-2",
                       !isEditing && "cursor-pointer group/limit hover:border-foreground/40 transition-colors select-none"
                     )}
-                    title={!isEditing ? "Tap to edit budget limit" : undefined}
+                    title={!isEditing ? tr("Tap to edit budget limit") : undefined}
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="text-muted-foreground uppercase text-[10px] tracking-wider font-semibold group-hover/limit:text-foreground transition-colors">
-                        {rolloverCarry > 0 ? "Effective Limit" : "Budget Limit"}
+                        {rolloverCarry > 0 ? tr("Effective Limit") : tr("Budget Limit")}
                       </span>
                       {!isEditing && (
                         <Edit2 className="h-3 w-3 text-muted-foreground/60 opacity-55 md:opacity-0 group-hover/limit:opacity-100 transition-opacity" />
@@ -832,7 +825,7 @@ export function BudgetsView({
                         <button 
                           type="submit"
                           className="h-7 w-7 rounded-[6px] border border-border bg-card hover:bg-emerald-500/20 hover:text-emerald-500 hover:border-emerald-500/40 flex items-center justify-center cursor-pointer transition-colors"
-                          title="Save"
+                          title={tr("Save")}
                         >
                           <Check className="h-3 w-3" />
                         </button>
@@ -843,7 +836,7 @@ export function BudgetsView({
                             handleBudgetChange(cat.id, budgetAmount.toString())
                             setActiveEditingId(null)
                           }}
-                          title="Cancel"
+                          title={tr("Cancel")}
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -854,9 +847,9 @@ export function BudgetsView({
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-[9px] font-mono text-muted-foreground uppercase">
-                    <span>{isProfitable ? "Surplus" : "Budget Usage"}</span>
+                    <span>{isProfitable ? tr("Surplus") : tr("Budget Usage")}</span>
                     <span className={cn(isProfitable ? "text-emerald-500 font-bold" : isOverBudget ? "text-rose-400 font-bold" : "")}>
-                      {isProfitable ? `+${progressPercent.toFixed(0)}% surplus` : `${progressPercent.toFixed(0)}% used`}
+                      {isProfitable ? tr("+{v0}% surplus", { v0: progressPercent.toFixed(0) }) : tr("{v0}% used", { v0: progressPercent.toFixed(0) })}
                     </span>
                   </div>
                   <div className="relative w-full h-2 surface-well rounded-full overflow-hidden">
@@ -892,7 +885,7 @@ export function BudgetsView({
             window.scrollTo({ top: 0, behavior: "smooth" })
           }
         }}
-        aria-label="New budget target"
+        aria-label={tr("New budget target")}
         className="md:hidden fixed bottom-[calc(6.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] right-4 z-[99985] h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
       >
         <Plus className="h-5 w-5 stroke-[2.5]" />

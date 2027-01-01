@@ -8,6 +8,7 @@ import { getStripe } from "@/lib/stripe-client"
 import { Button } from "@/components/ui/button"
 import { useSystem } from "@/lib/SystemContext"
 import { toast } from "sonner"
+import { t as tr } from "@/lib/i18n"
 
 interface StripePaymentModalProps {
   isOpen: boolean
@@ -45,7 +46,7 @@ function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amoun
       setErrorMessage(error.message || "Payment failed")
       setIsProcessing(false)
     } else if (paymentIntent && paymentIntent.status === "succeeded") {
-      toast.success("Payment confirmed! Welcome to Veril PRO.")
+      toast.success(tr("Payment confirmed! Welcome to Veril PRO."))
       await syncSubscription()
       setIsProcessing(false)
       onClose()
@@ -79,8 +80,7 @@ function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amoun
       )}
 
       <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-        {amountFormatted} today, then {amountFormatted} every month until you cancel. Cancel anytime in Settings and keep PRO until the end of the paid month.
-      </p>
+        {amountFormatted}{tr(" today, then ")}{amountFormatted}{tr(" every month until you cancel. Cancel anytime in Settings and keep PRO until the end of the paid month.")}</p>
 
       <div className="space-y-2.5 pt-2">
         <Button
@@ -88,17 +88,17 @@ function CheckoutForm({ onClose, amountFormatted }: { onClose: () => void; amoun
           disabled={!stripe || isProcessing}
           className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm disabled:opacity-40"
         >
-          {isProcessing ? "Processing Payment..." : `Subscribe for ${amountFormatted}/mo`}
+          {isProcessing ? tr("Processing Payment...") : tr("Subscribe for {amountFormatted}/mo", { amountFormatted: amountFormatted })}
         </Button>
 
         {/* Official Stripe Standard Compliance Footer */}
         <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[10px] font-mono text-muted-foreground/80 select-none">
           <div className="flex items-center gap-1.5">
             <Lock className="h-3 w-3 text-emerald-500 shrink-0" />
-            <span className="uppercase tracking-wider text-[9px]">256-Bit SSL Encrypted</span>
+            <span className="uppercase tracking-wider text-[9px]">{tr("256-Bit SSL Encrypted")}</span>
           </div>
           <div className="flex items-center gap-1 text-[10px]">
-            <span className="text-muted-foreground/70 uppercase tracking-wider text-[9px]">Powered by</span>
+            <span className="text-muted-foreground/70 uppercase tracking-wider text-[9px]">{tr("Powered by")}</span>
             <span className="font-extrabold text-zinc-100 text-[12px] font-sans lowercase tracking-tight leading-none">
               stripe
             </span>
@@ -229,11 +229,8 @@ export function StripePaymentModal({
           {/* Header */}
           <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
             <div className="space-y-0.5">
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold whitespace-nowrap">
-                Veril · Secure Checkout
-              </p>
-              <p className="text-xs font-bold text-foreground whitespace-nowrap">
-                Upgrade to PRO — {amountFormatted}/mo
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold whitespace-nowrap">{tr("Veril · Secure Checkout")}</p>
+              <p className="text-xs font-bold text-foreground whitespace-nowrap">{tr("Upgrade to PRO — ")}{amountFormatted}/mo
               </p>
             </div>
             <button

@@ -27,6 +27,7 @@ import { ProLockOverlay } from "@/components/ProLockOverlay"
 import { CancelProModal } from "@/components/CancelProModal"
 import { DeviceSyncManager } from "@/components/DeviceSyncManager"
 import { SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES, getProPrice } from "@/lib/format"
+import { DEFAULT_LOCALE, t as tr } from "@/lib/i18n"
 
 const HABIT_PRESETS = [
   {
@@ -118,7 +119,7 @@ export function SystemConfigView() {
   const [targetIncomeInput, setTargetIncomeInput] = useState("2500")
   const [targetSpendInput, setTargetSpendInput] = useState("1500")
   const [currencyInput, setCurrencyInput] = useState("EUR")
-  const [languageInput, setLanguageInput] = useState("en-US")
+  const [languageInput, setLanguageInput] = useState(DEFAULT_LOCALE)
   const [aiProviderInput, setAiProviderInput] = useState("gemini")
   const [customKeyInput, setCustomKeyInput] = useState("")
   const [decayInput, setDecayInput] = useState("0.12")
@@ -209,10 +210,10 @@ export function SystemConfigView() {
 
     setIsSavingProfile(false)
     if (error) {
-      toast.error("Failed to save system settings")
+      toast.error(tr("Failed to save system settings"))
       console.error(error)
     } else {
-      toast.success("System configuration saved successfully!")
+      toast.success(tr("System configuration saved successfully!"))
       await refreshProfile()
     }
   }
@@ -247,7 +248,7 @@ export function SystemConfigView() {
     }
 
     setIsSeeding(false)
-    toast.success(`Successfully registered ${addedCount} merchant rules!`)
+    toast.success(tr("Successfully registered {addedCount} merchant rules!", { addedCount: addedCount }))
     loadRulesAndCategories()
     refreshData()
   }
@@ -271,7 +272,7 @@ export function SystemConfigView() {
     setExistingRules(prev => [...prev, tempRule])
     setNewRuleKw("")
     setNewRuleCat("")
-    toast.success(`Rule registered: "${trimmedKw}"`)
+    toast.success(tr("Rule registered: \"{trimmedKw}\"", { trimmedKw: trimmedKw }))
 
     const { data, error } = await supabase
       .from("merchant_rules")
@@ -280,7 +281,7 @@ export function SystemConfigView() {
 
     if (error) {
       setExistingRules(previousRules)
-      toast.error("Failed to add custom rule")
+      toast.error(tr("Failed to add custom rule"))
       return
     }
 
@@ -296,12 +297,12 @@ export function SystemConfigView() {
 
     const previousRules = [...existingRules]
     setExistingRules(existingRules.filter(r => r.id !== id))
-    toast.success("Rule removed")
+    toast.success(tr("Rule removed"))
 
     const { error } = await supabase.from("merchant_rules").delete().eq("id", id)
     if (error) {
       setExistingRules(previousRules)
-      toast.error("Failed to delete rule")
+      toast.error(tr("Failed to delete rule"))
     }
   }
 
@@ -313,32 +314,32 @@ export function SystemConfigView() {
 
     const typingConfirm = window.prompt("Type 'DELETE MY DATA' below to confirm:")
     if (typingConfirm !== "DELETE MY DATA") {
-      toast.error("Confirmation text did not match. Aborted.")
+      toast.error(tr("Confirmation text did not match. Aborted."))
       return
     }
 
-    const toastId = toast.loading("Purging profile...")
+    const toastId = toast.loading(tr("Purging profile..."))
     try {
       const res = await fetch("/api/user/erase", { method: "POST" })
       const data = await res.json()
       if (data.success) {
         toast.dismiss(toastId)
-        toast.success("Profile purged.")
+        toast.success(tr("Profile purged."))
         await signOut()
         router.push("/login")
       } else {
         toast.dismiss(toastId)
-        toast.error(data.error || "Erasure failed.")
+        toast.error(data.error || tr("Erasure failed."))
       }
     } catch (err) {
       toast.dismiss(toastId)
-      toast.error("Connection error during purge.")
+      toast.error(tr("Connection error during purge."))
     }
   }
 
   const handleLaunchOnboarding = () => {
     router.push("/?onboarding=true")
-    toast.success("Relaunching onboarding wizard")
+    toast.success(tr("Relaunching onboarding wizard"))
   }
 
   const handlePingGemini = async () => {
@@ -352,12 +353,12 @@ export function SystemConfigView() {
       })
       const latency = Date.now() - startTime
       if (res.ok || res.status === 400 || res.status === 200) {
-        toast.success(`AI Bridge Online (Latency: ${latency}ms)`)
+        toast.success(tr("AI Bridge Online (Latency: {latency}ms)", { latency: latency }))
       } else {
-        toast.error(`Bridge error (Status: ${res.status}) - check API key`)
+        toast.error(tr("Bridge error (Status: {status}) - check API key", { status: res.status }))
       }
     } catch (e) {
-      toast.error("Failed to ping AI Bridge")
+      toast.error(tr("Failed to ping AI Bridge"))
     } finally {
       setIsPingingAI(false)
     }
@@ -388,7 +389,7 @@ export function SystemConfigView() {
     a.href = url
     a.download = `veril_diagnostics_${new Date().toISOString().slice(0, 10)}.json`
     a.click()
-    toast.success("Diagnostics exported")
+    toast.success(tr("Diagnostics exported"))
   }
 
   const [isExporting, setIsExporting] = useState(false)
@@ -397,7 +398,7 @@ export function SystemConfigView() {
 
   const handleExport = async (format: "json" | "csv", type: "vault" | "transactions" | "portfolio" = "vault") => {
     setIsExporting(true)
-    const toastId = toast.loading(`Generating ${format.toUpperCase()} export...`)
+    const toastId = toast.loading(tr("Generating {toUpperCase} export...", { toUpperCase: format.toUpperCase() }))
     try {
       const res = await fetch(`/api/user/export?format=${format}&type=${type}`)
       if (!res.ok) throw new Error("Export failed")
@@ -416,10 +417,10 @@ export function SystemConfigView() {
       window.URL.revokeObjectURL(url)
       document.body.removeChild(a)
       toast.dismiss(toastId)
-      toast.success(`${type === "vault" ? "Full vault backup" : type.toUpperCase()} downloaded successfully!`)
+      toast.success(tr("{toUpperCase} downloaded successfully!", { toUpperCase: type === "vault" ? "Full vault backup" : type.toUpperCase() }))
     } catch (e: any) {
       toast.dismiss(toastId)
-      toast.error(e.message || "Failed to download export.")
+      toast.error(tr(e.message) || tr("Failed to download export."))
     } finally {
       setIsExporting(false)
     }
@@ -430,7 +431,7 @@ export function SystemConfigView() {
     if (!file) return
 
     if (!file.name.endsWith(".json")) {
-      toast.error("Invalid file type. Please upload a .json vault backup.")
+      toast.error(tr("Invalid file type. Please upload a .json vault backup."))
       return
     }
 
@@ -443,7 +444,7 @@ export function SystemConfigView() {
     }
 
     setIsRestoring(true)
-    const toastId = toast.loading("Restoring vault backup...")
+    const toastId = toast.loading(tr("Restoring vault backup..."))
     try {
       const fileText = await file.text()
       const payload = JSON.parse(fileText)
@@ -457,17 +458,17 @@ export function SystemConfigView() {
 
       if (data.success) {
         toast.dismiss(toastId)
-        toast.success(data.message || "Vault successfully restored!")
+        toast.success(tr(data.message) || tr("Vault successfully restored!"))
         await refreshData()
         await refreshProfile()
         loadRulesAndCategories()
       } else {
         toast.dismiss(toastId)
-        toast.error(data.error || "Restore failed.")
+        toast.error(data.error || tr("Restore failed."))
       }
     } catch (e: any) {
       toast.dismiss(toastId)
-      toast.error(e.message || "Failed to parse or restore backup file.")
+      toast.error(tr(e.message) || tr("Failed to parse or restore backup file."))
     } finally {
       setIsRestoring(false)
       if (fileInputRef.current) fileInputRef.current.value = ""
@@ -493,23 +494,17 @@ export function SystemConfigView() {
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-[9px] md:text-[10px] tracking-[0.2em] uppercase text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-foreground/60" />
-            <span>Configuration Hub</span>
+            <span>{tr("Configuration Hub")}</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tighter uppercase leading-none break-words">
-            System Settings
-          </h1>
+          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tighter uppercase leading-none break-words">{tr("System Settings")}</h1>
         </div>
 
         {/* Quick Toolbar Controls */}
         <div className="flex flex-wrap items-center gap-2">
           {isPro ? (
-            <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-              PRO Active
-            </span>
+            <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">{tr("PRO Active")}</span>
           ) : (
-            <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">
-              Core Free
-            </span>
+            <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">{tr("Core Free")}</span>
           )}
 
           {/* Privacy Toggle */}
@@ -522,10 +517,10 @@ export function SystemConfigView() {
                 ? "bg-foreground/10 text-foreground border-foreground/40 hover:bg-foreground/15" 
                 : "bg-secondary/40 text-muted-foreground border-border hover:bg-secondary/80 hover:text-foreground"
             )}
-            title="Toggle Privacy Safe-Deposit"
+            title={tr("Toggle Privacy Safe-Deposit")}
           >
             {isPrivacyMode ? <Shield className="h-3.5 w-3.5" /> : <ShieldOff className="h-3.5 w-3.5" />}
-            <span>Privacy {isPrivacyMode ? "ON" : "OFF"}</span>
+            <span>{tr("Privacy ")}{isPrivacyMode ? tr("ON") : tr("OFF")}</span>
           </button>
 
           {/* Theme Toggle */}
@@ -533,10 +528,10 @@ export function SystemConfigView() {
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             className="h-8 px-3 rounded-[8px] text-[10px] uppercase font-bold border border-border bg-secondary/40 text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors flex items-center gap-1.5 cursor-pointer select-none"
-            title="Toggle Theme"
+            title={tr("Toggle Theme")}
           >
             {theme === "dark" ? <Moon className="h-3.5 w-3.5 text-primary" /> : <Sun className="h-3.5 w-3.5 text-amber-500" />}
-            <span>{mounted && theme === "dark" ? "Dark" : "Light"}</span>
+            <span>{mounted && theme === "dark" ? tr("Dark") : tr("Light")}</span>
           </button>
 
           {/* Disconnect Session */}
@@ -544,10 +539,10 @@ export function SystemConfigView() {
             type="button"
             onClick={() => signOut()}
             className="h-8 px-3 rounded-[8px] text-[10px] uppercase font-bold border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-background transition-colors flex items-center gap-1.5 cursor-pointer select-none"
-            title="Sign Out"
+            title={tr("Sign Out")}
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>Sign Out</span>
+            <span>{tr("Sign Out")}</span>
           </button>
         </div>
       </header>
@@ -559,23 +554,23 @@ export function SystemConfigView() {
           isSuperUser ? "sm:grid-cols-6" : "sm:grid-cols-5"
         )}>
           <TabsTrigger value="general" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2">
-            <Sliders className="h-4 w-4 shrink-0" /> <span>General</span>
+            <Sliders className="h-4 w-4 shrink-0" /> <span>{tr("General")}</span>
           </TabsTrigger>
           <TabsTrigger value="ai" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2">
-            <Brain className="h-4 w-4 shrink-0" /> <span>AI Engine</span>
+            <Brain className="h-4 w-4 shrink-0" /> <span>{tr("AI Engine")}</span>
           </TabsTrigger>
           <TabsTrigger value="habits" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2">
-            <Tag className="h-4 w-4 shrink-0" /> <span>Habits & Rules</span>
+            <Tag className="h-4 w-4 shrink-0" /> <span>{tr("Habits & Rules")}</span>
           </TabsTrigger>
           <TabsTrigger value="phone" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2">
-            <Smartphone className="h-4 w-4 shrink-0" /> <span>Device Sync</span>
+            <Smartphone className="h-4 w-4 shrink-0" /> <span>{tr("Device Sync")}</span>
           </TabsTrigger>
           <TabsTrigger value="pro" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2 bg-emerald-500/10 text-emerald-500 border border-emerald-500/30">
-            <Shield className="h-4 w-4 shrink-0" /> <span>PRO Plan</span>
+            <Shield className="h-4 w-4 shrink-0" /> <span>{tr("PRO Plan")}</span>
           </TabsTrigger>
           {isSuperUser && (
             <TabsTrigger value="devtools" className="rounded-[7px] h-10 px-3 text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2 col-span-2 sm:col-span-1">
-              <Terminal className="h-4 w-4 shrink-0" /> <span>Dev Tools</span>
+              <Terminal className="h-4 w-4 shrink-0" /> <span>{tr("Dev Tools")}</span>
             </TabsTrigger>
           )}
         </TabsList>
@@ -585,11 +580,8 @@ export function SystemConfigView() {
           <Card className="rounded-[12px] border-border bg-card shadow-lg pt-0">
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
               <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
-                <Landmark className="h-4 w-4" /> Cycle & Localization
-              </CardTitle>
-              <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                Paycheck cadence, base currency, system locale, and target ceilings.
-              </CardDescription>
+                <Landmark className="h-4 w-4" />{tr(" Cycle & Localization")}</CardTitle>
+              <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">{tr("Paycheck cadence, base currency, system locale, and target ceilings.")}</CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6 space-y-6">
               {/* Graph Curve Geometry Setting */}
@@ -597,11 +589,8 @@ export function SystemConfigView() {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className="text-xs uppercase tracking-widest text-foreground font-bold flex items-center gap-2">
-                      <Activity className="h-4 w-4 text-foreground" /> Graph Curve Geometry
-                    </Label>
-                    <span className="text-[10px] text-muted-foreground block font-sans mt-0.5">
-                      Spline smoothing geometry for ledger, burn rate, and portfolio charts.
-                    </span>
+                      <Activity className="h-4 w-4 text-foreground" />{tr(" Graph Curve Geometry")}</Label>
+                    <span className="text-[10px] text-muted-foreground block font-sans mt-0.5">{tr("Spline smoothing geometry for ledger, burn rate, and portfolio charts.")}</span>
                   </div>
                   <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary/60 border-border/60 text-foreground hidden sm:grid place-items-center leading-none">
                     {chartCurve}
@@ -620,7 +609,7 @@ export function SystemConfigView() {
                         key={mode.id}
                         onClick={() => {
                           setChartCurve(mode.id as any)
-                          toast.success(`Graph curve style updated to ${mode.title}`)
+                          toast.success(tr("Graph curve style updated to {title}", { title: mode.title }))
                         }}
                         className={cn(
                           "p-3.5 border cursor-pointer transition-all space-y-1.5 rounded-[10px] flex flex-col justify-between select-none",
@@ -630,11 +619,11 @@ export function SystemConfigView() {
                         )}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-bold uppercase tracking-wider text-xs font-mono">{mode.title}</span>
+                          <span className="font-bold uppercase tracking-wider text-xs font-mono">{tr(mode.title)}</span>
                           {isSelected && <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[3] shrink-0" />}
                         </div>
                         <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                          {mode.subtitle}
+                          {tr(mode.subtitle)}
                         </p>
                       </div>
                     )
@@ -645,9 +634,7 @@ export function SystemConfigView() {
               <form onSubmit={handleSaveProfile} className="space-y-6">
                 {/* Cadence Cards */}
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                    Income Cadence & Paycheck Frequency
-                  </Label>
+                  <Label className="text-xs uppercase tracking-widest text-muted-foreground font-bold">{tr("Income Cadence & Paycheck Frequency")}</Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
                     {[
                       { id: "monthly", title: "Monthly", subtitle: "Once a month (e.g. 25th)", isCalendar: false },
@@ -688,7 +675,7 @@ export function SystemConfigView() {
                           )}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-bold uppercase tracking-widest text-xs font-mono">{cadence.title}</span>
+                            <span className="font-bold uppercase tracking-widest text-xs font-mono">{tr(cadence.title)}</span>
                             {isLocked ? (
                               <Lock className="h-4 w-4 text-muted-foreground/70 shrink-0" />
                             ) : isSelected ? (
@@ -696,7 +683,7 @@ export function SystemConfigView() {
                             ) : null}
                           </div>
                           <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                            {cadence.subtitle}
+                            {tr(cadence.subtitle)}
                           </p>
                         </div>
                       )
@@ -706,28 +693,22 @@ export function SystemConfigView() {
 
                 {paycheckFrequencyInput !== "calendar" && cycleMode !== "monthly" && (
                   <div className="space-y-1.5 surface-instrument p-4 rounded-[10px]">
-                    <Label htmlFor="paycheckKwInput" className="text-xs uppercase tracking-widest font-bold text-foreground">
-                      Primary Employer / Paycheck Keyword
-                    </Label>
+                    <Label htmlFor="paycheckKwInput" className="text-xs uppercase tracking-widest font-bold text-foreground">{tr("Primary Employer / Paycheck Keyword")}</Label>
                     <Input
                       id="paycheckKwInput"
-                      placeholder="e.g. SALARY, PAYCHECK, DIRECT DEPOSIT..."
+                      placeholder={tr("e.g. SALARY, PAYCHECK, DIRECT DEPOSIT...")}
                       value={keywordInput}
                       onChange={(e) => setKeywordInput(e.target.value)}
                       className="rounded-[8px] text-base sm:text-xs uppercase bg-background border-border h-10 font-bold"
                     />
-                    <span className="text-[10px] text-muted-foreground block font-sans">
-                      * Deposits matching this keyword will automatically start and track your {paycheckFrequencyInput} payroll cycle.
-                    </span>
+                    <span className="text-[10px] text-muted-foreground block font-sans">{tr("* Deposits matching this keyword will automatically start and track your ")}{paycheckFrequencyInput}{tr(" payroll cycle.")}</span>
                   </div>
                 )}
 
                 {/* Currency & Language */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="generalCurrency" className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                      Base Currency
-                    </Label>
+                    <Label htmlFor="generalCurrency" className="text-xs uppercase tracking-widest text-muted-foreground font-bold">{tr("Base Currency")}</Label>
                     <div className="relative">
                       <select
                         id="generalCurrency"
@@ -744,9 +725,7 @@ export function SystemConfigView() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="generalLanguage" className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                      System Locale / Language
-                    </Label>
+                    <Label htmlFor="generalLanguage" className="text-xs uppercase tracking-widest text-muted-foreground font-bold">{tr("System Locale / Language")}</Label>
                     <div className="relative">
                       <select
                         id="generalLanguage"
@@ -766,8 +745,7 @@ export function SystemConfigView() {
                 {/* Targets */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="generalIncome" className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                      Target Monthly Income ({currencySymbol})
+                    <Label htmlFor="generalIncome" className="text-xs uppercase tracking-widest text-muted-foreground font-bold">{tr("Target Monthly Income (")}{currencySymbol})
                     </Label>
                     <Input
                       id="generalIncome"
@@ -779,8 +757,7 @@ export function SystemConfigView() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="generalSpend" className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                      Target Spending Ceiling ({currencySymbol})
+                    <Label htmlFor="generalSpend" className="text-xs uppercase tracking-widest text-muted-foreground font-bold">{tr("Target Spending Ceiling (")}{currencySymbol})
                     </Label>
                     <Input
                       id="generalSpend"
@@ -798,7 +775,7 @@ export function SystemConfigView() {
                   disabled={isSavingProfile}
                   className="w-full sm:w-auto px-8 h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase text-xs font-bold tracking-[0.2em] transition-all cursor-pointer"
                 >
-                  {isSavingProfile ? "SAVING CONFIGURATION..." : "SAVE GENERAL CONFIGURATION"}
+                  {isSavingProfile ? tr("SAVING CONFIGURATION...") : tr("SAVE GENERAL CONFIGURATION")}
                 </Button>
               </form>
 
@@ -807,11 +784,8 @@ export function SystemConfigView() {
                 <div className="border-b border-border/40 pb-3">
                   <div>
                     <span className="text-xs uppercase tracking-widest text-foreground font-bold flex items-center gap-1.5 font-mono">
-                      <Database className="h-3.5 w-3.5 text-foreground" /> Data Portability & Vault Backup
-                    </span>
-                    <span className="text-[10px] text-muted-foreground block font-sans mt-0.5">
-                      Export full offline JSON backups or spreadsheet-ready CSV tables.
-                    </span>
+                      <Database className="h-3.5 w-3.5 text-foreground" />{tr(" Data Portability & Vault Backup")}</span>
+                    <span className="text-[10px] text-muted-foreground block font-sans mt-0.5">{tr("Export full offline JSON backups or spreadsheet-ready CSV tables.")}</span>
                   </div>
                 </div>
 
@@ -822,8 +796,7 @@ export function SystemConfigView() {
                     disabled={isExporting}
                     className="w-full rounded-[8px] h-10 text-xs uppercase font-mono font-bold bg-foreground text-background hover:bg-foreground/90 transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <Download className="h-4 w-4" /> Download Full Vault Snapshot (.JSON)
-                  </Button>
+                    <Download className="h-4 w-4" />{tr(" Download Full Vault Snapshot (.JSON)")}</Button>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Button
@@ -833,8 +806,7 @@ export function SystemConfigView() {
                       variant="outline"
                       className="rounded-[8px] h-9 text-[10px] uppercase font-mono font-bold bg-secondary/30 hover:bg-secondary/70 border-border text-foreground cursor-pointer flex items-center justify-center gap-2"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" /> Ledger Transactions (.CSV)
-                    </Button>
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />{tr(" Ledger Transactions (.CSV)")}</Button>
                     <Button
                       type="button"
                       onClick={() => handleExport("csv", "portfolio")}
@@ -842,15 +814,14 @@ export function SystemConfigView() {
                       variant="outline"
                       className="rounded-[8px] h-9 text-[10px] uppercase font-mono font-bold bg-secondary/30 hover:bg-secondary/70 border-border text-foreground cursor-pointer flex items-center justify-center gap-2"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" /> Portfolio Holdings (.CSV)
-                    </Button>
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />{tr(" Portfolio Holdings (.CSV)")}</Button>
                   </div>
                 </div>
 
                 <div className="pt-3 border-t border-border/40 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground">Restore from Backup Snapshot</span>
-                    <span className="text-[9px] font-mono text-muted-foreground">JSON Snapshot</span>
+                    <span className="text-[10px] uppercase font-bold text-muted-foreground">{tr("Restore from Backup Snapshot")}</span>
+                    <span className="text-[9px] font-mono text-muted-foreground">{tr("JSON Snapshot")}</span>
                   </div>
                   <div 
                     onClick={() => !isRestoring && fileInputRef.current?.click()}
@@ -867,14 +838,10 @@ export function SystemConfigView() {
                       <Upload className="h-4.5 w-4.5 stroke-[2]" />
                     </div>
                     <p className="text-xs font-mono font-bold uppercase tracking-tight text-foreground">
-                      {isRestoring ? "Restoring Vault Data..." : "Upload .JSON Vault Backup"}
+                      {isRestoring ? tr("Restoring Vault Data...") : tr("Upload .JSON Vault Backup")}
                     </p>
-                    <p className="text-[9px] font-mono text-muted-foreground uppercase mt-0.5">
-                      Automatic deduplication on import
-                    </p>
-                    <span className="mt-2.5 text-[10px] font-sans font-medium h-[22px] px-3.5 rounded-md bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">
-                      Browse File
-                    </span>
+                    <p className="text-[9px] font-mono text-muted-foreground uppercase mt-0.5">{tr("Automatic deduplication on import")}</p>
+                    <span className="mt-2.5 text-[10px] font-sans font-medium h-[22px] px-3.5 rounded-md bg-foreground text-background group-hover:bg-foreground/90 grid place-items-center leading-none select-none transition-all shadow-xs pointer-events-none">{tr("Browse File")}</span>
                   </div>
                 </div>
               </div>
@@ -887,29 +854,20 @@ export function SystemConfigView() {
           <Card className="rounded-[12px] border-border bg-card shadow-lg pt-0">
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
               <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
-                <Brain className="h-4 w-4" /> Neural Intelligence & Model Bridge
-              </CardTitle>
-              <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                AI provider routing, custom API keys, response depth, and recency half-life memory.
-              </CardDescription>
+                <Brain className="h-4 w-4" />{tr(" Neural Intelligence & Model Bridge")}</CardTitle>
+              <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">{tr("AI provider routing, custom API keys, response depth, and recency half-life memory.")}</CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6 space-y-6">
               <form onSubmit={handleSaveProfile} className="space-y-6">
                 <div className="p-5 surface-instrument rounded-[10px] space-y-4">
                   <div className="space-y-1 border-b border-border/40 pb-3">
-                    <span className="text-xs uppercase tracking-widest text-foreground font-bold block">
-                      Provider Selection & API Credentials
-                    </span>
-                    <span className="text-[10px] text-muted-foreground block font-sans">
-                      Supply custom API credentials for unlimited natural language reasoning and parsing.
-                    </span>
+                    <span className="text-xs uppercase tracking-widest text-foreground font-bold block">{tr("Provider Selection & API Credentials")}</span>
+                    <span className="text-[10px] text-muted-foreground block font-sans">{tr("Supply custom API credentials for unlimited natural language reasoning and parsing.")}</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="aiProvider" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
-                        Model Provider
-                      </Label>
+                      <Label htmlFor="aiProvider" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">{tr("Model Provider")}</Label>
                       <div className="relative">
                         <select
                           id="aiProvider"
@@ -917,10 +875,10 @@ export function SystemConfigView() {
                           onChange={(e) => setAiProviderInput(e.target.value)}
                           className="w-full bg-background border border-input rounded-[8px] h-10 px-3 pr-10 text-base sm:text-xs outline-none focus:border-foreground appearance-none font-bold text-foreground"
                         >
-                          <option value="gemini">Google Gemini (Default · gemini-3.1-pro-preview)</option>
-                          <option value="openai">OpenAI (GPT-4o-mini)</option>
-                          <option value="groq">Groq (Llama 3.3 70B Fast)</option>
-                          <option value="ollama">Ollama (Local / Self-hosted)</option>
+                          <option value="gemini">{tr("Google Gemini (Default · gemini-3.1-pro-preview)")}</option>
+                          <option value="openai">{tr("OpenAI (GPT-4o-mini)")}</option>
+                          <option value="groq">{tr("Groq (Llama 3.3 70B Fast)")}</option>
+                          <option value="ollama">{tr("Ollama (Local / Self-hosted)")}</option>
                         </select>
                         <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                       </div>
@@ -928,13 +886,9 @@ export function SystemConfigView() {
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="customApiKey" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
-                          Custom API Key / Endpoint
-                        </Label>
+                        <Label htmlFor="customApiKey" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">{tr("Custom API Key / Endpoint")}</Label>
                         {customKeyInput && (
-                          <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-                            Key Active
-                          </span>
+                          <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">{tr("Key Active")}</span>
                         )}
                       </div>
                       <Input
@@ -942,7 +896,7 @@ export function SystemConfigView() {
                         type="password"
                         value={customKeyInput}
                         onChange={(e) => setCustomKeyInput(e.target.value)}
-                        placeholder={aiProviderInput === "ollama" ? "http://localhost:11434" : "e.g. AIzaSy..."}
+                        placeholder={aiProviderInput === "ollama" ? "http://localhost:11434" : tr("e.g. AIzaSy...")}
                         className="rounded-[8px] text-base sm:text-xs h-10 bg-background"
                       />
                     </div>
@@ -952,15 +906,13 @@ export function SystemConfigView() {
                   {!isPro ? (
                     <ProLockOverlay 
                       compact
-                      title="ADVANCED AI CALIBRATION (PRO)"
-                      description="Custom AI verbosity responses, in-depth analytical reasoning, and empirical recency half-life parameters are exclusive to Veril PRO."
+                      title={tr("ADVANCED AI CALIBRATION (PRO)")}
+                      description={tr("Custom AI verbosity responses, in-depth analytical reasoning, and empirical recency half-life parameters are exclusive to Veril PRO.")}
                     />
                   ) : (
                     <div className="space-y-4 pt-2">
                       <div className="space-y-1.5">
-                        <Label htmlFor="aiYapLevel" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
-                          AI Response Verbosity / Depth
-                        </Label>
+                        <Label htmlFor="aiYapLevel" className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">{tr("AI Response Verbosity / Depth")}</Label>
                         <div className="relative">
                           <select
                             id="aiYapLevel"
@@ -968,9 +920,9 @@ export function SystemConfigView() {
                             onChange={(e) => setAiYapLevelInput(e.target.value as any)}
                             className="w-full bg-background border border-input rounded-[8px] h-10 px-3 pr-10 text-base sm:text-xs outline-none appearance-none font-bold text-foreground focus:border-foreground"
                           >
-                            <option value="concise">Concise & Direct (1-2 bullet points, token-efficient)</option>
-                            <option value="standard">Standard (Balanced context & suggestions)</option>
-                            <option value="verbose">Verbose & Explanatory (Full mathematical breakdowns)</option>
+                            <option value="concise">{tr("Concise & Direct (1-2 bullet points, token-efficient)")}</option>
+                            <option value="standard">{tr("Standard (Balanced context & suggestions)")}</option>
+                            <option value="verbose">{tr("Verbose & Explanatory (Full mathematical breakdowns)")}</option>
                           </select>
                           <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                         </div>
@@ -980,15 +932,11 @@ export function SystemConfigView() {
                       <div className="p-4 surface-well rounded-[10px] border border-border space-y-3">
                         <div className="flex items-center justify-between">
                           <div>
-                            <span className="text-xs uppercase tracking-widest font-bold text-foreground block">
-                              Projection Half-Life Memory Window
-                            </span>
-                            <span className="text-[10px] text-muted-foreground font-sans mt-0.5 block">
-                              Expenses within the window carry &ge;50% statistical weight.
-                            </span>
+                            <span className="text-xs uppercase tracking-widest font-bold text-foreground block">{tr("Projection Half-Life Memory Window")}</span>
+                            <span className="text-[10px] text-muted-foreground font-sans mt-0.5 block">{tr("Expenses within the window carry &ge;50% statistical weight.")}</span>
                           </div>
                           <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-                            {halfLifeDaysInput} Days {halfLifeDaysInput === 15 ? "(Default)" : ""}
+                            {halfLifeDaysInput}{tr(" Days ")}{halfLifeDaysInput === 15 ? tr("(Default)") : ""}
                           </span>
                         </div>
 
@@ -1010,7 +958,7 @@ export function SystemConfigView() {
                                   : "bg-secondary/30 text-muted-foreground border-border hover:text-foreground hover:bg-secondary/60"
                               )}
                             >
-                              {preset.label}
+                              {tr(preset.label)}
                             </button>
                           ))}
                         </div>
@@ -1021,7 +969,7 @@ export function SystemConfigView() {
                             type="button"
                             onClick={() => setHalfLifeDaysInput(prev => Math.max(1, prev - 1))}
                             className="h-10 w-12 rounded-[8px] bg-secondary/80 hover:bg-secondary border border-border flex items-center justify-center text-foreground font-bold font-mono text-base active:scale-95 transition-transform cursor-pointer select-none"
-                            aria-label="Decrease days"
+                            aria-label={tr("Decrease days")}
                           >
                             -
                           </button>
@@ -1045,7 +993,7 @@ export function SystemConfigView() {
                             type="button"
                             onClick={() => setHalfLifeDaysInput(prev => Math.min(90, prev + 1))}
                             className="h-10 w-12 rounded-[8px] bg-secondary/80 hover:bg-secondary border border-border flex items-center justify-center text-foreground font-bold font-mono text-base active:scale-95 transition-transform cursor-pointer select-none"
-                            aria-label="Increase days"
+                            aria-label={tr("Increase days")}
                           >
                             +
                           </button>
@@ -1060,7 +1008,7 @@ export function SystemConfigView() {
                   disabled={isSavingProfile}
                   className="w-full sm:w-auto px-8 h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase text-xs font-bold tracking-[0.2em] transition-all cursor-pointer"
                 >
-                  {isSavingProfile ? "SAVING AI ENGINE..." : "SAVE AI & ENGINE CONFIGURATION"}
+                  {isSavingProfile ? tr("SAVING AI ENGINE...") : tr("SAVE AI & ENGINE CONFIGURATION")}
                 </Button>
               </form>
             </CardContent>
@@ -1072,18 +1020,13 @@ export function SystemConfigView() {
           <Card className="rounded-[12px] border-border bg-card shadow-lg pt-0">
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
               <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
-                <Tag className="h-4 w-4" /> Habit Clusters & Categorization Rules
-              </CardTitle>
-              <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                Seed pre-built spending habits or register custom keyword categorization rules.
-              </CardDescription>
+                <Tag className="h-4 w-4" />{tr(" Habit Clusters & Categorization Rules")}</CardTitle>
+              <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">{tr("Seed pre-built spending habits or register custom keyword categorization rules.")}</CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6 space-y-6">
               {/* Presets Grid */}
               <div className="space-y-3">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground font-bold block">
-                  1. Spending Habit Clusters
-                </span>
+                <span className="text-xs uppercase tracking-widest text-muted-foreground font-bold block">{tr("1. Spending Habit Clusters")}</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {HABIT_PRESETS.map((preset) => {
                     const isSelected = selectedHabits.includes(preset.id)
@@ -1108,7 +1051,7 @@ export function SystemConfigView() {
                           </div>
                         </div>
                         <p className="text-[10px] text-muted-foreground font-sans leading-relaxed">
-                          {preset.desc}
+                          {tr(preset.desc)}
                         </p>
                       </div>
                     )
@@ -1117,10 +1060,9 @@ export function SystemConfigView() {
 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 surface-instrument rounded-[10px]">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs uppercase text-muted-foreground">Selected:</span>
+                    <span className="text-xs uppercase text-muted-foreground">{tr("Selected:")}</span>
                     <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary border-border text-foreground grid place-items-center leading-none select-none">
-                      {selectedHabits.length} / {HABIT_PRESETS.length} Clusters
-                    </span>
+                      {selectedHabits.length} / {HABIT_PRESETS.length}{tr(" Clusters")}</span>
                   </div>
                   <Button
                     onClick={handleSeedHabits}
@@ -1128,19 +1070,17 @@ export function SystemConfigView() {
                     className="w-full sm:w-auto h-9 px-6 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 uppercase text-[10px] font-bold tracking-widest cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5 mr-1.5" />
-                    {isSeeding ? "REGISTERING RULES..." : `SEED RULES FOR ${selectedHabits.length} CLUSTERS`}
+                    {isSeeding ? tr("REGISTERING RULES...") : tr("SEED RULES FOR {length} CLUSTERS", { length: selectedHabits.length })}
                   </Button>
                 </div>
               </div>
 
               {/* Custom Rule Registration */}
               <div className="border-t border-border pt-6 space-y-4">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground font-bold block">
-                  2. Register Custom Merchant Rule
-                </span>
+                <span className="text-xs uppercase tracking-widest text-muted-foreground font-bold block">{tr("2. Register Custom Merchant Rule")}</span>
                 <form onSubmit={handleAddRule} className="flex flex-col sm:flex-row gap-3">
                   <Input
-                    placeholder="Merchant Keyword (e.g. UBER EATS, APPLE, SPOTIFY)"
+                    placeholder={tr("Merchant Keyword (e.g. UBER EATS, APPLE, SPOTIFY)")}
                     value={newRuleKw}
                     onChange={(e) => setNewRuleKw(e.target.value)}
                     className="rounded-[8px] text-base sm:text-xs h-10 bg-background uppercase font-mono w-full sm:flex-1"
@@ -1151,7 +1091,7 @@ export function SystemConfigView() {
                         {newRuleCat ? (
                           (() => {
                             const cat = categories.find(c => c.id.toString() === newRuleCat)
-                            if (!cat) return <span>SELECT CATEGORY...</span>
+                            if (!cat) return <span>{tr("SELECT CATEGORY...")}</span>
                             return (
                               <div className="flex items-center gap-2 overflow-hidden">
                                 <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
@@ -1160,11 +1100,11 @@ export function SystemConfigView() {
                             )
                           })()
                         ) : (
-                          <span className="text-muted-foreground">SELECT CATEGORY...</span>
+                          <span className="text-muted-foreground">{tr("SELECT CATEGORY...")}</span>
                         )}
                       </SelectTrigger>
                       <SelectContent className="bg-popover dark:bg-[#121215] border border-border rounded-[10px] font-mono text-xs uppercase">
-                        <SelectItem value="none">SELECT CATEGORY...</SelectItem>
+                        <SelectItem value="none">{tr("SELECT CATEGORY...")}</SelectItem>
                         {categories.map((c) => (
                           <SelectItem key={c.id} value={c.id.toString()}>
                             <div className="flex items-center gap-2">
@@ -1177,8 +1117,7 @@ export function SystemConfigView() {
                     </Select>
                   </div>
                   <Button type="submit" className="rounded-[8px] uppercase font-mono text-[10px] font-bold h-10 px-6 w-full sm:w-auto bg-foreground text-background hover:bg-foreground/90 cursor-pointer">
-                    <Plus className="h-3.5 w-3.5 mr-1" /> Add Rule
-                  </Button>
+                    <Plus className="h-3.5 w-3.5 mr-1" />{tr(" Add Rule")}</Button>
                 </form>
 
                 {/* Active Rules List */}
@@ -1186,7 +1125,7 @@ export function SystemConfigView() {
                   <div className="pt-2 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] uppercase text-muted-foreground font-bold">Active Rules:</span>
+                        <span className="text-[10px] uppercase text-muted-foreground font-bold">{tr("Active Rules:")}</span>
                         <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border bg-secondary/60 border-border/60 text-foreground grid place-items-center leading-none select-none">
                           {filteredRules.length} of {existingRules.length}
                         </span>
@@ -1194,7 +1133,7 @@ export function SystemConfigView() {
                       <div className="relative w-full sm:w-56">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                         <Input
-                          placeholder="Filter rules..."
+                          placeholder={tr("Filter rules...")}
                           value={ruleSearchQuery}
                           onChange={(e) => setRuleSearchQuery(e.target.value)}
                           className="pl-8 h-8 text-[10px] rounded-[8px] bg-background border-border"
@@ -1204,7 +1143,7 @@ export function SystemConfigView() {
 
                     <div className="max-h-[320px] overflow-y-auto border border-border rounded-[10px] divide-y divide-border bg-card">
                       {filteredRules.length === 0 ? (
-                        <div className="p-4 text-center text-muted-foreground text-[10px]">No matching rules found</div>
+                        <div className="p-4 text-center text-muted-foreground text-[10px]">{tr("No matching rules found")}</div>
                       ) : (
                         filteredRules.map((rule) => {
                           const cat = categories.find(c => c.id === rule.category_id)
@@ -1216,14 +1155,14 @@ export function SystemConfigView() {
                                   {cat && (
                                     <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
                                   )}
-                                  <span>{cat?.name || "Unclassified"}</span>
+                                  <span>{cat?.name || tr("Unclassified")}</span>
                                 </span>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteRule(rule.id)}
                                 className="p-1 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
-                                title="Delete Rule"
+                                title={tr("Delete Rule")}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -1245,21 +1184,14 @@ export function SystemConfigView() {
             <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
-                  <Smartphone className="h-4 w-4" /> Device Push Notification & Bank Sync
-                </CardTitle>
+                  <Smartphone className="h-4 w-4" />{tr(" Device Push Notification & Bank Sync")}</CardTitle>
                 {!isPro ? (
-                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-                    PRO Tier Required
-                  </span>
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">{tr("PRO Tier Required")}</span>
                 ) : (
-                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-                    Active
-                  </span>
+                  <span className="text-[10px] font-sans font-medium h-[18px] px-2 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">{tr("Active")}</span>
                 )}
               </div>
-              <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                Real-time transaction capture via Android Notification Listener, iOS Shortcuts, or webhooks.
-              </CardDescription>
+              <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">{tr("Real-time transaction capture via Android Notification Listener, iOS Shortcuts, or webhooks.")}</CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-6">
               <DeviceSyncManager 
@@ -1279,42 +1211,30 @@ export function SystemConfigView() {
           <Card className="rounded-[12px] border border-emerald-500/40 bg-card shadow-lg overflow-hidden pt-0">
             <div className="bg-gradient-to-r from-emerald-500/20 via-emerald-500/5 to-transparent px-6 py-5 border-b border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2 text-xs text-emerald-500 font-bold uppercase tracking-widest mb-1">
-                  Veril PRO Subscription
-                </div>
+                <div className="flex items-center gap-2 text-xs text-emerald-500 font-bold uppercase tracking-widest mb-1">{tr("Veril PRO Subscription")}</div>
                 <h3 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-foreground">
-                  {isPro ? "Unlimited Predictive Engine Active" : "Upgrade to Autonomous Mainframe"}
+                  {isPro ? tr("Unlimited Predictive Engine Active") : tr("Upgrade to Autonomous Mainframe")}
                 </h3>
               </div>
               {isPro ? (
-                <span className="text-[10px] font-sans font-medium h-[18px] px-2.5 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">
-                  PRO Active
-                </span>
+                <span className="text-[10px] font-sans font-medium h-[18px] px-2.5 rounded-md border text-emerald-500 bg-emerald-500/10 border-emerald-500/30 grid place-items-center leading-none select-none">{tr("PRO Active")}</span>
               ) : (
-                <span className="text-[10px] font-sans font-medium h-[18px] px-2.5 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">
-                  Core Free
-                </span>
+                <span className="text-[10px] font-sans font-medium h-[18px] px-2.5 rounded-md border text-muted-foreground bg-secondary/80 border-border grid place-items-center leading-none select-none">{tr("Core Free")}</span>
               )}
             </div>
             <CardContent className="px-6 py-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-2 p-4 surface-instrument rounded-[10px]">
-                  <h4 className="font-bold uppercase text-xs text-foreground">Recency Decay Modeling</h4>
-                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Exponential half-life parameter (λ) to adapt cash forecasts to lifestyle shifts.
-                  </p>
+                  <h4 className="font-bold uppercase text-xs text-foreground">{tr("Recency Decay Modeling")}</h4>
+                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Exponential half-life parameter (λ) to adapt cash forecasts to lifestyle shifts.")}</p>
                 </div>
                 <div className="space-y-2 p-4 surface-instrument rounded-[10px]">
-                  <h4 className="font-bold uppercase text-xs text-foreground">Conversational AI Overrides</h4>
-                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Natural language assumptions in Veril AI to dynamically adjust forecasts.
-                  </p>
+                  <h4 className="font-bold uppercase text-xs text-foreground">{tr("Conversational AI Overrides")}</h4>
+                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Natural language assumptions in Veril AI to dynamically adjust forecasts.")}</p>
                 </div>
                 <div className="space-y-2 p-4 surface-instrument rounded-[10px]">
-                  <h4 className="font-bold uppercase text-xs text-foreground">Autonomous Ingestion</h4>
-                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                    Unthrottled PDF extract parsing, bulk statement OCR, and background push sync.
-                  </p>
+                  <h4 className="font-bold uppercase text-xs text-foreground">{tr("Autonomous Ingestion")}</h4>
+                  <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Unthrottled PDF extract parsing, bulk statement OCR, and background push sync.")}</p>
                 </div>
               </div>
 
@@ -1324,41 +1244,34 @@ export function SystemConfigView() {
                 <div className="pt-2 flex flex-col items-stretch gap-4 p-5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30">
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>
-                      <div className="font-bold uppercase text-sm text-foreground">Activate Veril PRO</div>
-                      <div className="text-xs text-muted-foreground font-sans mt-0.5">Instant activation. Tax-inclusive pricing. Cancel anytime.</div>
+                      <div className="font-bold uppercase text-sm text-foreground">{tr("Activate Veril PRO")}</div>
+                      <div className="text-xs text-muted-foreground font-sans mt-0.5">{tr("Instant activation. Tax-inclusive pricing. Cancel anytime.")}</div>
                     </div>
                     <Button
                       onClick={upgradeToPro}
                       className="w-full sm:w-auto px-8 h-11 rounded-[8px] bg-emerald-500 hover:bg-emerald-600 text-black font-mono text-xs uppercase font-bold tracking-widest shadow-md transition-all cursor-pointer"
-                    >
-                      Activate PRO · {getProPrice(currency).formatted}/mo
+                    >{tr("Activate PRO · ")}{getProPrice(currency).formatted}/mo
                     </Button>
                   </div>
                 </div>
               ) : !isPaidPro && !hasSubscription ? (
-                <p className="p-5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30 text-xs text-muted-foreground font-sans">
-                  PRO is free for your account during the promo. You are not being charged.
-                </p>
+                <p className="p-5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30 text-xs text-muted-foreground font-sans">{tr("PRO is free for your account during the promo. You are not being charged.")}</p>
               ) : proEndsAt ? (
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-[10px] surface-instrument">
-                  <div className="text-xs text-muted-foreground font-sans">Cancelled. PRO stays on until {formatDate(proEndsAt)}.</div>
-                  <Button onClick={resumePro} variant="outline" className="w-full sm:w-auto px-8 h-11 rounded-[8px] text-xs uppercase font-bold tracking-widest cursor-pointer">
-                    Keep PRO
-                  </Button>
+                  <div className="text-xs text-muted-foreground font-sans">{tr("Cancelled. PRO stays on until ")}{formatDate(proEndsAt)}.</div>
+                  <Button onClick={resumePro} variant="outline" className="w-full sm:w-auto px-8 h-11 rounded-[8px] text-xs uppercase font-bold tracking-widest cursor-pointer">{tr("Keep PRO")}</Button>
                 </div>
               ) : (
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-[10px] bg-destructive/10 border border-destructive/30">
                   <div>
-                    <div className="font-bold uppercase text-sm text-destructive">Veril PRO Active</div>
-                    <div className="text-xs text-muted-foreground font-sans mt-0.5">Full access to predictive analytics, neural bridge, and push sync.</div>
+                    <div className="font-bold uppercase text-sm text-destructive">{tr("Veril PRO Active")}</div>
+                    <div className="text-xs text-muted-foreground font-sans mt-0.5">{tr("Full access to predictive analytics, neural bridge, and push sync.")}</div>
                   </div>
                   <Button
                     onClick={() => setIsCancelModalOpen(true)}
                     variant="outline"
                     className="w-full sm:w-auto px-8 h-11 rounded-[8px] border-destructive text-destructive hover:bg-destructive/15 text-xs uppercase font-bold tracking-widest cursor-pointer"
-                  >
-                    Cancel PRO Subscription
-                  </Button>
+                  >{tr("Cancel PRO Subscription")}</Button>
                 </div>
               )}
             </CardContent>
@@ -1376,29 +1289,26 @@ export function SystemConfigView() {
             <Card className="rounded-[12px] border-border bg-card shadow-lg pt-0">
               <CardHeader className="border-b border-border px-6 py-5 bg-secondary/10">
                 <CardTitle className="text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-foreground">
-                  <Terminal className="h-4 w-4" /> System Diagnostic Matrix
-                </CardTitle>
-                <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">
-                  Node telemetry, bridge probing, and developer diagnostics.
-                </CardDescription>
+                  <Terminal className="h-4 w-4" />{tr(" System Diagnostic Matrix")}</CardTitle>
+                <CardDescription className="text-xs uppercase tracking-wider text-muted-foreground mt-1">{tr("Node telemetry, bridge probing, and developer diagnostics.")}</CardDescription>
               </CardHeader>
               <CardContent className="px-6 py-6 space-y-6">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs uppercase surface-instrument rounded-[10px] p-4">
                   <div>
-                    <span className="text-muted-foreground block text-[9px]">Auth Role:</span>
-                    <span className="font-bold text-foreground">{profile?.role ? profile.role.toUpperCase().replace("_", " ") : "Super User"}</span>
+                    <span className="text-muted-foreground block text-[9px]">{tr("Auth Role:")}</span>
+                    <span className="font-bold text-foreground">{profile?.role ? profile.role.toUpperCase().replace("_", " ") : tr("Super User")}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block text-[9px]">Node ID:</span>
-                    <span className="font-bold text-foreground truncate block">{user?.id?.slice(0, 8) || "DEV"}...</span>
+                    <span className="text-muted-foreground block text-[9px]">{tr("Node ID:")}</span>
+                    <span className="font-bold text-foreground truncate block">{user?.id?.slice(0, 8) || tr("DEV")}...</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block text-[9px]">Environment:</span>
-                    <span className="font-bold text-foreground">{process.env.NODE_ENV?.toUpperCase() || "DEV"}</span>
+                    <span className="text-muted-foreground block text-[9px]">{tr("Environment:")}</span>
+                    <span className="font-bold text-foreground">{process.env.NODE_ENV?.toUpperCase() || tr("DEV")}</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block text-[9px]">RLS Security:</span>
-                    <span className="font-bold text-emerald-500">ENFORCED</span>
+                    <span className="text-muted-foreground block text-[9px]">{tr("RLS Security:")}</span>
+                    <span className="font-bold text-emerald-500">{tr("ENFORCED")}</span>
                   </div>
                 </div>
 
@@ -1406,29 +1316,21 @@ export function SystemConfigView() {
                   <div className="p-4 surface-instrument rounded-[10px] space-y-3 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-2 font-bold uppercase text-xs text-foreground">
-                        <Rocket className="h-4 w-4 text-primary" /> Onboarding Setup Wizard
-                      </div>
-                      <p className="text-xs text-muted-foreground font-sans mt-1 leading-relaxed">
-                        Relaunch interactive setup wizard to test paycheck configuration.
-                      </p>
+                        <Rocket className="h-4 w-4 text-primary" />{tr(" Onboarding Setup Wizard")}</div>
+                      <p className="text-xs text-muted-foreground font-sans mt-1 leading-relaxed">{tr("Relaunch interactive setup wizard to test paycheck configuration.")}</p>
                     </div>
                     <Button 
                       onClick={handleLaunchOnboarding}
                       variant="outline" 
                       className="w-full rounded-[8px] uppercase text-xs tracking-widest h-10 bg-secondary/40 hover:bg-foreground hover:text-background cursor-pointer"
-                    >
-                      Start Setup Wizard
-                    </Button>
+                    >{tr("Start Setup Wizard")}</Button>
                   </div>
 
                   <div className="p-4 surface-instrument rounded-[10px] space-y-3 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-2 font-bold uppercase text-xs text-foreground">
-                        <Zap className="h-4 w-4 text-purple-500" /> Probe Neural Bridge
-                      </div>
-                      <p className="text-xs text-muted-foreground font-sans mt-1 leading-relaxed">
-                        Send a diagnostic ping to test AI response latency.
-                      </p>
+                        <Zap className="h-4 w-4 text-purple-500" />{tr(" Probe Neural Bridge")}</div>
+                      <p className="text-xs text-muted-foreground font-sans mt-1 leading-relaxed">{tr("Send a diagnostic ping to test AI response latency.")}</p>
                     </div>
                     <Button 
                       onClick={handlePingGemini}
@@ -1436,18 +1338,15 @@ export function SystemConfigView() {
                       variant="outline" 
                       className="w-full rounded-[8px] uppercase text-xs tracking-widest h-10 bg-secondary/40 hover:bg-foreground hover:text-background cursor-pointer"
                     >
-                      {isPingingAI ? "PROBING..." : "TEST AI LATENCY"}
+                      {isPingingAI ? tr("PROBING...") : tr("TEST AI LATENCY")}
                     </Button>
                   </div>
 
                   <div className="p-4 surface-instrument rounded-[10px] space-y-3 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-2 font-bold uppercase text-xs text-foreground">
-                        <Database className="h-4 w-4 text-amber-500" /> Inject Default Rules
-                      </div>
-                      <p className="text-xs text-muted-foreground font-sans mt-1 leading-relaxed">
-                        Force-populate database with standard merchant categorization rules.
-                      </p>
+                        <Database className="h-4 w-4 text-amber-500" />{tr(" Inject Default Rules")}</div>
+                      <p className="text-xs text-muted-foreground font-sans mt-1 leading-relaxed">{tr("Force-populate database with standard merchant categorization rules.")}</p>
                     </div>
                     <Button 
                       onClick={handleSeedHabits}
@@ -1455,44 +1354,34 @@ export function SystemConfigView() {
                       variant="outline" 
                       className="w-full rounded-[8px] uppercase text-xs tracking-widest h-10 bg-secondary/40 hover:bg-foreground hover:text-background cursor-pointer"
                     >
-                      {isSeeding ? "INJECTING..." : "SEED DEFAULT RULES"}
+                      {isSeeding ? tr("INJECTING...") : tr("SEED DEFAULT RULES")}
                     </Button>
                   </div>
 
                   <div className="p-4 surface-instrument rounded-[10px] space-y-3 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-2 font-bold uppercase text-xs text-foreground">
-                        <FileJson className="h-4 w-4 text-blue-500" /> Export Diagnostic Dump
-                      </div>
-                      <p className="text-xs text-muted-foreground font-sans mt-1 leading-relaxed">
-                        Download JSON file containing system telemetry and session parameters.
-                      </p>
+                        <FileJson className="h-4 w-4 text-blue-500" />{tr(" Export Diagnostic Dump")}</div>
+                      <p className="text-xs text-muted-foreground font-sans mt-1 leading-relaxed">{tr("Download JSON file containing system telemetry and session parameters.")}</p>
                     </div>
                     <Button 
                       onClick={handleExportDiagnostics}
                       variant="outline" 
                       className="w-full rounded-[8px] uppercase text-xs tracking-widest h-10 bg-secondary/40 hover:bg-foreground hover:text-background cursor-pointer"
-                    >
-                      DOWNLOAD JSON LOG
-                    </Button>
+                    >{tr("DOWNLOAD JSON LOG")}</Button>
                   </div>
                 </div>
 
                 <div className="pt-4 border-t border-border">
                   <div className="p-4 rounded-[10px] bg-destructive/10 border border-destructive/30 space-y-2">
                     <div className="flex items-center gap-2 font-bold uppercase text-xs text-destructive">
-                      <ShieldAlert className="h-4 w-4" /> GDPR / FTC Right to Erasure
-                    </div>
-                    <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                      Permanently purge account, transactions, budgets, limits, and settings.
-                    </p>
+                      <ShieldAlert className="h-4 w-4" />{tr(" GDPR / FTC Right to Erasure")}</div>
+                    <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Permanently purge account, transactions, budgets, limits, and settings.")}</p>
                     <Button
                       onClick={handleRightToErasure}
                       variant="outline"
                       className="w-full rounded-[8px] h-10 text-xs uppercase font-bold tracking-widest bg-destructive/10 text-destructive hover:bg-destructive hover:text-background border-destructive/30 cursor-pointer"
-                    >
-                      Purge Account & All Data
-                    </Button>
+                    >{tr("Purge Account & All Data")}</Button>
                   </div>
                 </div>
               </CardContent>

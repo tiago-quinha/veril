@@ -14,6 +14,7 @@ import { App } from "@capacitor/app"
 import { useMotionPrivacy } from "@/lib/use-motion-privacy"
 import { syncDeviceContext } from "@/lib/device-context"
 import { clearWidgets, syncPortfolioWidgetGlobal } from "@/lib/widget-sync"
+import { DEFAULT_LOCALE, t as tr, getLocale } from "@/lib/i18n"
 
 const StripePaymentModal = dynamic(
   () => import("@/components/StripePaymentModal").then(m => ({ default: m.StripePaymentModal })),
@@ -527,7 +528,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   // Stable nominal latency (removed 5s artificial jitter timer that triggered global re-renders)
 
   const currency = profile?.currency || "EUR"
-  const language = profile?.language || "en-US"
+  const language = profile?.language || DEFAULT_LOCALE
   const currencySymbol = getCurrencySymbol(currency)
   const isPro = hasProAccess(profile)
   const isPaidPro = hasActivePro(profile)
@@ -538,7 +539,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   // PRO given to one of the first 100 accounts: nothing to manage or cancel
   const foundingNote =
     isPaidPro && !hasSubscription && profile?.founding_number
-      ? `Founding member #${profile.founding_number} · PRO free until ${new Date(profile.pro_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`
+      ? `Founding member #${profile.founding_number} · PRO free until ${new Date(profile.pro_expires_at).toLocaleDateString(getLocale(), { day: "numeric", month: "long", year: "numeric" })}`
       : null
   const isAdmin = profile?.is_admin === true || profile?.role === "admin" || profile?.role === "super_admin"
   const aiProvider = profile?.ai_provider || "gemini"
@@ -558,7 +559,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
   const upgradeToPro = async () => {
     if (!user) {
-      toast.error("Please log in to manage your subscription")
+      toast.error(tr("Please log in to manage your subscription"))
       return
     }
     try {
@@ -593,17 +594,17 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       const fallbackData = await fallbackRes.json()
       if (!fallbackRes.ok) throw new Error(fallbackData.error || "Failed to upgrade")
 
-      toast.success("Welcome to Veril PRO! All advanced AI & predictive models unlocked.")
+      toast.success(tr("Welcome to Veril PRO! All advanced AI & predictive models unlocked."))
       await refreshProfile()
       refreshData()
     } catch (err: any) {
-      toast.error(err.message || "Failed to upgrade tier")
+      toast.error(tr(err.message) || tr("Failed to upgrade tier"))
     }
   }
 
   const cancelPro = async (surveyData?: { reason?: string; feedback?: string }) => {
     if (!user) {
-      toast.error("Please log in to manage your subscription")
+      toast.error(tr("Please log in to manage your subscription"))
       return
     }
     try {
@@ -621,13 +622,13 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
       toast.success(
         data.accessUntil
-          ? `PRO cancelled. You keep access until ${formatDt(data.accessUntil, language)}.`
-          : "Veril PRO subscription cancelled. Returned to Core Base Tier."
+          ? tr("PRO cancelled. You keep access until {language}.", { language: formatDt(data.accessUntil, language) })
+          : tr("Veril PRO subscription cancelled. Returned to Core Base Tier.")
       )
       await refreshProfile()
       refreshData()
     } catch (err: any) {
-      toast.error(err.message || "Failed to cancel subscription")
+      toast.error(tr(err.message) || tr("Failed to cancel subscription"))
     }
   }
 
@@ -646,20 +647,20 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const claimProDiscount = async () => {
     try {
       const data = await postSubscriptionAction({ action: 'claim_discount' })
-      toast.success(data.message)
+      toast.success(tr(data.message))
       await refreshProfile()
     } catch (err: any) {
-      toast.error(err.message || "Failed to apply discount")
+      toast.error(tr(err.message) || tr("Failed to apply discount"))
     }
   }
 
   const resumePro = async () => {
     try {
       const data = await postSubscriptionAction({ action: 'resume' })
-      toast.success(data.message)
+      toast.success(tr(data.message))
       await refreshProfile()
     } catch (err: any) {
-      toast.error(err.message || "Failed to resume subscription")
+      toast.error(tr(err.message) || tr("Failed to resume subscription"))
     }
   }
 
@@ -695,7 +696,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
   const openStripeManageDrawer = async () => {
     if (!user) {
-      toast.error("Please log in to manage your subscription")
+      toast.error(tr("Please log in to manage your subscription"))
       return
     }
     try {
@@ -715,15 +716,15 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         return
       }
 
-      toast.info("Stripe Billing Portal is unconfigured. Add your STRIPE_SECRET_KEY to .env to enable portal access.")
+      toast.info(tr("Stripe Billing Portal is unconfigured. Add your STRIPE_SECRET_KEY to .env to enable portal access."))
     } catch {
-      toast.info("Stripe Billing Portal is unconfigured. Add your STRIPE_SECRET_KEY to .env to enable portal access.")
+      toast.info(tr("Stripe Billing Portal is unconfigured. Add your STRIPE_SECRET_KEY to .env to enable portal access."))
     }
   }
 
   const openStripePortal = async () => {
     if (!user) {
-      toast.error("Please log in to manage your subscription")
+      toast.error(tr("Please log in to manage your subscription"))
       return
     }
     try {
@@ -742,9 +743,9 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      toast.info("Stripe Billing Portal is unconfigured. Add your STRIPE_SECRET_KEY to .env to enable portal access.")
+      toast.info(tr("Stripe Billing Portal is unconfigured. Add your STRIPE_SECRET_KEY to .env to enable portal access."))
     } catch {
-      toast.info("Stripe Billing Portal is unconfigured. Add your STRIPE_SECRET_KEY to .env to enable portal access.")
+      toast.info(tr("Stripe Billing Portal is unconfigured. Add your STRIPE_SECRET_KEY to .env to enable portal access."))
     }
   }
 

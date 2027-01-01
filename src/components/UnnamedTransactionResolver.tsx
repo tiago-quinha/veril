@@ -27,6 +27,7 @@ import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
 import { cn } from "@/lib/utils"
+import { t as tr, getLocale } from "@/lib/i18n"
 
 interface UnnamedTransactionResolverProps {
   expenses: any[]
@@ -369,7 +370,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
   // 5. Submit & Persist (including Smart Rules 2.0 retroactive batch update & Radar pin)
   const handleSave = async () => {
     if (!activeTx || !merchantInput.trim()) {
-      toast.error("Please enter a merchant name")
+      toast.error(tr("Please enter a merchant name"))
       return
     }
 
@@ -466,13 +467,13 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
 
       const retroSuffix = retroCount > 0 ? ` + ${retroCount} past updated` : ""
       const radarSuffix = pinToRadar ? " · Pinned to Radar" : ""
-      toast.success(`Reviewed: ${cleanMerchant}${retroSuffix}${radarSuffix}`)
+      toast.success(tr("Reviewed: {cleanMerchant}{retroSuffix}{radarSuffix}", { cleanMerchant: cleanMerchant, retroSuffix: retroSuffix, radarSuffix: radarSuffix }))
 
       advanceToNextInQueue(activeTx.id)
       router.refresh()
     } catch (err: any) {
       console.error("[Triage Deck] Save failed:", err)
-      toast.error("Failed to update transaction.")
+      toast.error(tr("Failed to update transaction."))
     } finally {
       setIsSaving(false)
     }
@@ -503,29 +504,26 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
               <div className="space-y-0.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-                    {reviewQueue.length} Pending
-                  </span>
+                    {reviewQueue.length}{tr(" Pending")}</span>
                   {unnamedCount > 0 && (
                     <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-[5px] bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold uppercase shrink-0">
-                      {unnamedCount} Unnamed
-                    </span>
+                      {unnamedCount}{tr(" Unnamed")}</span>
                   )}
                 </div>
-                <p className="text-[11px] font-mono text-muted-foreground truncate">
-                  Next:{" "}
+                <p className="text-[11px] font-mono text-muted-foreground truncate">{tr("Next:")}{" "}
                   <span className="font-bold text-foreground">
                     {!isUnnamedTransaction(reviewQueue[0]) && `${enrichMerchant(reviewQueue[0].merchant).displayName} `}
                     -{currencySymbol}
                     {Math.abs(parseFloat(reviewQueue[0].amount)).toFixed(2)}
                     {" · "}
-                    {new Date(reviewQueue[0].date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+                    {new Date(reviewQueue[0].date).toLocaleDateString(getLocale(), { day: "2-digit", month: "short" })}
                   </span>
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase font-bold tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 rounded-[7px] group-hover:bg-amber-500 group-hover:text-black transition-colors shrink-0">
-              <span>Review</span>
+              <span>{tr("Review")}</span>
               <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
             </div>
           </button>
@@ -562,16 +560,12 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
                         <Store className="h-4 w-4 text-foreground" />
-                        <h3 className="text-sm font-bold font-mono tracking-wider uppercase text-foreground">
-                          Review Transactions
-                        </h3>
+                        <h3 className="text-sm font-bold font-mono tracking-wider uppercase text-foreground">{tr("Review Transactions")}</h3>
                         <span className="px-1.5 py-0.5 rounded-[5px] bg-foreground/[0.06] dark:bg-white/[0.06] border border-border dark:border-white/[0.1] text-[9px] text-muted-foreground font-bold">
                           {Math.min(activeQueueIndex + 1, totalInDeck)} / {totalInDeck}
                         </span>
                       </div>
-                      <p className="text-[10px] text-muted-foreground font-sans">
-                        Swipe left to skip · Tap category & confirm to auto-learn rules.
-                      </p>
+                      <p className="text-[10px] text-muted-foreground font-sans">{tr("Swipe left to skip · Tap category & confirm to auto-learn rules.")}</p>
                     </div>
                     <Button
                       variant="ghost"
@@ -621,7 +615,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                       {/* Transaction Amount Highlight Plaque */}
                       <div className="p-3.5 surface-instrument rounded-[10px] flex items-center justify-between">
                         <div className="space-y-0.5">
-                          <span className="block text-[9px] font-mono uppercase text-muted-foreground font-bold">Amount</span>
+                          <span className="block text-[9px] font-mono uppercase text-muted-foreground font-bold">{tr("Amount")}</span>
                           <CurrencyFigure
                             amount={-Math.abs(parseFloat(activeTx.amount) || 0)}
                             symbol={currencySymbol}
@@ -630,10 +624,10 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                           />
                         </div>
                         <div className="text-right space-y-0.5 font-mono text-xs">
-                          <span className="text-[9px] uppercase text-muted-foreground font-bold">DATE</span>
+                          <span className="text-[9px] uppercase text-muted-foreground font-bold">{tr("DATE")}</span>
                           <div className="text-foreground font-semibold">
                             {new Date(activeTx.date)
-                              .toLocaleDateString("en-GB", {
+                              .toLocaleDateString(getLocale(), {
                                 day: "2-digit",
                                 month: "short",
                                 year: "numeric",
@@ -646,9 +640,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                       {/* Raw Snippet */}
                       {activeTx.raw_text && (
                         <div className="text-[10px] font-mono text-muted-foreground/80 surface-well p-2.5 rounded-[8px] border border-border dark:border-white/[0.06] truncate">
-                          <span className="text-muted-foreground uppercase text-[8.5px] block mb-0.5 font-bold">
-                            Bank Statement Text
-                          </span>
+                          <span className="text-muted-foreground uppercase text-[8.5px] block mb-0.5 font-bold">{tr("Bank Statement Text")}</span>
                           {activeTx.raw_text}
                         </div>
                       )}
@@ -656,9 +648,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                       {/* 1-Tap Frequent Merchants (only when unnamed) */}
                       {isUnnamedTransaction(activeTx) && frequentMerchants.length > 0 && (
                         <div className="space-y-1.5">
-                          <span className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground font-bold">
-                            Frequent Merchants
-                          </span>
+                          <span className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground font-bold">{tr("Frequent Merchants")}</span>
                           <div className="flex flex-wrap gap-1.5">
                             {frequentMerchants.map((m) => {
                               const isSelected = merchantInput.toUpperCase() === m.name.toUpperCase()
@@ -684,24 +674,20 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
 
                       {/* Merchant Name Input */}
                       <div className="space-y-1.5">
-                        <label className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground block font-bold">
-                          Merchant Name
-                        </label>
+                        <label className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground block font-bold">{tr("Merchant Name")}</label>
                         <Input
                           type="text"
                           inputMode="text"
                           value={merchantInput}
                           onChange={(e) => handleSelectMerchantName(e.target.value)}
-                          placeholder="e.g. Grocery Store, Coffee Shop, Fuel..."
+                          placeholder={tr("e.g. Grocery Store, Coffee Shop, Fuel...")}
                           className="h-10 rounded-[8px] font-mono text-base sm:text-xs bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.12] focus-visible:ring-1 focus-visible:ring-foreground uppercase"
                         />
                       </div>
 
                       {/* 1-Tap Category Grid */}
                       <div className="space-y-1.5">
-                        <label className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground block font-bold">
-                          Category
-                        </label>
+                        <label className="text-[9.5px] font-mono uppercase tracking-wider text-muted-foreground block font-bold">{tr("Category")}</label>
                         <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-2 border border-border dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] rounded-[10px]">
                           {categories.map((c) => {
                             const isSelected = selectedCategoryId === c.id
@@ -744,7 +730,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                           )}
                         >
                           <Flame className="h-3.5 w-3.5" />
-                          <span>One-Off</span>
+                          <span>{tr("One-Off")}</span>
                         </button>
                         <button
                           type="button"
@@ -757,7 +743,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                           )}
                         >
                           <Radio className="h-3.5 w-3.5" />
-                          <span>Pin Radar</span>
+                          <span>{tr("Pin Radar")}</span>
                         </button>
                       </div>
 
@@ -770,9 +756,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                             onChange={(e) => setCreateRule(e.target.checked)}
                             className="h-4 w-4 appearance-none shrink-0 rounded-[5px] border border-foreground/25 bg-transparent cursor-pointer grid place-content-center checked:bg-foreground checked:border-foreground checked:after:content-['✓'] checked:after:text-background checked:after:text-[10px] checked:after:font-bold checked:after:leading-none"
                           />
-                          <span className="text-[11px] font-mono text-foreground/90">
-                            Always auto-categorize this merchant
-                          </span>
+                          <span className="text-[11px] font-mono text-foreground/90">{tr("Always auto-categorize this merchant")}</span>
                         </label>
                         {createRule && retroactiveMatches.length > 0 && (
                           <label className="flex items-center gap-2.5 pl-6 cursor-pointer select-none">
@@ -783,8 +767,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                               className="h-3.5 w-3.5 appearance-none shrink-0 rounded-[5px] border border-foreground/25 bg-transparent cursor-pointer grid place-content-center checked:bg-foreground checked:border-foreground checked:after:content-['✓'] checked:after:text-background checked:after:text-[10px] checked:after:font-bold checked:after:leading-none"
                             />
                             <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                              <Check className="h-3 w-3 shrink-0" />
-                              Also apply to {retroactiveMatches.length} past matching{" "}
+                              <Check className="h-3 w-3 shrink-0" />{tr("Also apply to ")}{retroactiveMatches.length}{tr(" past matching")}{" "}
                               {retroactiveMatches.length === 1 ? "entry" : "entries"}
                             </span>
                           </label>
@@ -802,7 +785,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                       className="w-1/3 h-10 rounded-[8px] border-border dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.03] hover:bg-foreground/[0.08] dark:hover:bg-white/[0.08] font-mono text-[10px] uppercase cursor-pointer font-bold flex items-center justify-center gap-1.5"
                     >
                       <SkipForward className="h-3.5 w-3.5" />
-                      <span>Skip</span>
+                      <span>{tr("Skip")}</span>
                     </Button>
                     <Button
                       type="button"
@@ -812,10 +795,10 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                     >
                       <Check className="h-4 w-4" />
                       {isSaving
-                        ? "Saving..."
+                        ? tr("Saving...")
                         : totalInDeck > 1
-                        ? "Confirm & Next"
-                        : "Confirm & Done"}
+                        ? tr("Confirm & Next")
+                        : tr("Confirm & Done")}
                     </Button>
                   </div>
                 </motion.div>

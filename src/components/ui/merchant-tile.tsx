@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react"
 import { cn } from "@/lib/utils"
 import { enrichMerchant } from "@/lib/merchant-enrichment"
+import { t as tr } from "@/lib/i18n"
 
 interface MerchantTileProps {
   merchant?: string | null
@@ -62,7 +63,7 @@ export function MerchantTile({
 
       {isRecurring && (
         <span
-          title="Recurring"
+          title={tr("Recurring")}
           className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-foreground border border-background z-10"
         />
       )}

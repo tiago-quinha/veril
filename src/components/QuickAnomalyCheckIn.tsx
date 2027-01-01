@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { PrivacyValue } from "@/components/ui/privacy-value"
+import { t as tr } from "@/lib/i18n"
 
 interface QuickAnomalyCheckInProps {
   expenses: any[]
@@ -145,8 +146,8 @@ export function QuickAnomalyCheckIn({
     // Optimistic UI update
     persistDismiss(idStr)
     onTransactionUpdated({ ...candidate, is_anomaly: true })
-    toast.success("Marked as one-off", {
-      description: `Excluded ${currencySymbol}${Math.abs(parseFloat(candidate.amount)).toFixed(2)} from daily forecast.`,
+    toast.success(tr("Marked as one-off"), {
+      description: tr("Excluded {currencySymbol}{v1} from daily forecast.", { currencySymbol: currencySymbol, v1: Math.abs(parseFloat(candidate.amount)).toFixed(2) }),
     })
 
     try {
@@ -157,7 +158,7 @@ export function QuickAnomalyCheckIn({
       if (error) throw error
     } catch {
       onTransactionUpdated({ ...candidate, is_anomaly: false })
-      toast.error("Could not update transaction")
+      toast.error(tr("Could not update transaction"))
     } finally {
       setIsUpdating(false)
     }
@@ -196,9 +197,7 @@ export function QuickAnomalyCheckIn({
                     {" "}· {formatRelativeDay(candidate.date)}
                   </span>
                 </p>
-                <p className="text-[11px] text-muted-foreground font-sans leading-snug">
-                  Unusual spend — exclude as a one-off so Safe Today stays accurate?
-                </p>
+                <p className="text-[11px] text-muted-foreground font-sans leading-snug">{tr("Unusual spend — exclude as a one-off so Safe Today stays accurate?")}</p>
               </div>
             </div>
 
@@ -212,7 +211,7 @@ export function QuickAnomalyCheckIn({
                 )}
               >
                 <Check className="h-3 w-3 stroke-[2.5]" />
-                <span>Exclude</span>
+                <span>{tr("Exclude")}</span>
               </button>
               <button
                 type="button"
@@ -221,7 +220,7 @@ export function QuickAnomalyCheckIn({
                 className="h-8 px-2.5 rounded-lg bg-foreground/[0.04] dark:bg-white/[0.05] hover:bg-foreground/[0.08] border border-border text-[11px] font-sans font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <X className="h-3 w-3" />
-                <span>Keep Normal</span>
+                <span>{tr("Keep Normal")}</span>
               </button>
             </div>
           </div>

@@ -4,6 +4,7 @@ import React, { startTransition, useEffect, useLayoutEffect, useRef, useState } 
 import { cn } from "@/lib/utils"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
+import { t as tr } from "@/lib/i18n"
 
 export interface SegmentedOption<T extends string> {
   value: T
@@ -112,7 +113,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             role="tab"
             aria-selected={isActive}
-            aria-label={opt.ariaLabel || opt.label || opt.value}
+            aria-label={opt.ariaLabel || tr(opt.label) || opt.value}
             onClick={() => handleSelect(opt.value)}
             className={cn(
               "relative z-10 inline-flex items-center justify-center font-mono uppercase tracking-wider transition-colors duration-200 cursor-pointer whitespace-nowrap rounded-[6px]",
@@ -128,7 +129,7 @@ export function SegmentedControl<T extends string>({
             )}
           >
             {opt.icon && <span className="shrink-0 flex items-center justify-center">{opt.icon}</span>}
-            {hasLabel && <span>{opt.label}</span>}
+            {hasLabel && <span>{tr(opt.label)}</span>}
             {opt.badge !== undefined && (
               <span className="text-[8px] px-1 py-0.2 rounded bg-foreground/10 text-foreground/80">
                 {opt.badge}

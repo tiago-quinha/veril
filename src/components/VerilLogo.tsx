@@ -1,5 +1,6 @@
 import React from "react"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 interface VerilLogoProps {
   className?: string
@@ -32,7 +33,7 @@ export function VerilLogo({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={cn("shrink-0 select-none", className)}
-        aria-label="Veril Logo"
+        aria-label={tr("Veril Logo")}
       >
         <defs>
           <linearGradient id="veril-bezel" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
@@ -69,13 +70,11 @@ export function VerilLogo({
     return (
       <div className={cn("inline-flex flex-col select-none", className)}>
         <div className="flex items-baseline font-black tracking-[-0.04em] uppercase leading-none text-foreground">
-          <span>VERIL</span>
+          <span>{tr("VERIL")}</span>
           <span className="inline-block w-1.5 h-1.5 rounded-[2px] bg-emerald-500 ml-1 mb-[0.08em]" />
         </div>
         {showSubline && (
-          <span className="text-[8px] font-mono tracking-[0.2em] uppercase text-muted-foreground mt-1">
-            Payday-Cycle Finance
-          </span>
+          <span className="text-[8px] font-mono tracking-[0.2em] uppercase text-muted-foreground mt-1">{tr("Payday-Cycle Finance")}</span>
         )}
       </div>
     )
@@ -87,13 +86,11 @@ export function VerilLogo({
       <VerilLogo size={size} variant="blade" />
       <div className="flex flex-col">
         <div className="flex items-baseline font-black tracking-[-0.04em] uppercase leading-none text-foreground text-base">
-          <span>VERIL</span>
+          <span>{tr("VERIL")}</span>
           <span className="inline-block w-1.5 h-1.5 rounded-[2px] bg-emerald-500 ml-1 mb-[0.06em]" />
         </div>
         {showSubline && (
-          <span className="text-[8px] font-mono tracking-[0.18em] uppercase text-muted-foreground mt-0.5">
-            Payday-Cycle Finance
-          </span>
+          <span className="text-[8px] font-mono tracking-[0.18em] uppercase text-muted-foreground mt-0.5">{tr("Payday-Cycle Finance")}</span>
         )}
       </div>
     </div>

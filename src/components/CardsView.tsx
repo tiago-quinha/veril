@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { appLabel, mainBalance, pendingSources, walletBalance, type Wallet } from "@/lib/wallets"
 import { cn } from "@/lib/utils"
+import { t as tr, getLocale } from "@/lib/i18n"
 
 const MAIN = "main"
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -43,7 +44,7 @@ export function CardsView() {
         .eq("user_id", user.id).order("date", { ascending: false }).limit(1000),
       supabase.from("account_balance").select("amount, date").eq("user_id", user.id),
     ])
-    if (w.error) toast.error("Could not load your cards.")
+    if (w.error) toast.error(tr("Could not load your cards."))
     setWallets((w.data as Wallet[]) || [])
     setRoutes((r.data as { source_app: string }[]) || [])
     setTxs((t.data as Tx[]) || [])
@@ -55,7 +56,7 @@ export function CardsView() {
 
   const cards = [
     { id: MAIN, name: "Main", last4: null as string | null, style: "graphite", since: undefined as string | undefined, balance: mainBalance(snapshots, txs) },
-    ...wallets.map((w) => ({ id: w.id, name: w.name, last4: w.last4, style: w.style, since: new Date(w.opening_date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }), balance: walletBalance(w, txs) })),
+    ...wallets.map((w) => ({ id: w.id, name: w.name, last4: w.last4, style: w.style, since: new Date(w.opening_date).toLocaleDateString(getLocale(), { day: "2-digit", month: "short" }), balance: walletBalance(w, txs) })),
   ]
   const active = cards[Math.min(index, cards.length - 1)]
   const activeTxs = txs.filter((t) => (t.wallet_id ?? MAIN) === active.id).slice(0, 10)
@@ -71,7 +72,7 @@ export function CardsView() {
       last4: /^\d{4}$/.test(form.last4) ? form.last4 : null,
       opening_balance: parseFloat(form.balance.replace(",", ".")) || 0,
     })
-    if (error) return toast.error("Could not create the card.")
+    if (error) return toast.error(tr("Could not create the card."))
     setIsCreating(false)
     setForm({ name: "", balance: "", last4: "", style: "ember" })
     await load()
@@ -82,7 +83,7 @@ export function CardsView() {
   const assign = async (source: string, walletId: string | null) => {
     if (!user) return
     const { error } = await supabase.from("wallet_routes").upsert({ user_id: user.id, source_app: source, wallet_id: walletId })
-    if (error) return toast.error("Could not save that choice.")
+    if (error) return toast.error(tr("Could not save that choice."))
     if (walletId) await supabase.from("tracker_expense").update({ wallet_id: walletId }).eq("user_id", user.id).eq("source_app", source)
     await load()
   }
@@ -90,7 +91,7 @@ export function CardsView() {
   const removeCard = async () => {
     if (active.id === MAIN || !confirm(`Remove "${active.name}"? Its transactions move back to Main.`)) return
     const { error } = await supabase.from("wallets").delete().eq("id", active.id)
-    if (error) return toast.error("Could not remove the card.")
+    if (error) return toast.error(tr("Could not remove the card."))
     setIndex(0)
     await load()
   }
@@ -98,7 +99,7 @@ export function CardsView() {
   return (
     <div className="mx-auto max-w-[1500px] w-full p-3.5 md:p-6 pb-36 md:pb-8">
       <header className="border-b border-foreground/10 pb-3.5 md:pb-5">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none">Cards</h1>
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none">{tr("Cards")}</h1>
       </header>
       <div className="mx-auto max-w-xl w-full space-y-4 md:space-y-6 pt-4 md:pt-6">
 
@@ -112,7 +113,7 @@ export function CardsView() {
             exit={{ opacity: 0, y: -12 }}
             className="surface-instrument rounded-[10px] p-4 space-y-3"
           >
-            <p className="text-sm">Which card are <strong>{appLabel(pending)}</strong> payments?</p>
+            <p className="text-sm">{tr("Which card are ")}<strong>{appLabel(pending)}</strong>{tr(" payments?")}</p>
             <div className="flex flex-wrap gap-2">
               {cards.map((c, i) => (
                 <motion.button
@@ -181,7 +182,7 @@ export function CardsView() {
         {cards.map((c, i) => (
           <button
             key={c.id}
-            aria-label={`Show ${c.name}`}
+            aria-label={tr("Show {name}", { name: c.name })}
             onClick={() => setIndex(i)}
             className={cn("h-1.5 rounded-full transition-all cursor-pointer", c.id === active.id ? "w-6 bg-foreground" : "w-1.5 bg-muted-foreground/40")}
           />
@@ -190,40 +191,39 @@ export function CardsView() {
           onClick={() => setIsCreating(true)}
           className="ml-3 flex items-center gap-1.5 h-8 px-3 rounded-[7px] surface-instrument text-[10px] font-mono font-bold uppercase tracking-wider cursor-pointer"
         >
-          <Plus className="h-3 w-3" /> Add card
-        </button>
+          <Plus className="h-3 w-3" />{tr(" Add card")}</button>
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">Latest 10</h2>
+        <h2 className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">{tr("Latest 10")}</h2>
         <ul className="space-y-2">
           {activeTxs.map((t) => (
             <li key={t.id} role="button" tabIndex={0} onClick={() => setEditing(t)} onKeyDown={(e) => e.key === "Enter" && setEditing(t)} className="p-3.5 rounded-[10px] surface-instrument flex items-center justify-between gap-3 cursor-pointer">
               <div className="flex items-center gap-2.5 min-w-0">
                 <MerchantTile merchant={t.merchant || ""} size="sm" />
                 <div className="min-w-0">
-                  <p className="font-sans text-[13px] font-medium truncate">{t.merchant ? enrichMerchant(t.merchant).displayName : "No name"}</p>
+                  <p className="font-sans text-[13px] font-medium truncate">{t.merchant ? enrichMerchant(t.merchant).displayName : tr("No name")}</p>
                   <p className="text-[10px] text-muted-foreground font-mono flex items-center gap-1.5 mt-0.5">
-                    <span>{new Date(t.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</span>
+                    <span>{new Date(t.date).toLocaleDateString(getLocale(), { day: "2-digit", month: "short" })}</span>
                     <span className="opacity-35">·</span>
                     <span className="text-[9px] truncate">{formatSourceLabel(t.source)}</span>
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {t.is_anomaly && <Flame className="h-3.5 w-3.5 text-amber-400" aria-label="One-off" />}
+                {t.is_anomaly && <Flame className="h-3.5 w-3.5 text-amber-400" aria-label={tr("One-off")} />}
                 <span className={cn("font-mono text-xs font-bold tracking-tight", t.amount > 0 && "text-emerald-500")}>
                   <PrivacyValue>{t.amount < 0 ? "-" : "+"}{currencySymbol}{Math.abs(t.amount).toFixed(2)}</PrivacyValue>
                 </span>
               </div>
             </li>
           ))}
-          {loaded && activeTxs.length === 0 && <li className="py-6 text-center text-xs text-muted-foreground">Nothing on this card yet.</li>}
+          {loaded && activeTxs.length === 0 && <li className="py-6 text-center text-xs text-muted-foreground">{tr("Nothing on this card yet.")}</li>}
         </ul>
       </section>
 
       {active.id !== MAIN && (
-        <button onClick={removeCard} className="text-[10px] font-mono uppercase text-muted-foreground hover:text-destructive cursor-pointer">Remove this card</button>
+        <button onClick={removeCard} className="text-[10px] font-mono uppercase text-muted-foreground hover:text-destructive cursor-pointer">{tr("Remove this card")}</button>
       )}
 
       </div>
@@ -243,8 +243,8 @@ export function CardsView() {
               className="w-full max-w-md bg-[#09090b] border-t border-border rounded-t-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-mono font-bold uppercase tracking-widest">New card</h3>
-                <button type="button" aria-label="Close" onClick={() => setIsCreating(false)} className="cursor-pointer"><X className="h-4 w-4" /></button>
+                <h3 className="text-xs font-mono font-bold uppercase tracking-widest">{tr("New card")}</h3>
+                <button type="button" aria-label={tr("Close")} onClick={() => setIsCreating(false)} className="cursor-pointer"><X className="h-4 w-4" /></button>
               </div>
               <div style={{ perspective: 1200 }} className="px-6">
                 <motion.div key={form.style} initial={{ rotateY: -110, opacity: 0.4 }} animate={{ rotateY: 0, opacity: 1 }} transition={{ duration: 1.1, ease: EASE }}>
@@ -258,20 +258,20 @@ export function CardsView() {
                 ))}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="card-name" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Name</Label>
-                <Input id="card-name" required maxLength={30} placeholder="Meal card" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                <Label htmlFor="card-name" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Name")}</Label>
+                <Input id="card-name" required maxLength={30} placeholder={tr("Meal card")} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="card-balance" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Balance now</Label>
+                  <Label htmlFor="card-balance" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Balance now")}</Label>
                   <Input id="card-balance" inputMode="decimal" placeholder="0.00" value={form.balance} onChange={(e) => setForm({ ...form, balance: e.target.value })} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="card-last4" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">4 digits (optional)</Label>
+                  <Label htmlFor="card-last4" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("4 digits (optional)")}</Label>
                   <Input id="card-last4" inputMode="numeric" maxLength={4} placeholder="1234" value={form.last4} onChange={(e) => setForm({ ...form, last4: e.target.value.replace(/\D/g, "") })} />
                 </div>
               </div>
-              <button type="submit" className="w-full h-12 rounded-xl bg-foreground text-background text-xs font-mono font-bold uppercase tracking-wider cursor-pointer">Create card</button>
+              <button type="submit" className="w-full h-12 rounded-xl bg-foreground text-background text-xs font-mono font-bold uppercase tracking-wider cursor-pointer">{tr("Create card")}</button>
             </motion.form>
           </motion.div>
         )}

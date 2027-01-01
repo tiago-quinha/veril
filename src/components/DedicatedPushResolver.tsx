@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
+import { t as tr, getLocale } from "@/lib/i18n"
 
 interface DedicatedPushResolverProps {
   transaction: any
@@ -136,7 +137,7 @@ export function DedicatedPushResolver({
   // Confirm and Save
   const handleSave = async () => {
     if (!merchantInput.trim()) {
-      toast.error("Please enter a merchant name")
+      toast.error(tr("Please enter a merchant name"))
       return
     }
 
@@ -186,13 +187,13 @@ export function DedicatedPushResolver({
         }))
       }
 
-      toast.success(`Saved: ${cleanMerchant}`)
+      toast.success(tr("Saved: {cleanMerchant}", { cleanMerchant: cleanMerchant }))
       // Smoothly navigate to main application without hard reload
       router.replace("/")
       router.refresh()
     } catch (err: any) {
       console.error("[Push Resolver] Save failed:", err)
-      toast.error("Failed to update transaction.")
+      toast.error(tr("Failed to update transaction."))
       setIsSaving(false)
     }
   }
@@ -207,12 +208,8 @@ export function DedicatedPushResolver({
               <Store className="h-4 w-4 text-foreground" />
             </div>
             <div>
-              <h1 className="text-base font-bold font-mono uppercase tracking-tight text-foreground">
-                Identify Merchant
-              </h1>
-              <p className="text-[10px] font-mono text-muted-foreground uppercase">
-                Push Notification Capture
-              </p>
+              <h1 className="text-base font-bold font-mono uppercase tracking-tight text-foreground">{tr("Identify Merchant")}</h1>
+              <p className="text-[10px] font-mono text-muted-foreground uppercase">{tr("Push Notification Capture")}</p>
             </div>
           </div>
 
@@ -220,7 +217,7 @@ export function DedicatedPushResolver({
             type="button"
             onClick={handleDismiss}
             className="h-8 w-8 rounded-lg bg-secondary/40 hover:bg-secondary border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            title="Dismiss to Dashboard"
+            title={tr("Dismiss to Dashboard")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -241,18 +238,16 @@ export function DedicatedPushResolver({
               <div className="p-3.5 bg-card/60 border border-border rounded-xl flex items-center justify-between shadow-sm shrink-0">
                 <div className="space-y-0.5">
                   <span className={cn("text-[9px] uppercase tracking-wider font-bold", isInflow ? "text-emerald-500" : "text-muted-foreground")}>
-                    {isInflow ? "Captured Inflow / Income" : "Captured Outflow / Expense"}
+                    {isInflow ? tr("Captured Inflow / Income") : tr("Captured Outflow / Expense")}
                   </span>
                   <div className={cn("text-2xl sm:text-3xl font-bold tracking-tight font-mono", isInflow ? "text-emerald-500" : "text-foreground")}>
                     {isInflow ? "+" : "-"}{currencySymbol}{Math.abs(rawAmt).toFixed(2)}
                   </div>
                 </div>
                 <div className="text-right space-y-0.5">
-                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">
-                    Date
-                  </span>
+                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">{tr("Date")}</span>
                   <div className="text-foreground font-semibold">
-                    {new Date(transaction.date || Date.now()).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/Sept/g, "Sep")}
+                    {new Date(transaction.date || Date.now()).toLocaleDateString(getLocale(), { day: "2-digit", month: "short", year: "numeric" }).replace(/Sept/g, "Sep")}
                   </div>
                 </div>
               </div>
@@ -262,9 +257,7 @@ export function DedicatedPushResolver({
           {/* Raw Push Notification Snippet */}
           {transaction.raw_text && (
             <div className="text-[10px] text-muted-foreground/80 bg-secondary/20 p-2.5 rounded-lg border border-border/40 truncate shrink-0">
-              <span className="text-muted-foreground uppercase text-[9px] block mb-0.5 font-bold">
-                Notification Text:
-              </span>
+              <span className="text-muted-foreground uppercase text-[9px] block mb-0.5 font-bold">{tr("Notification Text:")}</span>
               {transaction.raw_text}
             </div>
           )}
@@ -272,9 +265,7 @@ export function DedicatedPushResolver({
           {/* 1-Tap Frequent Stores (Uppercase & Deduplicated) */}
           {deduplicatedMerchants.length > 0 && (
             <div className="space-y-1.5 shrink-0">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">
-                Frequent Stores (1-Tap):
-              </span>
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">{tr("Frequent Stores (1-Tap):")}</span>
               <div className="flex flex-wrap gap-1.5">
                 {deduplicatedMerchants.map((m) => {
                   const isSelected = merchantInput.toUpperCase() === m.name.toUpperCase()
@@ -299,23 +290,19 @@ export function DedicatedPushResolver({
 
           {/* Store Name Input (No autoFocus so keyboard doesn't cover options) */}
           <div className="space-y-1 shrink-0">
-            <label className="text-[10px] uppercase tracking-wider text-muted-foreground block font-bold">
-              Store / Recipient Name:
-            </label>
+            <label className="text-[10px] uppercase tracking-wider text-muted-foreground block font-bold">{tr("Store / Recipient Name:")}</label>
             <Input
               type="text"
               value={merchantInput}
               onChange={(e) => handleSelectMerchantName(e.target.value)}
-              placeholder="e.g. Continente, Pingo Doce, Uber, Galp..."
+              placeholder={tr("e.g. Continente, Pingo Doce, Uber, Galp...")}
               className="h-10 rounded-lg font-mono text-xs sm:text-sm bg-secondary/30 border-border focus-visible:ring-1 focus-visible:ring-foreground"
             />
           </div>
 
           {/* Category Grid */}
           <div className="space-y-2 flex-1 min-h-0 flex flex-col">
-            <label className="text-[10px] uppercase tracking-wider text-muted-foreground block font-bold shrink-0">
-              Expense Category:
-            </label>
+            <label className="text-[10px] uppercase tracking-wider text-muted-foreground block font-bold shrink-0">{tr("Expense Category:")}</label>
             <div className="grid grid-cols-2 gap-2 sm:gap-2.5 overflow-y-auto p-2 border border-border/50 rounded-xl bg-secondary/15 max-h-[220px] sm:max-h-[260px]">
               {categories.map((c) => {
                 const isSelected = selectedCategoryId === c.id
@@ -349,9 +336,7 @@ export function DedicatedPushResolver({
               onChange={(e) => setCreateRule(e.target.checked)}
               className="rounded border-border bg-secondary/40 text-foreground cursor-pointer h-4 w-4"
             />
-            <span className="text-[11px] text-muted-foreground">
-              Always categorize future charges from this store
-            </span>
+            <span className="text-[11px] text-muted-foreground">{tr("Always categorize future charges from this store")}</span>
           </div>
         </motion.div>
 
@@ -362,9 +347,7 @@ export function DedicatedPushResolver({
             variant="outline"
             onClick={handleDismiss}
             className="w-1/3 h-10 sm:h-11 rounded-lg border-border font-mono text-xs uppercase font-bold cursor-pointer"
-          >
-            Cancel
-          </Button>
+          >{tr("Cancel")}</Button>
           <Button
             type="button"
             disabled={!merchantInput.trim() || isSaving}
@@ -372,7 +355,7 @@ export function DedicatedPushResolver({
             className="w-2/3 h-10 sm:h-11 rounded-lg bg-foreground text-background hover:bg-foreground/90 font-mono text-xs uppercase font-bold tracking-wider cursor-pointer flex items-center justify-center gap-2 shadow-lg"
           >
             <Check className="h-4 w-4 stroke-[2.5]" />
-            {isSaving ? "Saving..." : "Confirm & Save"}
+            {isSaving ? tr("Saving...") : tr("Confirm & Save")}
           </Button>
         </div>
       </div>

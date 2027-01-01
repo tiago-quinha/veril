@@ -13,6 +13,7 @@ import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { ImpactStyle, NotificationType } from "@capacitor/haptics"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { t as tr } from "@/lib/i18n"
 
 interface ReceiptItem {
   name: string
@@ -68,7 +69,7 @@ export function ReceiptScannerDrawer({
       }
     } catch (err: any) {
       if (!err.message?.includes("User cancelled")) {
-        toast.error("Camera access error. Please grant camera permission.")
+        toast.error(tr("Camera access error. Please grant camera permission."))
       }
     }
   }
@@ -100,7 +101,7 @@ export function ReceiptScannerDrawer({
         }
       })
       triggerHapticNotification(NotificationType.Warning)
-      toast.info("Offline: Receipt queued in local vault. Will decompose automatically when reconnected.")
+      toast.info(tr("Offline: Receipt queued in local vault. Will decompose automatically when reconnected."))
       resetAndClose()
       return
     }
@@ -137,7 +138,7 @@ export function ReceiptScannerDrawer({
       })
       triggerHapticNotification(NotificationType.Success)
     } catch (err: any) {
-      toast.error(err.message || "Failed to parse receipt with AI")
+      toast.error(tr(err.message) || tr("Failed to parse receipt with AI"))
     } finally {
       setIsAnalyzing(false)
     }
@@ -159,7 +160,7 @@ export function ReceiptScannerDrawer({
     try {
       const selectedItems = parsedResult.items.filter(i => i.selected)
       if (selectedItems.length === 0) {
-        toast.error("Please select at least one item to log.")
+        toast.error(tr("Please select at least one item to log."))
         setIsSubmitting(false)
         return
       }
@@ -195,7 +196,7 @@ export function ReceiptScannerDrawer({
             payload: row
           })
         }
-        toast.info("Offline: Transactions queued in local vault.")
+        toast.info(tr("Offline: Transactions queued in local vault."))
         resetAndClose()
         return
       }
@@ -209,12 +210,12 @@ export function ReceiptScannerDrawer({
       if (error) throw error
 
       triggerHapticNotification(NotificationType.Success)
-      toast.success(`✓ Logged ${entriesToInsert.length} receipt line item${entriesToInsert.length > 1 ? "s" : ""} to ledger!`)
+      toast.success(tr("✓ Logged {length} receipt line item{s} to ledger!", { length: entriesToInsert.length, s: entriesToInsert.length > 1 ? "s" : "" }))
       onSuccess(data || [])
       refreshData()
       resetAndClose()
     } catch (err: any) {
-      toast.error(err.message || "Failed to persist receipt transactions")
+      toast.error(tr(err.message) || tr("Failed to persist receipt transactions"))
     } finally {
       setIsSubmitting(false)
     }
@@ -269,12 +270,8 @@ export function ReceiptScannerDrawer({
                 <Camera className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-                  Receipt Deconstruction
-                </h2>
-                <p className="text-[10px] font-mono text-muted-foreground">
-                  Camera OCR & Multiline AI Breakdown
-                </p>
+                <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">{tr("Receipt Deconstruction")}</h2>
+                <p className="text-[10px] font-mono text-muted-foreground">{tr("Camera OCR & Multiline AI Breakdown")}</p>
               </div>
             </div>
             <button
@@ -302,24 +299,19 @@ export function ReceiptScannerDrawer({
                   <Camera className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-                    Capture or Upload Receipt
-                  </p>
-                  <p className="text-[10px] font-mono text-muted-foreground max-w-[260px]">
-                    Position supermarket or store receipt in viewfinder for instant line item decomposition.
-                  </p>
+                  <p className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">{tr("Capture or Upload Receipt")}</p>
+                  <p className="text-[10px] font-mono text-muted-foreground max-w-[260px]">{tr("Position supermarket or store receipt in viewfinder for instant line item decomposition.")}</p>
                 </div>
                 <div className="flex gap-2 w-full max-w-xs">
                   <button
                     onClick={handleNativeCamera}
                     className="flex-1 py-2.5 bg-foreground text-background hover:bg-foreground/90 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded-lg cursor-pointer active:scale-95 transition-all"
                   >
-                    <Camera className="h-4 w-4" /> Take Photo
-                  </button>
+                    <Camera className="h-4 w-4" />{tr(" Take Photo")}</button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
                     className="py-2.5 px-3 bg-secondary hover:bg-secondary/80 border border-border text-foreground font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center rounded-lg cursor-pointer active:scale-95 transition-all"
-                    title="Upload image file"
+                    title={tr("Upload image file")}
                   >
                     <Upload className="h-4 w-4" />
                   </button>
@@ -329,12 +321,8 @@ export function ReceiptScannerDrawer({
               <div className="flex flex-col items-center justify-center py-12 space-y-4 text-center">
                 <Loader2 className="h-8 w-8 text-foreground animate-spin" />
                 <div className="space-y-1">
-                  <p className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
-                    Analyzing Receipt Matrix...
-                  </p>
-                  <p className="text-[10px] font-mono text-muted-foreground">
-                    Extracting merchant, prices, and categories via Vision AI
-                  </p>
+                  <p className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">{tr("Analyzing Receipt Matrix...")}</p>
+                  <p className="text-[10px] font-mono text-muted-foreground">{tr("Extracting merchant, prices, and categories via Vision AI")}</p>
                 </div>
               </div>
             ) : parsedResult ? (
@@ -342,12 +330,12 @@ export function ReceiptScannerDrawer({
                 {/* Merchant & Date Summary Header */}
                 <div className="flex items-center justify-between p-3.5 bg-secondary/30 border border-border/80 rounded-xl">
                   <div>
-                    <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest block">Store / Merchant</span>
+                    <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest block">{tr("Store / Merchant")}</span>
                     <h3 className="text-sm font-mono font-bold uppercase text-foreground">{parsedResult.merchant}</h3>
                     <span className="text-[10px] font-mono text-muted-foreground">{parsedResult.date}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest block">Total</span>
+                    <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest block">{tr("Total")}</span>
                     <span className="text-base font-mono font-bold text-foreground">
                       {currencySymbol}{selectedTotal.toFixed(2)}
                     </span>
@@ -355,16 +343,15 @@ export function ReceiptScannerDrawer({
                 </div>
 
                 {gap !== 0 && (
-                  <p role="alert" className="text-[11px] text-amber-500 px-1 leading-snug">
-                    The lines read add up to {currencySymbol}{(parsedResult.total - gap).toFixed(2)}, but the receipt total is {currencySymbol}{parsedResult.total.toFixed(2)}. Check them before saving. &quot;Log Single Sum&quot; uses the receipt total.
+                  <p role="alert" className="text-[11px] text-amber-500 px-1 leading-snug">{tr("The lines read add up to ")}{currencySymbol}{(parsedResult.total - gap).toFixed(2)}{tr(", but the receipt total is ")}{currencySymbol}{parsedResult.total.toFixed(2)}. Check them before saving. &quot;Log Single Sum&quot; uses the receipt total.
                   </p>
                 )}
 
                 {/* Line Items Checklist */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground uppercase px-1">
-                    <span>Item & Category</span>
-                    <span>Amount</span>
+                    <span>{tr("Item & Category")}</span>
+                    <span>{tr("Amount")}</span>
                   </div>
 
                   <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -410,8 +397,7 @@ export function ReceiptScannerDrawer({
                     }}
                     className="text-[10px] font-mono text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
                   >
-                    <RefreshCw className="h-3 w-3" /> Retake Receipt Photo
-                  </button>
+                    <RefreshCw className="h-3 w-3" />{tr(" Retake Receipt Photo")}</button>
                 </div>
               </div>
             ) : null}
@@ -429,17 +415,14 @@ export function ReceiptScannerDrawer({
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <>
-                    <Check className="h-4 w-4" /> Log as {parsedResult.items.filter(i => i.selected).length} Itemized Splits
-                  </>
+                    <Check className="h-4 w-4" />{tr(" Log as ")}{parsedResult.items.filter(i => i.selected).length}{tr(" Itemized Splits")}</>
                 )}
               </button>
               <button
                 disabled={isSubmitting}
                 onClick={() => handleConfirmAndLog(false)}
                 className="py-2.5 px-4 bg-secondary hover:bg-secondary/80 border border-border text-foreground font-mono text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer active:scale-95 transition-all disabled:opacity-50"
-              >
-                Log Single Sum
-              </button>
+              >{tr("Log Single Sum")}</button>
             </div>
           )}
         </motion.div>

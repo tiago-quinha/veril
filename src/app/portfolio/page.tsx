@@ -4,6 +4,7 @@ import { fetchAllUserExpenses } from "@/lib/supabase-queries";
 import { PortfolioView } from "@/components/PortfolioView";
 import { computeCyclesFromExpenses } from "@/lib/cycles";
 import { redirect } from "next/navigation";
+import { getLocale } from "@/lib/i18n"
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ export default async function PortfolioPage({ searchParams }: PageProps) {
     const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
     cycles.push({
       id: "default-0",
-      label: `Cycle: 01 ${now.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })} - Present`,
+      label: `Cycle: 01 ${now.toLocaleDateString(getLocale(), { month: "short", timeZone: "UTC" })} - Present`,
       startDate: startOfMonth,
       endDate: null,
       paycheckAmount: 0,
