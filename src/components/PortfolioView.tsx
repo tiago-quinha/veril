@@ -3772,9 +3772,9 @@ export function PortfolioView({
         {/* Card 1: Portfolio Valuation (Big - col-span-2 on mobile, col-span-1 on desktop) */}
         <div className="col-span-2 md:col-span-1 min-w-0">
           <Tilt rotationFactor={6} className="p-4 sm:p-5 relative group overflow-hidden flex flex-col justify-start gap-2 glow-card h-full min-w-0">
-            <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">{tr("PORTFOLIO VALUATION")}</span>
+            <span className="technical-label text-[8px] sm:text-[9px] pt-0.5 -mt-0.5 border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">{tr("PORTFOLIO VALUATION")}</span>
             <div className="text-2xl sm:text-3xl md:text-5xl font-bold tracking-tighter truncate tabular-nums z-10">
-              <PrivacyValue><CurrencyFigure amount={metrics.displayValuation} symbol={currencySymbol} size="lg" /></PrivacyValue>
+              <PrivacyValue><CurrencyFigure amount={metrics.displayValuation} symbol={currencySymbol} size="hero" className="md:text-3xl xl:text-5xl" /></PrivacyValue>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5 min-w-0 z-10 mt-auto">
               <span className={cn(
@@ -3808,7 +3808,7 @@ export function PortfolioView({
             className="p-3.5 sm:p-6 md:p-8 relative group overflow-hidden flex flex-col justify-between glow-card h-full min-w-0 hover:border-foreground/30 transition-all select-none"
           >
             <div className="flex items-center justify-between z-10 w-full">
-              <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit whitespace-nowrap truncate">{tr("INVESTED CAPITAL")}</span>
+              <span className="technical-label text-[8px] sm:text-[9px] pt-0.5 -mt-0.5 border-b border-dotted border-muted-foreground/30 w-fit whitespace-nowrap truncate">{tr("INVESTED CAPITAL")}</span>
               {metrics.isManualInvested && (
                 <span className="text-[8px] sm:text-[9px] text-muted-foreground/70 uppercase font-mono tracking-widest font-semibold shrink-0">{tr("MANUAL")}</span>
               )}
@@ -3820,7 +3820,7 @@ export function PortfolioView({
               <span className="px-2 py-0.5 rounded-[6px] border border-border text-[7.5px] sm:text-[9px] font-mono font-bold uppercase bg-secondary/50 text-muted-foreground truncate max-w-full inline-block">
                 {metrics.isManualInvested 
                   ? tr("NET DEPOSIT (AUTO: {calculatedInvested})", { calculatedInvested: formatCurrency(metrics.calculatedInvested) })
-                  : tr("{length} ACTIVE {HOLDINGS}", { length: assets.length, HOLDINGS: assets.length === 1 ? "HOLDING" : "HOLDINGS" })
+                  : (assets.length === 1 ? tr("1 ACTIVE HOLDING") : tr("{length} ACTIVE HOLDINGS", { length: assets.length }))
                 }
               </span>
             </div>
@@ -3831,7 +3831,7 @@ export function PortfolioView({
         {/* Card 3: All-Time Return (col-span-1) */}
         <div className="col-span-1 min-w-0">
           <Tilt rotationFactor={6} className="p-3.5 sm:p-6 md:p-8 relative group overflow-hidden flex flex-col justify-between glow-card h-full min-w-0">
-            <span className="technical-label text-[8px] sm:text-[9px] border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">
+            <span className="technical-label text-[8px] sm:text-[9px] pt-0.5 -mt-0.5 border-b border-dotted border-muted-foreground/30 w-fit z-10 whitespace-nowrap truncate">
               {metrics.isCurrentCycle ? tr("ALL-TIME RETURN") : tr("CYCLE RETURN")}
             </span>
             <div className={cn(
