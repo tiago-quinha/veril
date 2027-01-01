@@ -94,7 +94,8 @@ final class VerilWidgetRenderer {
             text("BALANCE", PAD, height - PAD - 15, 9, mono, FAINT);
             text(amount(currency, data.getDouble("balance"), false), PAD, height - PAD, 13, monoBold, TEXT);
         }
-        addButton(result);
+        if (height >= 180) addButton(result);
+        else if (width >= 150) addTopButton(result);
         result.description = "Safe to spend today " + amount(currency, safe, false) + ", " + until;
     }
 
@@ -104,11 +105,11 @@ final class VerilWidgetRenderer {
 
         header("BALANCE", data, 42);
         money(currency, balance, false, PAD, PAD + 40, 30, width - 2 * PAD - 44);
-        drawAdd(width - PAD - 32, PAD - 4);
-        result.addButton = true;
-        result.addAtTop = true;
+        addTopButton(result);
 
-        float top = PAD + 52;
+        // With no room for a chart, the figures sit at the bottom instead of leaving a gap
+        boolean hasChart = height - PAD - 12 - (PAD + 98) >= 30;
+        float top = hasChart ? PAD + 52 : Math.max(PAD + 52, height - PAD - 36);
         RectF strip = new RectF(PAD, top, width - PAD, top + 36);
         round(strip, 10, WELL, BORDER);
         float column = strip.width() / 3;
@@ -119,7 +120,7 @@ final class VerilWidgetRenderer {
 
         float chartTop = top + 46;
         float chartBottom = height - PAD - 12;
-        if (chartBottom - chartTop >= 30) {
+        if (hasChart) {
             chart(data.getJSONArray("actual"), data.getJSONArray("forecast"), new RectF(PAD, chartTop, width - PAD, chartBottom));
             text(day(data.getLong("cycleStart")), PAD, height - PAD + 3, 9, mono, FAINT);
             right(day(data.getLong("cycleEnd")), width - PAD, height - PAD + 3, 9, mono, FAINT);
@@ -174,7 +175,7 @@ final class VerilWidgetRenderer {
     private void header(String label, JSONObject data, float rightGap) {
         float end = text(label, PAD, PAD + 8, 10, mono, MUTED, 0.14f);
         int pending = data.optInt("pending");
-        if (pending > 0 && width >= 260) {
+        if (pending > 0 && width >= 260 && label.equals("BALANCE")) {
             text(pending + " UNNAMED", end + 10, PAD + 8, 9, monoBold, PENDING, 0.06f);
         }
         if (width >= 260) {
@@ -213,6 +214,12 @@ final class VerilWidgetRenderer {
     private void addButton(Result result) {
         drawAdd(width - PAD - 32, height - PAD - 32);
         result.addButton = true;
+    }
+
+    private void addTopButton(Result result) {
+        drawAdd(width - PAD - 32, PAD - 4);
+        result.addButton = true;
+        result.addAtTop = true;
     }
 
     private void drawAdd(float left, float top) {
