@@ -9,15 +9,22 @@ const tx = (date: string, amount: number, merchant = "SHOP", extra: object = {})
 const base = { cycles, balances: [], budgets: [], categories: [food, fun], today, allExpenses: [] as any[] }
 
 describe("computeCycleNumbers", () => {
-  it("counts the budget of a category with nothing spent yet in the spend limit", () => {
-    const n = computeCycleNumbers({ ...base, allExpenses: [tx("2027-01-02T12:00:00Z", -50)], budgets: [{ category_id: 1, amount: 300, month: 12, year: 2026 }, { category_id: 2, amount: 100, month: 12, year: 2026 }] })
-    expect(n.spendLimit).toBe(400)
-    expect(n.safeDailySpend).toBe(parseFloat((350 / n.daysRemaining).toFixed(2)))
+  const limits = (...amounts: number[]) => ({
+    categories: amounts.map((_, i) => ({ id: i + 1, name: `C${i + 1}` })),
+    budgets: amounts.map((amount, i) => ({ category_id: i + 1, amount, month: 12, year: 2026 })),
   })
 
-  it("falls back to another month's budget, then to the profile target", () => {
-    expect(computeCycleNumbers({ ...base, budgets: [{ category_id: 1, amount: 250, month: 3, year: 2026 }] }).spendLimit).toBe(250)
-    expect(computeCycleNumbers({ ...base, profile: { target_monthly_spend: "900" } }).spendLimit).toBe(900)
+  it("adds the limits up once there are three, spent on or not", () => {
+    const n = computeCycleNumbers({ ...base, ...limits(300, 100, 50), allExpenses: [tx("2027-01-02T12:00:00Z", -50)] })
+    expect(n.spendLimit).toBe(450)
+    expect(n.safeDailySpend).toBe(parseFloat((400 / n.daysRemaining).toFixed(2)))
+  })
+
+  it("does not take one or two limits for the whole month", () => {
+    const profile = { target_monthly_spend: "1200" }
+    expect(computeCycleNumbers({ ...base, ...limits(50), profile }).spendLimit).toBe(1200)
+    expect(computeCycleNumbers({ ...base, ...limits(900, 600), profile }).spendLimit).toBe(1500)
+    expect(computeCycleNumbers({ ...base, profile }).spendLimit).toBe(1200)
   })
 
   it("leaves rent and one-offs out of the daily burn", () => {

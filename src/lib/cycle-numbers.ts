@@ -128,8 +128,10 @@ export function computeCycleNumbers(input: CycleNumbersInput) {
     .sort((a, b) => b.value - a.value)
 
   const budgetTotal = spendingByCategory.reduce((total, c) => total + (c.limit || 0), 0)
-  const spendLimit = input.spendLimitOverride
-    ?? (budgetTotal > 0 ? budgetTotal : parseFloat(profile?.target_monthly_spend) || 1500)
+  const target = parseFloat(profile?.target_monthly_spend) || 1500
+  // One or two limits (only coffee, say) are not a plan for the whole month
+  const isWholePlan = spendingByCategory.filter((c) => c.limit > 0).length >= 3
+  const spendLimit = input.spendLimitOverride ?? (isWholePlan ? budgetTotal : Math.max(target, budgetTotal))
 
   const decay = Number(profile?.decay_weight) || DEFAULT_DECAY
   const projection = runEmpiricalProjection({
