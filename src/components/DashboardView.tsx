@@ -36,6 +36,7 @@ import { MerchantTile } from "@/components/ui/merchant-tile"
 import { ImpulseSimulatorStrip } from "@/components/dashboard/ImpulseSimulatorStrip"
 import { buildCycleBriefing } from "@/lib/briefing-engine"
 import { mainBalance } from "@/lib/wallets"
+import { SplitPrompt } from "@/components/SplitPrompt"
 import { enrichMerchant, formatDayGroupLabel } from "@/lib/merchant-enrichment"
 
 interface CurvePoint {
@@ -1591,6 +1592,8 @@ export function DashboardView({
             </div>
           )}
         </header>
+
+        <SplitPrompt />
 
         {/* Unnamed Bank Transaction Resolver & Push Alert Banner */}
         <div className="empty:hidden">
