@@ -194,28 +194,33 @@ export function CardsView() {
         {loaded && cards.map((c, i) => {
           const offset = i - Math.min(index, cards.length - 1)
           return (
+            // Outer layer places the card, inner layer takes the drag: both need "x"
             <motion.div
               key={c.id}
-              className="absolute left-1/2 top-4 w-[78%] max-w-[340px] cursor-grab active:cursor-grabbing"
-              style={{ x: "-50%", zIndex: 20 - Math.abs(offset) }}
+              className="absolute inset-x-0 top-4 mx-auto w-[78%] max-w-[340px]"
+              style={{ zIndex: 20 - Math.abs(offset) }}
               initial={{ opacity: 0, rotateY: -540, scale: 0.4 }}
               animate={{
-                left: `${50 + offset * 72}%`,
+                x: `${offset * 106}%`,
                 scale: offset === 0 ? 1 : 0.84,
                 rotateY: offset * -22,
                 opacity: Math.abs(offset) > 1 ? 0 : offset === 0 ? 1 : 0.5,
               }}
               transition={{ type: "spring", stiffness: 190, damping: 24 }}
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.35}
-              onDragEnd={(_, info) => {
-                if (info.offset.x < -50) setIndex((v) => Math.min(cards.length - 1, v + 1))
-                else if (info.offset.x > 50) setIndex((v) => Math.max(0, v - 1))
-              }}
-              onClick={() => setIndex(i)}
             >
-              <CardFace name={c.name} last4={c.last4} styleKey={c.style} balance={c.balance} symbol={currencySymbol} />
+              <motion.div
+                className="cursor-grab active:cursor-grabbing"
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.35}
+                onDragEnd={(_, info) => {
+                  if (info.offset.x < -50) setIndex((v) => Math.min(cards.length - 1, v + 1))
+                  else if (info.offset.x > 50) setIndex((v) => Math.max(0, v - 1))
+                }}
+                onClick={() => setIndex(i)}
+              >
+                <CardFace name={c.name} last4={c.last4} styleKey={c.style} balance={c.balance} symbol={currencySymbol} />
+              </motion.div>
             </motion.div>
           )
         })}
