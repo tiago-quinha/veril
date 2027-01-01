@@ -92,7 +92,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
   const { 
     currencySymbol, 
     isPro, 
-    isPaidPro,
+    isPaidPro, foundingNote,
     hasSubscription,
     proEndsAt,
     resumePro,
@@ -642,7 +642,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     )}
                   </div>
                   <p className="text-[11px] text-muted-foreground truncate">
-                    {isDemoUser(user) ? "Demo account" : user?.email || ""}
+                    {isDemoUser(user) ? "Demo account" : foundingNote || user?.email || ""}
                   </p>
                 </div>
                 <button
@@ -1411,7 +1411,9 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   </div>
                 )}
 
-                {!isPaidPro && !hasSubscription && isPro ? (
+                {foundingNote ? (
+                  <p className="text-xs text-muted-foreground text-center">{foundingNote}</p>
+                ) : !isPaidPro && !hasSubscription && isPro ? (
                   <p className="text-xs text-muted-foreground text-center">
                     PRO is free for your account during the promo. You are not being charged.
                   </p>
@@ -1446,12 +1448,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 </div>
                 <Button 
                   type="button"
-                  disabled={(!isPaidPro && !hasSubscription) || !!proEndsAt} 
+                  disabled={(!isPaidPro && !hasSubscription) || !!proEndsAt || !!foundingNote} 
                   variant="ghost" 
                   onClick={() => setIsCancelModalOpen(true)}
                   className="w-full rounded-[7px] font-mono text-[9px] uppercase h-8 text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
                 >
-                  {!isPaidPro && !hasSubscription ? "Current Active Base Plan" : proEndsAt ? "Cancellation Scheduled" : "Cancel PRO Subscription"}
+                  {foundingNote ? "Free plan after your founding period" : !isPaidPro && !hasSubscription ? "Current Active Base Plan" : proEndsAt ? "Cancellation Scheduled" : "Cancel PRO Subscription"}
                 </Button>
               </div>
 

@@ -33,7 +33,7 @@ Last reviewed: 2026-12-31. Statements marked "Unconfirmed" are inferences, not c
 
 - Veril has a free plan and a paid plan called PRO, listed at €4.99 per month. Prices in other currencies differ.
 - The PRO plan covers automatic capture, the payday forecast, Veril AI and custom paycheck cycles.
-- PRO features are currently switched on for every account as a promotion. Unconfirmed: when that promotion ends.
+- The first 100 accounts created from January 2027 get PRO free for 6 months.
 
 ## Availability
 

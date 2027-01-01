@@ -1,6 +1,7 @@
 import { createClient as createServerCookieClient } from "./supabase-server";
 import { getAdminClient } from "./supabase-admin";
 import { hasProAccess } from "./pro-access";
+import { monthKey, usageThisMonth } from "./ai-quota";
 import { DEMO_BLOCKED_MESSAGE, isDemoUser } from "./demo";
 
 export async function isUserPro(req?: Request): Promise<boolean> {
@@ -111,7 +112,7 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
     }
 
     // 4. Validate quota limit (PRO users get 300 queries by default)
-    const usage = profile?.ai_quota_usage ?? 0;
+    const usage = usageThisMonth(profile);
     const limit = profile?.ai_quota_limit ?? 300;
 
     if (usage >= limit) {
@@ -122,14 +123,18 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
       };
     }
 
-    // 5. Record request consumption atomically
+    // 5. Record request consumption. A new month starts the count again.
     try {
-      await supabaseAdmin.rpc("increment_ai_quota", { p_user_id: user.id, p_amount: 1 });
-    } catch {
-      await supabaseAdmin
-        .from("profiles")
-        .update({ ai_quota_usage: usage + 1 })
-        .eq("id", user.id);
+      if (profile?.ai_quota_month !== monthKey()) {
+        await supabaseAdmin
+          .from("profiles")
+          .update({ ai_quota_usage: 1, ai_quota_month: monthKey() })
+          .eq("id", user.id);
+      } else {
+        await supabaseAdmin.rpc("increment_ai_quota", { p_user_id: user.id, p_amount: 1 });
+      }
+    } catch (err) {
+      console.error("[verifyAndConsumeQuota] Could not record usage:", err);
     }
 
     return { 

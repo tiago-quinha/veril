@@ -47,6 +47,7 @@ interface SystemContextType {
   
   // Monetization & Customization State
   subscriptionTier: "FREE" | "PRO"
+  foundingNote: string | null
   /** PRO features are unlocked, either by the account's own PRO or by the promo */
   isPro: boolean
   /** The account holds PRO itself. Use this for anything about billing */
@@ -548,6 +549,11 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const hasSubscription = Boolean(profile?.stripe_subscription_id)
   const proEndsAt: string | null =
     isPaidPro && profile?.subscription_cancel_at_period_end ? profile.pro_expires_at : null
+  // PRO given to one of the first 100 accounts: nothing to manage or cancel
+  const foundingNote =
+    isPaidPro && !hasSubscription && profile?.founding_number
+      ? `Founding member #${profile.founding_number} · PRO free until ${new Date(profile.pro_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`
+      : null
   const isAdmin = profile?.is_admin === true || profile?.role === "admin" || profile?.role === "super_admin"
   const aiProvider = profile?.ai_provider || "gemini"
   const customApiKey = profile?.custom_api_key || ""
@@ -777,6 +783,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     subscriptionTier,
     isPro,
     isPaidPro,
+    foundingNote,
     hasSubscription,
     proEndsAt,
     isAdmin,

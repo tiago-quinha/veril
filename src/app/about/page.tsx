@@ -26,7 +26,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Is Veril free? How does it compare to YNAB or Wallet by BudgetBakers?",
-    a: "Yes, there is a free plan with statement imports, budgets, pockets, subscription radar, and calendar-month tracking. Payday cycles, automatic capture, balance forecasts, and Veril AI are part of PRO (€4.99/month), which is currently unlocked for every account as a promotion. There is no $100/year aggregator tax and no broken 90-day PSD2 re-authentications.",
+    a: "Yes, there is a free plan with statement imports, budgets, pockets, subscription radar, and calendar-month tracking. Payday cycles, automatic capture, balance forecasts, and Veril AI are part of PRO (€4.99/month), and the first 100 accounts get PRO free for 6 months. There is no $100/year aggregator tax and no broken 90-day PSD2 re-authentications.",
   },
 ]
 

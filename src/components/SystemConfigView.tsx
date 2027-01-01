@@ -90,7 +90,7 @@ export function SystemConfigView() {
     refreshProfile, 
     currencySymbol, 
     isPro, 
-    isPaidPro,
+    isPaidPro, foundingNote,
     hasSubscription,
     proEndsAt,
     resumePro,
@@ -1318,7 +1318,9 @@ export function SystemConfigView() {
                 </div>
               </div>
 
-              {!isPro && !hasSubscription ? (
+              {foundingNote ? (
+                <p className="p-5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30 text-xs text-muted-foreground font-sans">{foundingNote}</p>
+              ) : !isPro && !hasSubscription ? (
                 <div className="pt-2 flex flex-col items-stretch gap-4 p-5 rounded-[10px] bg-emerald-500/10 border border-emerald-500/30">
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div>

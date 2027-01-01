@@ -36,7 +36,7 @@ Most personal finance apps (YNAB, Wallet, Monarch, Copilot) charge **$70–$120/
 ## Core Capabilities
 
 ### 1. Dynamic Payday-Cycle Budgeting
-* Anchors budgets, safe-to-spend daily limits, and end-of-cycle liquidity projections to the exact date your salary arrives (monthly, bi-weekly, weekly, or calendar mode). Payday cycles are a PRO feature, currently unlocked for every account by a promotion.
+* Anchors budgets, safe-to-spend daily limits, and end-of-cycle liquidity projections to the exact date your salary arrives (monthly, bi-weekly, weekly, or calendar mode). Payday cycles are a PRO feature; the first 100 accounts get PRO free for 6 months.
 
 ### 2. Zero-Credential Real-Time Capture
 * **Android Native:** `NotificationListenerService` reads alerts only from the banking apps the user selects (MB WAY, Revolut, Wise, Santander, CGD, ActivoBank, Millennium and others). Alerts that match security-code or marketing patterns are dropped on the device. The text of other alerts is sent to Veril's servers and stored with the transaction it creates.

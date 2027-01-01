@@ -5,7 +5,7 @@
  * September 2026 promo: while true, every account gets PRO features for free.
  * Setting this to false ends the promo everywhere (server checks and UI).
  */
-export const SEPTEMBER_2026_PROMO_ACTIVE: boolean = true
+export const SEPTEMBER_2026_PROMO_ACTIVE: boolean = false
 
 export interface ProProfile {
   subscription_tier?: string | null
