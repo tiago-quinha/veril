@@ -1874,7 +1874,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
               className="w-full grid grid-cols-3"
               options={[
                 { value: "history", label: "History" },
-                { value: "rules", label: rules.length > 0 ? `Rules (${rules.length})` : "Rules" },
+                { value: "rules", label: rules.length > 0 ? tr("Rules ({n})", { n: rules.length }) : tr("Rules") },
                 { value: "ingest", label: "Ingest" },
               ]}
             />

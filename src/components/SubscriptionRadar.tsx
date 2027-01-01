@@ -181,10 +181,10 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("MONTHLY RECURRING")}</span>
             <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
               <PrivacyValue>{currencySymbol}{totalMonthly.toFixed(2)}</PrivacyValue>
-              <span className="text-xs font-normal text-muted-foreground ml-1">/MO</span>
+              <span className="text-xs font-normal text-muted-foreground ml-1">{tr("/MO")}</span>
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">{tr("FIXED OVERHEAD ACROSS ")}{radarData.subscriptions.length}{tr(" ACTIVE SERVICE")}{radarData.subscriptions.length !== 1 ? "S" : ""}.
+          <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">{tr("FIXED OVERHEAD ACROSS ")}{radarData.subscriptions.length}{radarData.subscriptions.length !== 1 ? tr(" ACTIVE SERVICES") : tr(" ACTIVE SERVICE")}.
           </p>
         </Tilt>
 
@@ -195,7 +195,7 @@ export function SubscriptionRadar({ expenses, cycleStartDate, cycleEndDate }: Su
             <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground border-b border-dotted border-muted-foreground/30 w-fit">{tr("ANNUAL PROJECTED")}</span>
             <div className="text-2xl md:text-3xl font-mono font-bold tracking-tighter text-foreground z-10">
               <PrivacyValue>{currencySymbol}{totalAnnual.toFixed(2)}</PrivacyValue>
-              <span className="text-xs font-normal text-muted-foreground ml-1">/YR</span>
+              <span className="text-xs font-normal text-muted-foreground ml-1">{tr("/YR")}</span>
             </div>
           </div>
           <p className="text-[10px] text-muted-foreground font-mono uppercase z-10">{tr("ESTIMATED 12-MONTH RECURRING OUTFLOW.")}</p>

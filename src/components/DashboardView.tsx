@@ -46,7 +46,7 @@ interface CurvePoint {
 }
 
 import { triggerBackgroundProjectionRecalc, invalidateProjectionCache } from "@/lib/projection-engine"
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, cycleText } from "@/lib/i18n"
 
 
 interface DashboardViewProps {
@@ -1266,7 +1266,7 @@ export function DashboardView({
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
               {viewMode === 'all-time'
                 ? tr("All-Time")
-                : (currentCycle?.label?.replace('Cycle: ', '') || 'Current Cycle').replace(' - ', ' – ')}
+                : (currentCycle?.label ? cycleText(currentCycle.label) : tr('Current cycle')).replace(' - ', ' – ')}
             </h1>
           </div>
 

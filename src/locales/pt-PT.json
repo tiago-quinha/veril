@@ -1964,5 +1964,12 @@
   "Portfolio": "Portefólio",
   "Memory": "Memória",
   "Entry": "registo",
-  "Entries": "registos"
+  "Entries": "registos",
+  "DUE IN {0} DAYS": "VENCE DAQUI A {0} DIAS",
+  "DUE {0}D AGO": "VENCEU HÁ {0}D",
+  "Current cycle": "Ciclo atual",
+  "Rules ({n})": "Regras ({n})",
+  "/MO": "/MÊS",
+  "/YR": "/ANO",
+  "ACTIVE SERVICES": "SERVIÇOS ATIVOS"
 }

@@ -63,16 +63,16 @@ function getDueDateInfo(nextExpectedDateStr: string): DueDateInfo {
   const formattedDate = nextExpectedDateStr.split("T")[0]
 
   if (diffDays === 0) {
-    return { text: "DUE TODAY", daysUntilDue: 0, isDueToday: true, isDueTomorrow: false, isDueSoon: true, isOverdue: false, formattedDate }
+    return { text: tr("DUE TODAY"), daysUntilDue: 0, isDueToday: true, isDueTomorrow: false, isDueSoon: true, isOverdue: false, formattedDate }
   }
   if (diffDays === 1) {
-    return { text: "DUE TOMORROW", daysUntilDue: 1, isDueToday: false, isDueTomorrow: true, isDueSoon: true, isOverdue: false, formattedDate }
+    return { text: tr("DUE TOMORROW"), daysUntilDue: 1, isDueToday: false, isDueTomorrow: true, isDueSoon: true, isOverdue: false, formattedDate }
   }
   if (diffDays > 1 && diffDays <= 7) {
-    return { text: `DUE IN ${diffDays} DAYS`, daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: true, isOverdue: false, formattedDate }
+    return { text: tr("DUE IN {0} DAYS", { "0": diffDays }), daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: true, isOverdue: false, formattedDate }
   }
   if (diffDays < 0 && diffDays >= -10) {
-    return { text: `DUE ${Math.abs(diffDays)}D AGO`, daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: false, isOverdue: true, formattedDate }
+    return { text: tr("DUE {0}D AGO", { "0": Math.abs(diffDays) }), daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: false, isOverdue: true, formattedDate }
   }
   return { text: `NEXT: ${formattedDate}`, daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: false, isOverdue: false, formattedDate }
 }
@@ -344,11 +344,11 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
               <PrivacyValue>
                 <CurrencyFigure amount={totalMonthly} symbol={currencySymbol} size="lg" className="text-foreground" />
               </PrivacyValue>
-              <span className="text-[10px] font-mono text-muted-foreground">/MO</span>
+              <span className="text-[10px] font-mono text-muted-foreground">{tr("/MO")}</span>
             </div>
           </div>
           <p className="text-[9px] sm:text-[10px] text-muted-foreground font-mono uppercase z-10 truncate">
-            {radarData.subscriptions.length}{tr(" ACTIVE SERVICE")}{radarData.subscriptions.length !== 1 ? "S" : ""}
+            {radarData.subscriptions.length}{radarData.subscriptions.length !== 1 ? tr(" ACTIVE SERVICES") : tr(" ACTIVE SERVICE")}
           </p>
         </Tilt>
 
@@ -361,7 +361,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
               <PrivacyValue>
                 <CurrencyFigure amount={totalAnnual} symbol={currencySymbol} size="lg" className="text-foreground" />
               </PrivacyValue>
-              <span className="text-[10px] font-mono text-muted-foreground">/YR</span>
+              <span className="text-[10px] font-mono text-muted-foreground">{tr("/YR")}</span>
             </div>
           </div>
           <p className="text-[9px] sm:text-[10px] text-muted-foreground font-mono uppercase z-10 truncate">{tr("12-MONTH OUTFLOW")}</p>

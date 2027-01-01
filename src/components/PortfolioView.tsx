@@ -62,7 +62,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, cycleText } from "@/lib/i18n"
 
 export interface PortfolioAsset {
   id: string;
@@ -1482,7 +1482,7 @@ export function PortfolioView({
   }, [selectedTimeframe, viewMode, selectedCycleId, selectedChartMode]);
 
   const currentModeLabel = useMemo(() => {
-    if (selectedChartMode === "all") return "TOTAL PORTFOLIO VALUATION";
+    if (selectedChartMode === "all") return tr("TOTAL PORTFOLIO VALUATION");
     if (selectedChartMode === "compare") return "MULTI-ASSET COMPARISON (ALL)";
     if (selectedChartMode === "stock_etf") return "STOCKS & ETFS";
     if (selectedChartMode === "crypto") return "CRYPTO";
@@ -1491,7 +1491,7 @@ export function PortfolioView({
     if (found) {
       return found.symbol ? `${found.symbol.toUpperCase()} - ${found.asset_name}` : found.asset_name;
     }
-    return "TOTAL PORTFOLIO VALUATION";
+    return tr("TOTAL PORTFOLIO VALUATION");
   }, [selectedChartMode, assets]);
 
   const handleSelectAssetChart = (mode: string) => {
@@ -3218,7 +3218,7 @@ export function PortfolioView({
             ) : viewMode === "all-time" ? (
               tr("All-Time")
             ) : currentCycle ? (
-              currentCycle.label.replace("Cycle: ", "").replace(" - ", " – ")
+              cycleText(currentCycle.label).replace(" - ", " – ")
             ) : (
               tr("PORTFOLIO")
             )}

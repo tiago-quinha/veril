@@ -57,7 +57,7 @@ import {
   ResponsiveContainer, 
   ReferenceLine 
 } from "recharts"
-import { t as tr, getLocale } from "@/lib/i18n"
+import { t as tr, getLocale, cycleText } from "@/lib/i18n"
 
 interface Category {
   id: number
@@ -595,7 +595,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
           {currentCycle && (
             <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.16em] uppercase text-muted-foreground">
               <Tag className="h-3.5 w-3.5" />
-              <span>{currentCycle.label.replace('Cycle: ', '')}</span>
+              <span>{cycleText(currentCycle.label)}</span>
             </div>
           )}
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("Categories")}</h1>

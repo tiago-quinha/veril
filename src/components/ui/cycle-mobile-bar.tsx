@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { triggerHapticImpact } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
 import { cn } from "@/lib/utils"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, cycleText } from "@/lib/i18n"
 
 interface CycleMobileBarProps {
   cycles: { id: string; label: string }[]
@@ -145,7 +145,7 @@ export function CycleMobileBar({
                   exit="exit"
                   className="absolute text-[10px] font-mono font-bold uppercase tracking-tight text-foreground/85 truncate max-w-full text-center whitespace-nowrap"
                 >
-                  {currentCycle?.label?.replace("Cycle: ", "") ?? "—"}
+                  {currentCycle?.label ? cycleText(currentCycle.label) : "—"}
                 </motion.span>
               </AnimatePresence>
             </div>

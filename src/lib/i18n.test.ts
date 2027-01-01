@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { DEFAULT_LOCALE, resolveLocale, setLocale, t, translate } from "./i18n"
+import { cycleText, DEFAULT_LOCALE, resolveLocale, setLocale, t, translate } from "./i18n"
 
 const pt = { "Save": "Guardar", "{count} days left": "Faltam {count} dias" }
 
@@ -40,5 +40,15 @@ describe("t", () => {
     expect(DEFAULT_LOCALE).toBe("pt-PT")
     setLocale("en-GB")
     expect(t("Save")).toBe("Save")
+  })
+})
+
+describe("cycleText", () => {
+  it("shows the English month names of a cycle label in Portuguese", () => {
+    setLocale("pt-PT")
+    expect(cycleText("Cycle: 15 Dec - Present")).toBe("15 Dez - Present")
+    setLocale("en-GB")
+    expect(cycleText("Cycle: 15 Dec - 14 Jan")).toBe("15 Dec - 14 Jan")
+    setLocale(DEFAULT_LOCALE)
   })
 })

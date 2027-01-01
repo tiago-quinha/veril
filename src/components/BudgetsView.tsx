@@ -28,7 +28,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { useSystem } from "@/lib/SystemContext"
-import { t as tr } from "@/lib/i18n"
+import { t as tr, cycleText } from "@/lib/i18n"
 
 export interface CashPocket {
   id: string
@@ -544,7 +544,7 @@ export function BudgetsView({
         <div className="space-y-2.5">
           <div className="flex items-center gap-2.5 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <PieChart className="h-3.5 w-3.5" />
-            <span>{tr("Budget Limits ")}{currentCycle ? `[${currentCycle.label.replace('Cycle: ', '')}]` : ''}
+            <span>{tr("Budget Limits ")}{currentCycle ? `[${cycleText(currentCycle.label)}]` : ''}
             </span>
           </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("Budgets")}</h1>
