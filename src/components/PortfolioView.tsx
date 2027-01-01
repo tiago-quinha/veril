@@ -168,10 +168,12 @@ const ASSET_TYPE_CONFIG: Record<string, { label: string; icon: any; color: strin
 
 function format2Decimals(num: number): string {
   if (isNaN(num)) return "0.00";
-  return num.toLocaleString("en-US", {
+  const text = num.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  // A change that rounds to zero is not negative
+  return text === "-0.00" ? "0.00" : text;
 }
 
 function formatSmartPrice(num: number): string {
