@@ -1,5 +1,6 @@
 "use client"
 
+import { limitFor } from "@/lib/budget-limits"
 import { useState, useEffect, useTransition, useMemo } from "react"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence, useDragControls } from "framer-motion"
@@ -333,6 +334,11 @@ export function BudgetsView({
   const [newCatColor, setNewCatColor] = useState(BUDGET_PALETTE[0])
   const colorByCat = useMemo(() => budgetColors(categories), [categories])
   const isDrawerOpen = isAdding || editingCat !== null
+  // A budget is a limit on a category: only categories with one show here, the others can be given one
+  const hasLimit = (id: number | string) => limitFor(budgets, id, cycleMonth + 1, cycleYear) > 0
+  const withLimit = categories.filter(c => hasLimit(c.id))
+  const withoutLimit = categories.filter(c => !hasLimit(c.id))
+  const [pickedId, setPickedId] = useState("")
 
   const closeDrawer = () => {
     setIsAdding(false)
@@ -345,6 +351,7 @@ export function BudgetsView({
     setNewCatLimit("")
     setNewCatColor(BUDGET_PALETTE.find(c => !used.has(c)) || BUDGET_PALETTE[0])
     setEditingCat(null)
+    setPickedId(withoutLimit[0] ? String(withoutLimit[0].id) : "")
     setIsAdding(true)
   }
 
@@ -365,6 +372,16 @@ export function BudgetsView({
 
   const handleAddBudget = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (pickedId) {
+      if (!((parseFloat(newCatLimit) || 0) > 0)) {
+        toast.error(tr("Please specify a budget limit greater than 0."))
+        return
+      }
+      setIsAdding(false)
+      await handleSaveBudget(pickedId, newCatLimit)
+      setNewCatLimit("")
+      return
+    }
     if (!newCatName.trim()) {
       toast.error(tr("Please specify a category name."))
       return
@@ -445,33 +462,21 @@ export function BudgetsView({
     }
   }
 
-  const handleDeleteCategory = async (catId: string | number, catName: string) => {
-    if (!confirm(`Delete category "${catName}" and its budget targets?`)) return
+  const handleRemoveLimit = async (catId: string | number, catName: string) => {
+    if (!confirm(tr("Remove the limit from {name}? The category and its transactions stay.", { name: catName }))) return
 
-    // Optimistic UI update
-    const previousCategories = [...categories]
     const previousBudgets = [...budgets]
-    setCategories(prev => prev.filter(c => c.id !== catId))
-    setBudgets(prev => prev.filter(b => b.category_id !== catId))
-    toast.success(tr("Category \"{catName}\" deleted", { catName: catName }))
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("veril_budget_updated"))
-    }
+    setBudgets(prev => prev.filter(b => String(b.category_id) !== String(catId)))
 
-    try {
-      const { error } = await supabase
-        .from("categories")
-        .delete()
-        .eq("id", catId)
-
-      if (error) throw error
-      router.refresh()
-    } catch (err: any) {
-      // Revert state on failure
-      setCategories(previousCategories)
+    const { error } = await supabase.from("budgets").delete().eq("category_id", catId)
+    if (error) {
       setBudgets(previousBudgets)
-      toast.error(tr("Failed to delete category: {message}", { message: err.message }))
+      toast.error(tr("Failed to save budget"))
+      return
     }
+    toast.success(tr("Limit removed"))
+    window.dispatchEvent(new Event("veril_budget_updated"))
+    router.refresh()
   }
 
   const handleCycleSelect = (newCycleId: string) => {
@@ -492,8 +497,8 @@ export function BudgetsView({
     setEditingBudgets(prev => ({ ...prev, [categoryId]: value }))
   }
 
-  const handleSaveBudget = async (categoryId: string | number) => {
-    const amount = parseFloat(editingBudgets[categoryId]) || 0
+  const handleSaveBudget = async (categoryId: string | number, value?: string) => {
+    const amount = parseFloat(value ?? editingBudgets[categoryId]) || 0
     if (amount < 0) {
       toast.error(tr("Budget must be a non-negative number."))
       return
@@ -608,23 +613,25 @@ export function BudgetsView({
         </div>
       </header>
 
+      <p className="text-xs text-muted-foreground">{tr("A budget is the spending limit of a category.")}</p>
+
       <div className="grid gap-3.5 md:gap-5 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 pb-6 [content-visibility:auto] [contain-intrinsic-size:1px_400px]">
         {/* Create Target Vector Card — compact horizontal bar on mobile, tall card on desktop */}
         <button 
           onClick={openCreateDrawer}
           className={cn(
             "border border-dashed border-border hover:border-foreground/40 hover:bg-secondary/10 transition-all p-4 md:p-10 flex-row md:flex-col items-center justify-center gap-3 md:gap-0 text-left md:text-center cursor-pointer min-h-[64px] md:min-h-[200px] rounded-[10px] group",
-            categories.length > 0 ? "hidden md:flex" : "flex"
+            withLimit.length > 0 ? "hidden md:flex" : "flex"
           )}
         >
           <Plus className="h-5 w-5 md:h-8 md:w-8 text-muted-foreground group-hover:text-foreground group-hover:scale-110 transition-all md:mb-3 shrink-0" />
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest font-mono block">{tr("Create Budget Target")}</span>
-            <span className="text-[9px] text-muted-foreground uppercase mt-0.5 block">{tr("Add new category limit")}</span>
+            <span className="text-xs font-bold uppercase tracking-widest font-mono block">{tr("Set a limit")}</span>
+            <span className="text-[9px] text-muted-foreground uppercase mt-0.5 block">{tr("On a category")}</span>
           </div>
         </button>
 
-        {categories.map((cat) => {
+        {withLimit.map((cat) => {
           const cycleBudget = budgets.find(b => b.category_id === cat.id && b.month === cycleMonth + 1 && b.year === cycleYear)
           const fallbackBudget = budgets.find(b => b.category_id === cat.id)
           const budget = cycleBudget || fallbackBudget
@@ -711,10 +718,10 @@ export function BudgetsView({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
-                        handleDeleteCategory(cat.id, cat.name)
+                        handleRemoveLimit(cat.id, cat.name)
                       }}
                       className="opacity-70 md:opacity-0 group-hover:opacity-100 p-1 hover:bg-destructive/15 text-muted-foreground hover:text-destructive transition-all cursor-pointer rounded-[6px] border border-transparent hover:border-destructive/30"
-                      title={tr("Delete {name}", { name: cat.name })}
+                      title={tr("Remove the limit from {name}", { name: cat.name })}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -752,7 +759,7 @@ export function BudgetsView({
                       </span>
                       {rolloverCarry > 0 && (
                         <span className="block text-[9px] text-emerald-400 font-mono">
-                          +{currencySymbol}{dec(rolloverCarry, 0)} rollover
+                          +{currencySymbol}{dec(rolloverCarry, 0)} {tr("carried over")}
                         </span>
                       )}
                     </div>
@@ -801,7 +808,7 @@ export function BudgetsView({
           triggerHapticImpact()
           openCreateDrawer()
         }}
-        aria-label={tr("New budget target")}
+        aria-label={tr("Set a limit")}
         className="md:hidden fixed bottom-[calc(6.75rem+max(0.5rem,env(safe-area-inset-bottom,0px)))] right-4 z-[99985] h-12 w-12 rounded-xl bg-white text-black font-extrabold shadow-2xl flex items-center justify-center hover:bg-gray-100 border border-white/20 cursor-pointer select-none transition-all active:scale-95"
       >
         <Plus className="h-5 w-5 stroke-[2.5]" />
@@ -852,7 +859,7 @@ export function BudgetsView({
                   <div className="px-5 pb-3.5 pt-1 border-b border-border dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
                     <div className="min-w-0">
                       <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
-                        {editingCat ? tr("Edit Budget") : tr("New Budget")}
+                        {editingCat ? tr("Edit Budget") : tr("Set a limit")}
                       </h3>
                       {editingCat ? (
                         <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-sans mt-0.5">
@@ -860,7 +867,7 @@ export function BudgetsView({
                           <span className="truncate">{editingCat.name}</span>
                         </p>
                       ) : (
-                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Set a spending limit for a new category.")}</p>
+                        <p className="text-[10px] text-muted-foreground font-sans mt-0.5">{tr("Choose a category and the most you want to spend on it.")}</p>
                       )}
                     </div>
                     <button
@@ -884,7 +891,32 @@ export function BudgetsView({
                     }}
                     className="p-5 space-y-4 overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
                   >
-                    {!editingCat && (
+                    {!editingCat && withoutLimit.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {[...withoutLimit, { id: "", name: tr("New Category") }].map(cat => {
+                          const id = String(cat.id)
+                          return (
+                            <button
+                              key={id || "new"}
+                              type="button"
+                              onClick={() => setPickedId(id)}
+                              aria-pressed={pickedId === id}
+                              className={cn(
+                                "flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors",
+                                pickedId === id
+                                  ? "bg-foreground border-foreground text-background"
+                                  : "border-border text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              {id ? <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: colorByCat[id] }} /> : <Plus className="h-3 w-3" />}
+                              {cat.name}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+
+                    {!editingCat && !pickedId && (
                       <div className="space-y-1.5">
                         <Label htmlFor="newCatName" className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Category Name")}</Label>
                         <Input
@@ -905,7 +937,7 @@ export function BudgetsView({
                         type="number"
                         step={editingCat ? "any" : "0.01"}
                         inputMode="decimal"
-                        placeholder="100.00"
+                        placeholder={dec(100, 2)}
                         value={editingCat ? (editingBudgets[editingCat.id] ?? "") : newCatLimit}
                         onChange={(e) => editingCat ? handleBudgetChange(editingCat.id, e.target.value) : setNewCatLimit(e.target.value)}
                         required={!editingCat}
@@ -913,7 +945,7 @@ export function BudgetsView({
                       />
                     </div>
 
-                    {!editingCat && (
+                    {!editingCat && !pickedId && (
                       <div className="space-y-1.5">
                         <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{tr("Color")}</Label>
                         <div className="flex flex-wrap gap-2.5">
@@ -941,7 +973,7 @@ export function BudgetsView({
                       type="submit"
                       className="w-full h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 font-mono text-xs font-bold uppercase tracking-wider cursor-pointer"
                     >
-                      {editingCat ? tr("Save Changes") : tr("Initialize Target")}
+                      {editingCat ? tr("Save Changes") : tr("Set a limit")}
                     </Button>
                   </form>
                 </motion.div>

@@ -2049,5 +2049,13 @@
   "Tell Veril AI: 'Going on vacation for 10 days'...": "Diz à Veril AI: 'Vou 10 dias de férias'...",
   "Tell Veril AI: 'Working hybrid this week, less fuel spend'...": "Diz à Veril AI: 'Esta semana trabalho em casa, gasto menos gasolina'...",
   "Tell Veril AI: 'Strict saving mode, cut dining by 25%'...": "Diz à Veril AI: 'Modo poupança, menos 25% em restaurantes'...",
-  "Tell Veril AI: 'Pause gym subscription for 1 month'...": "Diz à Veril AI: 'Pausa o ginásio durante 1 mês'..."
+  "Tell Veril AI: 'Pause gym subscription for 1 month'...": "Diz à Veril AI: 'Pausa o ginásio durante 1 mês'...",
+  "Remove the limit from {name}? The category and its transactions stay.": "Retirar o limite de {name}? A categoria e os movimentos ficam.",
+  "Limit removed": "Limite retirado",
+  "carried over": "do ciclo anterior",
+  "Remove the limit from {name}": "Retirar o limite de {name}",
+  "A budget is the spending limit of a category.": "Um orçamento é o limite de gasto de uma categoria.",
+  "Set a limit": "Definir limite",
+  "On a category": "Numa categoria",
+  "Choose a category and the most you want to spend on it.": "Escolhe a categoria e o máximo que queres gastar."
 }
