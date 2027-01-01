@@ -119,7 +119,7 @@ describe("disambiguateSignBySemantics", () => {
 
 describe("statement import mistakes found in the audit", () => {
   it("does not read a Designação column as a debit/credit flag", () => {
-    const r = parse("Data;Designação;Montante", "01/01/2027;CONTINENTE;-23,40", "02/01/2027;DELOITTE;2.100,00")
+    const r = parse("Data;Designação;Montante", "01/01/2027;CONTINENTE;-23,40", "02/01/2027;EMPRESA;2.100,00")
     expect(amounts(r)).toEqual([-23.4, 2100])
     expect(r.transactions[0].merchant).toBe("CONTINENTE")
   })
@@ -130,12 +130,12 @@ describe("statement import mistakes found in the audit", () => {
   })
 
   it("keeps the sign the AI gave when nothing says it is money out", () => {
-    expect(disambiguateSignBySemantics("DELOITTE CONSULTING 2100", 2100, "keep")).toBe(2100)
+    expect(disambiguateSignBySemantics("EMPRESA CONSULTING 2100", 2100, "keep")).toBe(2100)
     expect(disambiguateSignBySemantics("Compra PINGO DOCE", 20, "keep")).toBe(-20)
   })
 
   it("trusts signs it is told are explicit, even when all are money in", () => {
-    const txs = [{ id: "1", date: "2027-01-01", merchant: "DELOITTE", raw_text: "DELOITTE", amount: 2100, isIncome: true, category_id: null, checked: true }]
+    const txs = [{ id: "1", date: "2027-01-01", merchant: "EMPRESA", raw_text: "EMPRESA", amount: 2100, isIncome: true, category_id: null, checked: true }]
     expect(reconcileParsedTransactions(txs as any, 0, true).transactions[0].amount).toBe(2100)
   })
 
