@@ -5,6 +5,7 @@ import { NATIVE_WIDGET } from "@/lib/native-app"
 
 interface VerilWidgetPluginInterface {
   updateWidgetData: (options: Record<string, string>) => Promise<void>
+  clear: () => Promise<void>
 }
 
 const VerilWidget = typeof window !== "undefined" && Capacitor.isNativePlatform()
@@ -26,6 +27,13 @@ export interface WidgetSyncData {
   cycleDaysInfo?: string
   mainGraphPoints?: string
   portfolioGraphPoints?: string
+}
+
+/** Empties the home screen widgets on sign-out. Older app versions do not have this and ignore it. */
+export async function clearWidgets(): Promise<void> {
+  try {
+    await VerilWidget?.clear()
+  } catch {}
 }
 
 /**

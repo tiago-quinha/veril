@@ -4,7 +4,8 @@
     <string name="title_activity_main">Veril</string>
     <string name="package_name">com.legeros.app</string>
     <string name="custom_url_scheme">com.legeros.app</string>
-    <string name="widget_burn_desc">Safe Daily Burn &amp; Paycheck Cycle Pace</string>
-    <string name="widget_portfolio_desc">Portfolio Net Worth &amp; 24h Return</string>
-    <string name="widget_command_desc">Financial Command Center &amp; Quick Actions</string>
+    <string name="widget_today_desc">What you can safely spend today</string>
+    <string name="widget_cycle_desc">Balance and forecast until payday</string>
+    <string name="widget_portfolio_desc">Portfolio value over the last 24 hours</string>
+    <string name="widget_add">Add a transaction</string>
 </resources>

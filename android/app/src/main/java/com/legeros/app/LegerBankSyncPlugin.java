@@ -115,13 +115,13 @@ public class LegerBankSyncPlugin extends Plugin {
             editor.putStringSet(KEY_PACKAGES, packageSet);
 
             String userId = call.getString("userId", null);
-            if (userId != null && !userId.isEmpty()) {
-                editor.putString("user_id", userId);
-            }
-
             String baseUrl = call.getString("baseUrl", null);
             if (baseUrl != null && !baseUrl.isEmpty()) {
-                editor.putString("base_url", baseUrl);
+                editor.putString("base_url", LegerUrls.keepToken(
+                    prefs.getString("base_url", null), prefs.getString("user_id", null), baseUrl, userId));
+            }
+            if (userId != null && !userId.isEmpty()) {
+                editor.putString("user_id", userId);
             }
 
             editor.apply();
@@ -142,16 +142,17 @@ public class LegerBankSyncPlugin extends Plugin {
             SharedPreferences.Editor editor = prefs.edit();
 
             String userId = call.getString("userId", null);
+            String baseUrl = call.getString("baseUrl", null);
+            if (baseUrl != null && !baseUrl.isEmpty()) {
+                editor.putString("base_url", LegerUrls.keepToken(
+                    prefs.getString("base_url", null), prefs.getString("user_id", null), baseUrl, userId));
+            }
             if (userId != null && !userId.isEmpty()) {
                 editor.putString("user_id", userId);
             }
 
-            String baseUrl = call.getString("baseUrl", null);
-            if (baseUrl != null && !baseUrl.isEmpty()) {
-                editor.putString("base_url", baseUrl);
-            }
-
             editor.apply();
+            VerilWidgets.refresh(getContext(), 5000, null);
 
             // Ensure daily alarms are scheduled with the latest context
             LegerScheduler.scheduleAllDailyAlarms(getContext());

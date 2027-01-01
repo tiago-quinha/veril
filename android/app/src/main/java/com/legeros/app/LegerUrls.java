@@ -26,4 +26,11 @@ final class LegerUrls {
         }
         return saved;
     }
+
+    /** The page only knows its own origin; never let that erase the signed /d/&lt;token> address. */
+    static String keepToken(String savedBase, String savedUser, String newBase, String newUser) {
+        boolean samePerson = newUser == null || newUser.equals(savedUser);
+        boolean losesToken = savedBase != null && savedBase.contains("/d/") && !newBase.contains("/d/");
+        return samePerson && losesToken ? savedBase : newBase;
+    }
 }

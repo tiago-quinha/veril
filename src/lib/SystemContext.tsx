@@ -12,7 +12,8 @@ import { toast } from "sonner"
 import { Capacitor, registerPlugin } from "@capacitor/core"
 import { App } from "@capacitor/app"
 import { useMotionPrivacy } from "@/lib/use-motion-privacy"
-import { syncPortfolioWidgetGlobal } from "@/lib/widget-sync"
+import { syncDeviceContext } from "@/lib/device-context"
+import { clearWidgets, syncPortfolioWidgetGlobal } from "@/lib/widget-sync"
 
 const StripePaymentModal = dynamic(
   () => import("@/components/StripePaymentModal").then(m => ({ default: m.StripePaymentModal })),
@@ -26,10 +27,6 @@ const FeedbackDrawer = dynamic(
   () => import("@/components/FeedbackDrawer").then(m => ({ default: m.FeedbackDrawer })),
   { ssr: false }
 )
-
-const BankSyncPlugin = typeof window !== "undefined" && Capacitor.isNativePlatform()
-  ? registerPlugin<any>(NATIVE_BANK_SYNC)
-  : null
 
 interface SystemContextType {
   // Auth State
@@ -283,15 +280,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
             } catch {}
 
             // Silent native Android device sync
-            if (BankSyncPlugin && session.user.id) {
-              const currentOrigin = typeof window !== "undefined" && window.location.origin.startsWith("http")
-                ? window.location.origin
-                : "https://getveril.com"
-              BankSyncPlugin.setSyncContext({
-                userId: session.user.id,
-                baseUrl: currentOrigin
-              }).catch(() => {})
-            }
+            syncDeviceContext(session.user.id).catch(() => {})
 
             // Silent timezone auto-sync for precision morning notifications
             try {
@@ -359,12 +348,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           } catch {}
 
           // Silent native Android device sync
-          if (BankSyncPlugin && session.user.id) {
-            BankSyncPlugin.setSyncContext({
-              userId: session.user.id,
-              baseUrl: "https://getveril.com"
-            }).catch(() => {})
-          }
+          syncDeviceContext(session.user.id).catch(() => {})
 
           // Eagerly sync 24H portfolio widget in background
           syncPortfolioWidgetGlobal(getCurrencySymbol(profile?.currency || "EUR"))
@@ -532,6 +516,8 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem("veril_cached_profile")
       localStorage.removeItem("veril_native_session_backup")
     } catch {}
+    // Nothing of this account stays on the phone's home screen
+    await clearWidgets()
     // Only end this device's session. The default scope ("global") also signs out
     // every other browser and phone on the account.
     await supabase.auth.signOut({ scope: "local" })

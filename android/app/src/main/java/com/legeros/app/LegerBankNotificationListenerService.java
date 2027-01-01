@@ -1,5 +1,8 @@
 package com.legeros.app;
 
+import androidx.core.content.ContextCompat;
+import android.content.IntentFilter;
+import android.content.BroadcastReceiver;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -127,11 +130,13 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         instance = this;
         Log.d(TAG, "Veril Bank Notification Listener Connected.");
         drainRetryQueue();
+        watchScreen();
     }
 
     @Override
     public void onListenerDisconnected() {
         super.onListenerDisconnected();
+        stopWatchingScreen();
         if (instance == this) {
             instance = null;
         }
@@ -141,9 +146,30 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
     @Override
     public void onDestroy() {
         super.onDestroy();
+        stopWatchingScreen();
         if (instance == this) {
             instance = null;
         }
+    }
+
+    /** This service is always running, so it refreshes the widgets as the phone is unlocked. */
+    private BroadcastReceiver screenReceiver;
+
+    private void watchScreen() {
+        if (screenReceiver != null) return;
+        screenReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                VerilWidgets.refresh(context, 60000, null);
+            }
+        };
+        ContextCompat.registerReceiver(this, screenReceiver, new IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    private void stopWatchingScreen() {
+        if (screenReceiver == null) return;
+        unregisterReceiver(screenReceiver);
+        screenReceiver = null;
     }
 
     @Override
@@ -433,6 +459,8 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
             Log.d(TAG, "Dispatched bank notification to Veril (retry=" + isRetry + "): HTTP " + responseCode);
 
             if (responseCode >= 200 && responseCode < 300) {
+                // A new purchase changes the numbers on the home screen
+                VerilWidgets.refresh(context, 0, null);
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                     StringBuilder responseSb = new StringBuilder();
                     String line;

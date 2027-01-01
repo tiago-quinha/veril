@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
         }
         LegerScheduler.scheduleAllDailyAlarms(this);
         handleResolveTxIntent(getIntent());
+        openWidgetPath(getIntent());
     }
 
     @Override
@@ -34,6 +35,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStop() {
         super.onStop();
+        // Whatever was changed in the app shows on the home screen as you leave it
+        VerilWidgets.refresh(this, 0, null);
         try {
             CookieManager.getInstance().flush();
         } catch (Exception ignored) {}
@@ -54,6 +57,18 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleResolveTxIntent(intent);
+        openWidgetPath(intent);
+    }
+
+    private void openWidgetPath(Intent intent) {
+        String path = intent == null ? null : intent.getStringExtra(VerilWidgetProvider.EXTRA_PATH);
+        if (path == null || !path.startsWith("/") || this.bridge == null || this.bridge.getWebView() == null) return;
+        intent.removeExtra(VerilWidgetProvider.EXTRA_PATH);
+        this.bridge.getWebView().postDelayed(() -> {
+            if (this.bridge != null && this.bridge.getWebView() != null) {
+                this.bridge.getWebView().loadUrl(BuildConfig.BASE_URL + path);
+            }
+        }, 150);
     }
 
     private void handleResolveTxIntent(Intent intent) {

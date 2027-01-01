@@ -182,8 +182,6 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
       const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
       BankSync?.setSelectedBankPackages({ 
         packages: newBanks,
-        userId: user?.id,
-        baseUrl: typeof window !== "undefined" ? window.location.origin : "https://getveril.com"
       }).catch(() => {})
     }
   }

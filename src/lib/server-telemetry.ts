@@ -5,11 +5,8 @@ import { computeCycleNumbers } from "./cycle-numbers"
 import { getCurrencySymbol } from "./format"
 import { fetchAllUserExpenses } from "./supabase-queries"
 
-export async function calculateServerTelemetry(supabase: SupabaseClient, userId: string, clientDateStr?: string) {
-  const cacheKey = `telemetry:${userId}:${clientDateStr || 'now'}`;
-  const cached = cache.get(cacheKey);
-  if (cached) return cached;
-
+/** One person's current cycle, loaded from the database. */
+export async function loadCycleNumbers(supabase: SupabaseClient, userId: string, today: Date) {
   const { data: profile, error: profileErr } = await supabase
     .from("profiles")
     .select("paycheck_keyword, paycheck_frequency, target_monthly_spend, decay_weight, projection_overrides, subscription_radar_preferences, currency")
@@ -29,8 +26,6 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
 
   const allExpenses: any[] = allTxRes.data || []
   const categories: any[] = categoriesRes.data || []
-  const today = clientDateStr ? new Date(clientDateStr) : new Date()
-
   // Same cycles and same maths as the dashboard
   const cycles = computeCyclesFromExpenses(allExpenses, profile)
   if (cycles.length === 0) {
@@ -54,6 +49,16 @@ export async function calculateServerTelemetry(supabase: SupabaseClient, userId:
     today,
     currencySymbol,
   })
+
+  return { numbers, currencySymbol }
+}
+
+export async function calculateServerTelemetry(supabase: SupabaseClient, userId: string, clientDateStr?: string) {
+  const cacheKey = `telemetry:${userId}:${clientDateStr || 'now'}`;
+  const cached = cache.get(cacheKey);
+  if (cached) return cached;
+
+  const { numbers, currencySymbol } = await loadCycleNumbers(supabase, userId, clientDateStr ? new Date(clientDateStr) : new Date())
   const { expenses } = numbers
 
   const brief = (e: any) => ({ date: e.date, merchant: e.merchant, amount: parseFloat(e.amount), category_id: e.category_id, is_anomaly: e.is_anomaly })
