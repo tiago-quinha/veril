@@ -535,7 +535,10 @@ export default function LoginPage() {
             <a
               href="/downloads/veril-latest.apk"
               download="Veril.apk"
-              onClick={() => trackJourneyEvent("apk_download_click", { source: "login" })}
+              onClick={() => {
+                trackJourneyEvent("apk_download_click", { source: "login" })
+                navigator.sendBeacon?.("/api/events")
+              }}
               className="flex items-center justify-center gap-1.5 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
             >
               <Smartphone className="h-3 w-3 shrink-0" />

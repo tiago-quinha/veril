@@ -26,6 +26,9 @@ export async function POST(request: Request) {
     const { error } = await supabase.auth.signInWithPassword(await createDemoAccount(admin))
     if (error) throw error
 
+    const { error: countError } = await admin.from("app_events").insert({ name: "demo_start" })
+    if (countError) console.error("[Demo] could not count the start:", countError.message)
+
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error("[Demo] start failed:", err)
