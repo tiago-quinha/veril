@@ -160,10 +160,13 @@ public class LegerBankNotificationListenerService extends NotificationListenerSe
         screenReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
+                Log.d(TAG, "Phone unlocked, refreshing widgets.");
                 VerilWidgets.refresh(context, 60000, null);
             }
         };
-        ContextCompat.registerReceiver(this, screenReceiver, new IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED);
+        // Exported on purpose: SystemUI sends this, not the system user, so a private receiver
+        // never hears it. Only the system may send this action, so nothing else can reach it.
+        ContextCompat.registerReceiver(this, screenReceiver, new IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_EXPORTED);
     }
 
     private void stopWatchingScreen() {
