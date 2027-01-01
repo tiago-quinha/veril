@@ -308,7 +308,7 @@ export async function POST(request: Request) {
     }
 
     const appLanguage = resolveLocale(profileData?.language).startsWith("pt") ? "European Portuguese" : "English";
-    const replyLanguage = `Reply in the language of the user's question, even when the app is in another one. Portuguese means European Portuguese (pt-PT), with a decimal comma (29,40) whatever the data below uses. If the question does not show a language, use ${appLanguage}.`;
+    const replyLanguage = `Reply in the language of the user's question, even when the app is in another one. Portuguese means European Portuguese (pt-PT) and always the informal "tu" (gastaste, o teu limite), never "você", "seu" or "gastou", with a decimal comma (29,40) whatever the data below uses. If the question does not show a language, use ${appLanguage}.`;
     const fullHistory = historyBlock(recentTxRows, new Map(activeCategories.map((c: any) => [String(c.id), c.name])), money, String(clientDate || new Date().toISOString()).slice(0, 7));
 
     const prompt = `

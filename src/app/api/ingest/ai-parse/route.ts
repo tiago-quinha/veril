@@ -1,4 +1,5 @@
 import { findCategory } from "@/lib/default-categories"
+import { guessCategory, matchRule } from "@/lib/categorize";
 import { NextResponse } from "next/server";
 import { generateAIContent } from "@/lib/ai-bridge";
 import { verifyAndConsumeQuota } from "@/lib/server-auth";
@@ -189,50 +190,9 @@ CRITICAL PARSING RULES:
 
         const dbTransactions = validTransactions.map((tx: any) => {
           const merchant = tx.merchant.trim().substring(0, 100);
-          const lowerMerchant = merchant.toLowerCase();
-          let matchedCategoryId = null;
-
-          // 1. Try matching custom merchant rules first
-          if (rules) {
-            const matchedRule = rules.find((rule: any) => 
-              lowerMerchant.includes(rule.keyword.toLowerCase())
-            );
-            if (matchedRule) {
-              matchedCategoryId = matchedRule.category_id;
-            }
-          }
-
-          // 2. Fallback: Match category names directly
-          if (!matchedCategoryId && categories) {
-            const matchedCategory = categories.find((cat: any) => 
-              lowerMerchant.includes(cat.name.toLowerCase()) || 
-              cat.name.toLowerCase().includes(lowerMerchant)
-            );
-            if (matchedCategory) {
-              matchedCategoryId = matchedCategory.id;
-            }
-          }
-
-          // 3. Fallback: Basic keyword mapping
-          if (!matchedCategoryId && categories) {
-            const getLocalCategoryName = (merch: string) => {
-              const m = merch.toLowerCase();
-              if (m.includes("uber") || m.includes("bolt") || m.includes("cabify") || m.includes("taxi")) return "Transport";
-              if (m.includes("pingo") || m.includes("continente") || m.includes("pingo doce") || m.includes("supermarket") || m.includes("vending") || m.includes("starbucks") || m.includes("cafe") || m.includes("restaurant") || m.includes("mcdonald")) return "Food";
-              if (m.includes("netflix") || m.includes("spotify") || m.includes("disney") || m.includes("hbo") || m.includes("steam")) return "Entertainment";
-              if (m.includes("rent") || m.includes("condo") || m.includes("mortgage")) return "Housing";
-              if (m.includes("electricity") || m.includes("water") || m.includes("gas") || m.includes("internet")) return "Utilities";
-              return null;
-            };
-            
-            const fallbackCatName = getLocalCategoryName(tx.merchant);
-            if (fallbackCatName) {
-              const matchedCat = findCategory<any>(categories, fallbackCatName);
-              if (matchedCat) {
-                matchedCategoryId = matchedCat.id;
-              }
-            }
-          }
+          const matchedCategoryId = matchRule<any>(merchant, rules)?.category_id
+            ?? guessCategory<any>(merchant, categories ?? [])?.id
+            ?? null;
 
           return {
             amount: String(parseFloat(tx.amount)), // numeric is mapped to signed string/decimal

@@ -1,7 +1,7 @@
-import { getLocale, t as tr, dec } from "@/lib/i18n"
+import { appVoice, type Voice } from "@/lib/voice"
 /** The 08:30 notification, worded from the same figures the dashboard shows. */
-export function morningOutlook(telemetry: any, symbol: string, timeZone: string, now: Date = new Date()) {
-  const date = new Intl.DateTimeFormat(getLocale().startsWith("pt") ? getLocale() : "en-US", { weekday: "short", day: "numeric", month: "short", timeZone }).format(now)
+export function morningOutlook(telemetry: any, symbol: string, timeZone: string, now: Date = new Date(), { t: tr, dec, locale }: Voice = appVoice()) {
+  const date = new Intl.DateTimeFormat(locale.startsWith("pt") ? locale : "en-US", { weekday: "short", day: "numeric", month: "short", timeZone }).format(now)
   if (!telemetry || typeof telemetry.safeDailySpend !== "number") {
     return { title: tr("🌅 Morning Outlook · {0}", { "0": date }), body: tr("Open Veril to see today's figures."), safeDailySpend: null, projectedClose: null, fullDate: date }
   }

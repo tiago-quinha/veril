@@ -14,6 +14,7 @@ import { toast } from "sonner"
 import Link from "next/link"
 import { AuthShowcase } from "@/components/AuthShowcase"
 import { VerilLogo } from "@/components/VerilLogo"
+import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { Capacitor } from "@capacitor/core"
 import { trackJourneyEvent } from "@/components/VercelAnalyticsTracker"
 import { t as tr } from "@/lib/i18n"
@@ -104,8 +105,16 @@ function GoogleIcon() {
   )
 }
 
+const KNOWN_VISITOR = "veril_known_visitor"
+
 export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false)
+  // Someone new needs to know what this is before a form asks for a password
+  const [isWelcome, setIsWelcome] = useState(true)
+  const openForm = (signUp: boolean) => {
+    setIsSignUp(signUp)
+    setIsWelcome(false)
+  }
   
   // Login Form State
   const [loginEmail, setLoginEmail] = useState("")
@@ -187,7 +196,8 @@ export default function LoginPage() {
   // Shareable links: /login?demo=1 opens the demo, /login?signup=1 opens the sign-up form
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get("signup") === "1") setIsSignUp(true)
+    if (params.get("signup") === "1") openForm(true)
+    else if (localStorage.getItem(KNOWN_VISITOR) || params.get("error") || params.get("error_description")) openForm(false)
     if (params.get("demo") === "1") {
       window.history.replaceState({}, "", window.location.pathname)
       startDemo()
@@ -213,6 +223,7 @@ export default function LoginPage() {
 
   const handleGoogleAuth = async () => {
     setIsGoogleLoading(true)
+    localStorage.setItem(KNOWN_VISITOR, "1")
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : "https://getveril.vercel.app"
       const isNative = typeof window !== "undefined" && Capacitor.isNativePlatform()
@@ -262,6 +273,7 @@ export default function LoginPage() {
         password: loginPassword,
       })
       if (error) throw error
+      localStorage.setItem(KNOWN_VISITOR, "1")
       toast.success(tr("Welcome back to Veril"))
       window.location.href = '/'
     } catch (error: any) {
@@ -286,6 +298,7 @@ export default function LoginPage() {
         }
       })
       if (error) throw error
+      localStorage.setItem(KNOWN_VISITOR, "1")
       toast.success(tr("Account created! Welcome to Veril"))
       window.location.href = '/'
     } catch (error: any) {
@@ -328,12 +341,56 @@ export default function LoginPage() {
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[0.18em] uppercase leading-none text-foreground flex items-baseline justify-center">
                 <span>{tr("VERIL")}</span>
               </h1>
-              <p className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.22em] font-medium">{tr("Zero Bank Passwords · Payday-Cycle Finance")}</p>
+              {!isWelcome && <p className="text-[9px] sm:text-[10px] font-mono text-muted-foreground uppercase tracking-[0.22em] font-medium">{tr("Zero Bank Passwords · Payday-Cycle Finance")}</p>}
             </div>
           </div>
 
+          {isWelcome && (
+            <div className="space-y-5">
+              <div className="text-center space-y-3">
+                <h2 className="text-[clamp(1.75rem,8vw,2.4rem)] font-extrabold tracking-tighter leading-[1.02] text-foreground text-balance">{tr("Know what you can spend today.")}</h2>
+                <p className="text-sm text-muted-foreground leading-relaxed text-pretty">{tr("Veril does the maths from one payday to the next and gives you one number a day. It never asks for your bank password.")}</p>
+              </div>
+
+              <div className="rounded-2xl border border-white/[0.12] bg-[#101015] p-5 space-y-3 shadow-[0_24px_64px_rgba(0,0,0,0.6)]">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{tr("You can spend today")}</span>
+                  <span>{tr("Example")}</span>
+                </div>
+                <CurrencyFigure amount={35.93} symbol="€" size="xl" />
+                <div className="h-1 rounded-full bg-white/[0.08] overflow-hidden">
+                  <div className="h-full w-[60%] rounded-full bg-foreground" />
+                </div>
+                <p className="text-xs text-muted-foreground">{tr("12 days until payday. Rent and subscriptions already set aside.")}</p>
+              </div>
+
+              <div className="space-y-2.5">
+                <Button
+                  type="button"
+                  onClick={startDemo}
+                  disabled={isDemoStarting}
+                  className="w-full h-12 rounded-xl bg-foreground text-background hover:bg-foreground/90 text-sm font-bold cursor-pointer gap-2"
+                >
+                  <Play className="h-4 w-4" />
+                  {isDemoStarting ? tr("Preparing demo...") : tr("Try without account")}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => openForm(true)}
+                  className="w-full h-12 rounded-xl bg-[#101015] hover:bg-white/[0.08] border border-white/[0.16] text-foreground text-sm font-bold cursor-pointer"
+                >
+                  {tr("Create Free Account")}
+                </Button>
+                <p className="text-center text-sm text-muted-foreground pt-1">
+                  {tr("Already have an account?")}{" "}
+                  <button type="button" onClick={() => openForm(false)} className="font-bold text-foreground underline underline-offset-4 cursor-pointer py-2">{tr("Sign In")}</button>
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Single Solid Machined Card with Smooth Inner Morph (Zero Invisible Flash, Zero 3D Blur) */}
-          <div className="relative w-full">
+          <div className={isWelcome ? "hidden" : "relative w-full"}>
             <Card className="rounded-2xl border border-white/[0.12] bg-[#101015] shadow-[0_24px_64px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] p-0 gap-0 flex flex-col justify-between overflow-hidden">
               <div className="h-11 border-b border-white/[0.08] px-5 flex items-center justify-between m-0 shrink-0 select-none bg-white/[0.02] overflow-hidden">
                 <AnimatePresence mode="wait" initial={false}>
@@ -487,7 +544,7 @@ export default function LoginPage() {
                 {isSignUp && (
                   <p className="text-[9px] font-mono text-muted-foreground/75 text-center leading-tight pt-3">{tr("By registering, you confirm you are 18+ and agree to the")}{" "}
                     <Link href="/terms" className="text-foreground underline hover:text-foreground/80">{tr("Terms")}</Link>{" "}
-                    and{" "}
+                    {tr("and")}{" "}
                     <Link href="/privacy" className="text-foreground underline hover:text-foreground/80">{tr("Privacy")}</Link>.
                   </p>
                 )}

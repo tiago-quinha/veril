@@ -124,6 +124,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ prices: {}, updatedCount: 0 });
     }
 
+    // The demo's history is made up, so a live price would draw a jump on its last day
+    if (isDemoUser(user)) {
+      return NextResponse.json({ prices: {}, updatedCount: 0 });
+    }
+
     // Filter assets that have symbols
     const validAssets = (assets || []).filter((a: any) => a.symbol && a.symbol.trim() !== "");
     const updatedPrices: Record<string, CachedPrice> = {};

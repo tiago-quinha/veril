@@ -63,7 +63,7 @@ export function NewPasswordForm({ link }: { link: Extract<RecoveryLink, { kind: 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              <p className="text-xs text-muted-foreground">{tr("At least ")}{MIN_LENGTH} characters.</p>
+              <p className="text-xs text-muted-foreground">{tr("At least {0} characters.", { "0": MIN_LENGTH })}</p>
             </div>
             <button
               type="submit"

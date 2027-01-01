@@ -89,7 +89,7 @@ export function CardsView() {
   }
 
   const removeCard = async () => {
-    if (active.id === MAIN || !confirm(`Remove "${active.name}"? Its transactions move back to Main.`)) return
+    if (active.id === MAIN || !confirm(tr("Remove \"{name}\"? Its transactions move back to Main.", { name: active.name }))) return
     const { error } = await supabase.from("wallets").delete().eq("id", active.id)
     if (error) return toast.error(tr("Could not remove the card."))
     setIndex(0)

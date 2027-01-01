@@ -138,7 +138,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                 <div className="space-y-6">
                   <div className="space-y-1">
                     <h3 className="text-base font-bold uppercase tracking-wide text-foreground">{tr("We'd hate to see you go")}</h3>
-                    <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Downgrading to Free pauses automatic capture and AI forecasts ")}{paidUntil ? `on ${paidUntil}` : "immediately"} ({fullPriceFormatted}/mo).
+                    <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Downgrading to Free pauses automatic capture and AI forecasts ")}{paidUntil ? tr("on {0}", { "0": paidUntil }) : tr("immediately")} ({fullPriceFormatted}/mo).
                     </p>
                   </div>
 
@@ -238,7 +238,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     <>
                       <div className="space-y-1">
                         <h3 className="text-base font-bold uppercase tracking-wide text-foreground">{tr("We Understand")}</h3>
-                        <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Your PRO membership will end ")}{paidUntil ? `on ${paidUntil}` : "immediately"}. You're always welcome back anytime.
+                        <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Your PRO membership will end ")}{paidUntil ? tr("on {0}", { "0": paidUntil }) : tr("immediately")}{tr(". You're always welcome back anytime.")}
                         </p>
                       </div>
 
@@ -296,7 +296,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
 
                         {/* Offer Details */}
                         <div className="px-4 py-2.5 text-xs text-foreground font-sans leading-relaxed">
-                          <p>{tr("Lock in ")}<strong>{halfPriceFormatted}/month</strong>{tr(" (50% OFF) for your next 3 billing cycles.")}</p>
+                          <p>{tr("Lock in ")}<strong>{halfPriceFormatted}{tr("/month")}</strong>{tr(" (50% OFF) for your next 3 billing cycles.")}</p>
                         </div>
 
                         {/* Embedded Features List (All 4 Step 1 features with checks) */}

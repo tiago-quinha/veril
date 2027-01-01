@@ -343,7 +343,7 @@ export function ReceiptScannerDrawer({
                 </div>
 
                 {gap !== 0 && (
-                  <p role="alert" className="text-[11px] text-amber-500 px-1 leading-snug">{tr("The lines read add up to ")}{currencySymbol}{dec((parsedResult.total - gap), 2)}{tr(", but the receipt total is ")}{currencySymbol}{dec(parsedResult.total, 2)}. Check them before saving. &quot;Log Single Sum&quot; uses the receipt total.
+                  <p role="alert" className="text-[11px] text-amber-500 px-1 leading-snug">{tr("The lines read add up to ")}{currencySymbol}{dec((parsedResult.total - gap), 2)}{tr(", but the receipt total is ")}{currencySymbol}{dec(parsedResult.total, 2)}{tr(". Check them before saving, or save only the receipt total.")}
                   </p>
                 )}
 

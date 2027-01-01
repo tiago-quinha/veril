@@ -82,7 +82,7 @@ export function OfflineSyncBanner() {
               <span className="text-amber-400 font-bold uppercase tracking-wider text-[10px]">{tr("Offline Vault Mode")}</span>
               {pendingCount > 0 && (
                 <span className="text-muted-foreground text-[10px]">
-                  · {pendingCount} change{pendingCount > 1 ? "s" : ""}{tr(" queued for auto-sync")}</span>
+                  · {tr(pendingCount > 1 ? "{0} changes will be sent when you are back online" : "{0} change will be sent when you are back online", { "0": pendingCount })}</span>
               )}
             </>
           ) : isSyncing ? (
@@ -99,7 +99,7 @@ export function OfflineSyncBanner() {
           ) : (
             <>
               <span className="text-muted-foreground text-[10px]">
-                {pendingCount} change{pendingCount > 1 ? "s" : ""}{tr(" awaiting connection")}</span>
+                {tr(pendingCount > 1 ? "{0} changes waiting for a connection" : "{0} change waiting for a connection", { "0": pendingCount })}</span>
             </>
           )}
         </div>

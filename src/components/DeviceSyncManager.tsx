@@ -539,7 +539,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="inline-flex items-center justify-center h-6 px-2 rounded-md border bg-secondary border-border text-[11px] font-medium text-foreground">
-                      {selectedBanks.length} selected
+                      {tr("{0} selected", { "0": selectedBanks.length })}
                     </span>
                     {selectedBanks.length > 0 && (
                       <button
@@ -608,7 +608,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                         size="sm"
                         onClick={() => setAppScopeTab("all")}
                         className="text-xs font-medium h-8 rounded-lg border-border cursor-pointer"
-                      >{tr("Show all ")}{allAppsCount} apps
+                      >{tr("Show all ")}{allAppsCount}
                       </Button>
                     )}
                   </div>

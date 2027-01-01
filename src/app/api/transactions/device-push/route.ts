@@ -1,4 +1,5 @@
-import { dec } from "@/lib/i18n"
+import { resolveLocale } from "@/lib/i18n"
+import { voiceOf } from "@/lib/voice"
 import { getAdminClient } from "@/lib/supabase-admin"
 import { mayClassifyNotification } from "@/lib/server-auth"
 import { hasActivePro } from "@/lib/pro-access"
@@ -12,6 +13,8 @@ import {
 } from "@/lib/server-notifications"
 import { calculateServerTelemetry, updateAndCacheUserTelemetry } from "@/lib/server-telemetry"
 import { captureMessage } from "@/lib/capture-message"
+import { guessCategory, isSalary, matchRule } from "@/lib/categorize"
+import { findCategory } from "@/lib/default-categories"
 import { walletBalance } from "@/lib/wallets"
 import { cache } from "@/lib/cache"
 import { evaluateNotificationLayers } from "@/lib/notification-filter-engine"
@@ -260,6 +263,7 @@ export async function POST(request: Request) {
     }
 
     const isPro = hasActivePro(userProfile)
+    const voice = voiceOf(resolveLocale(userProfile.language))
 
     // 3. Dynamic Multi-Layer Filter Engine Evaluation
     const filterResult = await evaluateNotificationLayers(
@@ -330,16 +334,11 @@ export async function POST(request: Request) {
         .select("keyword, category_id")
         .eq("user_id", userId)
 
-      if (rules && rules.length > 0) {
-        const lowerMerchant = finalMerchant.toLowerCase()
-        const matched = (rules as any[]).find((r: any) => lowerMerchant.includes(r.keyword.toLowerCase()))
-        if (matched) {
-          resolvedCategoryId = matched.category_id
-        }
-      }
+      resolvedCategoryId = matchRule(finalMerchant, rules as any[])?.category_id ?? null
     }
 
-    // Fallback: If still uncategorized, assign to general "Other" or find matching category
+    // Otherwise what is widely known, then the person's own "Other". Never a guess: an unknown shop stays
+    // without a category, which is what puts it in the list to review
     if (!resolvedCategoryId) {
       const { data: categories } = await supabaseAdmin
         .from("categories")
@@ -347,12 +346,14 @@ export async function POST(request: Request) {
         .eq("user_id", userId)
 
       if (categories && categories.length > 0) {
-        const fallbackCat = (categories as any[]).find((c: any) => 
+        const fallbackCat = (isSalary(finalMerchant, finalAmount, userProfile.paycheck_keyword) ? findCategory(categories as any[], "income") : undefined)
+          ?? guessCategory(finalMerchant, categories as any[])
+          ?? (categories as any[]).find((c: any) =>
           c.name.toLowerCase().includes("outros") || 
           c.name.toLowerCase().includes("other") || c.name.toLowerCase().includes("outro") || 
           c.name.toLowerCase().includes("geral") ||
           c.name.toLowerCase().includes("general")
-        ) || categories[0]
+        )
         resolvedCategoryId = fallbackCat?.id || null
       }
     }
@@ -466,11 +467,11 @@ export async function POST(request: Request) {
             supabaseAdmin.from("wallets").select("id, name, opening_balance, opening_date").eq("id", walletId).single(),
             supabaseAdmin.from("tracker_expense").select("amount, date, wallet_id").eq("user_id", userId).eq("wallet_id", walletId),
           ])
-          if (card) afterPayment = captureMessage(symbol, { card: { name: card.name, balance: walletBalance(card, cardTxs || []) } })
+          if (card) afterPayment = captureMessage(symbol, { card: { name: card.name, balance: walletBalance(card, cardTxs || []) } }, voice)
         } else {
           cache.delete(`telemetry:${userId}:now`) // must include the row just inserted
           const telemetry: any = await calculateServerTelemetry(supabaseAdmin, userId)
-          afterPayment = captureMessage(symbol, { safeDaily: telemetry?.safeDailySpend })
+          afterPayment = captureMessage(symbol, { safeDaily: telemetry?.safeDailySpend }, voice)
         }
       } catch (err) {
         console.error("[Device Push] could not compute the after-payment line:", err)
@@ -501,22 +502,22 @@ export async function POST(request: Request) {
         KNOWN_BANK_NAMES.some(b => mLower === b || mLower === `transaction via ${b}` || mLower === `${b} bank` || mLower === `${b} push` || mLower === `${b} outflow` || mLower === `${b} alert`)
 
       const currencySymbol = userProfile?.currency === "USD" ? "$" : userProfile?.currency === "GBP" ? "£" : "€"
-      const amountStr = `${finalAmount < 0 ? "-" : "+"}${currencySymbol}${dec(Math.abs(finalAmount), 2)}`
-      const bankTitle = bank_app ? bank_app.charAt(0).toUpperCase() + bank_app.slice(1) : "Bank Alert"
+      const amountStr = `${finalAmount < 0 ? "-" : "+"}${currencySymbol}${voice.dec(Math.abs(finalAmount), 2)}`
+      const bankTitle = bank_app ? bank_app.charAt(0).toUpperCase() + bank_app.slice(1) : voice.t("Bank alert")
 
       const isInflow = finalAmount > 0
       const defaultBody = afterPayment ?? (isInflow 
-        ? "Inflow detected · Tap to review & categorize." 
+        ? voice.t("Money in. Tap to review.") 
         : isGenericMerchant 
-        ? "Tap to identify store & categorize." 
-        : "Transaction logged in Veril · Tap to view.")
+        ? voice.t("Tap to say where you spent it.") 
+        : voice.t("Saved in Veril. Tap to see it."))
 
       // 8. Trigger Web Push Notification to User Phone / Browser (Skip if source is native_android_listener or offline retry)
       if (source !== "native_android_listener" && !is_retry) {
         if (isGenericMerchant) {
           await sendPushToUser(supabaseAdmin, userId, {
             title: `${bankTitle}: ${amountStr}`,
-            body: isInflow ? "Inflow received · Tap to identify sender & categorize." : "Tap to identify store & categorize.",
+            body: isInflow ? voice.t("Money in. Tap to say who sent it.") : voice.t("Tap to say where you spent it."),
             url: `/resolve/${insertedTx.id}`,
             data: {
               txId: insertedTx.id,
@@ -545,7 +546,7 @@ export async function POST(request: Request) {
 
       // Secondary smart notification triggers & telemetry refresh (awaited to guarantee execution on serverless)
       const backgroundTasks: Promise<any>[] = [];
-      if (isInflow && (Math.abs(finalAmount) >= 500 || finalMerchant.toLowerCase().includes("ordenado") || finalMerchant.toLowerCase().includes("salary") || finalMerchant.toLowerCase().includes("vencimento") || finalMerchant.toLowerCase().includes("payroll"))) {
+      if (isSalary(`${finalMerchant} ${rawTextCombined}`, finalAmount, userProfile.paycheck_keyword)) {
         backgroundTasks.push(notifyPaydayCaptured(supabaseAdmin, userId, finalAmount, currencySymbol).catch(console.error));
       } else if (!isInflow && resolvedCategoryId) {
         backgroundTasks.push(notifyCategoryBudgetThreshold(supabaseAdmin, userId, resolvedCategoryId, currencySymbol).catch(console.error));

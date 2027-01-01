@@ -9,8 +9,7 @@ import {
   notifyPortfolioATH, 
   notifyDailyPortfolioWrap,
   notifyPortfolioNewsCatalyst,
-  notifyMiddayMarketPulse,
-  notifyMarketOpenPulse
+  notifyMiddayMarketPulse
 } from "@/lib/server-notifications";
 import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
 import { fetchAndFilterAssetCatalyst } from "@/lib/market-news";
@@ -96,11 +95,13 @@ async function handleSync(req: Request) {
     // 2. Fetch portfolio assets (strictly scoped to userId for non-cron calls)
     let assetsQuery = adminDb
       .from("portfolio_assets")
-      .select("id, user_id, symbol, asset_type, currency, quantity, buy_price");
+      .select("id, user_id, symbol, asset_type, currency, quantity, buy_price, metadata");
     if (!isCronAuthorized && authenticatedUserId) {
       assetsQuery = assetsQuery.eq("user_id", authenticatedUserId);
     }
-    const { data: allAssets, error: dbError } = await assetsQuery;
+    const { data: everyAsset, error: dbError } = await assetsQuery;
+    // Demo accounts come in hundreds and keep their sample prices: leave the time for real people
+    const allAssets = (everyAsset as any[] | null)?.filter((a) => a.metadata?.source !== "demo_seed");
 
     if (dbError) {
       console.error("[Cron Market Sync] DB query error:", dbError);
@@ -564,17 +565,7 @@ async function handleSync(req: Request) {
     let wrapTitle = `📈 Portfolio Wrap · ${fullDateStr}`;
     let wrapSummary = "Daily market session closed · Tap to view portfolio performance.";
 
-    let targetUserId = userId;
-    if (!targetUserId && url.searchParams.get("source") === "native_android") {
-      const { data: fallbackProfiles } = await adminDb
-        .from("profiles")
-        .select("id")
-        .order("updated_at", { ascending: false })
-        .limit(1);
-      if (fallbackProfiles && fallbackProfiles.length > 0) {
-        targetUserId = fallbackProfiles[0].id;
-      }
-    }
+    const targetUserId = userId;
 
     if (targetUserId) {
       const [{ data: userProfile }, { data: userAssets }] = await Promise.all([

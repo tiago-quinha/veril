@@ -1,60 +1,33 @@
-import { t as tr, dec } from "@/lib/i18n"
+import { voiceFor } from "@/lib/voice"
+import { recordAlert, wasSentRecently } from "@/lib/alert-log"
 import { morningOutlook } from "./outlook-message"
 import { SupabaseClient } from "@supabase/supabase-js"
 import { sendPushToUser, PushNotificationPayload } from "@/lib/web-push"
 import { calculateServerTelemetry, getUserCachedTelemetry } from "@/lib/server-telemetry"
 import { getCycles } from "@/lib/cycles"
 
-// Deduplication cache key helpers to prevent duplicate push spam within 18 hours
+async function readAlertLog(supabaseAdmin: SupabaseClient, userId: string) {
+  return supabaseAdmin.from("profiles").select("notification_preferences").eq("id", userId).maybeSingle()
+}
+
+/** False while the same alert was already sent in the last 18 hours. */
 export async function canSendAlert(supabaseAdmin: SupabaseClient, userId: string, alertKey: string): Promise<boolean> {
-  try {
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
-      .select("metadata")
-      .eq("id", userId)
-      .maybeSingle()
-
-    const meta = profile?.metadata || {}
-    const lastSentMap = meta.last_sent_notifications || {}
-    const lastTimestamp = lastSentMap[alertKey] || 0
-    const now = Date.now()
-
-    // 18 hours cooldown per unique alert key
-    if (now - lastTimestamp < 18 * 60 * 60 * 1000) {
-      return false
-    }
-
-    return true
-  } catch (err) {
-    console.error("[Notification Cooldown Check Error]:", err)
-    return true // Default to allow if meta lookup fails
+  const { data, error } = await readAlertLog(supabaseAdmin, userId)
+  if (error) {
+    // Without memory of what was sent, silence is better than repeating the same alert all day
+    console.error("[Notifications] could not read sent alerts:", error.message)
+    return false
   }
+  return !wasSentRecently(data?.notification_preferences, alertKey)
 }
 
 export async function markAlertSent(supabaseAdmin: SupabaseClient, userId: string, alertKey: string): Promise<void> {
-  try {
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
-      .select("metadata")
-      .eq("id", userId)
-      .maybeSingle()
-
-    const meta = profile?.metadata || {}
-    const lastSentMap = meta.last_sent_notifications || {}
-    lastSentMap[alertKey] = Date.now()
-
-    await supabaseAdmin
-      .from("profiles")
-      .update({
-        metadata: {
-          ...meta,
-          last_sent_notifications: lastSentMap
-        }
-      })
-      .eq("id", userId)
-  } catch (err) {
-    console.error("[Notification Cooldown Mark Error]:", err)
-  }
+  const { data, error: readError } = await readAlertLog(supabaseAdmin, userId)
+  const error = readError ?? (await supabaseAdmin
+    .from("profiles")
+    .update({ notification_preferences: recordAlert(data?.notification_preferences, alertKey) })
+    .eq("id", userId)).error
+  if (error) console.error("[Notifications] could not record a sent alert:", error.message)
 }
 
 async function shouldSendAlert(supabaseAdmin: SupabaseClient, userId: string, alertKey: string): Promise<boolean> {
@@ -62,52 +35,6 @@ async function shouldSendAlert(supabaseAdmin: SupabaseClient, userId: string, al
   if (!allowed) return false
   await markAlertSent(supabaseAdmin, userId, alertKey)
   return true
-}
-
-/**
- * 0. Instant Transaction Capture Notification (Fast-Path Resolver)
- */
-export async function notifyTransactionCaptured(
-  supabaseAdmin: SupabaseClient,
-  userId: string,
-  txId: string | number,
-  amount: number,
-  merchantName?: string,
-  bankApp?: string,
-  currencySymbol: string = "€"
-) {
-  const isGenericMerchant = 
-    !merchantName || 
-    merchantName.toLowerCase() === "unknown merchant" || 
-    merchantName.toLowerCase().startsWith("compra") || 
-    merchantName.toLowerCase().startsWith("movimento") ||
-    merchantName.toLowerCase().startsWith("pagamento")
-
-  const amountStr = `${amount < 0 ? "-" : "+"}${currencySymbol}${dec(Math.abs(amount), 2)}`
-  const bankTitle = bankApp ? bankApp.charAt(0).toUpperCase() + bankApp.slice(1) : "Bank Alert"
-  const isInflow = amount > 0
-
-  const title = isGenericMerchant ? `${bankTitle}: ${amountStr}` : `${merchantName}: ${amountStr}`
-  const body = isInflow 
-    ? "Inflow received · Tap to identify sender & categorize."
-    : isGenericMerchant 
-    ? "Tap to identify store & categorize."
-    : "Transaction logged in Veril · Tap to view."
-
-  return await sendPushToUser(supabaseAdmin, userId, {
-    title,
-    body,
-    url: `/resolve/${txId}`,
-    data: {
-      txId,
-      url: `/resolve/${txId}`,
-      amount,
-      merchant: merchantName,
-      bankApp,
-      needsName: isGenericMerchant,
-      type: isInflow ? "inflow" : "outflow"
-    }
-  })
 }
 
 /**
@@ -119,9 +46,10 @@ export async function notifyPaydayCaptured(
   amount: number,
   currencySymbol: string = "€"
 ) {
-  const alertKey = `payday_${new Date().toISOString().slice(0, 7)}`
+  const alertKey = `payday_${new Date().toISOString().slice(0, 10)}`
   const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   const telemetry = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
   const safeDailySpend = telemetry?.safeDailySpend
@@ -149,30 +77,27 @@ export async function notifyCategoryBudgetThreshold(
   currencySymbol: string = "€"
 ) {
   try {
-    const now = new Date()
-    const month = now.getUTCMonth() + 1
-    const year = now.getUTCFullYear()
-
-    const [{ data: budget }, { data: category }, { data: expenses }] = await Promise.all([
-      supabaseAdmin.from("budgets").select("amount").eq("user_id", userId).eq("category_id", categoryId).eq("month", month).eq("year", year).maybeSingle(),
+    // The same figures the Budgets page shows: this pay cycle, with money paid back taken off
+    const [telemetry, { data: category }] = await Promise.all([
+      calculateServerTelemetry(supabaseAdmin, userId),
       supabaseAdmin.from("categories").select("name").eq("id", categoryId).maybeSingle(),
-      supabaseAdmin.from("tracker_expense").select("amount").eq("user_id", userId).is("wallet_id", null).eq("category_id", categoryId).gte("date", `${year}-${String(month).padStart(2, '0')}-01`)
     ])
+    const figures = (telemetry?.categoriesDetailed ?? []).find((c: any) => String(c.id) === String(categoryId))
+    const budgetLimit = Number(figures?.limit) || 0
+    if (budgetLimit <= 0) return
 
-    const budgetLimit = parseFloat(budget?.amount || 0)
-    if (!budgetLimit || budgetLimit <= 0) return
-
-    const totalSpent = (expenses || []).reduce((sum, tx) => sum + Math.abs(parseFloat(tx.amount || 0)), 0)
+    const totalSpent = Number(figures?.value) || 0
     const pct = Math.round((totalSpent / budgetLimit) * 100)
 
     if (pct < 85) return
 
-    const catName = category?.name || "Category"
+    const catName = category?.name || ""
     const isOver = pct >= 100
-    const alertKey = `budget_${categoryId}_${isOver ? '100' : '85'}_${year}_${month}`
+    const alertKey = `budget_${categoryId}_${isOver ? '100' : '85'}_${telemetry.cycleStartDate}`
 
     const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
     if (!allowed) return
+    const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
     return await sendPushToUser(supabaseAdmin, userId, {
       title: isOver ? tr("Budget Exceeded · {0} at {1}%", { "0": catName, "1": pct }) : tr("Budget Alert · {0} at {1}%", { "0": catName, "1": pct }),
@@ -206,6 +131,7 @@ export async function notifySubscriptionDue(
   const alertKey = `sub_due_${cleanMerchant}_${new Date().toISOString().slice(0, 10)}`
   const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   return await sendPushToUser(supabaseAdmin, userId, {
     title: tr("Radar Alert · {0} Due in {1}d", { "0": cleanMerchant, "1": daysUntilDue }),
@@ -233,6 +159,7 @@ export async function notifyVelocitySpike(
   const alertKey = `velocity_spike_${new Date().toISOString().slice(0, 10)}`
   const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   const pctAbove = Math.round((velocity - 1.0) * 100)
 
@@ -262,7 +189,8 @@ export async function notifyDailyMorningOutlook(
 
   const telemetry: any = await getUserCachedTelemetry(supabaseAdmin, userId, { forceFresh: true })
   const { data: userProfile } = await supabaseAdmin.from("profiles").select("timezone").eq("id", userId).maybeSingle()
-  const outlook = morningOutlook(telemetry, currencySymbol, userProfile?.timezone || "Europe/Lisbon")
+  const voice = await voiceFor(supabaseAdmin, userId)
+  const outlook = morningOutlook(telemetry, currencySymbol, userProfile?.timezone || "Europe/Lisbon", new Date(), voice)
   // Nothing to say yet: better silent than a made-up figure
   if (outlook.safeDailySpend === null) return
 
@@ -301,6 +229,7 @@ export async function notifyCycleClosing(
   const alertKey = `cycle_closing_${new Date().toISOString().slice(0, 10)}`
   const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   const isSurplus = projectedSurplus > 0
 
@@ -340,6 +269,7 @@ export async function notifyAssetSurge(
 
   const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return null
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   const isGain = change24h > 0
   const emoji = isGain ? "📈" : "📉"
@@ -348,12 +278,8 @@ export async function notifyAssetSurge(
     ? `${currencySymbol}${dec(holdingValuation, 2)}`
     : `${currencySymbol}${dec(currentPrice, 2)}`
 
-  const actionWord = isTenPercentSurge
-    ? (isGain ? "surged" : "dropped")
-    : (isGain ? "rose" : "fell")
-
   const title = `${emoji} ${cleanSymbol} ${isGain ? '+' : ''}${dec(change24h, 1)}% · ${valDisplay}`
-  const body = `${cleanSymbol} ${actionWord} ${isGain ? '+' : ''}${dec(change24h, 1)}% in the last 24h (Quote: ${currencySymbol}${dec(currentPrice, 2)}). Position updated in Portfolio.`
+  const body = tr(isGain ? "Up {0}% in 24 hours. Price: {1}." : "Down {0}% in 24 hours. Price: {1}.", { "0": dec(absChange, 1), "1": `${currencySymbol}${dec(currentPrice, 2)}` })
 
   const pushRes = await sendPushToUser(supabaseAdmin, userId, {
     title,
@@ -396,10 +322,11 @@ export async function notifyPortfolioATH(
   const alertKey = `portfolio_ath_${new Date().toISOString().slice(0, 7)}`
   const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   return await sendPushToUser(supabaseAdmin, userId, {
-    title: tr("📈 Portfolio Milestone · {0}{1} ATH", { "0": currencySymbol, "1": Math.round(newTotalValuation).toLocaleString() }),
-    body: tr("Your total investment portfolio reached a new all-time high of {0}{1}.", { "0": currencySymbol, "1": Math.round(newTotalValuation).toLocaleString() }),
+    title: tr("📈 Portfolio Milestone · {0}{1} ATH", { "0": currencySymbol, "1": dec(newTotalValuation, 0) }),
+    body: tr("Your total investment portfolio reached a new all-time high of {0}{1}.", { "0": currencySymbol, "1": dec(newTotalValuation, 0) }),
     url: `/portfolio`,
     data: {
       type: "portfolio_ath",
@@ -426,6 +353,7 @@ export async function notifyDailyPortfolioWrap(
   const alertKey = `portfolio_wrap_${new Date().toISOString().slice(0, 10)}`
   const allowed = await shouldSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   const isGain = dayChangeAmount >= 0
   const emoji = isGain ? "📈" : "📉"
@@ -433,14 +361,13 @@ export async function notifyDailyPortfolioWrap(
   const absChange = Math.abs(dayChangeAmount)
   const absPct = Math.abs(dayChangePercent)
 
-  const title = `${emoji} Portfolio Wrap · ${sign}${currencySymbol}${dec(absChange, 2)} (${sign}${dec(absPct, 1)}%)`
+  const title = `${emoji} ${tr("Your portfolio today")} · ${sign}${currencySymbol}${dec(absChange, 2)} (${sign}${dec(absPct, 1)}%)`
   
-  let body = `Total valuation: ${currencySymbol}${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+  let body = tr("Total: {0}.", { "0": `${currencySymbol}${dec(totalValuation, 2)}` })
   if (topMover && topMover.symbol) {
     const moverSign = topMover.change24h >= 0 ? "+" : ""
-    body += ` Top mover: ${topMover.symbol.toUpperCase()} (${moverSign}${dec(topMover.change24h, 1)}%).`
+    body += " " + tr("Biggest move: {0} ({1}%).", { "0": topMover.symbol.toUpperCase(), "1": `${moverSign}${dec(topMover.change24h, 1)}` })
   }
-  body += ` Tap to view portfolio.`
 
   return await sendPushToUser(supabaseAdmin, userId, {
     title,
@@ -477,6 +404,7 @@ export async function notifyPortfolioNewsCatalyst(
   
   const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return null
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
   const changeStr = typeof change24h === "number" ? ` ${change24h >= 0 ? '+' : ''}${dec(change24h, 1)}%` : ""
@@ -484,9 +412,8 @@ export async function notifyPortfolioNewsCatalyst(
   
   let body = summary
   if (holdingValuation && holdingValuation > 0) {
-    body += ` · Position: ${currencySymbol}${dec(holdingValuation, 2)}`
+    body += " · " + tr("Yours: {0}", { "0": `${currencySymbol}${dec(holdingValuation, 2)}` })
   }
-  body += ` · Tap to view in Portfolio.`
 
   const pushRes = await sendPushToUser(supabaseAdmin, userId, {
     title,
@@ -536,6 +463,7 @@ export async function notifyMiddayMarketPulse(
   const alertKey = `midday_pulse_${new Date().toISOString().slice(0, 10)}`
   const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
   if (!allowed) return
+  const { t: tr, dec } = await voiceFor(supabaseAdmin, userId)
 
   const isGain = dayChangeAmount >= 0
   const emoji = isGain ? "📈" : "📉"
@@ -543,13 +471,12 @@ export async function notifyMiddayMarketPulse(
   const absChange = Math.abs(dayChangeAmount)
   const absPct = Math.abs(dayChangePercent)
 
-  const title = `${emoji} Midday Pulse · ${sign}${currencySymbol}${dec(absChange, 2)} (${sign}${dec(absPct, 1)}%)`
-  let body = `Total valuation: ${currencySymbol}${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+  const title = `${emoji} ${tr("Your portfolio at midday")} · ${sign}${currencySymbol}${dec(absChange, 2)} (${sign}${dec(absPct, 1)}%)`
+  let body = tr("Total: {0}.", { "0": `${currencySymbol}${dec(totalValuation, 2)}` })
   if (topMover && topMover.symbol) {
     const moverSign = topMover.change24h >= 0 ? "+" : ""
-    body += ` Top mover: ${topMover.symbol.toUpperCase()} (${moverSign}${dec(topMover.change24h, 1)}%).`
+    body += " " + tr("Biggest move: {0} ({1}%).", { "0": topMover.symbol.toUpperCase(), "1": `${moverSign}${dec(topMover.change24h, 1)}` })
   }
-  body += ` Tap to view live quotes.`
 
   const pushRes = await sendPushToUser(supabaseAdmin, userId, {
     title,
@@ -570,42 +497,3 @@ export async function notifyMiddayMarketPulse(
 
   return pushRes
 }
-
-/**
- * 12. Market Open Bell & Asset Pulse (09:00 - 09:30)
- */
-export async function notifyMarketOpenPulse(
-  supabaseAdmin: SupabaseClient,
-  userId: string,
-  heldSymbols: string[],
-  currencySymbol: string = "€"
-) {
-  if (!heldSymbols || heldSymbols.length === 0) return
-
-  const alertKey = `market_open_${new Date().toISOString().slice(0, 10)}`
-  const allowed = await canSendAlert(supabaseAdmin, userId, alertKey)
-  if (!allowed) return
-
-  const symbolPreview = heldSymbols.slice(0, 3).map(s => s.toUpperCase()).join(", ")
-  const moreCount = heldSymbols.length > 3 ? ` +${heldSymbols.length - 3} more` : ""
-
-  const title = `🔔 Market Open · ${symbolPreview}${moreCount}`
-  const body = `Session open. Real-time market data & order books active in Veril.`
-
-  const pushRes = await sendPushToUser(supabaseAdmin, userId, {
-    title,
-    body,
-    url: `/portfolio`,
-    data: {
-      type: "market_open",
-      symbols: heldSymbols
-    }
-  })
-
-  if (pushRes && (pushRes as any).success) {
-    await markAlertSent(supabaseAdmin, userId, alertKey)
-  }
-
-  return pushRes
-}
-

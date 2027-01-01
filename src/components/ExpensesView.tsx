@@ -42,6 +42,7 @@ import { TactileAmountKeypad } from "@/components/ui/tactile-keypad"
 import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 import { SwipeableLedgerCard } from "@/components/ui/swipeable-ledger-card"
 import { cardStyle } from "@/components/WalletCard"
+import { guessCategory, matchRule } from "@/lib/categorize"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
@@ -527,8 +528,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
   const [aiThinkingProgress, setAiThinkingProgress] = useState<number>(0)
 
   const matchCategory = (merchantStr: string, rulesList: Rule[], categoriesList: Category[]) => {
-    const lowerMerchant = merchantStr.toLowerCase()
-    const matchedRule = rulesList.find(rule => lowerMerchant.includes(rule.keyword.toLowerCase()))
+    const matchedRule = matchRule(merchantStr, rulesList)
     if (matchedRule) {
       return matchedRule.category_id
     }
@@ -1001,7 +1001,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return
-    if (!confirm(`Delete ${selectedIds.size} selected transactions?`)) return
+    if (!confirm(tr("Delete {0} selected transactions?", { "0": selectedIds.size }))) return
     const idsArray = Array.from(selectedIds)
     const previousExpenses = [...expenses]
     const selectedCopy = new Set(selectedIds)
@@ -1141,7 +1141,9 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     setSelectedIds(next)
   }
 
-  const getLocalCategory = (merchant: string) => {
+  const getLocalCategory = (merchant: string) => ownCategory(merchant) || guessCategory(merchant, categories) || null
+
+  const ownCategory = (merchant: string) => {
     const name = merchant.toLowerCase()
     
     if (name.includes("superfaro") || name.includes("galp") || name.includes("repsol") || 
@@ -2613,7 +2615,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                 )}
                 {filteredExpenses.length > 0 && (
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-border bg-card/40">
-                    <div className="text-xs font-mono text-muted-foreground">{tr("Showing ")}<span className="font-bold text-foreground">{filteredExpenses.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}</span> - <span className="font-bold text-foreground">{Math.min(filteredExpenses.length, currentPage * pageSize)}</span> of <span className="font-bold text-foreground">{filteredExpenses.length}</span> entries
+                    <div className="text-xs font-mono text-muted-foreground">{tr("Showing ")}<span className="font-bold text-foreground">{filteredExpenses.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}</span> - <span className="font-bold text-foreground">{Math.min(filteredExpenses.length, currentPage * pageSize)}</span>{tr(" of ")}<span className="font-bold text-foreground">{filteredExpenses.length}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -2906,14 +2908,14 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-500">
                                 <CurrencyFigure amount={totalInflow} symbol={currencySymbol} size="lg" signed />
                               </p>
-                              <p className="text-[10px] font-mono text-muted-foreground">{inflows.length} items</p>
+                              <p className="text-[10px] font-mono text-muted-foreground">{tr("{0} transactions", { "0": inflows.length })}</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-destructive uppercase tracking-wider">{tr("Total Expenses")}</span>
                               <p className="text-xl sm:text-2xl font-bold tracking-tight text-destructive">
                                 <CurrencyFigure amount={-totalOutflow} symbol={currencySymbol} size="lg" />
                               </p>
-                              <p className="text-[10px] font-mono text-muted-foreground">{outflows.length} items</p>
+                              <p className="text-[10px] font-mono text-muted-foreground">{tr("{0} transactions", { "0": outflows.length })}</p>
                             </div>
                             <div className="p-4 sm:p-5 space-y-1">
                               <span className="technical-label text-[9px] text-muted-foreground uppercase tracking-wider">{tr("Net Cash Flow")}</span>
@@ -2921,7 +2923,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                 <CurrencyFigure amount={netFlow} symbol={currencySymbol} size="lg" signed />
                               </p>
                               <p className="text-[10px] font-mono text-muted-foreground">
-                                {checkedTxs.length}/{parsedData.transactions.length} selected
+                                {tr("{0} selected", { "0": `${checkedTxs.length}/${parsedData.transactions.length}` })}
                               </p>
                             </div>
                           </div>

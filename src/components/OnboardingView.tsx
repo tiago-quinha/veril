@@ -1,7 +1,7 @@
 "use client"
 
 import { syncDeviceContext } from "@/lib/device-context"
-import React, { useState, useEffect, useMemo } from "react"
+import React, { useState, useEffect, useMemo, useRef } from "react"
 import { NATIVE_BANK_SYNC } from "@/lib/native-app"
 import { motion, AnimatePresence } from "framer-motion"
 import {
@@ -34,14 +34,6 @@ import { trackJourneyEvent } from "@/components/VercelAnalyticsTracker"
 import { DEFAULT_CATEGORIES } from "@/lib/default-categories"
 import { PRESET_BANK_APPS } from "@/lib/banking-apps-registry"
 import { t as tr } from "@/lib/i18n"
-
-const DEFAULT_HABIT_RULES = [
-  { category: "Food", keywords: ["Supermarket", "Grocery", "Market", "Restaurant", "Cafe", "Coffee"] },
-  { category: "Transport", keywords: ["Transit", "Metro", "Train", "Bus", "Taxi", "Rideshare"] },
-  { category: "Gas", keywords: ["Gas", "Fuel", "Petrol", "Station"] },
-  { category: "Housing", keywords: ["Electric", "Water", "Utility", "Internet", "Telecom"] },
-  { category: "Entertainment", keywords: ["Subscription", "Streaming", "Media"] },
-]
 
 function BankIconBadge({ domain, name, isApple }: { domain?: string; name: string; isApple?: boolean }) {
   const [hasError, setHasError] = useState(false)
@@ -92,7 +84,7 @@ export function OnboardingView() {
   const [searchQuery, setSearchQuery] = useState("")
   const [copiedWebhook, setCopiedWebhook] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)
-  const [categories, setCategories] = useState<any[]>([])
+  const saving = useRef<Promise<boolean> | null>(null)
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -103,9 +95,6 @@ export function OnboardingView() {
         setDeviceOs("android")
       }
     }
-    supabase.from("categories").select("*").then(({ data }) => {
-      if (data) setCategories(data)
-    })
   }, [])
 
   // Passive scan of installed apps on Android — NEVER auto-jumps to Android system settings!
@@ -189,7 +178,7 @@ export function OnboardingView() {
           id: app.packageName,
           name: app.name,
           package: app.packageName,
-          type: app.isFinance ? "Detected Bank" : "Device App",
+          type: app.isFinance ? tr("Bank on this phone") : tr("App on this phone"),
           domain: matchingPreset?.domain || "app",
         }
       })
@@ -240,51 +229,45 @@ export function OnboardingView() {
     }
 
     setStep(2)
-
-    // Persist profile, initial balance snapshot for TODAY, and default rules in background
-    getUserId().then(async (targetId) => {
-      if (!targetId) return
-      const isCal = paycheckFrequency === "calendar"
-      const parsedSpend = parseFloat(targetSpend.replace(",", "."))
-      await supabase
-        .from("profiles")
-        .update({
-          paycheck_keyword: isCal ? "MONTHLY" : salaryKeyword.trim() || "ORDENADO",
-          paycheck_frequency: paycheckFrequency,
-          ...(parsedSpend > 0 ? { target_monthly_spend: parsedSpend } : {}),
-          ai_yap_level: "standard",
-        })
-        .eq("id", targetId)
-
-      // Seed today's real starting balance snapshot so the Dashboard chart renders live immediately
-      const todayIso = new Date().toISOString().split("T")[0]
-      await supabase.from("account_balance").insert({
-        user_id: targetId,
-        amount: parsedBal,
-        date: todayIso,
-      })
-
-      // New accounts start with categories, otherwise nothing can be categorised
-      let { data: cats } = await supabase.from("categories").select("id, name").eq("user_id", targetId)
-      if (!cats?.length) {
-        const seeded = await supabase
-          .from("categories")
-          .insert(DEFAULT_CATEGORIES.map((c) => ({ ...c, user_id: targetId })))
-          .select("id, name")
-        cats = seeded.data
-      }
-
-      // Starter merchant rules so incoming transactions auto-categorize
-      if (cats?.length) {
-        const rules = DEFAULT_HABIT_RULES.flatMap((preset) => {
-          const match = cats!.find((c) => c.name.toLowerCase().includes(preset.category.toLowerCase())) || cats![0]
-          return preset.keywords.map((keyword) => ({ keyword, category_id: match.id, user_id: targetId }))
-        })
-        // Awaited: supabase-js sends nothing until the query is awaited
-        await supabase.from("merchant_rules").upsert(rules, { onConflict: "user_id,keyword", ignoreDuplicates: true })
-      }
-      refreshProfile().catch(() => {})
+    // Saved while the person reads the next step; finishing waits for it
+    saving.current = saveSetup(parsedBal).catch((err) => {
+      console.error("[Onboarding] could not save:", err)
+      return false
     })
+  }
+
+  const saveSetup = async (balance: number): Promise<boolean> => {
+    const targetId = await getUserId()
+    if (!targetId) return false
+    const parsedSpend = parseFloat(targetSpend.replace(",", "."))
+    const must = (res: { error: { message: string } | null }) => {
+      if (res.error) throw new Error(res.error.message)
+    }
+
+    must(await supabase
+      .from("profiles")
+      .update({
+        paycheck_keyword: paycheckFrequency === "calendar" ? "MONTHLY" : salaryKeyword.trim() || "ORDENADO",
+        paycheck_frequency: paycheckFrequency,
+        ...(parsedSpend > 0 ? { target_monthly_spend: parsedSpend } : {}),
+        ai_yap_level: "standard",
+      })
+      .eq("id", targetId))
+
+    // One balance per day: going back and correcting it replaces the first
+    must(await supabase.from("account_balance").upsert(
+      { user_id: targetId, amount: balance, date: new Date().toISOString().split("T")[0] },
+      { onConflict: "user_id,date" }
+    ))
+
+    // New accounts start with categories, otherwise nothing can be categorised
+    const { data: cats, error } = await supabase.from("categories").select("id").eq("user_id", targetId).limit(1)
+    must({ error })
+    if (!cats?.length) {
+      must(await supabase.from("categories").insert(DEFAULT_CATEGORIES.map((c) => ({ ...c, user_id: targetId }))))
+    }
+    refreshProfile().catch(() => {})
+    return true
   }
 
   const handleEnableAndroidCapture = async () => {
@@ -312,6 +295,12 @@ export function OnboardingView() {
 
   const handleFinishOnboarding = async () => {
     setIsFinishing(true)
+    if (!(await saving.current)) {
+      toast.error(tr("Could not save your balance. Check your connection and try again."))
+      setIsFinishing(false)
+      setStep(1)
+      return
+    }
     const targetId = await getUserId()
     if (targetId) {
       if (Capacitor.isNativePlatform() && selectedBankApps.length > 0) {
@@ -443,7 +432,7 @@ export function OnboardingView() {
                       inputMode="decimal"
                       autoFocus
                       required
-                      placeholder="1450.00"
+                      placeholder="1450"
                       value={currentBalance}
                       onChange={(e) => setCurrentBalance(e.target.value)}
                       className="h-14 pl-10 pr-4 text-2xl font-mono font-bold tracking-tight rounded-[10px] surface-instrument border-border/80 focus-visible:ring-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -488,17 +477,16 @@ export function OnboardingView() {
                 {/* Salary keyword: new cycles start on the transaction that contains it */}
                 {paycheckFrequency !== "calendar" && (
                   <div className="space-y-1.5">
-                    <Label htmlFor="salary-keyword" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{tr("Salary Keyword")}</Label>
+                    <Label htmlFor="salary-keyword" className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{tr("Salary Keyword")} <span className="normal-case tracking-normal text-muted-foreground/60">({tr("Optional").toLowerCase()})</span></Label>
                     <Input
                       id="salary-keyword"
-                      required
                       maxLength={40}
                       placeholder={tr("e.g. ORDENADO or your employer's name")}
                       value={salaryKeyword}
                       onChange={(e) => setSalaryKeyword(e.target.value)}
                       className="h-11 px-3.5 text-sm font-mono font-semibold rounded-[10px] surface-instrument border-border/70"
                     />
-                    <p className="text-[10px] text-muted-foreground/70 leading-relaxed">{tr("A word from the description of your salary in the bank. Each time it shows up, a new cycle starts.")}</p>
+                    <p className="text-[10px] text-muted-foreground/70 leading-relaxed">{tr("A word from the description of your salary in the bank. Each time it shows up, a new cycle starts. Not sure? Leave it empty and change it later in Settings.")}</p>
                   </div>
                 )}
 
@@ -583,7 +571,21 @@ export function OnboardingView() {
                   </button>
                 </div>
 
-                {deviceOs === "android" ? (
+                {deviceOs === "android" && !Capacitor.isNativePlatform() ? (
+                  <div className="p-4 rounded-xl bg-card/60 border border-border/70 space-y-3">
+                    <p className="text-sm text-foreground leading-relaxed">{tr("This works in the Android app: it reads the payment alerts of the banks you choose.")}</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{tr("Here in the browser you add spending by hand, by voice or from a bank statement. You can install the app later with this same account.")}</p>
+                    <a
+                      href="/downloads/veril-latest.apk"
+                      download="Veril.apk"
+                      onClick={() => navigator.sendBeacon?.("/api/events")}
+                      className="h-11 rounded-[10px] border border-border flex items-center justify-center gap-2 text-sm font-bold text-foreground hover:bg-secondary/40 transition-colors"
+                    >
+                      <Smartphone className="h-4 w-4" />
+                      {tr("Get the Android app")}
+                    </a>
+                  </div>
+                ) : deviceOs === "android" ? (
                   <div className="flex-1 flex flex-col min-h-0 space-y-2.5">
                     <div className="relative shrink-0">
                       <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
@@ -658,7 +660,7 @@ export function OnboardingView() {
                         <span>{tr("30-Second Apple Pay Setup (Once Forever)")}</span>
                       </div>
                       <ol className="space-y-2 text-[11px] text-muted-foreground leading-relaxed list-decimal list-inside">
-                        <li>{tr("Tap ")}<strong className="text-foreground">{tr("Copy Sync Link")}</strong> below.
+                        <li>{tr("Tap ")}<strong className="text-foreground">{tr("Copy Sync Link")}</strong>{tr(" below.")}
                         </li>
                         <li>{tr("Open ")}<strong className="text-foreground">{tr("Shortcuts → Automation → + → Transaction")}</strong>{tr(" and pick ")}<strong className="text-foreground">{tr("Run Immediately")}</strong>.
                         </li>

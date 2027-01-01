@@ -1,4 +1,7 @@
 import { isUserInMorningWindow } from "@/lib/morning-window"
+import { voiceFor } from "@/lib/voice"
+import { detectRecurringCadence } from "@/lib/cadence-detector"
+import { fetchAllUserExpenses } from "@/lib/supabase-queries"
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/supabase-admin"
 import { verifyDeviceWebhookToken } from "@/lib/device-auth"
@@ -67,39 +70,20 @@ async function processUserDailyNotifications(
     // C. Subscription Pre-Charge Radar Alert (due in 1 or 2 days)
     if (type === "subscriptions" || type === "all") {
       try {
-        const { data: expenses } = await supabaseAdmin
-          .from("tracker_expense")
-          .select("merchant, amount, date")
-          .eq("user_id", uId)
-          .order("date", { ascending: false })
-          .limit(100)
+        // The same detection as the Radar page, so a supermarket visited twice is not taken for a subscription
+        const [{ data: expenses }, { data: radar }] = await Promise.all([
+          fetchAllUserExpenses(supabaseAdmin, uId, { select: "id, merchant, amount, date, category_id, is_anomaly" }),
+          supabaseAdmin.from("profiles").select("subscription_radar_preferences").eq("id", uId).maybeSingle(),
+        ])
+        const saved = radar?.subscription_radar_preferences
+        const { subscriptions } = detectRecurringCadence(expenses, undefined, undefined, saved?.dismissed ?? [], saved?.overrides ?? {})
+        const today = Date.parse(new Date().toISOString().slice(0, 10))
 
-        if (expenses && expenses.length > 0) {
-          const merchantMap = new Map<string, { amounts: number[], dates: Date[] }>()
-          expenses.forEach((e: any) => {
-            const name = (e.merchant || "").trim().toUpperCase()
-            if (!name || name === "UNKNOWN MERCHANT" || name.startsWith("COMPRA") || name.startsWith("TRANSFERENCIA")) return
-            const list = merchantMap.get(name) || { amounts: [], dates: [] }
-            list.amounts.push(Math.abs(parseFloat(e.amount || 0)))
-            list.dates.push(new Date(e.date))
-            merchantMap.set(name, list)
-          })
-
-          const now = new Date()
-          for (const [merchant, data] of merchantMap.entries()) {
-            if (data.dates.length < 2) continue
-            const sortedDates = data.dates.sort((a, b) => b.getTime() - a.getTime())
-            const latestDate = sortedDates[0]
-            const diffDays = (now.getTime() - latestDate.getTime()) / (1000 * 60 * 60 * 24)
-
-            // Monthly cadence check (~26 to ~30 days since last charge)
-            if (diffDays >= 26 && diffDays <= 30) {
-              const daysUntilDue = Math.max(1, Math.round(30 - diffDays))
-              const avgAmt = data.amounts.reduce((a, b) => a + b, 0) / data.amounts.length
-              const subRes = await notifySubscriptionDue(supabaseAdmin, uId, merchant, avgAmt, daysUntilDue, currencySymbol)
-              if (subRes) userResults.push({ type: "subscription_radar", merchant, res: subRes })
-            }
-          }
+        for (const sub of subscriptions) {
+          const daysUntilDue = Math.round((Date.parse(sub.nextExpectedDate.slice(0, 10)) - today) / 86_400_000)
+          if (daysUntilDue < 1 || daysUntilDue > 2) continue
+          const subRes = await notifySubscriptionDue(supabaseAdmin, uId, sub.merchant, sub.latestAmount, daysUntilDue, currencySymbol)
+          if (subRes) userResults.push({ type: "subscription_radar", merchant: sub.merchant, res: subRes })
         }
       } catch (subErr) {
         console.error(`[Subscription Radar Scan Error for ${uId}]:`, subErr)
@@ -220,10 +204,12 @@ async function handleDispatch(request: NextRequest) {
       targetProfiles = [profile]
     } else {
       // Scalable query: Fetch users with registered push subscriptions (Server Cron)
-      const { data: activeProfiles, error: fetchErr } = await supabaseAdmin
-        .from("profiles")
-        .select("id, currency, timezone, push_subscriptions")
-        .limit(1000)
+      const [{ data: activeProfiles, error: profilesErr }, { data: devices, error: devicesErr }] = await Promise.all([
+        supabaseAdmin.from("profiles").select("id, currency, timezone, push_subscriptions").limit(1000),
+        supabaseAdmin.from("push_subscriptions").select("user_id"),
+      ])
+      const fetchErr = profilesErr || devicesErr
+      const reachable = new Set((devices || []).map((d: any) => d.user_id))
 
       if (fetchErr) {
         console.error("[Daily Outlook Cron] DB fetch error:", fetchErr)
@@ -232,6 +218,8 @@ async function handleDispatch(request: NextRequest) {
 
       // Filter to users whose local time is currently in the 8:00 AM window
       targetProfiles = ((activeProfiles as any[]) || []).filter((p: any) => {
+        // Nobody to tell: demos and people without notifications would only use up the time
+        if (!reachable.has(p.id) && !(Array.isArray(p.push_subscriptions) && p.push_subscriptions.length > 0)) return false
         const userTz = p.timezone || "UTC"
         if (forceAllTimezones) return true
         return isUserInMorningWindow(userTz)
@@ -280,7 +268,7 @@ async function handleDispatch(request: NextRequest) {
       const currencySymbol = currency === "USD" ? "$" : currency === "GBP" ? "£" : "€"
 
       const telemetry = await getUserCachedTelemetry(supabaseAdmin, targetUserId, { forceFresh: true })
-      const outlook = morningOutlook(telemetry, currencySymbol, userProfile?.timezone || "Europe/Lisbon")
+      const outlook = morningOutlook(telemetry, currencySymbol, userProfile?.timezone || "Europe/Lisbon", new Date(), await voiceFor(supabaseAdmin, targetUserId))
       titleText = outlook.title
       summaryText = outlook.body
     }

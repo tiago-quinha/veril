@@ -61,7 +61,7 @@ export async function proxy(request: NextRequest) {
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
     pathname === "/llms.txt" ||
-    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|apk|txt|json|xml)$/i.test(pathname)
+    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|apk|txt|json|xml|js|css|map|woff2?)$/i.test(pathname)
   ) {
     return NextResponse.next()
   }

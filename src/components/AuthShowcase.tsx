@@ -108,7 +108,7 @@ export function AuthShowcase() {
                   : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
               )}
             >
-              <span>{slide.tabLabel}</span>
+              <span>{tr(slide.tabLabel)}</span>
               {isActive && !isPaused && (
                 <motion.div
                   key={slide.id}
@@ -141,7 +141,7 @@ export function AuthShowcase() {
             <div className="col-span-6 flex flex-col justify-center space-y-4">
               <div className="space-y-2 border-l-2 border-emerald-500 pl-3.5">
                 <span className="text-[10px] text-emerald-500 font-bold uppercase tracking-[0.18em] block font-mono">
-                  {currentSlide.badge}
+                  {tr(currentSlide.badge)}
                 </span>
                 <h3 className="text-lg xl:text-xl font-black tracking-tight text-foreground uppercase font-sans leading-tight">
                   {tr(currentSlide.title)}
@@ -154,7 +154,7 @@ export function AuthShowcase() {
 
               <div className="pt-2 border-t border-border/50 flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground font-mono">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
-                <span>{currentSlide.caption}</span>
+                <span>{tr(currentSlide.caption)}</span>
               </div>
             </div>
 
@@ -164,7 +164,7 @@ export function AuthShowcase() {
                 <div className="relative w-full h-full rounded-[22px] overflow-hidden bg-[#09090b]">
                   <img
                     src={currentSlide.screenshot}
-                    alt={currentSlide.caption}
+                    alt={tr(currentSlide.caption)}
                     className="w-full h-full object-cover object-top"
                   />
                 </div>

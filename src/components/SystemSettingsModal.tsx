@@ -556,7 +556,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
     }
 
     const confirmRestore = window.confirm(
-      `Restore from "${file.name}"?\n\nThis will safely merge transactions, categories, budgets, and portfolio assets into your account with automatic deduplication.`
+      tr("Restore from \"{name}\"? Your transactions, categories, budgets and investments are merged, without duplicates.", { name: file.name })
     )
     if (!confirmRestore) {
       if (fileInputRef.current) fileInputRef.current.value = ""
@@ -1017,7 +1017,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                         <div className="flex items-center justify-between">
                           <Label className="text-xs font-medium text-muted-foreground">{tr("Forecast Sensitivity")}</Label>
                           <span className="text-xs font-mono font-semibold text-emerald-500">
-                            {halfLifeDaysInput} days
+                            {tr("{0} days", { "0": halfLifeDaysInput })}
                           </span>
                         </div>
 
@@ -1081,7 +1081,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                             className="w-full h-9 rounded-lg bg-background/80 border border-border dark:border-white/[0.1] text-center font-mono font-semibold text-xs text-foreground px-2 focus:border-foreground outline-none"
                           />
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground pointer-events-none">
-                            days
+                            {tr("days")}
                           </span>
                         </div>
                         <button

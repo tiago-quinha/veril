@@ -191,7 +191,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
 
   const handleDeleteCategory = async (catId: number | string, catName: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation()
-    if (!confirm(`Delete category "${catName}"?`)) return
+    if (!confirm(tr("Delete the category \"{name}\"?", { name: catName }))) return
 
     const previousCats = [...categories]
     setCategories(prev => prev.filter(c => c.id.toString() !== catId.toString()))
@@ -1242,7 +1242,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
             {/* Pagination Controls */}
             {totalPages > 1 && (
               <div className="flex items-center justify-between border-t border-border p-4 font-mono text-xs bg-card/10 select-none">
-                <span className="text-[10px] text-muted-foreground uppercase">{tr("Showing ")}{paginatedExpenses.length} of {filteredExpenses.length} matches
+                <span className="text-[10px] text-muted-foreground uppercase">{tr("Showing {0} of {1}", { "0": paginatedExpenses.length, "1": filteredExpenses.length })}
                 </span>
                 
                 <div className="flex gap-2">

@@ -768,7 +768,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
                             />
                             <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
                               <Check className="h-3 w-3 shrink-0" />{tr("Also apply to ")}{retroactiveMatches.length}{tr(" past matching")}{" "}
-                              {retroactiveMatches.length === 1 ? "entry" : "entries"}
+                              {retroactiveMatches.length === 1 ? tr("transaction") : tr("transactions")}
                             </span>
                           </label>
                         )}

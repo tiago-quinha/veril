@@ -1861,7 +1861,7 @@ export function VerilAIAssistant() {
                                     </p>
                                   )}
                                   <div className="flex items-center gap-3 text-[9px] font-mono text-muted-foreground/70">
-                                    <span>{sess.messages.length} messages</span>
+                                    <span>{tr("{0} messages", { "0": sess.messages.length })}</span>
                                     <span>•</span>
                                     <span className="flex items-center gap-1">
                                       <Clock className="h-2.5 w-2.5" />{tr("Expires in ")}{daysRemaining}d

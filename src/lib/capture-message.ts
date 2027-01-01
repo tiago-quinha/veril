@@ -1,8 +1,9 @@
-import { t as tr, dec } from "@/lib/i18n"
+import { appVoice, type Voice } from "@/lib/voice"
 /** The line shown right after a payment is captured. */
 export function captureMessage(
   symbol: string,
   info: { safeDaily?: number | null; card?: { name: string; balance: number } | null },
+  { t: tr, dec }: Voice = appVoice(),
 ): string | null {
   if (info.card) return tr("{0}: {1}{2}{3} left.", { "0": info.card.name, "1": info.card.balance < 0 ? "-" : "", "2": symbol, "3": dec(Math.abs(info.card.balance), 2) })
   if (typeof info.safeDaily !== "number") return null
