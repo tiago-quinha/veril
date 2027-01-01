@@ -118,11 +118,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   }
 
   return (
-    <>
-    {wallets && wallets.length > 0 && <CardSwitcher cards={wallets} activeId={card?.id ?? null} />}
     <DashboardView
       key={card?.id ?? "main"}
       cardId={card?.id}
+      accountSwitcher={wallets && wallets.length > 0 ? <CardSwitcher cards={wallets} activeId={card?.id ?? null} /> : null}
       spendLimitOverride={cardSpendLimit}
       allExpenses={shown}
       expenses={shown}
@@ -135,6 +134,5 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       targetMonthlyIncome={parseFloat(profile?.target_monthly_income) || 2500}
       targetMonthlySpend={parseFloat(profile?.target_monthly_spend) || 1500}
     />
-    </>
   )
 }

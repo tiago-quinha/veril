@@ -123,6 +123,7 @@ interface DashboardViewProps {
   /** Set when showing one separate card instead of the main account. */
   cardId?: string
   spendLimitOverride?: number
+  accountSwitcher?: React.ReactNode
   cycles?: any[]
   currentCycleId: string
   injectedStartBalance?: number
@@ -143,6 +144,7 @@ export function DashboardView({
   balances = [], 
   cardId,
   spendLimitOverride,
+  accountSwitcher,
   cycles = [], 
   currentCycleId, 
   injectedStartBalance: initialStartBalance = 0, 
@@ -1559,7 +1561,8 @@ export function DashboardView({
       >
         {/* 1. Header — subtle cycle day progress integrated directly into the eyebrow */}
         <header className="flex items-center justify-between gap-4 pb-3 md:pb-4 relative border-b border-border">
-          <div className="space-y-1.5 min-w-0">
+          <div className="space-y-1.5 min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-[9px] md:text-[10px] font-mono font-bold tracking-[0.18em] uppercase text-muted-foreground flex-wrap">
               {viewMode === 'all-time' ? <Globe className="h-3.5 w-3.5 shrink-0" /> : <Home className="h-3.5 w-3.5 shrink-0" />}
               <span>
@@ -1569,6 +1572,8 @@ export function DashboardView({
                     ? `Day ${Math.min(totalDaysInCycle, Math.max(1, daysElapsed))}/${totalDaysInCycle} · ${cycleBriefing.daysRemaining}d Left`
                     : 'Closed Paycheck Cycle'}
               </span>
+            </div>
+            {accountSwitcher}
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">
               {viewMode === 'all-time'

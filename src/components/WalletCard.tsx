@@ -75,7 +75,7 @@ export function WalletCard({ name, last4, styleKey, balance, symbol, since, flip
             <Chip />
             <div className="flex items-end justify-between gap-3">
               <span className="text-[26px] leading-none font-mono font-bold tracking-tighter">{money}</span>
-              <span className="text-[12px] font-mono tracking-[0.18em] opacity-75">•••• {last4 || "••••"}</span>
+              <span className="text-[12px] font-mono tracking-[0.18em] opacity-75">•••• {last4}</span>
             </div>
           </div>
         </div>

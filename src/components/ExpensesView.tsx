@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck, Camera, Square, Wand2, ScanText, Mic } from "lucide-react"
+import { Plus, Trash2, Search, Upload, FileText, Check, Loader2, Landmark, Edit2, X, ChevronDown, SlidersHorizontal, Filter, AlertTriangle, Flame, RotateCcw, List, Info, CheckCircle2, Activity, Cpu, ShieldCheck, Camera, Square, Wand2, ScanText, Mic } from "lucide-react"
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder"
 import { cn } from "@/lib/utils"
 import { AuditTracePanel } from "@/components/AuditTracePanel"
@@ -36,6 +36,7 @@ import { MerchantTile } from "@/components/ui/merchant-tile"
 import { TactileAmountKeypad } from "@/components/ui/tactile-keypad"
 import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 import { SwipeableLedgerCard } from "@/components/ui/swipeable-ledger-card"
+import { cardStyle } from "@/components/WalletCard"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
@@ -1765,7 +1766,28 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     merchant: string
     date: string
     category_id: number | null
+    wallet_id?: string | null
+    wallet_name?: string
   }) => {
+    // Today's entry keeps the time: a bare date means midnight, which falls before
+    // a card or balance set earlier today and would not count against it.
+    const now = new Date().toISOString()
+    if (entry.date === now.split("T")[0]) entry = { ...entry, date: now }
+    // Cards have their own list, so this one does not show in the main ledger
+    if (entry.wallet_id) {
+      const { error } = await supabase.from("tracker_expense").insert({
+        amount: entry.amount.toString(),
+        merchant: entry.merchant,
+        date: entry.date,
+        source: "Manual UI Ingest",
+        raw_text: `Manual Entry: ${entry.merchant} [${entry.date.split("T")[0]}]`,
+        category_id: entry.category_id,
+        wallet_id: entry.wallet_id,
+      })
+      if (error) toast.error(`Manual insert failure: ${error.message}`)
+      else toast.success(`Added to ${entry.wallet_name}.`)
+      return
+    }
     const tempId = `temp-${Date.now()}`
     
     const newTx: Expense = {
@@ -1774,7 +1796,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       merchant: entry.merchant,
       date: entry.date,
       source: "Manual UI Ingest",
-      raw_text: `Manual Entry: ${entry.merchant} [${entry.date}]`,
+      raw_text: `Manual Entry: ${entry.merchant} [${entry.date.split("T")[0]}]`,
       category_id: entry.category_id
     }
 
@@ -1790,7 +1812,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
           merchant: entry.merchant,
           date: entry.date,
           source: "Manual UI Ingest",
-          raw_text: `Manual Entry: ${entry.merchant} [${entry.date}]`,
+          raw_text: `Manual Entry: ${entry.merchant} [${entry.date.split("T")[0]}]`,
           category_id: entry.category_id
         })
         .select()
@@ -2433,7 +2455,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               onClick={() => handleToggleAnomaly(expense.id, expense.is_anomaly)}
                               title={expense.is_anomaly ? "Flagged as anomaly (excluded from burn rate)" : "Flag as anomaly"}
                             >
-                              <AlertTriangle className="h-4 w-4" />
+                              <Flame className="h-4 w-4" />
                             </Button>
                             <Button 
                               variant="ghost" 
@@ -2644,7 +2666,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                   title={expense.is_anomaly ? "Flagged as anomaly" : "Flag as anomaly"}
                                   aria-label="Toggle one-off anomaly"
                                 >
-                                  <AlertTriangle className="h-3.5 w-3.5" />
+                                  <Flame className="h-3.5 w-3.5" />
                                 </button>
                               )}
                               <button
@@ -3550,6 +3572,8 @@ interface AddTransactionDrawerProps {
     merchant: string
     date: string
     category_id: number | null
+    wallet_id?: string | null
+    wallet_name?: string
   }) => Promise<void>
   categories: Category[]
   currencySymbol: string
@@ -3568,6 +3592,15 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
   const [manualDate, setManualDate] = useState(new Date().toISOString().split("T")[0])
   const [isIncome, setIsIncome] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [wallets, setWallets] = useState<{ id: string; name: string; style: string }[]>([])
+  const [walletId, setWalletId] = useState("")
+
+  useEffect(() => {
+    if (!isOpen) return
+    setWalletId("")
+    supabase.from("wallets").select("id, name, style").order("created_at").then(({ data }) => setWallets(data || []))
+  }, [isOpen])
+
   const sheetDragControls = useDragControls()
   const sheetDragY = useMotionValue(0)
   const sheetBackdropOpacity = useTransform(sheetDragY, [0, 320], [1, 0])
@@ -3615,6 +3648,8 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
       merchant: manualMerchant.toUpperCase().trim(),
       date: manualDate,
       category_id: catId,
+      wallet_id: walletId || null,
+      wallet_name: wallets.find((w) => w.id === walletId)?.name,
     })
     setIsSaving(false)
   }
@@ -3695,6 +3730,24 @@ const AddTransactionDrawer = memo(function AddTransactionDrawer({
             </div>
 
             <form onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-3.5 font-mono text-xs overscroll-contain">
+              {wallets.length > 0 && (
+                <div role="radiogroup" aria-label="Card" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+                  {[{ id: "", name: "Main", style: "graphite" }, ...wallets].map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={walletId === w.id}
+                      onClick={() => setWalletId(w.id)}
+                      className={cn("shrink-0 flex items-center gap-2 h-9 px-3 rounded-[10px] font-sans text-xs font-semibold cursor-pointer", walletId === w.id ? "surface-elevated text-foreground ring-1 ring-foreground/50" : "surface-instrument text-muted-foreground")}
+                    >
+                      <span className="h-3.5 w-[22px] rounded-[4px]" style={{ background: cardStyle(w.style).face }} />
+                      {w.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {/* Animated Sliding Spring Pill Transaction Type Selector */}
               <div className="relative grid grid-cols-2 gap-1 surface-well border border-border dark:border-white/[0.08] rounded-[10px] p-1 font-sans text-xs">
                 {[

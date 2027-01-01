@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { CreditCard, Plus, X } from "lucide-react"
+import { Flame, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { supabase } from "@/lib/supabase"
 import { useSystem } from "@/lib/SystemContext"
+import { MerchantTile } from "@/components/ui/merchant-tile"
+import { enrichMerchant, formatSourceLabel } from "@/lib/merchant-enrichment"
 import { PrivacyValue } from "@/components/ui/privacy-value"
 import { CARD_STYLES, WalletCard, cardStyle } from "@/components/WalletCard"
 import { Input } from "@/components/ui/input"
@@ -16,7 +18,7 @@ import { cn } from "@/lib/utils"
 const MAIN = "main"
 const EASE = [0.22, 1, 0.36, 1] as const
 
-interface Tx { id: number; amount: number; merchant: string | null; date: string; wallet_id: string | null; source_app: string | null }
+interface Tx { id: number; amount: number; merchant: string | null; date: string; wallet_id: string | null; source_app: string | null; source: string | null; is_anomaly: boolean | null }
 
 export function CardsView() {
   const { user, currencySymbol } = useSystem()
@@ -29,14 +31,13 @@ export function CardsView() {
   const [loaded, setLoaded] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [form, setForm] = useState({ name: "", balance: "", last4: "", style: "ember" })
-  const [expense, setExpense] = useState({ merchant: "", amount: "" })
 
   const load = useCallback(async () => {
     if (!user) return
     const [w, r, t, b] = await Promise.all([
       supabase.from("wallets").select("*").eq("user_id", user.id).order("created_at"),
       supabase.from("wallet_routes").select("source_app").eq("user_id", user.id),
-      supabase.from("tracker_expense").select("id, amount, merchant, date, wallet_id, source_app")
+      supabase.from("tracker_expense").select("id, amount, merchant, date, wallet_id, source_app, source, is_anomaly")
         .eq("user_id", user.id).order("date", { ascending: false }).limit(1000),
       supabase.from("account_balance").select("amount, date").eq("user_id", user.id),
     ])
@@ -84,23 +85,6 @@ export function CardsView() {
     await load()
   }
 
-  const addExpense = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const amount = parseFloat(expense.amount.replace(",", "."))
-    if (!user || !amount || !expense.merchant.trim()) return
-    const { error } = await supabase.from("tracker_expense").insert({
-      user_id: user.id,
-      merchant: expense.merchant.trim(),
-      amount: -Math.abs(amount),
-      date: new Date().toISOString(),
-      wallet_id: active.id === MAIN ? null : active.id,
-      source: "manual",
-    })
-    if (error) return toast.error("Could not add the expense.")
-    setExpense({ merchant: "", amount: "" })
-    await load()
-  }
-
   const removeCard = async () => {
     if (active.id === MAIN || !confirm(`Remove "${active.name}"? Its transactions move back to Main.`)) return
     const { error } = await supabase.from("wallets").delete().eq("id", active.id)
@@ -110,13 +94,11 @@ export function CardsView() {
   }
 
   return (
-    <div className="space-y-6 md:space-y-8 max-w-xl mx-auto w-full p-3.5 md:p-6 pb-36 md:pb-8">
-      <header className="space-y-2">
-        <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
-          <CreditCard className="h-3.5 w-3.5" /> Separate accounts
-        </div>
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none font-sans">Cards</h1>
+    <div className="mx-auto max-w-[1500px] w-full p-3.5 md:p-6 pb-36 md:pb-8">
+      <header className="border-b border-foreground/10 pb-3.5 md:pb-5">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none">Cards</h1>
       </header>
+      <div className="mx-auto max-w-xl w-full space-y-4 md:space-y-6 pt-4 md:pt-6">
 
       {/* Which card is this banking app? Asked once per app. */}
       <AnimatePresence>
@@ -150,14 +132,14 @@ export function CardsView() {
       </AnimatePresence>
 
       {/* Carousel: the active card in front, the others stepped back */}
-      <div className="relative h-[250px] -mx-3.5 md:-mx-6 overflow-hidden" style={{ perspective: 1400 }}>
+      <div className="relative h-[clamp(200px,62vw,250px)] -mx-3.5 md:-mx-6 overflow-hidden" style={{ perspective: 1400 }}>
         {loaded && cards.map((c, i) => {
           const offset = i - Math.min(index, cards.length - 1)
           return (
             // Outer layer places the card, inner layer takes the drag: both need "x"
             <motion.div
               key={c.id}
-              className="absolute inset-x-0 top-4 mx-auto w-[78%] max-w-[340px]"
+              className="absolute inset-x-0 top-1 mx-auto w-[78%] max-w-[340px]"
               style={{ zIndex: 20 - Math.abs(offset) }}
               initial={{ opacity: 0, rotateY: -360, scale: 0.55, y: 40 }}
               animate={{
@@ -210,24 +192,28 @@ export function CardsView() {
         </button>
       </div>
 
-      <form onSubmit={addExpense} className="flex gap-2">
-        <Input aria-label="Where" placeholder={`Spent on ${active.name}…`} value={expense.merchant} onChange={(e) => setExpense({ ...expense, merchant: e.target.value })} className="flex-1 h-10 rounded-[10px] surface-instrument" />
-        <Input aria-label="Amount" inputMode="decimal" placeholder="0.00" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} className="w-24 h-10 rounded-[10px] surface-instrument font-mono" />
-        <button type="submit" className="h-10 px-4 rounded-[7px] bg-foreground text-background text-[10px] font-mono font-bold uppercase tracking-wider cursor-pointer">Add</button>
-      </form>
-
       <section className="space-y-2">
         <h2 className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">Latest 10</h2>
-        <ul className="rounded-[10px] surface-instrument divide-y divide-border/40 overflow-hidden">
+        <ul className="space-y-2">
           {activeTxs.map((t) => (
-            <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold truncate">{t.merchant || "No name"}</p>
-                <p className="text-[10px] font-mono text-muted-foreground">{new Date(t.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</p>
+            <li key={t.id} className="p-3.5 rounded-[10px] surface-instrument flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <MerchantTile merchant={t.merchant || ""} size="sm" />
+                <div className="min-w-0">
+                  <p className="font-sans text-[13px] font-medium truncate">{t.merchant ? enrichMerchant(t.merchant).displayName : "No name"}</p>
+                  <p className="text-[10px] text-muted-foreground font-mono flex items-center gap-1.5 mt-0.5">
+                    <span>{new Date(t.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</span>
+                    <span className="opacity-35">·</span>
+                    <span className="text-[9px] truncate">{formatSourceLabel(t.source)}</span>
+                  </p>
+                </div>
               </div>
-              <span className={cn("font-mono text-xs font-bold shrink-0", t.amount > 0 && "text-emerald-500")}>
-                <PrivacyValue>{t.amount < 0 ? "-" : "+"}{currencySymbol}{Math.abs(t.amount).toFixed(2)}</PrivacyValue>
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                {t.is_anomaly && <Flame className="h-3.5 w-3.5 text-amber-400" aria-label="One-off" />}
+                <span className={cn("font-mono text-xs font-bold tracking-tight", t.amount > 0 && "text-emerald-500")}>
+                  <PrivacyValue>{t.amount < 0 ? "-" : "+"}{currencySymbol}{Math.abs(t.amount).toFixed(2)}</PrivacyValue>
+                </span>
+              </div>
             </li>
           ))}
           {loaded && activeTxs.length === 0 && <li className="py-6 text-center text-xs text-muted-foreground">Nothing on this card yet.</li>}
@@ -237,6 +223,8 @@ export function CardsView() {
       {active.id !== MAIN && (
         <button onClick={removeCard} className="text-[10px] font-mono uppercase text-muted-foreground hover:text-destructive cursor-pointer">Remove this card</button>
       )}
+
+      </div>
 
       <AnimatePresence>
         {isCreating && (

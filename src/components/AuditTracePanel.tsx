@@ -14,6 +14,7 @@ import {
   Check,
   ChevronDown,
   AlertTriangle,
+  Flame,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -269,7 +270,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
           if (delInErr) throw delInErr
         }
 
-        toast.success(`Offset applied — net expense now -${currencySymbol}${netAfterOffset.toFixed(2)}`)
+        toast.success(`Done. This expense now counts -${currencySymbol}${netAfterOffset.toFixed(2)}`)
         setIsOffsetOpen(false)
       }
 
@@ -442,7 +443,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                   </div>
                 </CollapsibleSection>
 
-                {/* Primary Outflow Tools: Split Expense & Offset Payback */}
+                {/* Primary Outflow Tools: Split Expense & Paid back */}
                 {isOutflow && (
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
@@ -478,7 +479,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                     >
                       <Receipt className="h-3.5 w-3.5" />
                       <span>
-                        Offset Payback
+                        Paid back
                         {candidateReimbursements.length > 0 ? ` (${candidateReimbursements.length})` : ""}
                       </span>
                     </button>
@@ -599,10 +600,10 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                   <div className="mt-3 p-4 rounded-xl surface-instrument border border-emerald-500/30 space-y-3 text-xs">
                     <div>
                       <span className="font-semibold text-emerald-400 flex items-center gap-1.5">
-                        <Receipt className="h-3.5 w-3.5" /> Offset Payback
+                        <Receipt className="h-3.5 w-3.5" /> Paid back
                       </span>
                       <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                        Subtract a payback (e.g. MB WAY or Revolut) so your true net spend stays accurate.
+                        Someone sent you their share (MB WAY, Revolut)? Take it off this expense.
                       </p>
                     </div>
 
@@ -686,7 +687,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                       onClick={handleApplyOffset}
                       className="w-full h-10 rounded-lg bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-semibold cursor-pointer"
                     >
-                      {isMutating ? "Applying..." : "Confirm Payback Offset"}
+                      {isMutating ? "Applying..." : "Confirm"}
                     </Button>
                   </div>
                 </CollapsibleSection>
@@ -750,10 +751,10 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                             : "bg-foreground/[0.04] dark:bg-white/[0.04] border-border dark:border-white/[0.08] text-muted-foreground"
                         )}
                       >
-                        <AlertTriangle className="h-4 w-4" />
+                        <Flame className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-foreground">One-off Anomaly</p>
+                        <p className="text-xs font-semibold text-foreground">One-off</p>
                         <p className="text-[11px] text-muted-foreground leading-snug">
                           {isAnomaly
                             ? "Excluded from daily burn forecast"
