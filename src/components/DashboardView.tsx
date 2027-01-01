@@ -35,6 +35,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { MerchantTile } from "@/components/ui/merchant-tile"
 import { ImpulseSimulatorStrip } from "@/components/dashboard/ImpulseSimulatorStrip"
 import { buildCycleBriefing } from "@/lib/briefing-engine"
+import { mainBalance } from "@/lib/wallets"
 import { enrichMerchant, formatDayGroupLabel } from "@/lib/merchant-enrichment"
 
 interface CurvePoint {
@@ -1212,7 +1213,8 @@ export function DashboardView({
       projectedSurplus: projectedTotalIn - projectedTotalOut,
       estimatedFinalBalance,
       effectiveTargetSpend,
-      availableBalance: balances.length > 0 ? cycleEndBalance : undefined,
+      // What is on record today. The cycle-start balance is zero for anyone who joined mid-cycle.
+      availableBalance: balances.length > 0 ? mainBalance(balances, dataset) : undefined,
       upcomingBills: normalizedUpcomingBills,
       topCategoryName: spendingByCategory[0]?.name,
       currencySymbol,
@@ -1223,7 +1225,7 @@ export function DashboardView({
   }, [
     expenses, totalOut, totalIn, cleanTotalOut, daysElapsed, totalDaysInCycle,
     velocity, projectedTotalIn, projectedTotalOut, estimatedFinalBalance,
-    effectiveTargetSpend, normalizedUpcomingBills, spendingByCategory, balances, cycleEndBalance,
+    effectiveTargetSpend, normalizedUpcomingBills, spendingByCategory, balances, dataset,
     currencySymbol, isCurrentCycle, startDate, today
   ])
 

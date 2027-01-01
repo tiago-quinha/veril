@@ -29,3 +29,10 @@ describe("wallets", () => {
     expect(appLabel("com.example.mybank")).toBe("mybank")
   })
 })
+
+describe("balance of a new account", () => {
+  // Regression: the balance is entered today, after the cycle already started.
+  it("is the entered balance, not zero", () => {
+    expect(mainBalance([{ amount: 900, date: "2027-01-20" }], [{ amount: -15, date: "2027-01-05T10:00:00Z" }])).toBe(900)
+  })
+})
