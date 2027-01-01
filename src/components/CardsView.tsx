@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { Flame, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { supabase } from "@/lib/supabase"
+import { EditTransactionSheet } from "@/components/EditSheets"
 import { useSystem } from "@/lib/SystemContext"
 import { MerchantTile } from "@/components/ui/merchant-tile"
 import { enrichMerchant, formatSourceLabel } from "@/lib/merchant-enrichment"
@@ -30,6 +31,7 @@ export function CardsView() {
   const [flippedId, setFlippedId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
+  const [editing, setEditing] = useState<Tx | null>(null)
   const [form, setForm] = useState({ name: "", balance: "", last4: "", style: "ember" })
 
   const load = useCallback(async () => {
@@ -196,7 +198,7 @@ export function CardsView() {
         <h2 className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">Latest 10</h2>
         <ul className="space-y-2">
           {activeTxs.map((t) => (
-            <li key={t.id} className="p-3.5 rounded-[10px] surface-instrument flex items-center justify-between gap-3">
+            <li key={t.id} role="button" tabIndex={0} onClick={() => setEditing(t)} onKeyDown={(e) => e.key === "Enter" && setEditing(t)} className="p-3.5 rounded-[10px] surface-instrument flex items-center justify-between gap-3 cursor-pointer">
               <div className="flex items-center gap-2.5 min-w-0">
                 <MerchantTile merchant={t.merchant || ""} size="sm" />
                 <div className="min-w-0">
@@ -225,6 +227,8 @@ export function CardsView() {
       )}
 
       </div>
+
+      {editing && <EditTransactionSheet tx={editing} onClose={() => setEditing(null)} onSaved={load} />}
 
       <AnimatePresence>
         {isCreating && (

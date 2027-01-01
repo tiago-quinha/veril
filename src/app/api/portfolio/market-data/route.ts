@@ -7,6 +7,7 @@ import { convertCurrency } from "@/lib/forex";
 import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
 import { notifyAssetSurge, notifyPortfolioNewsCatalyst } from "@/lib/server-notifications";
 import { fetchAndFilterAssetCatalyst } from "@/lib/market-news";
+import { isDemoUser } from "@/lib/demo";
 
 // In-memory server cache (15-minute TTL per symbol/id)
 interface CachedPrice {
@@ -290,7 +291,8 @@ export async function POST(req: Request) {
         notifyAssetSurge(adminDb, user.id, sym, data.change24h, data.price, data.currency, holdingValuation).catch(console.error);
 
         // Check for genuine AI-verified breaking market catalysts in real time (within 75 mins)
-        fetchAndFilterAssetCatalyst(sym, existingAsset?.asset_name, 75).then((catalyst) => {
+        // Demo visitors never reach a paid model
+        if (!isDemoUser(user)) fetchAndFilterAssetCatalyst(sym, existingAsset?.asset_name, 75).then((catalyst) => {
           if (catalyst && catalyst.headline) {
             notifyPortfolioNewsCatalyst(
               adminDb, 

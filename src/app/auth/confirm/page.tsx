@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect } from "react"
+import React, { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -9,13 +9,23 @@ import { GlowingBadge } from "@/components/unlumen-ui/glowing-badge"
 import { MagneticButton } from "@/components/unlumen-ui/magnetic-button"
 import Link from "next/link"
 import { toast } from "sonner"
+import { NewPasswordForm } from "@/components/NewPasswordForm"
+import { readRecoveryLink, type RecoveryLink } from "@/lib/recovery"
 
 export default function AuthConfirmPage() {
   const router = useRouter()
 
+  // The link is only readable in the browser
+  const [link, setLink] = useState<RecoveryLink | null>(null)
+
   useEffect(() => {
-    toast.success("Welcome to Veril")
+    const read = readRecoveryLink(window.location.search, window.location.hash)
+    setLink(read)
+    if (read.kind === "confirmed") toast.success("Welcome to Veril")
   }, [])
+
+  if (!link) return <div className="min-h-screen bg-background" />
+  if (link.kind === "reset") return <NewPasswordForm link={link} />
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-background relative overflow-hidden">

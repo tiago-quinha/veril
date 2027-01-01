@@ -1335,6 +1335,7 @@ export function CategoriesView({ expenses, categories: initialCategories, cycles
         route="/categories"
         onCycleChange={handleCycleSelect}
       />
+      <AuditTracePanel expenses={expenses} categories={categories} />
     </SwipeCycleWrapper>
   )
 }

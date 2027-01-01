@@ -3,6 +3,8 @@
 import React, { useState, useMemo, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { supabase } from "@/lib/supabase"
+import { AuditTracePanel } from "@/components/AuditTracePanel"
+import { SetBalanceSheet } from "@/components/EditSheets"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
@@ -440,6 +442,7 @@ export function DashboardView({
   const [showGraphLock, setShowGraphLock] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [isSettingBalance, setIsSettingBalance] = useState(false)
 
   const [manualCategory, setManualCategory] = useState<string>("global")
   const [manualPercent, setManualPercent] = useState<string>("")
@@ -1754,6 +1757,11 @@ export function DashboardView({
                 <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
                   {viewMode === 'all-time' ? "Current Position" : "Liquidity Position"}
                 </span>
+                {!cardId && isCurrentCycle && (
+                  <button type="button" onClick={() => setIsSettingBalance(true)} className="mr-auto text-[9px] font-mono uppercase text-muted-foreground underline decoration-dotted hover:text-foreground cursor-pointer">
+                    Correct
+                  </button>
+                )}
                 <span className="text-[9px] font-mono text-muted-foreground/70 uppercase">
                   {viewMode === 'all-time' ? `${dataset.length} Transactions` : `${expenses.length} ${expenses.length === 1 ? "Entry" : "Entries"} · ${cycleBriefing.cleanDaysCount} Clean ${cycleBriefing.cleanDaysCount === 1 ? "Day" : "Days"}`}
                 </span>
@@ -2152,6 +2160,8 @@ export function DashboardView({
         onCycleChange={handleCycleSelect}
         visible={viewMode !== 'all-time'}
       />
+      <AuditTracePanel expenses={dataset} categories={categories} />
+      {isSettingBalance && <SetBalanceSheet txs={dataset} onClose={() => setIsSettingBalance(false)} onSaved={() => router.refresh()} />}
     </SwipeCycleWrapper>
   )
 }

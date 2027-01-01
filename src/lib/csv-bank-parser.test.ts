@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { disambiguateSignBySemantics, parseMultiLineStatement, parseUniversalCsv } from "./csv-bank-parser"
+import { decodeStatement, disambiguateSignBySemantics, parseFlexibleAmount, parseMultiLineStatement, parseUniversalCsv, reconcileParsedTransactions, STATEMENT_LINE } from "./csv-bank-parser"
 
 function parse(...lines: string[]) {
   const result = parseUniversalCsv(lines.join("\n"))
@@ -114,5 +114,42 @@ describe("disambiguateSignBySemantics", () => {
     ["ACME", 20, -20],
   ])("reads %s", (text, raw, expected) => {
     expect(disambiguateSignBySemantics(text, raw)).toBe(expected)
+  })
+})
+
+describe("statement import mistakes found in the audit", () => {
+  it("does not read a Designação column as a debit/credit flag", () => {
+    const r = parse("Data;Designação;Montante", "01/01/2027;CONTINENTE;-23,40", "02/01/2027;DELOITTE;2.100,00")
+    expect(amounts(r)).toEqual([-23.4, 2100])
+    expect(r.transactions[0].merchant).toBe("CONTINENTE")
+  })
+
+  it("never lets the running balance flip a sign the bank wrote", () => {
+    const r = parse("Data;Descrição;Montante;Saldo", "05/01/2027;CAFE;-10,00;90,00", "05/01/2027;PADARIA;-5,00;100,00")
+    expect(amounts(r)).toEqual([-10, -5])
+  })
+
+  it("keeps the sign the AI gave when nothing says it is money out", () => {
+    expect(disambiguateSignBySemantics("DELOITTE CONSULTING 2100", 2100, "keep")).toBe(2100)
+    expect(disambiguateSignBySemantics("Compra PINGO DOCE", 20, "keep")).toBe(-20)
+  })
+
+  it("trusts signs it is told are explicit, even when all are money in", () => {
+    const txs = [{ id: "1", date: "2027-01-01", merchant: "DELOITTE", raw_text: "DELOITTE", amount: 2100, isIncome: true, category_id: null, checked: true }]
+    expect(reconcileParsedTransactions(txs as any, 0, true).transactions[0].amount).toBe(2100)
+  })
+
+  it("reads pasted amounts with a dot decimal or a space between thousands", () => {
+    const amountIn = (line: string) => parseFlexibleAmount(line.match(STATEMENT_LINE)![3])
+    expect(amountIn("05-01-2027 UBER TRIP 12.50")).toBe(12.5)
+    expect(amountIn("05/01/2027 RENDA CASA -1 234,56")).toBe(-1234.56)
+    expect(amountIn("05-01-2027 PINGO DOCE 1.234,56 EUR")).toBe(1234.56)
+    expect(amountIn("05-01 05-01 COMPRA 1234 CONTINENTE 23,40 1 500,00")).toBe(23.4)
+  })
+
+  it("reads bank files saved in the old Windows encoding", () => {
+    const latin1 = new Uint8Array([68, 233, 98, 105, 116, 111])
+    expect(decodeStatement(latin1)).toBe("Débito")
+    expect(decodeStatement(new TextEncoder().encode("Débito"))).toBe("Débito")
   })
 })

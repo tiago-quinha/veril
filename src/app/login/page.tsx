@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { supabase } from "@/lib/supabase"
+import { createClient } from "@supabase/supabase-js"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -410,7 +411,11 @@ export default function LoginPage() {
                               return
                             }
                             try {
-                              const { error } = await supabase.auth.resetPasswordForEmail(loginEmail, {
+                              // Implicit flow: the link then works in any browser, not only the one that asked (the APK asks, Chrome opens it)
+                              const mailer = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+                                auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+                              })
+                              const { error } = await mailer.auth.resetPasswordForEmail(loginEmail, {
                                 redirectTo: `${window.location.origin}/auth/confirm?type=recovery`
                               })
                               if (error) throw error

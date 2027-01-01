@@ -407,6 +407,8 @@ export async function evaluateNotificationLayers(
     isProUser?: boolean
     aiProvider?: string
     customApiKey?: string
+    /** Asked only when the AI layer is about to run. */
+    mayUseAi?: () => Promise<boolean>
     userExclusionKeywords?: string[]
   } = {}
 ): Promise<FilterResult> {
@@ -562,12 +564,12 @@ export async function evaluateNotificationLayers(
   // -------------------------------------------------------------------------
   // LAYER 4: REAL-TIME AI SEMANTIC DISAMBIGUATION (FOR PRO / COMPLEX ALERTS)
   // -------------------------------------------------------------------------
-  if (options.isProUser && combinedRaw.length >= 10) {
+  if (options.isProUser && combinedRaw.length >= 10 && (!options.mayUseAi || await options.mayUseAi())) {
     try {
       const aiPrompt = `
 You are the universal multi-lingual financial notification filter for Veril.
 Analyze this notification from an app / bank (${incomingApp || "mobile device"}):
-"${combinedRaw}"
+"${combinedRaw.slice(0, 600)}"
 
 CRITICAL CLASSIFICATION RULE:
 1. Determine if this represents an ACTUAL EXECUTED financial transaction in fiat money (payment, card purchase, debit, incoming transfer, deposit, or paycheck).

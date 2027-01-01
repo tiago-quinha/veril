@@ -135,7 +135,7 @@ CRITICAL PARSING RULES:
         // AND the raw text carries explicit outflow semantics (never blindly invert valid inflows).
         const combinedText = `${t.merchant || ""} ${t.raw_text || ""}`;
         if (amt > 0 && !/(?:^|[\s(])\+\s*[€$£]?\s*\d/.test(combinedText)) {
-          const semAmt = disambiguateSignBySemantics(combinedText, amt);
+          const semAmt = disambiguateSignBySemantics(combinedText, amt, "keep");
           if (semAmt < 0) amt = semAmt;
         }
 
@@ -152,7 +152,7 @@ CRITICAL PARSING RULES:
         };
       });
 
-      const reconciled = reconcileParsedTransactions(rawTxList, rawParsedData.startBalance || 0);
+      const reconciled = reconcileParsedTransactions(rawTxList, rawParsedData.startBalance || 0, true);
 
       const parsedData = {
         ...rawParsedData,

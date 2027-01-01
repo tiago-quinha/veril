@@ -1,4 +1,5 @@
 import { getAdminClient } from "@/lib/supabase-admin"
+import { mayClassifyNotification } from "@/lib/server-auth"
 import { hasActivePro } from "@/lib/pro-access"
 import { verifyDeviceWebhookToken } from "@/lib/device-auth"
 import { createClient as createServerClient } from "@/lib/supabase-server"
@@ -272,7 +273,8 @@ export async function POST(request: Request) {
       {
         isProUser: isPro,
         aiProvider: userProfile.ai_provider,
-        customApiKey: userProfile.custom_api_key
+        customApiKey: userProfile.custom_api_key,
+        mayUseAi: () => mayClassifyNotification(userId)
       }
     )
 

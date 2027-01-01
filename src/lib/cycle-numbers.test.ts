@@ -62,6 +62,16 @@ describe("computeCycleNumbers", () => {
     expect([n.daysElapsed, n.totalDaysInCycle]).toEqual([11, 31])
   })
 
+  it("lets a later balance correction win over an old snapshot", () => {
+    const n = computeCycleNumbers({
+      ...base,
+      allExpenses: [tx("2027-01-02T12:00:00Z", -100)],
+      balances: [{ amount: 9999, date: "2026-12-14" }, { amount: 500, date: "2027-01-08" }],
+    })
+    expect(n.cycleEndBalance).toBe(500)
+    expect(n.currentBalance).toBe(500)
+  })
+
   it("sums what was spent per category", () => {
     const n = computeCycleNumbers({ ...base, allExpenses: [tx("2027-01-02T12:00:00Z", -50), tx("2027-01-03T12:00:00Z", -20, "CINEMA", { category_id: 2 })] })
     expect(n.spendingByCategory.map((c) => [c.name, c.value])).toEqual([["Food", 50], ["Fun", 20]])

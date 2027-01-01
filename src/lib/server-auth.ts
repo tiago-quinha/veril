@@ -2,6 +2,7 @@ import { createClient as createServerCookieClient } from "./supabase-server";
 import { getAdminClient } from "./supabase-admin";
 import { hasProAccess } from "./pro-access";
 import { monthKey, usageThisMonth } from "./ai-quota";
+import { allowDaily, ownKeyCovers } from "./ai-access";
 import { DEMO_BLOCKED_MESSAGE, isDemoUser } from "./demo";
 
 export async function isUserPro(req?: Request): Promise<boolean> {
@@ -40,7 +41,7 @@ export async function isUserPro(req?: Request): Promise<boolean> {
   }
 }
 
-export async function verifyAndConsumeQuota(req?: Request): Promise<{ 
+export async function verifyAndConsumeQuota(req?: Request, opts: { ownKeyProviders?: string[] } = {}): Promise<{ 
   allowed: boolean; 
   isPro: boolean; 
   reason?: string;
@@ -101,7 +102,7 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
     const aiProvider = (profile?.ai_provider || "").trim();
 
     // 3. Bypass quotas if using a personal key (unmetered by host)
-    if (customKey) {
+    if (ownKeyCovers(customKey, aiProvider, opts.ownKeyProviders)) {
       return { 
         allowed: true, 
         isPro: true, 
@@ -148,4 +149,14 @@ export async function verifyAndConsumeQuota(req?: Request): Promise<{
     console.error("Error verifying AI quota consumption:", error);
     return { allowed: false, isPro: false, reason: "Quota verification server error." };
   }
+}
+
+/**
+ * Bank notifications are classified by AI without anyone asking, so they do not eat the
+ * monthly quota. Demo accounts never reach a paid model, and each person has a daily cap.
+ */
+export async function mayClassifyNotification(userId: string): Promise<boolean> {
+  const { data } = await getAdminClient().auth.admin.getUserById(userId);
+  if (!data?.user || isDemoUser(data.user)) return false;
+  return allowDaily(`notification:${userId}`, 60);
 }

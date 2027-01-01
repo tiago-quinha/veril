@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react"
 import { createPortal } from "react-dom"
 import { useSystem } from "@/lib/SystemContext"
+import { EditTransactionSheet } from "@/components/EditSheets"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   X,
@@ -46,7 +47,9 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
     refreshData,
     currencySymbol,
     user,
+    isPro,
   } = useSystem()
+  const [isEditing, setIsEditing] = useState(false)
 
   const [isRecategorizeOpen, setIsRecategorizeOpen] = useState(false)
   const [isSplitOpen, setIsSplitOpen] = useState(false)
@@ -62,7 +65,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
     setMounted(true)
   }, [])
 
-  const activeTx = expenses.find((e) => e.id === activeTransactionId)
+  const activeTx = expenses.find((e) => String(e.id) === String(activeTransactionId))
   const activeAmountNum = parseFloat(activeTx?.amount || "0") || 0
   const isOutflow = activeAmountNum < 0
   const absAmount = Math.abs(activeAmountNum)
@@ -294,6 +297,11 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
     : ""
 
   if (!mounted) return null
+
+  // Fixing a wrong entry is free. The analysis tools around it are PRO.
+  if (isAuditPanelOpen && activeTx && (!isPro || isEditing)) {
+    return <EditTransactionSheet key={activeTx.id} tx={activeTx} onClose={() => { setIsEditing(false); closePanel() }} onSaved={refreshData} />
+  }
 
   return createPortal(
     <AnimatePresence>
@@ -777,7 +785,10 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
               </div>
 
               {/* Clean Single-Action Footer */}
-              <div className="shrink-0 px-5 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-border dark:border-white/[0.08] bg-popover dark:bg-[#0c0c10]">
+              <div className="shrink-0 px-5 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-border dark:border-white/[0.08] bg-popover dark:bg-[#0c0c10] space-y-2">
+                <Button type="button" variant="outline" onClick={() => setIsEditing(true)} className="w-full h-11 rounded-xl text-xs font-semibold cursor-pointer">
+                  Edit amount or name
+                </Button>
                 <Button
                   type="button"
                   disabled={isMutating}

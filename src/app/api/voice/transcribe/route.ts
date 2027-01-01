@@ -6,7 +6,7 @@ const MAX_AUDIO_BASE64_BYTES = 12 * 1024 * 1024; // ~9 MB raw audio (~60s opus/m
 
 export async function POST(request: Request) {
   try {
-    const { allowed, reason, customApiKey, aiProvider } = await verifyAndConsumeQuota(request);
+    const { allowed, reason, customApiKey, aiProvider } = await verifyAndConsumeQuota(request, { ownKeyProviders: ["gemini", "openai", "groq"] });
 
     if (!allowed) {
       return NextResponse.json({ error: reason || "Unauthorized" }, { status: 403 });
@@ -27,7 +27,8 @@ export async function POST(request: Request) {
     const cleanMime = rawMime.split(";")[0].trim().toLowerCase() || "audio/webm";
     const mode: "chat" | "ingest" = body.mode === "ingest" ? "ingest" : "chat";
 
-    const provider = (aiProvider || request.headers.get("x-ai-provider") || "gemini").toLowerCase();
+    // A saved personal key decides the provider too: a header must not swap it for the server's key
+    const provider = (aiProvider || (customApiKey ? "gemini" : request.headers.get("x-ai-provider")) || "gemini").toLowerCase();
     const customKey = (customApiKey || request.headers.get("x-custom-api-key") || "").trim();
 
     // 1. Groq / OpenAI Whisper path when user explicitly selected Groq or OpenAI

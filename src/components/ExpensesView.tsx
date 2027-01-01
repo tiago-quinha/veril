@@ -60,6 +60,9 @@ import {
   parseUniversalCsv, 
   parseMultiLineStatement, 
   reconcileParsedTransactions, 
+  parseFlexibleAmount,
+  decodeStatement,
+  STATEMENT_LINE,
   disambiguateSignBySemantics,
   MULTI_LANG_OUTFLOW_KW,
   MULTI_LANG_INFLOW_KW
@@ -612,7 +615,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         }
       })
 
-      const reconciled = reconcileParsedTransactions(rawTxs, data.startBalance || 0)
+      const reconciled = reconcileParsedTransactions(rawTxs, data.startBalance || 0, true)
 
       setParsedData({
         startDate: data.startDate || `${data.year}-${String(data.month).padStart(2, '0')}-01`,
@@ -668,7 +671,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
     } else {
       const reader = new FileReader()
       reader.onload = (event) => {
-        const text = event.target?.result as string
+        const text = decodeStatement(event.target?.result as ArrayBuffer)
         setExtractText(text)
         toast.success(`Loaded file: ${file.name}`)
         
@@ -683,7 +686,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       reader.onerror = () => {
         toast.error("Error reading text file.")
       }
-      reader.readAsText(file)
+      reader.readAsArrayBuffer(file)
     }
   }
 
@@ -724,7 +727,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       }
 
       // 3. Fallback to Standard Single-Line Statement Ingestion with Mathematical Delta Solver
-      const txPatternA = /^(\d{2}[-\/]\d{2}(?:[-\/]\d{4})?)(?:\s+\d{2}[-\/]\d{2}(?:[-\/]\d{4})?)?\s+(.+?)\s*([+-]?[\d.]+,\d{2}|\b[+-]?\d+\.\d{2}\b)(?:\s*(?:EUR|[\w$€£]+))?(?:\s+(-?[\d.]+(?:[.,]\d{2})?)(?:\s*(?:EUR|[\w$€£]+))?)?$/
+      const txPatternA = STATEMENT_LINE
       const balancePattern = /(?:Saldo(?:\s+(?:Inicial|Anterior|Abertura|Transitado|Partida|Anterior\s+em|de\s+Abertura))?|Initial\s+Balance|Opening\s+Balance|Balance\s+Forward|Solde(?:\s+Initial)?|Anfangsbestand)\s*(?:EUR|[\w$€£]+)?\s*[:=]?\s*([+-]?[\d.,]+)/i
       const periodPattern = /(?:PERÍODO DE|PERIOD|PERIODO DE)\s*(\d{4})[-\/]\d{2}[-\/]\d{2}\s*(?:A|TO)\s*(\d{4})[-\/]\d{2}[-\/]\d{2}/i
 
@@ -768,7 +771,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
       let initialBalance = 0
       const balanceMatch = textToParse.match(balancePattern)
       if (balanceMatch) {
-        initialBalance = parseFloat(balanceMatch[1].replace(/\./g, "").replace(",", "."))
+        initialBalance = parseFlexibleAmount(balanceMatch[1]) ?? 0
       }
 
       let detectedMonth = new Date().getMonth() + 1
@@ -783,7 +786,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
         const matchA = line.match(txPatternA)
         if (matchA) {
           const [_, dateStr, merchant, amountStr, balanceStr] = matchA
-          let rawAmountVal = parseFloat(amountStr.replace(/\./g, "").replace(",", "."))
+          let rawAmountVal = parseFlexibleAmount(amountStr) ?? 0
           const dateParts = dateStr.split(/[-\/]/)
           const day = parseInt(dateParts[0])
           const month = parseInt(dateParts[1])
@@ -794,8 +797,8 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
 
           let currentLineBalance: number | null = null
           if (balanceStr) {
-            const parsedBal = parseFloat(balanceStr.replace(/\./g, "").replace(",", "."))
-            if (!isNaN(parsedBal)) {
+            const parsedBal = parseFlexibleAmount(balanceStr)
+            if (parsedBal !== null) {
               currentLineBalance = parsedBal
             }
           }
@@ -936,15 +939,6 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
   }
 
   const openAudit = (id: string) => {
-    if (!isPro) {
-      toast.error("Transaction details & editing is a Veril PRO feature.", {
-        description: "Upgrade to PRO to inspect transaction anomalies and edit record balances.",
-      })
-      setSettingsActiveTab("pro")
-      setSubscriptionOnly(true)
-      setSettingsOpen(true)
-      return
-    }
     setActiveTransactionId(id)
     setAuditPanelOpen(true)
   }

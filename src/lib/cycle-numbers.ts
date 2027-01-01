@@ -45,15 +45,15 @@ const within = (txs: any[], cycle: any) => {
 export function startBalance(cycle: any, balances: any[], txs: any[]): number {
   const start = timeOf(cycle.startDate)
   const byTime = [...balances].sort((a, b) => timeOf(a.date) - timeOf(b.date))
-  const before = byTime.filter((b) => timeOf(b.date) <= start).pop()
-  if (before) {
-    return amountOf(before) + sum(txs.filter((tx) => timeOf(tx.date) >= timeOf(before.date) && timeOf(tx.date) < start))
-  }
-  // Typed in after the cycle began: walk back from it
+  // The latest balance typed during the cycle is the truth: walk back from it
   const end = cycle.endDate ? timeOf(cycle.endDate) : Infinity
-  const during = byTime.find((b) => timeOf(b.date) > start && timeOf(b.date) < end)
-  if (!during) return 0
-  return amountOf(during) - sum(txs.filter((tx) => timeOf(tx.date) >= start && timeOf(tx.date) < timeOf(during.date)))
+  const during = byTime.filter((b) => timeOf(b.date) > start && timeOf(b.date) < end).pop()
+  if (during) {
+    return amountOf(during) - sum(txs.filter((tx) => timeOf(tx.date) >= start && timeOf(tx.date) < timeOf(during.date)))
+  }
+  const before = byTime.filter((b) => timeOf(b.date) <= start).pop()
+  if (!before) return 0
+  return amountOf(before) + sum(txs.filter((tx) => timeOf(tx.date) >= timeOf(before.date) && timeOf(tx.date) < start))
 }
 
 export function computeCycleNumbers(input: CycleNumbersInput) {

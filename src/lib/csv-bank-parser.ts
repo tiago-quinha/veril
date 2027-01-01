@@ -156,8 +156,25 @@ function parseFlexibleDate(dateStr: string): { date: Date; year: number; month: 
   return null
 }
 
+const AMOUNT = String.raw`\d{1,3}(?:[ \u00a0]\d{3})+,\d{2}|[\d.]+,\d{2}|\d+\.\d{2}`
+const CURRENCY = String.raw`(?:\s*(?:EUR|[\w$€£]+))?`
+
+/** One statement line: date, [value date], description, amount, [currency], [running balance]. */
+export const STATEMENT_LINE = new RegExp(
+  String.raw`^(\d{2}[-\/]\d{2}(?:[-\/]\d{4})?)(?:\s+\d{2}[-\/]\d{2}(?:[-\/]\d{4})?)?\s+(.+?)\s+([+-]?(?:${AMOUNT}))${CURRENCY}(?:\s+(-?(?:${AMOUNT}|\d+))${CURRENCY})?$`,
+)
+
+/** Bank exports are usually UTF-8, but several Portuguese banks still write Windows-1252. */
+export function decodeStatement(bytes: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes)
+  }
+}
+
 // Parse localized monetary values (handles "-1,234.56", "-1.234,56", "€ 45,00", "(50.00)")
-function parseFlexibleAmount(amountStr: string): number | null {
+export function parseFlexibleAmount(amountStr: string): number | null {
   if (!amountStr) return null
   let cleaned = amountStr.trim()
 
@@ -290,7 +307,8 @@ export function parseUniversalCsv(
       if (foundDebit === -1 && DEBIT_HEADERS.some(h => col === h || col.startsWith(h))) foundDebit = idx
       if (foundCredit === -1 && CREDIT_HEADERS.some(h => col === h || col.startsWith(h))) foundCredit = idx
       if (foundBalance === -1 && BALANCE_HEADERS.some(h => col === h || col.includes(h))) foundBalance = idx
-      if (foundIndicator === -1 && INDICATOR_HEADERS.some(h => col === h || col.includes(h))) foundIndicator = idx
+      // Exact match only: "designação" contains "sign"
+      if (foundIndicator === -1 && INDICATOR_HEADERS.includes(col)) foundIndicator = idx
     })
 
     // Step 2: Primary Merchant Match (Description, Payee, Libellé, Begünstigter)
@@ -568,7 +586,12 @@ export function parseMultiLineStatement(
 /**
  * Disambiguate transaction sign based on high-confidence multi-lingual keywords & action indicators
  */
-export function disambiguateSignBySemantics(text: string, rawAmount: number): number {
+export function disambiguateSignBySemantics(
+  text: string,
+  rawAmount: number,
+  /** With nothing to go on: statements list spending unsigned; an AI reading already carries a sign. */
+  whenUnsure: "expense" | "keep" = "expense",
+): number {
   const lower = text.toLowerCase()
 
   // Explicit positive sign attached to a currency/number (e.g., "+20€", "+€20", "+ 20.00")
@@ -610,8 +633,7 @@ export function disambiguateSignBySemantics(text: string, rawAmount: number): nu
     return Math.abs(rawAmount)
   }
 
-  // Fallback: If amount is unsigned and has no inflow indicators, default to expense (negative)
-  return -Math.abs(rawAmount)
+  return whenUnsure === "keep" ? rawAmount : -Math.abs(rawAmount)
 }
 
 /**
@@ -650,6 +672,9 @@ export function reconcileParsedTransactions(
   let runningDeltasApplied = 0
 
   for (let i = 0; i < txs.length; i++) {
+    // A sign the bank wrote is never overruled by arithmetic on the balance column
+    if (hasExplicitSigns) break
+
     const currentBal = txs[i].balance
     if (currentBal === null || currentBal === undefined || isNaN(currentBal)) continue
 
