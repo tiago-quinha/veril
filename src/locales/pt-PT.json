@@ -2168,5 +2168,11 @@
   "This page does not exist": "Esta página não existe",
   "The address may be wrong, or the page may have moved.": "O endereço pode estar errado, ou a página mudou de sítio.",
   "Go to the home page": "Ir para o início",
-  "Not available in demo mode. Create a free account to use this.": "Não funciona na demonstração. Cria uma conta grátis para usares isto."
+  "Not available in demo mode. Create a free account to use this.": "Não funciona na demonstração. Cria uma conta grátis para usares isto.",
+  "Alerts are on.": "Alertas ligados.",
+  "Alerts are off.": "Alertas desligados.",
+  "Android is blocking them. Open the phone settings, Apps, Veril, Notifications, and allow them.": "O Android está a bloqueá-los. Nas definições do telemóvel, vai a Aplicações, Veril, Notificações, e permite.",
+  "This browser cannot show alerts.": "Este browser não consegue mostrar alertas.",
+  "Could not turn the alerts off.": "Não deu para desligar os alertas.",
+  "Could not turn the alerts on.": "Não deu para ligar os alertas."
 }

@@ -11,3 +11,9 @@ export async function askToNotify() {
     console.warn("Could not ask for the notification permission:", err)
   }
 }
+
+/** The phone makes the alerts itself, so its own permission is all they need. */
+export async function allowNativeAlerts(): Promise<boolean> {
+  const { display } = await LocalNotifications.requestPermissions()
+  return display === "granted"
+}

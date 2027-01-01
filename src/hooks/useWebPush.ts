@@ -1,9 +1,10 @@
 "use client"
 
+import { allowNativeAlerts } from "@/lib/ask-to-notify"
+import { t as tr } from "@/lib/i18n"
 import { useState, useEffect, useCallback } from "react"
 import { toast } from "sonner"
 import { Capacitor } from "@capacitor/core"
-import { PushNotifications } from "@capacitor/push-notifications"
 import { LocalNotifications } from "@capacitor/local-notifications"
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -61,14 +62,8 @@ export function useWebPush() {
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
       setIsSupported(true)
-      PushNotifications.checkPermissions().then((status) => {
-        if (status.receive === "granted") {
-          setPermission("granted")
-        } else if (status.receive === "denied") {
-          setPermission("denied")
-        } else {
-          setPermission("default")
-        }
+      LocalNotifications.checkPermissions().then(({ display }) => {
+        setPermission(display === "granted" || display === "denied" ? display : "default")
       }).catch(() => {})
 
       // Wire tap listener to route to Transaction Resolver drawer
@@ -79,29 +74,7 @@ export function useWebPush() {
           window.location.href = `/resolve/${txId}`
         }
       }).catch(() => {})
-
-      PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-        const data = action.notification.data
-        const txId = data?.txId || "demo"
-        if (typeof window !== "undefined") {
-          window.location.href = `/resolve/${txId}`
-        }
-      }).catch(() => {})
-
-      PushNotifications.addListener('registration', async (token) => {
-        const userTimezone = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC"
-        fetch("/api/push/subscribe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            subscription: {
-              endpoint: `https://fcm.googleapis.com/fcm/send/${token.value}`,
-              keys: { p256dh: token.value, auth: token.value }
-            },
-            timezone: userTimezone
-          })
-        }).catch(() => {})
-      }).catch(() => {})
+      return
     }
 
     if (typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window) {
@@ -128,17 +101,14 @@ export function useWebPush() {
   const subscribe = useCallback(async () => {
     setIsLoading(true)
     try {
+      // Never register with Firebase here: the app has no project there, and trying to closes it
       if (Capacitor.isNativePlatform()) {
-        try {
-          await LocalNotifications.requestPermissions()
-          const pushPerm = await PushNotifications.requestPermissions()
-          if (pushPerm.receive === "granted") {
-            setPermission("granted")
-            PushNotifications.register().catch(() => {})
-          }
-        } catch (e) {
-          console.warn("[WebPush] Native permissions error:", e)
-        }
+        const allowed = await allowNativeAlerts()
+        setPermission(allowed ? "granted" : "denied")
+        if (allowed) toast.success(tr("Alerts are on."))
+        else toast.error(tr("Android is blocking them. Open the phone settings, Apps, Veril, Notifications, and allow them."))
+        setIsLoading(false)
+        return allowed
       }
 
       // Check browser/webview Service Worker Push Support
@@ -172,24 +142,18 @@ export function useWebPush() {
           }
 
           setSubscription(newSub)
-          toast.success("Push alerts active: instant transaction prompts enabled.")
+          toast.success(tr("Alerts are on."))
           setIsLoading(false)
           return true
         }
       }
 
-      if (Capacitor.isNativePlatform()) {
-        toast.success("Push alerts active: instant transaction prompts enabled.")
-        setIsLoading(false)
-        return true
-      }
-
-      toast.error("Web Push notifications are not supported in this browser.")
+      toast.error(tr("This browser cannot show alerts."))
       setIsLoading(false)
       return false
     } catch (err: any) {
       console.error("[WebPush] Subscribe error:", err)
-      toast.error(err.message || "Failed to enable push notifications.")
+      toast.error(tr("Could not turn the alerts on."))
       setIsLoading(false)
       return false
     }
@@ -199,7 +163,7 @@ export function useWebPush() {
   const unsubscribe = useCallback(async () => {
     if (Capacitor.isNativePlatform()) {
       setPermission("default")
-      toast.info("Push alerts disabled.")
+      toast.info(tr("Alerts are off."))
       return true
     }
 
@@ -218,12 +182,12 @@ export function useWebPush() {
       })
 
       setSubscription(null)
-      toast.success("Push notifications disabled.")
+      toast.success(tr("Alerts are off."))
       setIsLoading(false)
       return true
     } catch (err: any) {
       console.error("[WebPush] Unsubscribe error:", err)
-      toast.error("Failed to disable push notifications.")
+      toast.error(tr("Could not turn the alerts off."))
       setIsLoading(false)
       return false
     }
