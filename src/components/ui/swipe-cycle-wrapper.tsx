@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useRef, useState, useEffect, useLayoutEffect } from "react"
+import React, { useRef, useState, useEffect } from "react"
 import { motion, useMotionValue, useTransform, animate } from "framer-motion"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { shouldPreventSwipe } from "@/hooks/useCycleSwipe"
@@ -34,8 +34,8 @@ export function SwipeCycleWrapper({
 }: SwipeCycleWrapperProps) {
   const liveDragX = useMotionValue(0)
   const [isSwipingState, setIsSwipingState] = useState(false)
-  const pageRef = useRef<HTMLDivElement>(null)
-  const leavingRef = useRef<{ animation: Animation; from: number; timer: number } | null>(null)
+  const [direction, setDirection] = useState<'next' | 'prev'>('next')
+  const prevCycleIdRef = useRef(currentCycleId)
 
   // GPU-accelerated transforms for directional margin chevron arrows (Zero React re-renders on touchmove)
   const prevArrowOpacity = useTransform(liveDragX, [6, 28], [0, 1])
@@ -60,41 +60,17 @@ export function SwipeCycleWrapper({
   const prevCycle = canPrev && cycles ? cycles[currentIndex + 1] : null
   const nextCycle = canNext && cycles ? cycles[currentIndex - 1] : null
 
-  // The whole page slides out as soon as a cycle is asked for and the new one slides in when it is
-  // ready. Only transform and opacity move, which the phone keeps animating while it recalculates.
+  // Track directional change (next vs prev)
   useEffect(() => {
-    const onPeek = (e: Event) => {
-      const page = pageRef.current
-      if (!page?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-      const target = cycles.findIndex((c) => c.id === (e as CustomEvent<string>).detail)
-      leavingRef.current?.animation.cancel()
-      window.clearTimeout(leavingRef.current?.timer)
-      leavingRef.current = null
-      if (target === -1 || target === currentIndex) return
-      // Cycles come newest first: a newer one arrives from the right.
-      const from = target < currentIndex ? 1 : -1
-      const animation = page.animate(
-        [{ transform: "translate3d(0,0,0)", opacity: 1 }, { transform: `translate3d(${-from * 35}%,0,0)`, opacity: 0 }],
-        { duration: 160, easing: "ease-in", fill: "forwards" },
-      )
-      // Never leave the page invisible if the change does not happen.
-      leavingRef.current = { animation, from, timer: window.setTimeout(() => animation.cancel(), 2000) }
+    if (prevCycleIdRef.current !== currentCycleId && cycles && cycles.length > 0) {
+      const oldIdx = cycles.findIndex((c) => c.id === prevCycleIdRef.current)
+      const newIdx = cycles.findIndex((c) => c.id === currentCycleId)
+      if (oldIdx !== -1 && newIdx !== -1) {
+        setDirection(newIdx < oldIdx ? 'next' : 'prev')
+      }
+      prevCycleIdRef.current = currentCycleId
     }
-    window.addEventListener(CYCLE_PEEK_EVENT, onPeek)
-    return () => window.removeEventListener(CYCLE_PEEK_EVENT, onPeek)
-  }, [cycles, currentIndex])
-
-  useLayoutEffect(() => {
-    const leaving = leavingRef.current
-    if (!leaving) return
-    leavingRef.current = null
-    window.clearTimeout(leaving.timer)
-    leaving.animation.cancel()
-    pageRef.current?.animate(
-      [{ transform: `translate3d(${leaving.from * 35}%,0,0)`, opacity: 0 }, { transform: "translate3d(0,0,0)", opacity: 1 }],
-      { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    )
-  }, [currentCycleId])
+  }, [currentCycleId, cycles])
 
   const triggerHaptic = () => {
     triggerHapticImpact(ImpactStyle.Light)
@@ -138,9 +114,9 @@ export function SwipeCycleWrapper({
     }
 
     if (isHorizontal.current) {
-      // Calibrated rubber-band drag: responsive up to 90px peek (MotionValue only, 0 React re-renders)
-      const maxOffset = 90
-      const dampedOffset = Math.sign(dx) * Math.min(maxOffset, Math.abs(dx) * 0.55)
+      // Calibrated rubber-band drag: responsive up to 55px peek (MotionValue only, 0 React re-renders)
+      const maxOffset = 55
+      const dampedOffset = Math.sign(dx) * Math.min(maxOffset, Math.abs(dx) * 0.32)
       liveDragX.set(dampedOffset)
     }
   }
@@ -160,6 +136,7 @@ export function SwipeCycleWrapper({
       // Swiping left (Next / Newer Cycle)
       if (dx < 0 && canNext && nextCycle) {
         triggerHaptic()
+        setDirection('next')
         window.dispatchEvent(new CustomEvent(CYCLE_PEEK_EVENT, { detail: nextCycle.id }))
         afterPaint(() => {
           onCycleChange?.(nextCycle.id)
@@ -169,6 +146,7 @@ export function SwipeCycleWrapper({
       // Swiping right (Prev / Older Cycle)
       else if (dx > 0 && canPrev && prevCycle) {
         triggerHaptic()
+        setDirection('prev')
         window.dispatchEvent(new CustomEvent(CYCLE_PEEK_EVENT, { detail: prevCycle.id }))
         afterPaint(() => {
           onCycleChange?.(prevCycle.id)
@@ -202,6 +180,19 @@ export function SwipeCycleWrapper({
     }
   })
 
+  // Imperative GPU nudge when cycle changes without unmounting/remounting the entire page tree
+  useEffect(() => {
+    if (prevCycleIdRef.current !== currentCycleId) {
+      prevCycleIdRef.current = currentCycleId
+      liveDragX.set(direction === 'next' ? 18 : -18)
+      animate(liveDragX, 0, {
+        type: "spring",
+        stiffness: 420,
+        damping: 36,
+        mass: 0.7,
+      })
+    }
+  }, [currentCycleId, direction, liveDragX])
 
   return (
     <div
@@ -249,7 +240,7 @@ export function SwipeCycleWrapper({
           isSwipingState && "pointer-events-none select-none"
         )}
       >
-        <div ref={pageRef}>{contentChildren}</div>
+        {contentChildren}
       </motion.div>
       {fixedChildren}
     </div>
