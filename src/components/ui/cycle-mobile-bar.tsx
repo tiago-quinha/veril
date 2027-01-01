@@ -68,7 +68,7 @@ export function CycleMobileBar({
   const navigateToCycleIndex = (targetIndex: number) => {
     if (targetIndex >= 0 && targetIndex < cycles.length && targetIndex !== currentIndex) {
       const targetId = cycles[targetIndex].id
-      setPeek(targetId)
+      window.dispatchEvent(new CustomEvent(CYCLE_PEEK_EVENT, { detail: targetId }))
       triggerHapticImpact(ImpactStyle.Light)
       afterPaint(() => onCycleChange?.(targetId))
     }

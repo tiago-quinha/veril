@@ -701,12 +701,12 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
 
             {/* TAB 1: GENERAL PREFERENCES */}
             <TabsContent value="preferences" className="space-y-4 flex-1 overflow-y-auto min-h-0">
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() => setPrivacyMode(!isPrivacyMode)}
                   className={cn(
-                    "px-3 py-2.5 border rounded-xl cursor-pointer transition-all flex flex-col items-start gap-2 select-none text-left",
+                    "px-3 py-2 border rounded-xl cursor-pointer transition-all flex items-center justify-between gap-2 select-none text-left",
                     isPrivacyMode ? "bg-foreground/[0.06] dark:bg-white/[0.06] border-foreground/70 ring-1 ring-foreground/50" : "surface-instrument hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04]"
                   )}
                 >
@@ -725,7 +725,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                 <button
                   type="button"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  className="px-3 py-2.5 surface-instrument rounded-xl hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04] cursor-pointer transition-all flex items-center justify-between gap-2 select-none text-left"
+                  className="px-3 py-2 border rounded-xl surface-instrument hover:bg-foreground/[0.04] dark:hover:bg-white/[0.04] cursor-pointer transition-all flex items-center justify-between gap-2 select-none text-left"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {theme === "dark" ? <Moon className="h-4 w-4 text-foreground shrink-0" /> : <Sun className="h-4 w-4 text-amber-500 shrink-0" />}
