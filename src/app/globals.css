@@ -354,3 +354,16 @@ svg.recharts-surface:active,
   background: transparent !important;
 }
 
+
+/* Phones: blurred backdrops and shadows made opening a sheet drop to about 12 fps on a mid-range Android. */
+@media (pointer: coarse) {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  *:not(:focus-visible) {
+    box-shadow: none !important;
+  }
+}

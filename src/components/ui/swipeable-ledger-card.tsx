@@ -72,7 +72,6 @@ export function SwipeableLedgerCard({
       }
       if (dx > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) {
         lockedAxisRef.current = "x"
-        didSwipeRef.current = true
       } else {
         return false
       }
@@ -111,6 +110,8 @@ export function SwipeableLedgerCard({
     activePointerIdRef.current = null
     offsetRef.current = 0
     applyTransform(0, true)
+    // Only a real pull cancels the tap: a finger that slid a few pixels still meant to open the row.
+    didSwipeRef.current = finalOffset >= 24
 
     if (finalOffset >= TRIGGER_THRESHOLD) {
       onSwipeRightToAI()

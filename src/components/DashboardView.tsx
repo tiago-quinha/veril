@@ -1006,11 +1006,11 @@ export function DashboardView({
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="text-[10px] font-mono uppercase tracking-[0.16em] text-foreground font-bold shrink-0">{tr("Budget Limits")}</h2>
           {isCurrentCycle && activeBudgets.length > 0 && (
-            <span className="text-[9px] font-mono text-muted-foreground truncate">{tr("· | = Day ")}{daysElapsed}{tr(" pace (")}{Math.round(cyclePacePct)}%)
+            <span className="text-[9px] font-mono text-muted-foreground truncate">{tr("| = where you should be today ({pct}%)", { pct: Math.round(cyclePacePct) })}
             </span>
           )}
         </div>
-        <span className="text-[10px] font-mono text-muted-foreground shrink-0">{activeBudgets.length}{tr(" ACTIVE")}</span>
+        <span className="text-[10px] font-mono text-muted-foreground shrink-0">{activeBudgets.length === 1 ? tr("1 active") : tr("{n} active", { n: activeBudgets.length })}</span>
       </div>
       
       {activeBudgets.length === 0 ? (

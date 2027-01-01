@@ -50,6 +50,7 @@ export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTra
   const [name, setName] = useState(tx.merchant || "")
   const [amount, setAmount] = useState(Math.abs(original).toFixed(2))
   const [income, setIncome] = useState(original > 0)
+  const [date, setDate] = useState(tx.date.slice(0, 10))
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const { currencySymbol } = useSystem()
@@ -68,7 +69,7 @@ export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTra
     setBusy(true)
     const { error } = await supabase
       .from("tracker_expense")
-      .update({ merchant: name.trim(), amount: income ? value : -value })
+      .update({ merchant: name.trim(), amount: income ? value : -value, ...(date && date !== tx.date.slice(0, 10) ? { date } : {}) })
       .eq("id", tx.id)
     setBusy(false)
     if (error) return toast.error(tr("Could not save the change."))
@@ -107,6 +108,10 @@ export function EditTransactionSheet({ tx, onClose, onSaved }: { tx: EditableTra
         <label className="block space-y-1">
           <span className="text-xs text-muted-foreground">{tr("Name")}</span>
           <input className={field} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs text-muted-foreground">{tr("Date")}</span>
+          <input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <button type="submit" disabled={busy} className={primary}>{tr("Save")}</button>
         <button type="button" disabled={busy} onClick={remove} className="w-full h-11 rounded-[7px] border border-destructive/30 text-destructive text-sm font-semibold cursor-pointer">

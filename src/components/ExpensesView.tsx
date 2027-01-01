@@ -2461,11 +2461,11 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               month: "short",
                               year: "numeric",
                             })
-                            const catLabel = catObj?.name ? ` (${catObj.name})` : " (Uncategorized)"
+                            const catLabel = catObj?.name ? ` (${catObj.name})` : ` (${tr("Uncategorized")})`
                             window.dispatchEvent(
                               new CustomEvent("open-veril-ai", {
                                 detail: {
-                                  prompt: `Analyze this transaction: ${displayMerchant} for ${formattedAmt} on ${dateStr}${catLabel}. Is this recurring, anomalous, or impacting my cycle burn?`,
+                                  prompt: tr("Analyze this transaction: {what}. Is this recurring, anomalous, or impacting my cycle burn?", { what: `${displayMerchant}, ${formattedAmt}, ${dateStr}${catLabel}` }),
                                 },
                               })
                             )
@@ -2499,76 +2499,18 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                                 size="sm"
                               />
                               <div className="flex flex-col min-w-0">
-                                {editingMerchantId === expense.id ? (
-                                  <Input
-                                    value={editingMerchantValue}
-                                    onChange={(e) => setEditingMerchantValue(e.target.value)}
-                                    onBlur={() => handleSaveMerchant(expense.id, editingMerchantValue)}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter") handleSaveMerchant(expense.id, editingMerchantValue)
-                                      if (e.key === "Escape") setEditingMerchantId(null)
-                                    }}
-                                    className="h-7 text-xs font-mono bg-background border-foreground/50 px-1.5 py-0 rounded-[6px] w-full shadow-sm focus-visible:ring-1 focus-visible:ring-foreground"
-                                    autoFocus
-                                    onClick={(e) => e.stopPropagation()}
-                                  />
-                                ) : (
-                                  <div 
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setEditingMerchantId(expense.id)
-                                      setEditingMerchantValue(expense.merchant || "")
-                                    }}
-                                    className="font-sans text-[13px] font-medium text-foreground hover:underline cursor-text flex items-center gap-1.5 min-w-0"
-                                  >
-                                    <span className="truncate">{enrichMerchant(expense.merchant).displayName}</span>
-                                    <Edit2 className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                                  </div>
-                                )}
-                                {editingDateId === expense.id ? (
-                                  <Input
-                                    type="date"
-                                    value={editingDateValue}
-                                    onChange={(e) => setEditingDateValue(e.target.value)}
-                                    onBlur={() => handleSaveDate(expense.id, editingDateValue)}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter") handleSaveDate(expense.id, editingDateValue)
-                                      if (e.key === "Escape") setEditingDateId(null)
-                                    }}
-                                    className="h-7 text-[10px] font-mono bg-background border-foreground/50 px-1.5 py-0 rounded-[6px] w-32 shadow-sm focus-visible:ring-1 focus-visible:ring-foreground mt-1"
-                                    autoFocus
-                                    onClick={(e) => e.stopPropagation()}
-                                  />
-                                ) : (
-                                  <div 
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setEditingDateId(expense.id)
-                                      const d = new Date(expense.date)
-                                      const yyyy = d.getFullYear()
-                                      const mm = String(d.getMonth() + 1).padStart(2, '0')
-                                      const dd = String(d.getDate()).padStart(2, '0')
-                                      setEditingDateValue(`${yyyy}-${mm}-${dd}`)
-                                    }}
-                                    className="text-[10px] text-muted-foreground font-mono cursor-pointer hover:underline flex items-center gap-1.5 mt-0.5 min-w-0"
-                                    title={tr("Tap to edit date inline")}
-                                  >
-                                    <span className="whitespace-nowrap shrink-0">
-                                      {new Date(expense.date).toLocaleDateString(getLocale(), {
-                                        day: "2-digit",
-                                        month: "short",
-                                      })}
-                                    </span>
-                                    <span className="opacity-35 shrink-0">·</span>
-                                    <span className="text-[9px] text-muted-foreground/80 truncate">
-                                      {formatSourceLabel(expense.source)}
-                                    </span>
-                                  </div>
-                                )}
+                                <span className="font-sans text-[13px] font-medium text-foreground truncate">{enrichMerchant(expense.merchant).displayName}</span>
+                                <div className="text-[10px] text-muted-foreground font-mono flex items-center gap-1.5 mt-0.5 min-w-0">
+                                  <span className="whitespace-nowrap shrink-0">
+                                    {new Date(expense.date).toLocaleDateString(getLocale(), { day: "2-digit", month: "short" })}
+                                  </span>
+                                  <span className="opacity-35 shrink-0">·</span>
+                                  <span className="text-[9px] text-muted-foreground/80 truncate">{formatSourceLabel(expense.source)}</span>
+                                </div>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center gap-1 shrink-0">
                               <div className={cn(
                                 "text-xs font-mono font-bold tracking-tight mr-0.5",
                                 isIncome ? "text-emerald-500" : "text-foreground"
@@ -2586,7 +2528,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               {!isIncome && (
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleAnomaly(expense.id, expense.is_anomaly)}
+                                  onClick={(e) => { e.stopPropagation(); handleToggleAnomaly(expense.id, expense.is_anomaly) }}
                                   className={cn(
                                     "h-8 w-8 rounded-[7px] flex items-center justify-center transition-colors border border-transparent hover:border-amber-500/25 cursor-pointer",
                                     expense.is_anomaly 
@@ -2601,7 +2543,7 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                               )}
                               <button
                                 type="button"
-                                onClick={() => handleDeleteExpense(expense.id.toString())}
+                                onClick={(e) => { e.stopPropagation(); handleDeleteExpense(expense.id.toString()) }}
                                 className="h-8 w-8 rounded-[7px] text-muted-foreground/70 hover:text-destructive hover:bg-destructive/10 flex items-center justify-center transition-colors cursor-pointer"
                                 aria-label={tr("Delete transaction")}
                               >
@@ -2611,15 +2553,15 @@ export function ExpensesView({ initialExpenses, categories: initialCategories, i
                           </div>
 
                           <div className="flex items-center justify-between gap-2 border-t border-border/30 pt-2">
-                            <div className="w-full" onClick={(e) => e.stopPropagation()}>
+                            <div className="w-full">
                               <button
                                 type="button"
-                                onClick={() => setCategoryPickerTarget({
+                                onClick={(e) => { e.stopPropagation(); setCategoryPickerTarget({
                                   id: expense.id.toString(),
                                   currentCategoryId: expense.category_id ?? null,
                                   merchant: enrichMerchant(expense.merchant).displayName,
-                                })}
-                                className="w-full h-7 text-[10px] px-2.5 rounded-[7px] border border-border dark:border-white/[0.08] bg-foreground/[0.025] dark:bg-white/[0.025] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] transition-colors flex items-center justify-between gap-2 cursor-pointer font-mono"
+                                }) }}
+                                className="max-w-[70%] h-8 text-[10px] px-2.5 rounded-[7px] border border-border dark:border-white/[0.08] bg-foreground/[0.025] dark:bg-white/[0.025] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.06] transition-colors flex items-center justify-between gap-2 cursor-pointer font-mono"
                               >
                                 {catObj ? (
                                   <span className="flex items-center gap-1.5 min-w-0">

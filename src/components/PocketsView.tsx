@@ -338,7 +338,7 @@ export function PocketsView() {
                       </PrivacyValue>
                     </span>
                     <span className="text-[11px] text-muted-foreground tabular-nums">
-                      of{" "}
+                      {tr("of")}{" "}
                       <PrivacyValue>
                         {currencySymbol}
                         {pocket.targetAmount.toFixed(0)}
