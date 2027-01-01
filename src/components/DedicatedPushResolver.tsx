@@ -199,7 +199,7 @@ export function DedicatedPushResolver({
   }
 
   return (
-    <div className="fixed inset-0 z-[9999999] bg-background dark:bg-[#09090b] flex flex-col p-4 sm:p-6 md:p-8 overflow-y-auto">
+    <div className="fixed inset-0 z-[9999999] bg-popover dark:bg-[#101015] flex flex-col p-4 sm:p-6 md:p-8 overflow-y-auto">
       <div className="max-w-md w-full mx-auto flex flex-col flex-1 min-h-0 justify-between gap-3 sm:gap-4">
         {/* Top Header (Anchored to top) */}
         <div className="flex items-center justify-between border-b border-border/40 pb-3 shrink-0">

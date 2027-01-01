@@ -536,7 +536,7 @@ export const UnnamedTransactionResolver = React.memo(function UnnamedTransaction
         createPortal(
           <AnimatePresence>
             {activeTx && (
-              <div className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm">
+              <div className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm">
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}

@@ -821,7 +821,7 @@ export function BudgetsView({
                 onClick={closeDrawer}
                 // Portal events still bubble in React: keep them away from the cycle swipe
                 onTouchStart={(e) => e.stopPropagation()}
-                className="fixed inset-0 z-[100020] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+                className="fixed inset-0 z-[100020] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
               >
                 <motion.div
                   key="budget-drawer-sheet"

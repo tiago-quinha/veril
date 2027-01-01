@@ -13,7 +13,7 @@ import {
   prepareGeometryPoints,
 } from "@/lib/chart-morph"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
-import { t as tr, dec } from "@/lib/i18n"
+import { t as tr, dec, getLocale } from "@/lib/i18n"
 
 export const PORTFOLIO_LINE_COLORS = [
   "#ffffff",
@@ -309,9 +309,9 @@ export const PortfolioChart = React.memo(function PortfolioChart({
       const d = new Date(activePoint.timestamp || activePoint.date)
       if (!isNaN(d.getTime())) {
         const dayStr = d
-          .toLocaleDateString([], { weekday: "short", day: "2-digit", month: "short" })
+          .toLocaleDateString(getLocale(), { weekday: "short", day: "2-digit", month: "short" })
           .replace(/Sept/g, "Sep")
-        const localTimeStr = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        const localTimeStr = d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" })
         return `${dayStr.toUpperCase()} · ${localTimeStr}`
       }
     }

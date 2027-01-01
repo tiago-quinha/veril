@@ -369,8 +369,8 @@ function CustomPortfolioTooltip({
   if (data?.date && (typeof label === "string" && (label.includes(":") || label.toLowerCase() === "now" || data.timestamp))) {
     const d = new Date(data.timestamp || data.date);
     if (!isNaN(d.getTime())) {
-      const dayStr = d.toLocaleDateString([], { weekday: "short", day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
-      const localTimeStr = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const dayStr = d.toLocaleDateString(getLocale(), { weekday: "short", day: "2-digit", month: "short" }).replace(/Sept/g, "Sep");
+      const localTimeStr = d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
       displayLabel = `${dayStr.toUpperCase()} · ${localTimeStr}`;
     }
   }
@@ -1509,8 +1509,7 @@ export function PortfolioView({
       if (!dateStr) return "";
       const parts = dateStr.split("T")[0].split("-").map(Number);
       if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
-        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        return `${String(parts[2]).padStart(2, "0")} ${months[parts[1] - 1]}`;
+        return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).toLocaleDateString(getLocale(), { day: "2-digit", month: "short", timeZone: "UTC" }).replace(/Sept/g, "Sep").replace(/\./g, "");
       }
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
@@ -2445,7 +2444,7 @@ export function PortfolioView({
             const d = new Date(pt.timestamp || pt.date);
             if (!isNaN(d.getTime())) {
               const isLast = idx === slice.length - 1;
-              localTime = isLast ? "Now" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+              localTime = isLast ? "Now" : d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
             }
           } catch {}
         }
@@ -2534,7 +2533,7 @@ export function PortfolioView({
       const fallbackSlice = fallbackTimestamps.map((t, idx) => {
         const d = new Date(t);
         const isLast = idx === fallbackTimestamps.length - 1;
-        const timeLabel = isLast ? "Now" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const timeLabel = isLast ? "Now" : d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
         return {
           timestamp: t,
           date: d.toISOString(),
@@ -4260,7 +4259,7 @@ export function PortfolioView({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
               onClick={() => setIsAddModalOpen(false)}
-              className="fixed inset-0 z-[100010] bg-background/80 backdrop-blur-sm flex items-end justify-center font-mono p-0 sm:p-6 select-none"
+              className="fixed inset-0 z-[100010] bg-black/70 backdrop-blur-sm flex items-end justify-center font-mono p-0 sm:p-6 select-none"
             >
             <motion.div
               key="drawer-modal-container"
@@ -4728,7 +4727,7 @@ export function PortfolioView({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsInvestedDrawerOpen(false)}
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100010] flex items-end sm:items-center justify-center p-0 sm:p-4"
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100010] flex items-end sm:items-center justify-center p-0 sm:p-4"
             >
               <motion.div
                 key="invested-drawer-container"

@@ -3196,7 +3196,7 @@ const MobileSpeedDialFAB = memo(function MobileSpeedDialFAB({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.12 }}
               onClick={() => setIsOpen(false)}
-              className="fixed inset-0 bg-background/60 backdrop-blur-xs z-40 pointer-events-auto"
+              className="fixed inset-0 bg-black/70 backdrop-blur-xs z-40 pointer-events-auto"
             />
 
             {/* Speed Dial Action Cards */}

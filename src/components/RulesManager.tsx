@@ -203,7 +203,7 @@ function RuleDrawer({
         animate={{ y: 0 }}
         exit={{ y: "100%" }}
         transition={{ type: "spring", damping: 28, stiffness: 320 }}
-        className="absolute pointer-events-auto bottom-0 left-0 right-0 mx-auto w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-2xl border-t border-x border-border dark:border-white/[0.12] bg-popover dark:bg-[#09090b] shadow-[0_-16px_48px_rgba(0,0,0,0.75)] pb-[env(safe-area-inset-bottom)]"
+        className="absolute pointer-events-auto bottom-0 left-0 right-0 mx-auto w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-2xl border-t border-x border-border dark:border-white/[0.12] bg-popover dark:bg-[#101015] shadow-[0_-16px_48px_rgba(0,0,0,0.75)] pb-[env(safe-area-inset-bottom)]"
       >
         <div
           className="w-full flex justify-center pt-2.5 pb-2 cursor-grab active:cursor-grabbing select-none touch-none"

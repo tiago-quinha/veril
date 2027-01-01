@@ -96,13 +96,13 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100020] bg-popover dark:bg-[#0a0a0d] w-full h-full flex flex-col overflow-hidden select-none font-mono">
+      <div className="fixed inset-0 z-[100020] bg-popover dark:bg-[#101015] w-full h-full flex flex-col overflow-hidden select-none font-mono">
         <motion.div
           initial={{ y: "100%" }}
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="w-full h-full flex flex-col bg-popover dark:bg-[#0a0a0d] text-foreground overflow-hidden pb-[env(safe-area-inset-bottom)]"
+          className="w-full h-full flex flex-col bg-popover dark:bg-[#101015] text-foreground overflow-hidden pb-[env(safe-area-inset-bottom)]"
         >
 
           {/* Header Bar */}

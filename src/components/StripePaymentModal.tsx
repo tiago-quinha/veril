@@ -215,13 +215,13 @@ export function StripePaymentModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100020] bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center font-mono p-0 md:p-6">
+      <div className="fixed inset-0 z-[100020] bg-black/70 backdrop-blur-sm flex items-end md:items-center justify-center font-mono p-0 md:p-6">
         <motion.div
           initial={{ y: "100%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "100%", opacity: 0 }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="w-full max-w-lg bg-[#09090b] border-t md:border border-white/[0.12] rounded-t-2xl md:rounded-2xl text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[92vh] pb-[env(safe-area-inset-bottom)]"
+          className="w-full max-w-lg bg-popover dark:bg-[#101015] border-t md:border border-white/[0.12] rounded-t-2xl md:rounded-2xl text-foreground shadow-[0_-16px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col overflow-hidden max-h-[92vh] pb-[env(safe-area-inset-bottom)]"
         >
           {/* Top Grab Handle on mobile */}
           <div className="w-12 h-1 bg-white/[0.22] rounded-full mx-auto mt-2.5 mb-1 md:hidden" />

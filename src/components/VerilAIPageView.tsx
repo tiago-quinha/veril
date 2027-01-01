@@ -73,10 +73,10 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
 
   // Dynamic Animated Placeholder (matching Veril AI)
   const PLACEHOLDER_ROTATION = useMemo(() => [
-    "Tell Veril AI: 'Going on vacation for 10 days'...",
-    "Tell Veril AI: 'Working hybrid this week, less fuel spend'...",
-    "Tell Veril AI: 'Strict saving mode, cut dining by 25%'...",
-    "Tell Veril AI: 'Pause gym subscription for 1 month'...",
+    tr("Tell Veril AI: 'Going on vacation for 10 days'..."),
+    tr("Tell Veril AI: 'Working hybrid this week, less fuel spend'..."),
+    tr("Tell Veril AI: 'Strict saving mode, cut dining by 25%'..."),
+    tr("Tell Veril AI: 'Pause gym subscription for 1 month'..."),
   ], [])
   const [placeholderIdx, setPlaceholderIdx] = useState(0)
 
@@ -498,43 +498,43 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
     const expiry = new Date(expiresAt)
     const diffMs = expiry.getTime() - Date.now()
 
-    if (diffMs <= 0) return "Expired"
+    if (diffMs <= 0) return tr("Expired")
     
     // Sub-minute
-    if (diffMs < 60 * 1000) return "Expires in < 1m"
+    if (diffMs < 60 * 1000) return tr("Expires in < 1m")
 
     // Sub-hour (e.g. 15m)
     if (diffMs < 60 * 60 * 1000) {
       const mins = Math.ceil(diffMs / (60 * 1000))
-      return `Expires in ${mins}m`
+      return tr("Expires in {time}", { time: `${mins}m` })
     }
 
     // Sub-day (e.g. 1h, 2h)
     if (diffMs < 24 * 60 * 60 * 1000) {
       const hours = Math.ceil(diffMs / (60 * 60 * 1000))
-      return `Expires in ${hours}h`
+      return tr("Expires in {time}", { time: `${hours}h` })
     }
 
     // Day level (1d to 7d)
     const diffDays = Math.ceil(diffMs / (24 * 60 * 60 * 1000))
-    if (diffDays === 1) return "Expires tomorrow"
-    if (diffDays <= 7) return `Expires in ${diffDays}d`
+    if (diffDays === 1) return tr("Expires tomorrow")
+    if (diffDays <= 7) return tr("Expires in {time}", { time: `${diffDays}d` })
 
     // Week level (1w to 4w)
     if (diffDays <= 30) {
       const weeks = Math.ceil(diffDays / 7)
-      return `Expires in ${weeks}w`
+      return tr("Expires in {time}", { time: `${weeks}w` })
     }
 
     // Month level (1mo to 11mo)
     if (diffDays <= 365) {
       const months = Math.ceil(diffDays / 30)
-      return `Expires in ${months}mo`
+      return tr("Expires in {time}", { time: `${months}mo` })
     }
 
     // Year level (1y+)
     const years = Math.max(1, Math.round(diffDays / 365))
-    return `Expires in ${years}y`
+    return tr("Expires in {time}", { time: `${years}y` })
   }
 
   // Feature: Check if memory is expiring soon (within 24 hours)
@@ -576,7 +576,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
           {/* Feature 5: Summary stats bar */}
           {memories.length > 0 && (
             <div className="flex items-center gap-3 text-[9px] md:text-[10px] font-mono tracking-wider text-muted-foreground pt-0.5 select-none">
-              <span className="text-foreground/70 font-bold">{memoryStats.active} active</span>
+              <span className="text-foreground/70 font-bold">{tr("{n} active", { n: memoryStats.active })}</span>
               {memoryStats.expiringSoon > 0 && (
                 <>
                   <span className="text-muted-foreground/30">·</span>
@@ -586,7 +586,7 @@ export function VerilAIPageView({ cycleData, expenses, categories, initialMemori
               {memoryStats.expired > 0 && (
                 <>
                   <span className="text-muted-foreground/30">·</span>
-                  <span>{memoryStats.expired} expired</span>
+                  <span>{tr("{n} expired", { n: memoryStats.expired })}</span>
                 </>
               )}
             </div>

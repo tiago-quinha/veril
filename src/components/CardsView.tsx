@@ -232,7 +232,7 @@ export function CardsView() {
 
       <AnimatePresence>
         {isCreating && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsCreating(false)} className="fixed inset-0 z-[100020] bg-black/75 backdrop-blur-sm flex items-end justify-center">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsCreating(false)} className="fixed inset-0 z-[100020] bg-black/70 backdrop-blur-sm flex items-end justify-center">
             <motion.form
               onSubmit={createCard}
               onClick={(e) => e.stopPropagation()}
@@ -240,7 +240,7 @@ export function CardsView() {
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ duration: 0.5, ease: EASE }}
-              className="w-full max-w-md bg-[#09090b] border-t border-border rounded-t-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+              className="w-full max-w-md bg-popover dark:bg-[#101015] border-t border-border rounded-t-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-mono font-bold uppercase tracking-widest">{tr("New card")}</h3>

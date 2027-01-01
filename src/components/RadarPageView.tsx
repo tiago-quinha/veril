@@ -25,7 +25,7 @@ import { MerchantTile } from "@/components/ui/merchant-tile"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { HorizontalPillBar } from "@/components/ui/horizontal-pill-bar"
 import { toast } from "sonner"
-import { t as tr, dec } from "@/lib/i18n"
+import { t as tr, dec, getLocale } from "@/lib/i18n"
 
 interface RadarPageViewProps {
   expenses: any[]
@@ -60,7 +60,7 @@ function getDueDateInfo(nextExpectedDateStr: string): DueDateInfo {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const targetDay = new Date(nextDate.getFullYear(), nextDate.getMonth(), nextDate.getDate())
   const diffDays = Math.round((targetDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-  const formattedDate = nextExpectedDateStr.split("T")[0]
+  const formattedDate = nextDate.toLocaleDateString(getLocale(), { day: "numeric", month: "short", year: "numeric" })
 
   if (diffDays === 0) {
     return { text: tr("DUE TODAY"), daysUntilDue: 0, isDueToday: true, isDueTomorrow: false, isDueSoon: true, isOverdue: false, formattedDate }
@@ -74,7 +74,7 @@ function getDueDateInfo(nextExpectedDateStr: string): DueDateInfo {
   if (diffDays < 0 && diffDays >= -10) {
     return { text: tr("DUE {0}D AGO", { "0": Math.abs(diffDays) }), daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: false, isOverdue: true, formattedDate }
   }
-  return { text: `NEXT: ${formattedDate}`, daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: false, isOverdue: false, formattedDate }
+  return { text: `${tr("NEXT: ")}${formattedDate}`, daysUntilDue: diffDays, isDueToday: false, isDueTomorrow: false, isDueSoon: false, isOverdue: false, formattedDate }
 }
 
 export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
@@ -569,7 +569,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
         <AnimatePresence>
           {selectedSubForDetails && (
             <div 
-              className="fixed inset-0 z-[100005] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm"
+              className="fixed inset-0 z-[100005] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm"
               onClick={(e) => {
                 if (e.target === e.currentTarget) setSelectedSubForDetails(null)
               }}
@@ -654,7 +654,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
                     {selectedSubForDetails.nextExpectedDate && (
                       <div className="flex justify-between">
                         <span className="text-muted-foreground uppercase">{tr("NEXT ESTIMATED CHARGE")}</span>
-                        <span className="font-bold text-foreground">{String(selectedSubForDetails.nextExpectedDate).split("T")[0]}</span>
+                        <span className="font-bold text-foreground">{new Date(selectedSubForDetails.nextExpectedDate).toLocaleDateString(getLocale(), { day: "numeric", month: "short", year: "numeric" })}</span>
                       </div>
                     )}
                   </div>
@@ -679,7 +679,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
         <AnimatePresence>
           {isPinDrawerOpen && (
             <div 
-              className="fixed inset-0 z-[100005] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm"
+              className="fixed inset-0 z-[100005] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm"
               onClick={(e) => {
                 if (e.target === e.currentTarget) setIsPinDrawerOpen(false)
               }}

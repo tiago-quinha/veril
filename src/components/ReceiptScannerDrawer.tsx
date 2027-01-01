@@ -243,7 +243,7 @@ export function ReceiptScannerDrawer({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={resetAndClose}
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm"
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm"
         />
 
         {/* Slide-Up Bottom Drawer */}
@@ -258,7 +258,7 @@ export function ReceiptScannerDrawer({
           onDragEnd={(_, info) => {
             if (info.offset.y > 100) resetAndClose()
           }}
-          className="relative z-10 w-full max-w-xl bg-background dark:bg-[#09090b] border-t border-border dark:border-white/[0.1] rounded-t-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="relative z-10 w-full max-w-xl bg-popover dark:bg-[#101015] border-t border-border dark:border-white/[0.1] rounded-t-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           {/* Top Drag Handle */}
           <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto my-2.5 cursor-grab active:cursor-grabbing" />

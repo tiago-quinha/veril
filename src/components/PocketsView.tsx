@@ -486,7 +486,7 @@ export function PocketsView() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18 }}
                 onClick={() => setIsPocketDrawerOpen(false)}
-                className="fixed inset-0 z-[100020] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+                className="fixed inset-0 z-[100020] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
               >
                 <motion.div
                   key="pocket-drawer-sheet"

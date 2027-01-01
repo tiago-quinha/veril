@@ -33,7 +33,9 @@ function formatSplit(val: number, decimals: number): { intPart: string; decPart:
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })
-  const dotIdx = decimals > 0 ? formatted.lastIndexOf(".") : -1
+  // The cents are set apart by whatever the language writes there: a dot or a comma
+  const separator = (1.1).toLocaleString(getLocale()).charAt(1)
+  const dotIdx = decimals > 0 ? formatted.lastIndexOf(separator) : -1
   return {
     intPart: dotIdx >= 0 ? formatted.slice(0, dotIdx) : formatted,
     decPart: dotIdx >= 0 ? formatted.slice(dotIdx) : "",
