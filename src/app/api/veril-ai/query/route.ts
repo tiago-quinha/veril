@@ -1,3 +1,4 @@
+import { resolveLocale } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { hasActivePro } from "@/lib/pro-access";
 import { generateAIContent } from "@/lib/ai-bridge";
@@ -304,8 +305,11 @@ export async function POST(request: Request) {
       }
     }
 
+    const replyLanguage = resolveLocale(profileData?.language).startsWith("pt") ? "Reply in European Portuguese (pt-PT)." : "Reply in English.";
+
     const prompt = `
       You are Veril AI, the private financial intelligence engine and full-spectrum CFO for ${name}.
+      LANGUAGE: ${replyLanguage} Write every human readable string you return in that language.
       
       ${historyContext}
       The user is asking: "${query}"

@@ -14,7 +14,7 @@ import { App } from "@capacitor/app"
 import { useMotionPrivacy } from "@/lib/use-motion-privacy"
 import { syncDeviceContext } from "@/lib/device-context"
 import { clearWidgets, syncPortfolioWidgetGlobal } from "@/lib/widget-sync"
-import { DEFAULT_LOCALE, t as tr, getLocale } from "@/lib/i18n"
+import { resolveLocale, t as tr, getLocale } from "@/lib/i18n"
 
 const StripePaymentModal = dynamic(
   () => import("@/components/StripePaymentModal").then(m => ({ default: m.StripePaymentModal })),
@@ -528,7 +528,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   // Stable nominal latency (removed 5s artificial jitter timer that triggered global re-renders)
 
   const currency = profile?.currency || "EUR"
-  const language = profile?.language || DEFAULT_LOCALE
+  const language = resolveLocale(profile?.language)
   const currencySymbol = getCurrencySymbol(currency)
   const isPro = hasProAccess(profile)
   const isPaidPro = hasActivePro(profile)

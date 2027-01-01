@@ -27,7 +27,7 @@ import { ProLockOverlay } from "@/components/ProLockOverlay"
 import { CancelProModal } from "@/components/CancelProModal"
 import { DeviceSyncManager } from "@/components/DeviceSyncManager"
 import { SUPPORTED_CURRENCIES, SUPPORTED_LANGUAGES, getProPrice } from "@/lib/format"
-import { DEFAULT_LOCALE, t as tr } from "@/lib/i18n"
+import { DEFAULT_LOCALE, resolveLocale, t as tr } from "@/lib/i18n"
 
 const HABIT_PRESETS = [
   {
@@ -162,7 +162,7 @@ export function SystemConfigView() {
       if (profile.target_monthly_income) setTargetIncomeInput(profile.target_monthly_income.toString())
       if (profile.target_monthly_spend) setTargetSpendInput(profile.target_monthly_spend.toString())
       if (profile.currency) setCurrencyInput(profile.currency)
-      if (profile.language) setLanguageInput(profile.language)
+      setLanguageInput(resolveLocale(profile.language))
       if (profile.ai_provider) setAiProviderInput(profile.ai_provider)
       if (profile.custom_api_key) setCustomKeyInput(profile.custom_api_key)
       if (profile.decay_weight !== undefined && profile.decay_weight !== null) {

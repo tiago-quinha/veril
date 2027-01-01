@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { DEFAULT_LOCALE, setLocale, t, translate } from "./i18n"
+import { DEFAULT_LOCALE, resolveLocale, setLocale, t, translate } from "./i18n"
 
 const pt = { "Save": "Guardar", "{count} days left": "Faltam {count} dias" }
 
@@ -26,10 +26,18 @@ describe("translate", () => {
   })
 })
 
+describe("resolveLocale", () => {
+  it("treats the untouched account default as Portuguese", () => {
+    expect(resolveLocale("en-US")).toBe("pt-PT")
+    expect(resolveLocale(null)).toBe("pt-PT")
+    expect(resolveLocale("en-GB")).toBe("en-GB")
+  })
+})
+
 describe("t", () => {
   it("starts in Portuguese and follows the chosen language", () => {
     expect(DEFAULT_LOCALE).toBe("pt-PT")
-    setLocale("en-US")
+    setLocale("en-GB")
     expect(t("Save")).toBe("Save")
   })
 })

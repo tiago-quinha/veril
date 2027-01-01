@@ -9,8 +9,13 @@ export function getLocale() {
   return current
 }
 
+/** Every account was created with "en-US" before there was anything to choose, so it means nothing was chosen. */
+export function resolveLocale(saved: string | null | undefined) {
+  return !saved || saved === "en-US" ? DEFAULT_LOCALE : saved
+}
+
 export function setLocale(locale: string | null | undefined) {
-  current = locale || DEFAULT_LOCALE
+  current = resolveLocale(locale)
 }
 
 type Vars = Record<string, unknown>

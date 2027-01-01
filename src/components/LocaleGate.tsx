@@ -1,7 +1,7 @@
 "use client"
 
 import { Fragment, useEffect, useState, type ReactNode } from "react"
-import { DEFAULT_LOCALE, setLocale } from "@/lib/i18n"
+import { DEFAULT_LOCALE, resolveLocale, setLocale } from "@/lib/i18n"
 import { useSystem } from "@/lib/SystemContext"
 
 const STORED = "veril_lang"
@@ -13,7 +13,7 @@ export function LocaleGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (profile?.language) localStorage.setItem(STORED, profile.language)
-    const next = profile?.language || localStorage.getItem(STORED) || DEFAULT_LOCALE
+    const next = resolveLocale(profile?.language || localStorage.getItem(STORED))
     setLocale(next)
     setApplied(next)
     document.documentElement.lang = next
