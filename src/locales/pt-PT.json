@@ -2174,5 +2174,7 @@
   "Android is blocking them. Open the phone settings, Apps, Veril, Notifications, and allow them.": "O Android está a bloqueá-los. Nas definições do telemóvel, vai a Aplicações, Veril, Notificações, e permite.",
   "This browser cannot show alerts.": "Este browser não consegue mostrar alertas.",
   "Could not turn the alerts off.": "Não deu para desligar os alertas.",
-  "Could not turn the alerts on.": "Não deu para ligar os alertas."
+  "Could not turn the alerts on.": "Não deu para ligar os alertas.",
+  "Is Android blocking it?": "O Android está a bloquear?",
+  "Try once. Then open the phone settings, Apps, Veril, tap the three dots at the top and choose Allow restricted settings. Come back here and try again.": "Tenta uma vez. Depois abre as definições do telemóvel, Aplicações, Veril, toca nos três pontos em cima e escolhe Permitir definições restritas. Volta aqui e tenta outra vez."
 }

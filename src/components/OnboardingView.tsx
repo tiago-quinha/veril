@@ -1,5 +1,6 @@
 "use client"
 
+import { RestrictedSettingsHelp } from "@/components/RestrictedSettingsHelp"
 import { syncDeviceContext } from "@/lib/device-context"
 import React, { useState, useEffect, useMemo, useRef } from "react"
 import { NATIVE_BANK_SYNC } from "@/lib/native-app"
@@ -651,6 +652,7 @@ export function OnboardingView() {
                         </p>
                       </div>
                     )}
+                    {Capacitor.isNativePlatform() && !notifGranted && <RestrictedSettingsHelp />}
                   </div>
                 ) : (
                   <div className="flex-1 overflow-y-auto space-y-3 pr-0.5">

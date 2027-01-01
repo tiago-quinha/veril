@@ -1,5 +1,6 @@
 "use client"
 
+import { RestrictedSettingsHelp } from "@/components/RestrictedSettingsHelp"
 import { syncDeviceContext } from "@/lib/device-context"
 import React, { useState, useEffect, useMemo } from "react"
 import { NATIVE_BANK_SYNC } from "@/lib/native-app"
@@ -527,6 +528,7 @@ export const DeviceSyncManager = React.memo(function DeviceSyncManager({ user: p
                   )}
                 </div>
               )}
+              {Capacitor.isNativePlatform() && !hasNotificationAccess && <RestrictedSettingsHelp />}
 
               {/* Bank Picker Card */}
               <div className="p-4 surface-instrument rounded-xl space-y-3">
