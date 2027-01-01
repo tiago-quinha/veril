@@ -1988,5 +1988,9 @@
   "A deposit with this word starts a new paycheck cycle.": "Um depósito com esta palavra começa um novo ciclo.",
   "1 pending": "1 pendente",
   "{n} pending": "{n} pendentes",
-  "/mo": "/mês"
+  "/mo": "/mês",
+  "{amount} to go": "faltam {amount}",
+  "1 paycheck to go": "falta 1 ordenado",
+  "{n} paychecks to go": "faltam {n} ordenados",
+  "+{amount} per paycheck": "+{amount} por ordenado"
 }

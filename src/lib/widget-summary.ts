@@ -16,7 +16,7 @@ const round = (value: number) => Math.round(value * 100) / 100
 
 export function widgetSummary(
   numbers: CycleNumbers,
-  options: { currency: string; today: Date; portfolio?: PortfolioSummary | null },
+  options: { currency: string; language?: string; today: Date; portfolio?: PortfolioSummary | null },
 ) {
   const { expenses, currentCycle, injectedStartBalance: start, daysElapsed, totalDaysInCycle, projection } = numbers
   const balance = numbers.cycleEndBalance
@@ -41,6 +41,7 @@ export function widgetSummary(
   return {
     hasData: expenses.length > 0 || numbers.currentBalance !== null,
     currency: options.currency,
+    language: options.language ?? "pt-PT",
     safeToday: numbers.safeDailySpend,
     balance,
     projectedClose: numbers.projectedEndBalance,

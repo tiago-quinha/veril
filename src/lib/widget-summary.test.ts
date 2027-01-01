@@ -20,6 +20,11 @@ describe("widgetSummary", () => {
   const n = numbers()
   const s = widgetSummary(n, { currency: "€", today })
 
+  it("carries the language chosen in the app, so the widgets can follow it", () => {
+    expect(widgetSummary(n, { currency: "€", language: "en-GB", today }).language).toBe("en-GB")
+    expect(s.language).toBe("pt-PT")
+  })
+
   it("shows the same figures as the dashboard", () => {
     expect(s.safeToday).toBe(n.safeDailySpend)
     expect(s.balance).toBe(n.cycleEndBalance)

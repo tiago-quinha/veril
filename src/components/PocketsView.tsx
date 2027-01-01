@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
-import { Plus, Edit2, X, PiggyBank, Trash2, Calendar } from "lucide-react"
+import { Plus, Edit2, X, PiggyBank, Trash2, Calendar, Flag } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Tilt } from "@/components/unlumen-ui/tilt"
 import { PrivacyValue } from "@/components/ui/privacy-value"
@@ -17,7 +17,7 @@ import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { BLENDER_EASE } from "@/components/ui/collapsible-section"
 import { triggerHapticImpact, triggerHapticNotification } from "@/lib/haptics"
 import { useSystem } from "@/lib/SystemContext"
-import { t as tr, dec } from "@/lib/i18n"
+import { t as tr, dec, getLocale } from "@/lib/i18n"
 
 export interface CashPocket {
   id: string
@@ -219,7 +219,7 @@ export function PocketsView() {
         <div className="space-y-2.5">
           <div className="flex items-center gap-2.5 text-[9px] md:text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
             <PiggyBank className="h-3.5 w-3.5" />
-            <span>{tr("Savings Goals · ")}{pockets.length}{tr(" Active")}</span>
+            <span>{tr("Savings Goals · ")}{pockets.length === 1 ? tr("1 active") : tr("{n} active", { n: pockets.length })}</span>
           </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase leading-none break-words">{tr("Pockets")}</h1>
         </div>
@@ -289,6 +289,8 @@ export function PocketsView() {
               : null
           const isFunded = remaining <= 0 && pocket.targetAmount > 0
           const isAdjusting = customAdjustPocketId === pocket.id
+          const paychecks = pocket.monthlyContribution > 0 ? Math.ceil(pocket.targetAmount / pocket.monthlyContribution) : 0
+          const blocks = paychecks > 1 && paychecks <= 24 ? paychecks : 1
 
           return (
             <Tilt
@@ -329,7 +331,7 @@ export function PocketsView() {
               </CardHeader>
 
               <CardContent className="p-4 sm:p-5 pt-0 flex-1 flex flex-col justify-between gap-3.5 z-10">
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <div className="flex items-baseline justify-between gap-2 font-mono">
                     <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
                       <PrivacyValue>
@@ -337,8 +339,32 @@ export function PocketsView() {
                         {dec(pocket.savedAmount, 0)}
                       </PrivacyValue>
                     </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {tr("of")}{" "}
+                    <span className={cn("text-[11px] tabular-nums", isFunded ? "text-emerald-400 font-bold" : "text-muted-foreground")}>
+                      {isFunded ? (
+                        tr("Goal Funded")
+                      ) : (
+                        <PrivacyValue>{tr("{amount} to go", { amount: `${currencySymbol}${dec(remaining, 0)}` })}</PrivacyValue>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* One block per paycheck when there is a fixed amount: the empty ones are the paychecks still to come */}
+                  <div className="flex items-center gap-2">
+                    <div className="flex flex-1 gap-[3px] h-3" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+                      {Array.from({ length: blocks }, (_, i) => (
+                        <div key={i} className="relative flex-1 surface-well rounded-[3px] overflow-hidden">
+                          <div
+                            className="absolute inset-y-0 left-0 transition-all duration-500"
+                            style={{
+                              width: `${Math.min(1, Math.max(0, (pct / 100) * blocks - i)) * 100}%`,
+                              backgroundColor: isFunded ? "#10b981" : pocket.color || "#10b981",
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <span className="flex items-center gap-1 text-[11px] font-mono font-bold text-foreground/80 tabular-nums shrink-0">
+                      <Flag className="h-3 w-3" />
                       <PrivacyValue>
                         {currencySymbol}
                         {dec(pocket.targetAmount, 0)}
@@ -346,46 +372,20 @@ export function PocketsView() {
                     </span>
                   </div>
 
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[9px] font-mono uppercase text-muted-foreground">
-                      <span>
-                        {isFunded
-                          ? tr("Goal Funded")
-                          : cyclesLeft
-                            ? tr("~{cyclesLeft} cycle{s} left", { cyclesLeft: cyclesLeft, s: cyclesLeft === 1 ? "" : "s" })
-                            : `${currencySymbol}${dec(remaining, 0)} remaining`}
-                      </span>
-                      <span className={cn("font-bold", isFunded ? "text-emerald-400" : "text-foreground/80")}>
-                        {dec(pct, 0)}%
-                      </span>
-                    </div>
-                    <div className="relative w-full h-2 surface-well rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor: isFunded ? "#10b981" : pocket.color || "#10b981",
-                        }}
-                      />
-                    </div>
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-muted-foreground">
+                    <span>
+                      {dec(pct, 0)}%
+                      {cyclesLeft ? ` · ${cyclesLeft === 1 ? tr("1 paycheck to go") : tr("{n} paychecks to go", { n: cyclesLeft })}` : ""}
+                    </span>
+                    {pocket.monthlyContribution > 0 && (
+                      <span>{tr("+{amount} per paycheck", { amount: `${currencySymbol}${dec(pocket.monthlyContribution, 0)}` })}</span>
+                    )}
                   </div>
 
-                  {(pocket.monthlyContribution > 0 || pocket.targetDate) && (
-                    <div className="flex items-center justify-between text-[9.5px] font-mono text-muted-foreground pt-0.5">
-                      {pocket.monthlyContribution > 0 ? (
-                        <span>
-                          +{currencySymbol}
-                          {dec(pocket.monthlyContribution, 0)} / cycle
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-                      {pocket.targetDate && (
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-2.5 w-2.5" />
-                          {pocket.targetDate}
-                        </span>
-                      )}
+                  {pocket.targetDate && (
+                    <div className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground">
+                      <Calendar className="h-2.5 w-2.5" />
+                      {new Date(pocket.targetDate).toLocaleDateString(getLocale(), { day: "2-digit", month: "short", year: "numeric" })}
                     </div>
                   )}
                 </div>

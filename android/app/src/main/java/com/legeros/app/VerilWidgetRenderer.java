@@ -48,6 +48,8 @@ final class VerilWidgetRenderer {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Typeface sans, sansBold, mono, monoBold;
     private final float width, height;
+    /** The language chosen in the app; the phone's own until the first figures arrive. */
+    private boolean english = !Locale.getDefault().getLanguage().equals("pt");
 
     private VerilWidgetRenderer(Context context, Canvas canvas, float width, float height) {
         this.canvas = canvas;
@@ -69,13 +71,14 @@ final class VerilWidgetRenderer {
         r.card();
         try {
             JSONObject data = signedIn && summary != null ? new JSONObject(summary) : null;
-            if (data == null) r.message(signedIn ? "A carregar os teus números" : "Abre a Veril para entrar", result);
+            if (data != null) r.english = !data.optString("language", "pt").startsWith("pt");
+            if (data == null) r.message(signedIn ? r.say("A carregar os teus números", "Loading your numbers") : r.say("Abre a Veril para entrar", "Open Veril to sign in"), result);
             else if (kind == Kind.PORTFOLIO) r.portfolio(data, result);
-            else if (!data.optBoolean("hasData")) r.message("Regista o primeiro movimento", result);
+            else if (!data.optBoolean("hasData")) r.message(r.say("Regista o primeiro movimento", "Log your first transaction"), result);
             else if (kind == Kind.TODAY) r.today(data, result);
             else r.cycle(data, result);
         } catch (JSONException e) {
-            r.message("Abre a Veril para atualizar", result);
+            r.message(r.say("Abre a Veril para atualizar", "Open Veril to refresh"), result);
         }
         return result;
     }
@@ -84,26 +87,26 @@ final class VerilWidgetRenderer {
         String currency = data.getString("currency");
         double safe = data.getDouble("safeToday");
         int days = data.getInt("daysLeft");
-        String until = days == 1 ? "falta 1 dia para o ordenado" : "faltam " + days + " dias para o ordenado";
+        String until = days == 1 ? say("falta 1 dia para o ordenado", "1 day until payday") : say("faltam " + days + " dias para o ordenado", days + " days until payday");
 
-        header("PODES HOJE", data);
+        header(say("PODES HOJE", "SAFE TODAY"), data);
         float numberY = Math.min(height * 0.5f + 8, 78);
         money(currency, safe, false, PAD, numberY, 34, width - 2 * PAD);
         text(until, PAD, numberY + 20, 12, sans, MUTED);
         if (height >= 140) {
-            text("SALDO", PAD, height - PAD - 15, 9, mono, FAINT);
+            text(say("SALDO", "BALANCE"), PAD, height - PAD - 15, 9, mono, FAINT);
             text(amount(currency, data.getDouble("balance"), false), PAD, height - PAD, 13, monoBold, TEXT);
         }
         if (height >= 180) addButton(result);
         else if (width >= 150) addTopButton(result);
-        result.description = "Podes gastar hoje " + amount(currency, safe, false) + ", " + until;
+        result.description = say("Podes gastar hoje ", "Safe to spend today ") + amount(currency, safe, false) + ", " + until;
     }
 
     private void cycle(JSONObject data, Result result) throws JSONException {
         String currency = data.getString("currency");
         double balance = data.getDouble("balance");
 
-        header("SALDO", data, 42);
+        header(say("SALDO", "BALANCE"), data, 42);
         money(currency, balance, false, PAD, PAD + 40, 30, width - 2 * PAD - 44);
         addTopButton(result);
 
@@ -114,9 +117,9 @@ final class VerilWidgetRenderer {
         round(strip, 10, WELL, BORDER);
         float column = strip.width() / 3;
         double close = data.getDouble("projectedClose");
-        stat("PODES HOJE", amount(currency, data.getDouble("safeToday"), false), strip.left, column, top, TEXT);
-        stat("GASTO/DIA", amount(currency, data.getDouble("dailyBurn"), false), strip.left + column, column, top, TEXT);
-        stat("PROJ. CLOSE", amount(currency, close, true), strip.left + 2 * column, column, top, close >= 0 ? GAIN : LOSS);
+        stat(say("PODES HOJE", "SAFE TODAY"), amount(currency, data.getDouble("safeToday"), false), strip.left, column, top, TEXT);
+        stat(say("GASTO/DIA", "SPEND/DAY"), amount(currency, data.getDouble("dailyBurn"), false), strip.left + column, column, top, TEXT);
+        stat(say("NO FIM", "AT CLOSE"), amount(currency, close, true), strip.left + 2 * column, column, top, close >= 0 ? GAIN : LOSS);
 
         float chartTop = top + 46;
         float chartBottom = height - PAD - 12;
@@ -125,29 +128,29 @@ final class VerilWidgetRenderer {
             text(day(data.getLong("cycleStart")), PAD, height - PAD + 3, 9, mono, FAINT);
             right(day(data.getLong("cycleEnd")), width - PAD, height - PAD + 3, 9, mono, FAINT);
         }
-        result.description = "Saldo " + amount(currency, balance, false) + ", fecho previsto " + amount(currency, close, true);
+        result.description = say("Saldo ", "Balance ") + amount(currency, balance, false) + say(", fecho previsto ", ", projected close ") + amount(currency, close, true);
     }
 
     private void portfolio(JSONObject data, Result result) throws JSONException {
         JSONObject p = data.optJSONObject("portfolio");
         if (p == null) {
-            message("Ainda sem posições", result);
+            message(say("Ainda sem posições", "No positions yet"), result);
             return;
         }
         String currency = data.getString("currency");
         double total = p.getDouble("total");
         double change = p.getDouble("change");
 
-        header("PORTEFÓLIO", data);
+        header(say("PORTEFÓLIO", "PORTFOLIO"), data);
         money(currency, total, false, PAD, PAD + 42, 30, width - 2 * PAD);
-        String delta = amount(currency, change, true) + " (" + String.format(PT, "%+.2f%%", p.getDouble("changePct")) + ") 24h";
+        String delta = amount(currency, change, true) + " (" + String.format(locale(), "%+.2f%%", p.getDouble("changePct")) + ") 24h";
         text(delta, PAD, PAD + 60, 11, monoBold, change >= 0 ? GAIN : LOSS);
 
         float chartTop = PAD + 70;
         if (height - PAD - chartTop >= 24) {
             chart(p.getJSONArray("points"), null, new RectF(PAD, chartTop, width - PAD, height - PAD));
         }
-        result.description = "Portefólio " + amount(currency, total, false) + ", " + delta;
+        result.description = say("Portefólio ", "Portfolio ") + amount(currency, total, false) + ", " + delta;
     }
 
     private void card() {
@@ -175,8 +178,8 @@ final class VerilWidgetRenderer {
     private void header(String label, JSONObject data, float rightGap) {
         float end = text(label, PAD, PAD + 8, 10, mono, MUTED, 0.14f);
         int pending = data.optInt("pending");
-        if (pending > 0 && width >= 260 && label.equals("SALDO")) {
-            text(pending + " SEM NOME", end + 10, PAD + 8, 9, monoBold, PENDING, 0.06f);
+        if (pending > 0 && width >= 260 && label.equals(say("SALDO", "BALANCE"))) {
+            text(pending + say(" SEM NOME", " UNNAMED"), end + 10, PAD + 8, 9, monoBold, PENDING, 0.06f);
         }
         if (width >= 260) {
             String time = new SimpleDateFormat("HH:mm", Locale.UK).format(new Date(data.optLong("updatedAt")));
@@ -235,7 +238,7 @@ final class VerilWidgetRenderer {
     private void money(String currency, double value, boolean signed, float x, float baseline, float size, float maxWidth) {
         String full = amount(currency, value, signed);
         int symbol = full.indexOf(currency);
-        int dot = full.lastIndexOf(',');
+        int dot = full.lastIndexOf(english ? '.' : ',');
         String head = full.substring(0, symbol + currency.length());
         String whole = full.substring(symbol + currency.length(), dot);
         String cents = full.substring(dot);
@@ -250,16 +253,25 @@ final class VerilWidgetRenderer {
 
     private static final Locale PT = new Locale("pt", "PT");
 
-    private static String amount(String currency, double value, boolean signed) {
+    private String say(String pt, String en) {
+        return english ? en : pt;
+    }
+
+    private Locale locale() {
+        return english ? Locale.UK : PT;
+    }
+
+    private String amount(String currency, double value, boolean signed) {
         String sign = value < -0.004 ? "-" : signed ? "+" : "";
-        // Comma for the cents, and thousands grouped only from ten thousand, as the app writes them.
+        // As the app writes them: in Portuguese a comma for the cents, grouped only from ten thousand.
         double size = Math.abs(value);
-        String number = size < 10000 ? String.format(PT, "%.2f", size) : String.format(PT, "%,.2f", size).replace('.', '\u00a0');
+        String number = english ? String.format(Locale.UK, "%,.2f", size)
+                : size < 10000 ? String.format(PT, "%.2f", size) : String.format(PT, "%,.2f", size).replace('.', '\u00a0');
         return sign + currency + number;
     }
 
-    private static String day(long utcMidnight) {
-        SimpleDateFormat format = new SimpleDateFormat("d MMM", Locale.UK);
+    private String day(long utcMidnight) {
+        SimpleDateFormat format = new SimpleDateFormat("d MMM", locale());
         format.setTimeZone(TimeZone.getTimeZone("UTC"));
         return format.format(new Date(utcMidnight));
     }

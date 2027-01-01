@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { verifyDeviceWebhookToken } from "@/lib/device-auth"
+import { resolveLocale } from "@/lib/i18n"
 import { buildIntraday } from "@/lib/portfolio-intraday"
 import { loadCycleNumbers } from "@/lib/server-telemetry"
 import { getAdminClient } from "@/lib/supabase-admin"
@@ -34,11 +35,12 @@ export async function GET(req: Request) {
 
   try {
     const today = new Date()
-    const [{ numbers, currencySymbol }, portfolio] = await Promise.all([
+    const [{ numbers, currencySymbol }, portfolio, { data: profile }] = await Promise.all([
       loadCycleNumbers(getAdminClient(), userId, today),
       portfolioSummary(userId).catch(() => null),
+      getAdminClient().from("profiles").select("language").eq("id", userId).maybeSingle(),
     ])
-    return NextResponse.json(widgetSummary(numbers, { currency: currencySymbol, today, portfolio }))
+    return NextResponse.json(widgetSummary(numbers, { currency: currencySymbol, language: resolveLocale(profile?.language), today, portfolio }))
   } catch (err) {
     console.error("[Widget]", err)
     return NextResponse.json({ error: "Could not calculate this cycle." }, { status: 500 })
