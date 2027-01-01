@@ -23,6 +23,7 @@ import { MerchantTile } from "@/components/ui/merchant-tile"
 import { CurrencyFigure } from "@/components/ui/currency-figure"
 import { CollapsibleSection } from "@/components/ui/collapsible-section"
 import { enrichMerchant } from "@/lib/merchant-enrichment"
+import { sameMerchantAs } from "@/lib/same-merchant"
 import { t as tr, getLocale, dec } from "@/lib/i18n"
 
 interface AuditTracePanelProps {
@@ -46,6 +47,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
     currencySymbol,
     user,
     isPro,
+    profile,
   } = useSystem()
   const [isEditing, setIsEditing] = useState(false)
 
@@ -73,15 +75,13 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
 
   const merchantStats = useMemo(() => {
     if (!activeTx?.merchant) return null
-    const targetName = enrichMerchant(activeTx.merchant).displayName.toLowerCase()
-    const matches = expenses.filter(
-      (e) => enrichMerchant(e.merchant).displayName.toLowerCase() === targetName
-    )
+    const isSame = sameMerchantAs(activeTx.merchant, profile?.paycheck_keyword)
+    const matches = expenses.filter((e) => isSame(e.merchant))
     const count = matches.length
     const totalAbs = matches.reduce((sum, e) => sum + Math.abs(parseFloat(e.amount) || 0), 0)
     const avg = count > 0 ? totalAbs / count : 0
     return { count, totalAbs, avg, displayName: enrichMerchant(activeTx.merchant).displayName }
-  }, [activeTx, expenses])
+  }, [activeTx, expenses, profile?.paycheck_keyword])
 
   // Candidate inflows within ±14 days for reimbursement offset
   const candidateReimbursements = useMemo(() => {
@@ -323,7 +323,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closePanel}
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[100004]"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100004]"
           />
 
           <motion.aside
@@ -341,7 +341,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed bottom-0 left-0 right-0 md:top-0 md:left-auto md:w-[440px] max-h-[92dvh] md:max-h-none bg-popover dark:bg-[#09090b] border-t md:border-t-0 md:border-l border-border rounded-t-2xl md:rounded-none z-[100005] shadow-2xl flex flex-col overflow-hidden"
+            className="fixed bottom-0 left-0 right-0 md:top-0 md:left-auto md:w-[440px] max-h-[92dvh] md:max-h-none bg-popover dark:bg-[#101015] border-t md:border-t-0 md:border-l border-border rounded-t-2xl md:rounded-none z-[100005] shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Swipe down to close */}
             <div
@@ -374,9 +374,9 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
               </button>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-3">
               {/* The numbers first */}
-              <div className="flex items-end justify-between gap-3 py-2">
+              <div className="flex items-end justify-between gap-3 pb-3">
                 <div className="space-y-1.5">
                   <span className="text-xs text-muted-foreground block">{activeAmountNum > 0 ? tr("Money in") : tr("Money out")}</span>
                   <CurrencyFigure
@@ -405,7 +405,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
               </div>
 
               <CollapsibleSection open={isRecategorizeOpen}>
-                <div className={cn(card, "p-3 grid grid-cols-2 gap-2")}>
+                <div className={cn(card, "mb-2 p-3 grid grid-cols-2 gap-2")}>
                   <button
                     type="button"
                     onClick={() => handleCategoryChange(null)}
@@ -426,22 +426,22 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
               </CollapsibleSection>
 
               {merchantStats && merchantStats.count > 0 && (
-                <div className={cn(card, "p-4")}>
+                <div className={cn(card, "px-3 py-2.5")}>
                   {merchantStats.count === 1 ? (
                     <p className="text-xs text-muted-foreground">{tr("This is the only entry with this name.")}</p>
                   ) : (
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="space-y-1.5 min-w-0">
-                        <span className="text-xs text-muted-foreground block">{tr("Times seen")}</span>
-                        <span className="text-sm font-semibold num-tabular text-foreground block leading-none">{merchantStats.count}</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[11px] text-muted-foreground block truncate">{tr("Times seen")}</span>
+                        <div className="h-5 flex items-center text-sm font-semibold num-tabular text-foreground">{merchantStats.count}</div>
                       </div>
-                      <div className="space-y-1.5 min-w-0">
-                        <span className="text-xs text-muted-foreground block">{tr("In total")}</span>
-                        <CurrencyFigure amount={merchantStats.totalAbs} symbol={currencySymbol} size="sm" className="text-foreground" />
+                      <div className="min-w-0">
+                        <span className="text-[11px] text-muted-foreground block truncate">{tr("In total")}</span>
+                        <div className="h-5 flex items-center text-sm font-semibold num-tabular text-foreground"><CurrencyFigure amount={merchantStats.totalAbs} symbol={currencySymbol} size="sm" /></div>
                       </div>
-                      <div className="space-y-1.5 min-w-0">
-                        <span className="text-xs text-muted-foreground block">{tr("On average")}</span>
-                        <CurrencyFigure amount={merchantStats.avg} symbol={currencySymbol} size="sm" className="text-foreground" />
+                      <div className="min-w-0">
+                        <span className="text-[11px] text-muted-foreground block truncate">{tr("On average")}</span>
+                        <div className="h-5 flex items-center text-sm font-semibold num-tabular text-foreground"><CurrencyFigure amount={merchantStats.avg} symbol={currencySymbol} size="sm" /></div>
                       </div>
                     </div>
                   )}
@@ -455,7 +455,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                     role="switch"
                     aria-checked={isAnomaly}
                     onClick={handleToggleAnomaly}
-                    className={cn(card, "w-full p-4 flex items-center justify-between gap-3 text-left cursor-pointer")}
+                    className={cn(card, "mt-2 w-full px-3 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer")}
                   >
                     <span className="min-w-0">
                       <span className="text-sm font-semibold text-foreground block">{tr("One-off")}</span>
@@ -468,7 +468,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                     </span>
                   </button>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="mt-2 grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       aria-expanded={isSplitOpen}
@@ -477,7 +477,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         setIsOffsetOpen(false)
                         setIsRecategorizeOpen(false)
                       }}
-                      className={cn("h-11 px-3 text-sm font-semibold flex items-center justify-center gap-2", choice(isSplitOpen))}
+                      className={cn("h-10 px-3 text-sm font-semibold flex items-center justify-center gap-2", choice(isSplitOpen))}
                     >
                       <Scissors className="h-4 w-4" />
                       <span>{tr("Split")}</span>
@@ -490,7 +490,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                         setIsSplitOpen(false)
                         setIsRecategorizeOpen(false)
                       }}
-                      className={cn("h-11 px-3 text-sm font-semibold flex items-center justify-center gap-2", choice(isOffsetOpen))}
+                      className={cn("h-10 px-3 text-sm font-semibold flex items-center justify-center gap-2", choice(isOffsetOpen))}
                     >
                       <HandCoins className="h-4 w-4" />
                       <span>{tr("Paid back")}{candidateReimbursements.length > 0 ? ` (${candidateReimbursements.length})` : ""}</span>
@@ -500,7 +500,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
               )}
 
               <CollapsibleSection open={isSplitOpen && isOutflow}>
-                <div className={cn(card, "p-4 space-y-3")}>
+                <div className={cn(card, "mt-2 p-4 space-y-3")}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-xs text-muted-foreground">{tr("Split into parts")}</span>
                     <span className={cn("text-xs font-semibold num-tabular", Math.abs(splitRemaining) <= 0.01 ? "text-muted-foreground" : "text-amber-500")}>
@@ -583,7 +583,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
               </CollapsibleSection>
 
               <CollapsibleSection open={isOffsetOpen && isOutflow}>
-                <div className={cn(card, "p-4 space-y-3")}>
+                <div className={cn(card, "mt-2 p-4 space-y-3")}>
                   <p className="text-xs text-muted-foreground leading-relaxed">{tr("Someone sent you their share (MB WAY, Revolut)? Take it off this expense.")}</p>
 
                   {candidateReimbursements.length > 0 && (
@@ -653,8 +653,8 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
               </CollapsibleSection>
             </div>
 
-            <div className="shrink-0 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-border space-y-2">
-              <Button type="button" onClick={() => setIsEditing(true)} className={cn(primary, "w-full")}>{tr("Edit amount or name")}</Button>
+            <div className="shrink-0 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-border grid grid-cols-2 gap-2">
+              <Button type="button" onClick={() => setIsEditing(true)} className={primary}>{tr("Edit")}</Button>
               <Button
                 type="button"
                 disabled={isMutating}
@@ -663,7 +663,7 @@ export const AuditTracePanel = React.memo(function AuditTracePanel({ expenses, c
                 className="w-full h-11 rounded-[7px] text-sm font-semibold gap-2 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/30 cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
-                {confirmDelete ? tr("Tap again to delete") : tr("Delete transaction")}
+                {confirmDelete ? tr("Tap again") : tr("Delete")}
               </Button>
             </div>
           </motion.aside>

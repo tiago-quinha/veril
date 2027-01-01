@@ -29,6 +29,15 @@ describe("computeCycleNumbers", () => {
     expect(n.dailyBurn).toBeLessThan(15)
   })
 
+  it("takes money paid back off what a category spent, never below zero", () => {
+    const n = computeCycleNumbers({
+      ...base,
+      allExpenses: [tx("2027-01-02T12:00:00Z", -100), tx("2027-01-03T12:00:00Z", 60), tx("2027-01-04T12:00:00Z", 1500, "SALARY", { category_id: 2 })],
+    })
+    expect(n.spendingByCategory.find((c) => c.id === 1)?.value).toBe(40)
+    expect(n.spendingByCategory.find((c) => c.id === 2)?.value).toBe(0)
+  })
+
   it("invents no burn when nothing was spent", () => {
     const n = computeCycleNumbers(base)
     expect(n.dailyBurn).toBe(0)

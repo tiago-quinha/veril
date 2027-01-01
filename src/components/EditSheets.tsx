@@ -17,7 +17,7 @@ const primary = "w-full h-11 rounded-[7px] bg-foreground text-background text-sm
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   if (typeof document === "undefined") return null
   return createPortal(
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onClose} className="fixed inset-0 z-[100030] bg-black/75 backdrop-blur-sm flex items-end justify-center">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onClose} className="fixed inset-0 z-[100030] bg-black/70 backdrop-blur-sm flex items-end justify-center">
       <motion.div
         role="dialog"
         aria-label={title}
@@ -25,7 +25,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
         initial={{ y: "100%" }}
         animate={{ y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-md bg-popover dark:bg-[#09090b] border-t border-border rounded-t-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="w-full max-w-md bg-popover dark:bg-[#101015] border-t border-border rounded-t-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <div className="w-12 h-1 bg-muted-foreground/30 rounded-full mx-auto" />
         <h2 className="text-base font-bold tracking-tight">{title}</h2>

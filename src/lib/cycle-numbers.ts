@@ -110,7 +110,8 @@ export function computeCycleNumbers(input: CycleNumbersInput) {
   const spendingByCategory = categories
     .map((cat) => {
       const mine = expenses.filter((tx) => tx.category_id === cat.id)
-      const value = mine.filter((tx) => amountOf(tx) < 0).reduce((total, tx) => total - amountOf(tx), 0)
+      // Money paid back into a category takes off what was spent there
+      const value = Math.max(0, -sum(mine))
       const same = (b: any) => b.category_id?.toString() === cat.id.toString()
       const budget = budgets.find((b) => same(b) && b.month === month && b.year === year) || budgets.find(same)
       return {
@@ -120,9 +121,7 @@ export function computeCycleNumbers(input: CycleNumbersInput) {
         netBalance: sum(mine),
         limit: budget ? parseFloat(budget.amount) : 0,
         color: cat.color || "#09090B",
-        prevValue: previousExpenses
-          .filter((tx) => tx.category_id === cat.id && amountOf(tx) < 0)
-          .reduce((total, tx) => total - amountOf(tx), 0),
+        prevValue: Math.max(0, -sum(previousExpenses.filter((tx) => tx.category_id === cat.id))),
       }
     })
     .filter((c) => c.value > 0 || c.limit > 0 || c.netBalance !== 0)
