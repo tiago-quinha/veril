@@ -150,7 +150,7 @@ export async function POST(req: Request) {
         quantity: parsedQty,
         buy_price: parsedBuyPrice,
         current_price: parsedCurrentPrice,
-        currency: currency || "EUR",
+        currency: currency || (await adminDb.from("profiles").select("currency").eq("id", user.id).maybeSingle()).data?.currency || "EUR",
         institution: institution && typeof institution === "string" ? institution.trim() : "",
         notes: notes && typeof notes === "string" ? notes.trim() : "",
         metadata: metadata && typeof metadata === "object" ? metadata : {},

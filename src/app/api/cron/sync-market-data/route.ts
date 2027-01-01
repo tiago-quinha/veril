@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase-admin";
 import { createClient as createServerClient } from "@/lib/supabase-server";
 import { verifyDeviceWebhookToken } from "@/lib/device-auth";
-import { convertCurrency } from "@/lib/forex";
+import { convertCurrency, normalizeQuote } from "@/lib/forex";
 import { 
   notifyAssetSurge, 
   notifyPortfolioATH, 
@@ -210,7 +210,7 @@ async function handleSync(req: Request) {
 
                 const quoteObj = {
                   rawPrice: currentPrice,
-                  rawCurrency: (meta?.currency || "USD").toUpperCase(),
+                  rawCurrency: meta?.currency || "USD",
                   change24h: parseFloat(change24h.toFixed(2)),
                 };
                 fetchedQuotes[`stock_etf:${sym}`] = quoteObj;
@@ -245,7 +245,7 @@ async function handleSync(req: Request) {
         return null;
       });
       if (!converted) return;
-      const { convertedAmount: normalizedPrice, fxRate, fxChange24h } = converted;
+      const { convertedAmount: normalizedPrice, fxRate, fxMove24h } = converted;
 
       const finalPrice = parseFloat(normalizedPrice.toFixed(4));
 
@@ -256,10 +256,10 @@ async function handleSync(req: Request) {
           metadata: {
             ...(asset.metadata || {}),
             change24h: quote.change24h,
-            native_price: quote.rawPrice,
-            native_currency: quote.rawCurrency,
+            native_price: normalizeQuote(quote.rawPrice, quote.rawCurrency).price,
+            native_currency: normalizeQuote(quote.rawPrice, quote.rawCurrency).currency,
             fx_rate: fxRate !== undefined ? parseFloat(fxRate.toFixed(4)) : (asset.metadata?.fx_rate),
-            fx_change_24h: fxChange24h !== undefined ? parseFloat(fxChange24h.toFixed(2)) : (asset.metadata?.fx_change_24h),
+            fx_move_24h: fxMove24h ?? asset.metadata?.fx_move_24h,
             last_synced_at: nowIso,
             source: "server_cron",
           },

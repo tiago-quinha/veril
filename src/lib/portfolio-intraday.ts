@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getLiveForexRate } from "@/lib/forex";
+import { convertCurrency } from "@/lib/forex";
 
 interface CandlePoint {
   time: number; // Unix timestamp in ms
@@ -38,7 +38,7 @@ async function fetchYahoo5mCandles(symbol: string): Promise<{ candles: CandlePoi
   if (!result) return { candles: [], currency: "USD" };
 
   const meta = result.meta;
-  const rawCurrency = (meta?.currency || "USD").toUpperCase();
+  const rawCurrency: string = meta?.currency || "USD";
   const timestamps = result.timestamp || [];
   const quotes = result.indicators?.quote?.[0];
   const closes = quotes?.close || [];
@@ -119,11 +119,11 @@ export async function buildIntraday(
 ) {
     const { data: profile } = await adminDb
       .from("profiles")
-      .select("preferred_currency")
+      .select("currency")
       .eq("id", userId)
       .maybeSingle();
 
-    const targetCurrency = (profile?.preferred_currency?.includes("USD") || profile?.preferred_currency?.includes("$")) ? "USD" : "EUR";
+    const targetCurrency: string = profile?.currency || "EUR";
 
     const { data: assets, error: dbError } = await adminDb
       .from("portfolio_assets")
@@ -141,7 +141,6 @@ export async function buildIntraday(
     const now = Date.now();
     const start24h = now - 24 * 60 * 60 * 1000;
     const assetCandlesMap = new Map<string, CandlePoint[]>();
-    const eurUsdRate = await getLiveForexRate("EURUSD=X");
 
     // 1. Fetch candles for each asset (leveraging 5-minute server cache)
     await Promise.all(
@@ -162,7 +161,8 @@ export async function buildIntraday(
         const cached = candleCache.get(cacheKey);
 
         let points: CandlePoint[] = [];
-        let quoteCurrency = (asset.currency || "USD").toUpperCase();
+        // Saved prices are already in the profile currency
+        let quoteCurrency: string = targetCurrency;
 
         if (cached && now - cached.timestamp < CACHE_TTL_MS) {
           points = cached.candles;
@@ -196,18 +196,16 @@ export async function buildIntraday(
         }
 
         // Normalize points to profile currency
-        const normalizedPoints = points.map((pt) => {
-          let convertedPrice = pt.price;
-          if (quoteCurrency === "USD" && targetCurrency === "EUR") {
-            convertedPrice = eurUsdRate > 0 ? pt.price / eurUsdRate : pt.price;
-          } else if (quoteCurrency === "EUR" && targetCurrency === "USD") {
-            convertedPrice = eurUsdRate > 0 ? pt.price * eurUsdRate : pt.price;
+        let normalizedPoints: CandlePoint[] = [];
+        try {
+          const unit = (await convertCurrency(1, quoteCurrency, targetCurrency)).convertedAmount;
+          normalizedPoints = points.map((pt) => ({ time: pt.time, price: pt.price * unit }));
+        } catch (err) {
+          console.warn(`No exchange rate for ${sym}, using the saved price:`, err);
+          for (let t = start24h; t <= now; t += 5 * 60 * 1000) {
+            normalizedPoints.push({ time: t, price: currentLivePrice });
           }
-          return {
-            time: pt.time,
-            price: convertedPrice,
-          };
-        });
+        }
 
         // Ensure current live price is anchored at current timestamp
         if (currentLivePrice > 0 && (endOnSavedPrice || normalizedPoints.length === 0) && (normalizedPoints.length === 0 || normalizedPoints[normalizedPoints.length - 1].time < now - 5 * 60 * 1000)) {

@@ -59,6 +59,21 @@ describe("convertCurrency", () => {
     expect((await convertCurrency(250, "GBX", "EUR")).convertedAmount).toBe(5)
   })
 
+  it("treats Yahoo's GBp as pence, not pounds", async () => {
+    stubQuotes({ "EURGBP=X": { rate: 0.5 } })
+    const { convertCurrency } = await loadForex()
+    expect((await convertCurrency(250, "GBp", "EUR")).convertedAmount).toBe(5)
+    expect((await convertCurrency(250, "GBp", "GBP")).convertedAmount).toBe(2.5)
+    expect((await convertCurrency(2, "GBP", "EUR")).convertedAmount).toBe(4)
+  })
+
+  it("turns a pence quote into pounds before it is stored", async () => {
+    const { normalizeQuote } = await loadForex()
+    expect(normalizeQuote(250, "GBp")).toEqual({ price: 2.5, currency: "GBP" })
+    expect(normalizeQuote(250, "GBX")).toEqual({ price: 2.5, currency: "GBP" })
+    expect(normalizeQuote(3, "usd")).toEqual({ price: 3, currency: "USD" })
+  })
+
   it("uses the direct pair for other currencies", async () => {
     stubQuotes({ "EURJPY=X": { rate: 160 } })
     const { convertCurrency } = await loadForex()
@@ -78,6 +93,16 @@ describe("convertCurrency", () => {
   })
 })
 
+describe("fxMove24h", () => {
+  it("says which way the exchange rate moved the converted value", async () => {
+    stubQuotes({ "EURUSD=X": { rate: 1.25, prevClose: 1 } })
+    const { convertCurrency } = await loadForex()
+    // The euro gained 25% on the dollar: a dollar asset is worth 20% less in euros
+    expect((await convertCurrency(100, "USD", "EUR")).fxMove24h).toBe(-20)
+    expect((await convertCurrency(100, "EUR", "USD")).fxMove24h).toBe(25)
+  })
+})
+
 describe("getLiveForexQuote", () => {
   it("works out the 24 hour change and caches the quote", async () => {
     const fetchMock = stubQuotes({ "EURUSD=X": { rate: 1.1, prevClose: 1 } })
@@ -87,9 +112,18 @@ describe("getLiveForexQuote", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it("falls back to a fixed rate for the main pairs when the request fails", async () => {
+  it("never makes up a rate when the request fails", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline") }))
     const { getLiveForexQuote } = await loadForex()
-    expect(await getLiveForexQuote("EURUSD=X")).toEqual({ rate: 1.08, change24h: 0 })
+    await expect(getLiveForexQuote("EURUSD=X")).rejects.toThrow("No exchange rate available for EURUSD=X")
+  })
+
+  it("reuses the last real quote when a later request fails", async () => {
+    stubQuotes({ "EURUSD=X": { rate: 1.25 } })
+    const { getLiveForexQuote } = await loadForex()
+    await getLiveForexQuote("EURUSD=X")
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60 * 60 * 1000)
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline") }))
+    expect((await getLiveForexQuote("EURUSD=X")).rate).toBe(1.25)
   })
 })

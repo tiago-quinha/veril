@@ -3,7 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerCookieClient } from "@/lib/supabase-server";
 import { getAdminClient } from "@/lib/supabase-admin";
 import { fetchAllUserExpenses } from "@/lib/supabase-queries";
-import { convertCurrency } from "@/lib/forex";
+import { convertCurrency, normalizeQuote } from "@/lib/forex";
 import { getEffectiveTradingSessionDate } from "@/lib/market-hours";
 import { notifyAssetSurge, notifyPortfolioNewsCatalyst } from "@/lib/server-notifications";
 import { fetchAndFilterAssetCatalyst } from "@/lib/market-news";
@@ -18,7 +18,7 @@ interface CachedPrice {
   nativePrice?: number;
   nativeCurrency?: string;
   fxRate?: number;
-  fxChange24h?: number;
+  fxMove24h?: number;
 }
 
 const priceCache = new Map<string, CachedPrice>();
@@ -158,7 +158,7 @@ export async function POST(req: Request) {
 
         if (coinIds.length > 0) {
           try {
-            const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd&include_24hr_change=true`;
+            const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd,gbp,brl,cad,aud,jpy,chf&include_24hr_change=true`;
             const cgRes = await fetch(cgUrl, {
               headers: { "User-Agent": "Veril/1.0" },
               signal: AbortSignal.timeout(3500),
@@ -172,8 +172,9 @@ export async function POST(req: Request) {
                 const coinId = CRYPTO_COINGECKO_MAP[sym] || asset.symbol.toLowerCase();
                 const coinInfo = cgData[coinId];
                 if (coinInfo) {
-                  const price = asset.currency === "USD" ? coinInfo.usd : coinInfo.eur;
-                  const change24h = asset.currency === "USD" ? coinInfo.usd_24h_change : coinInfo.eur_24h_change;
+                  const vs = (asset.currency || "EUR").toLowerCase();
+                  const price = coinInfo[vs];
+                  const change24h = coinInfo[`${vs}_24h_change`];
 
                   const priceObj: CachedPrice = {
                     price: typeof price === "number" ? price : parseFloat(price),
@@ -236,11 +237,12 @@ export async function POST(req: Request) {
                   const rawPrevClose = meta?.chartPreviousClose || meta?.regularMarketPrice || rawPrice;
 
                   // Normalize currency to user target currency
-                  const metaCurrency = (meta?.currency || "USD").toUpperCase();
+                  const { currency: metaCurrency, price: nativePrice } = normalizeQuote(rawPrice, meta?.currency || "USD");
+                  const nativePrevClose = normalizeQuote(rawPrevClose, meta?.currency || "USD").price;
                   const targetCurrency = (asset.currency || "EUR").toUpperCase();
 
-                  const { convertedAmount: currentPrice, fxRate, fxChange24h } = await convertCurrency(rawPrice, metaCurrency, targetCurrency);
-                  const { convertedAmount: prevClose } = await convertCurrency(rawPrevClose, metaCurrency, targetCurrency);
+                  const { convertedAmount: currentPrice, fxRate, fxMove24h } = await convertCurrency(nativePrice, metaCurrency, targetCurrency);
+                  const { convertedAmount: prevClose } = await convertCurrency(nativePrevClose, metaCurrency, targetCurrency);
 
                   const change24h = prevClose > 0 ? ((currentPrice - prevClose) / prevClose) * 100 : 0;
 
@@ -249,10 +251,10 @@ export async function POST(req: Request) {
                     change24h: parseFloat(change24h.toFixed(2)),
                     currency: targetCurrency,
                     timestamp: now,
-                    nativePrice: parseFloat(rawPrice.toFixed(2)),
+                    nativePrice: parseFloat(nativePrice.toFixed(4)),
                     nativeCurrency: metaCurrency,
                     fxRate: fxRate !== undefined ? parseFloat(fxRate.toFixed(4)) : undefined,
-                    fxChange24h: fxChange24h !== undefined ? parseFloat(fxChange24h.toFixed(2)) : undefined,
+                    fxMove24h,
                   };
 
                   const cacheKey = `${asset.asset_type}:${sym}`;
@@ -280,7 +282,7 @@ export async function POST(req: Request) {
         native_price: data.nativePrice ?? existingAsset?.metadata?.native_price,
         native_currency: data.nativeCurrency ?? existingAsset?.metadata?.native_currency,
         fx_rate: data.fxRate ?? existingAsset?.metadata?.fx_rate,
-        fx_change_24h: data.fxChange24h ?? existingAsset?.metadata?.fx_change_24h,
+        fx_move_24h: data.fxMove24h ?? existingAsset?.metadata?.fx_move_24h,
         last_synced_at: new Date().toISOString(),
       };
 
@@ -466,7 +468,7 @@ export async function GET(req: Request) {
         nativePrice?: number;
         nativeCurrency?: string;
         fxRate?: number;
-        fxChange24h?: number;
+        fxMove24h?: number;
       }
     > = {};
     const missingCryptoSymbols: string[] = [];
@@ -485,7 +487,7 @@ export async function GET(req: Request) {
           nativePrice: cached.nativePrice,
           nativeCurrency: cached.nativeCurrency,
           fxRate: cached.fxRate,
-          fxChange24h: cached.fxChange24h,
+          fxMove24h: cached.fxMove24h,
         };
       } else {
         if (isCrypto) {
@@ -504,7 +506,7 @@ export async function GET(req: Request) {
 
       if (coinIds.length > 0) {
         try {
-          const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd&include_24hr_change=true`;
+          const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${coinIds.join(",")}&vs_currencies=eur,usd,gbp,brl,cad,aud,jpy,chf&include_24hr_change=true`;
           const cgRes = await fetch(cgUrl, {
             headers: { "User-Agent": "Veril/1.0" },
             signal: AbortSignal.timeout(3500),
@@ -517,8 +519,8 @@ export async function GET(req: Request) {
               const coinId = CRYPTO_COINGECKO_MAP[sym];
               const coinInfo = cgData[coinId];
               if (coinInfo) {
-                const price = currency === "USD" ? coinInfo.usd : coinInfo.eur;
-                const change24h = currency === "USD" ? coinInfo.usd_24h_change : coinInfo.eur_24h_change;
+                const price = coinInfo[currency.toLowerCase()];
+                const change24h = coinInfo[`${currency.toLowerCase()}_24h_change`];
 
                 const priceObj: CachedPrice = {
                   price: typeof price === "number" ? price : parseFloat(price),
@@ -577,11 +579,12 @@ export async function GET(req: Request) {
               if (typeof rawPrice === "number" && rawPrice > 0) {
                 const rawPrevClose = meta?.chartPreviousClose || meta?.regularMarketPrice || rawPrice;
 
-                const metaCurrency = (meta?.currency || "USD").toUpperCase();
+                const { currency: metaCurrency, price: nativePrice } = normalizeQuote(rawPrice, meta?.currency || "USD");
+                  const nativePrevClose = normalizeQuote(rawPrevClose, meta?.currency || "USD").price;
                 const targetCurrency = currency.toUpperCase();
 
-                const { convertedAmount: currentPrice, fxRate, fxChange24h } = await convertCurrency(rawPrice, metaCurrency, targetCurrency);
-                const { convertedAmount: prevClose } = await convertCurrency(rawPrevClose, metaCurrency, targetCurrency);
+                const { convertedAmount: currentPrice, fxRate, fxMove24h } = await convertCurrency(nativePrice, metaCurrency, targetCurrency);
+                const { convertedAmount: prevClose } = await convertCurrency(nativePrevClose, metaCurrency, targetCurrency);
 
                 const change24h = prevClose > 0 ? ((currentPrice - prevClose) / prevClose) * 100 : 0;
 
@@ -590,10 +593,10 @@ export async function GET(req: Request) {
                   change24h: parseFloat(change24h.toFixed(2)),
                   currency: targetCurrency,
                   timestamp: now,
-                  nativePrice: parseFloat(rawPrice.toFixed(2)),
+                  nativePrice: parseFloat(nativePrice.toFixed(4)),
                   nativeCurrency: metaCurrency,
                   fxRate: fxRate !== undefined ? parseFloat(fxRate.toFixed(4)) : undefined,
-                  fxChange24h: fxChange24h !== undefined ? parseFloat(fxChange24h.toFixed(2)) : undefined,
+                  fxMove24h,
                 };
 
                 priceCache.set(`stock_etf:${sym}`, priceObj);
@@ -604,7 +607,7 @@ export async function GET(req: Request) {
                   nativePrice: priceObj.nativePrice,
                   nativeCurrency: priceObj.nativeCurrency,
                   fxRate: priceObj.fxRate,
-                  fxChange24h: priceObj.fxChange24h,
+                  fxMove24h: priceObj.fxMove24h,
                 };
               }
             }

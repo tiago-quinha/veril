@@ -61,13 +61,9 @@ export async function getLiveForexQuote(pair: string = "EURUSD=X"): Promise<{ ra
       inFlightFx.delete(normalizedPair);
     }
 
-    // Fallbacks if network fails or times out
-    let fallbackRate = 1.0;
-    if (normalizedPair.startsWith("EURUSD")) fallbackRate = 1.08;
-    else if (normalizedPair.startsWith("GBPUSD")) fallbackRate = 1.28;
-    else if (normalizedPair.startsWith("EURGBP")) fallbackRate = 0.85;
-
-    return { rate: fallbackRate, change24h: 0 };
+    // A rate from earlier is still a real one; an invented one is not
+    if (cached) return { rate: cached.rate, change24h: cached.change24h };
+    throw new Error(`No exchange rate available for ${normalizedPair}`);
   })();
 
   inFlightFx.set(normalizedPair, fetchPromise);
@@ -83,6 +79,17 @@ export async function getLiveForexRate(pair: string = "EURUSD=X"): Promise<numbe
   return quote.rate;
 }
 
+/** London quotes come in pence ("GBp" or "GBX"), which only differ from pounds by the capital letters. */
+export function normalizeQuote(price: number, currency: string = "USD"): { price: number; currency: string } {
+  if (currency === "GBp" || currency.toUpperCase() === "GBX") return { price: price / 100, currency: "GBP" };
+  return { price, currency: currency.toUpperCase() };
+}
+
+/** How much the target value of one unit of the source moved, given the pair's own 24h change. */
+function inverted(change24h: number): number {
+  return parseFloat(((100 / (100 + change24h) - 1) * 100).toFixed(2));
+}
+
 /**
  * Convert an asset price from sourceCurrency to targetCurrency.
  * Throws when no rate is available, so callers keep the last known price instead of storing an unconverted one.
@@ -91,26 +98,12 @@ export async function convertCurrency(
   amount: number,
   sourceCurrency: string = "USD",
   targetCurrency: string = "EUR"
-): Promise<{ convertedAmount: number; rate: number; fxRate?: number; fxPair?: string; fxChange24h?: number }> {
-  const src = sourceCurrency.toUpperCase();
+): Promise<{ convertedAmount: number; rate: number; fxRate?: number; fxPair?: string; fxChange24h?: number; fxMove24h?: number }> {
+  const { price: baseAmount, currency: normalizedSrc } = normalizeQuote(amount, sourceCurrency);
   const tgt = targetCurrency.toUpperCase();
 
-  if (src === tgt) {
-    return { convertedAmount: amount, rate: 1.0 };
-  }
-
-  // Handle London pence (GBX / GBp)
-  let baseAmount = amount;
-  let normalizedSrc = src;
-  if (src === "GBX" || src === "GBP") {
-    if (src === "GBX") {
-      baseAmount = amount / 100;
-    }
-    normalizedSrc = "GBP";
-  }
-
   if (normalizedSrc === tgt) {
-    return { convertedAmount: baseAmount, rate: baseAmount / amount };
+    return { convertedAmount: baseAmount, rate: baseAmount === amount ? 1.0 : baseAmount / amount };
   }
 
   if (normalizedSrc === "USD" && tgt === "EUR") {
@@ -121,6 +114,7 @@ export async function convertCurrency(
       fxRate: quote.rate,
       fxPair: "EUR/USD",
       fxChange24h: quote.change24h,
+      fxMove24h: inverted(quote.change24h),
     };
   }
 
@@ -132,6 +126,7 @@ export async function convertCurrency(
       fxRate: quote.rate,
       fxPair: "EUR/USD",
       fxChange24h: quote.change24h,
+      fxMove24h: quote.change24h,
     };
   }
 
@@ -143,6 +138,7 @@ export async function convertCurrency(
       fxRate: quote.rate,
       fxPair: "EUR/GBP",
       fxChange24h: quote.change24h,
+      fxMove24h: inverted(quote.change24h),
     };
   }
 
@@ -154,6 +150,7 @@ export async function convertCurrency(
       fxRate: quote.rate,
       fxPair: "EUR/GBP",
       fxChange24h: quote.change24h,
+      fxMove24h: quote.change24h,
     };
   }
 
@@ -165,6 +162,7 @@ export async function convertCurrency(
       fxRate: quote.rate,
       fxPair: "GBP/USD",
       fxChange24h: quote.change24h,
+      fxMove24h: quote.change24h,
     };
   }
 
@@ -176,6 +174,7 @@ export async function convertCurrency(
       fxRate: quote.rate,
       fxPair: "GBP/USD",
       fxChange24h: quote.change24h,
+      fxMove24h: inverted(quote.change24h),
     };
   }
 
@@ -183,7 +182,7 @@ export async function convertCurrency(
   try {
     // Try base/src pair (e.g. EURPLN=X)
     const directPair = `${tgt}${normalizedSrc}=X`;
-    const directQuote = await getLiveForexQuote(directPair);
+    const directQuote = await getLiveForexQuote(directPair).catch(() => null);
     if (directQuote && directQuote.rate > 0 && directQuote.rate !== 1.0) {
       return {
         convertedAmount: baseAmount / directQuote.rate,
@@ -191,12 +190,13 @@ export async function convertCurrency(
         fxRate: directQuote.rate,
         fxPair: `${tgt}/${normalizedSrc}`,
         fxChange24h: directQuote.change24h,
+      fxMove24h: inverted(directQuote.change24h),
       };
     }
 
     // Try src/base pair (e.g. PLNEUR=X)
     const inversePair = `${normalizedSrc}${tgt}=X`;
-    const inverseQuote = await getLiveForexQuote(inversePair);
+    const inverseQuote = await getLiveForexQuote(inversePair).catch(() => null);
     if (inverseQuote && inverseQuote.rate > 0 && inverseQuote.rate !== 1.0) {
       return {
         convertedAmount: baseAmount * inverseQuote.rate,
@@ -204,6 +204,7 @@ export async function convertCurrency(
         fxRate: inverseQuote.rate,
         fxPair: `${normalizedSrc}/${tgt}`,
         fxChange24h: inverseQuote.change24h,
+      fxMove24h: inverseQuote.change24h,
       };
     }
   } catch (pairErr) {

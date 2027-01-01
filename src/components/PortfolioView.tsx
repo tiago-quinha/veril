@@ -892,7 +892,7 @@ export function PortfolioView({
     nativePrice?: number;
     nativeCurrency?: string;
     fxRate?: number;
-    fxChange24h?: number;
+    fxMove24h?: number;
   } | null>(null);
   const sheetDragControls = useDragControls();
   const [priceInputMode, setPriceInputMode] = useState<"unit" | "total">("unit");
@@ -1039,7 +1039,7 @@ export function PortfolioView({
                     native_price: p.nativePrice ?? a.metadata?.native_price,
                     native_currency: p.nativeCurrency ?? a.metadata?.native_currency,
                     fx_rate: p.fxRate ?? a.metadata?.fx_rate,
-                    fx_change_24h: p.fxChange24h ?? a.metadata?.fx_change_24h,
+                    fx_move_24h: p.fxMove24h ?? a.metadata?.fx_move_24h,
                   },
                 };
               }
@@ -1224,7 +1224,7 @@ export function PortfolioView({
     if (item.symbol) {
       setFetchingPriceForSymbol(item.symbol);
       try {
-        const targetCurr = currencySymbol === "$" ? "USD" : "EUR";
+        const targetCurr = currency || "EUR";
         const res = await fetch(`/api/portfolio/market-data?symbols=${encodeURIComponent(item.symbol)}&currency=${encodeURIComponent(targetCurr)}`);
         if (res.ok) {
           const data = await res.json();
@@ -4132,33 +4132,10 @@ export function PortfolioView({
                           const nativePrice = typeof meta.native_price === "number" && meta.native_price > 0 ? meta.native_price : currP;
                           const nativeSym = getCurrencySymbol(nativeCurr);
 
-                          // FX Rate & Impact calculation
-                          const fxRate = typeof meta.fx_rate === "number" && meta.fx_rate > 0
-                            ? meta.fx_rate
-                            : (currP > 0 && nativePrice > 0 ? nativePrice / currP : 1.0);
-
-                          const fxChange24h = typeof meta.fx_change_24h === "number" ? meta.fx_change_24h : null;
-                          const buyFxRate = typeof meta.buy_fx_rate === "number" && meta.buy_fx_rate > 0
-                            ? meta.buy_fx_rate
-                            : (typeof meta.buy_native_price === "number" && meta.buy_native_price > 0 && buyP > 0 ? meta.buy_native_price / buyP : null);
-
-                          // Calculate exact currency amount of net return attributable to Forex
-                          let fxImpactAmount = 0;
-                          let fxImpactPercent = 0;
-
-                          if (isForeign) {
-                            if (buyFxRate && buyFxRate > 0 && fxRate > 0) {
-                              // Trading 212 standard: Quantity * NativePrice * (1/CurrentFX - 1/BuyFX)
-                              fxImpactAmount = qty * nativePrice * ((1 / fxRate) - (1 / buyFxRate));
-                            } else if (fxChange24h !== null) {
-                              const factor = userCurr === "EUR" ? -fxChange24h / 100 : fxChange24h / 100;
-                              fxImpactAmount = valuation * factor;
-                            } else if (meta.fx_impact_amount !== undefined) {
-                              fxImpactAmount = Number(meta.fx_impact_amount) || 0;
-                            }
-
-                            fxImpactPercent = invested > 0 ? (fxImpactAmount / invested) * 100 : 0;
-                          }
+                          // What the exchange rate did to this holding's value in the last 24 hours
+                          const fxMove = typeof meta.fx_move_24h === "number" ? meta.fx_move_24h : 0;
+                          const fxImpactAmount = isForeign ? valuation - valuation / (1 + fxMove / 100) : 0;
+                          const fxImpactPercent = isForeign ? fxMove : 0;
 
                           return (
                             <div className="grid grid-cols-2 gap-3 text-[11px]">
@@ -4214,7 +4191,7 @@ export function PortfolioView({
 
                               {/* Row 3, Col 2: FX Impact Currency Amount (or Domestic status) */}
                               <div>
-                                <span className="technical-label text-[9px]">FX IMPACT:</span>{" "}
+                                <span className="technical-label text-[9px]">FX IMPACT (24H):</span>{" "}
                                 {isForeign ? (
                                   <span className={cn("font-bold font-mono", fxImpactAmount >= 0 ? "text-emerald-500" : "text-rose-500")}>
                                     <PrivacyValue>
