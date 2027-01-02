@@ -15,6 +15,8 @@ import { buildTemporalContext, detectDeterministicWebSearch } from "@/lib/ai-tem
 import { describeActions, historyBlock, merchantsBlock, savingsBlock } from "@/lib/ai-answer";
 import { voiceOf } from "@/lib/voice";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   try {
     const { allowed, reason, userId, customApiKey, aiProvider } = await verifyAndConsumeQuota(request);
@@ -495,7 +497,8 @@ export async function POST(request: Request) {
       provider: aiProvider || request.headers.get("x-ai-provider") || undefined,
       customKey: customApiKey || request.headers.get("x-custom-api-key") || undefined,
       jsonMode: true,
-      modelType: "flash"
+      modelType: "flash",
+      waitWhenBusy: true
     });
 
     try {
@@ -577,9 +580,7 @@ export async function POST(request: Request) {
     
     return NextResponse.json({ 
       error: error.message || "Veril AI query error.",
-      userFriendlyMessage: isQuota
-        ? "The AI assistant is temporarily experiencing high request traffic. Please try asking again in a moment."
-        : "I'm currently unable to complete this analysis. Please try asking again in a moment.",
+      userFriendlyMessage: "I could not answer this one. Try again in a moment.",
       isQuota
     }, { status: isQuota ? 429 : 500 });
   }

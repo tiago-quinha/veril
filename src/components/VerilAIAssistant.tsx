@@ -1639,9 +1639,7 @@ export function VerilAIAssistant() {
             ? `⚠️ Rate Limit Exceeded (429)\nTo bypass shared limits, configure an API key in System Settings.\n\n[Admin Debug: ${data.error}]`
             : `⚠️ Engine Error\n\n[Admin Debug: ${data.error || "Neural query failed to execute."}]`
         } else {
-          displayError = tr(data.userFriendlyMessage) || (isQuotaErr 
-            ? tr("Too many questions at the same time. Try again in a moment.")
-            : tr("I could not answer this one. Try again in a moment."))
+          displayError = tr(data.userFriendlyMessage) || tr("I could not answer this one. Try again in a moment.")
         }
 
         const errVal: Message = {

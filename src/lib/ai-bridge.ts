@@ -1,4 +1,5 @@
 import { cleanApiKey } from "@/lib/ai-access";
+import { retryWaitMs } from "@/lib/ai-retry";
 import { assertPublicUrl } from "@/lib/public-url";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
@@ -11,6 +12,8 @@ export interface AIBridgeOptions {
   imageMimeType?: string;
   audioBase64?: string;
   audioMimeType?: string;
+  /** Someone is waiting for the answer: when every model is busy, wait a little and ask once more. */
+  waitWhenBusy?: boolean;
 }
 
 // Robust JSON extraction helper to isolate JSON structures from markdown wrappers or conversational fluff
@@ -137,6 +140,14 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
     let lastError: any = null;
     let success = false;
 
+    let errors: string[] = [];
+    for (let round = 0; round < 2 && !success; round++) {
+    if (round > 0) {
+      const wait = options.waitWhenBusy ? retryWaitMs(errors) : null;
+      if (wait === null) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      errors = [];
+    }
     for (const activeKey of keysToTry) {
       const genAI = new GoogleGenerativeAI(activeKey);
       for (const mName of candidateModels) {
@@ -181,10 +192,12 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
           break;
         } catch (err: any) {
           lastError = err;
+          errors.push(String(err?.message || err));
           console.warn(`Gemini model ${mName} failed, trying fallback...`, err?.message || err);
         }
       }
       if (success) break;
+    }
     }
 
     if (!success) {
