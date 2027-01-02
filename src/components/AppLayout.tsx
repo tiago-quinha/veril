@@ -4,6 +4,7 @@ import { syncDeviceContext } from "@/lib/device-context"
 import React, { Suspense } from "react"
 import dynamic from "next/dynamic"
 import { usePathname, useSearchParams } from "next/navigation"
+import { CaptureSetupGate } from "@/components/CaptureSetupGate"
 import { Navigation } from "@/components/Navigation"
 import { Toaster } from "@/components/ui/sonner"
 import { useSystem } from "@/lib/SystemContext"
@@ -85,6 +86,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
       </main>
       <Toaster />
       <VerilAIAssistant />
+      <CaptureSetupGate />
     </div>
   )
 }

@@ -65,9 +65,10 @@ function BankIconBadge({ domain, name, isApple }: { domain?: string; name: strin
   )
 }
 
-export function OnboardingView() {
+/** captureOnly: just the step that turns on capture, for an account that is already set up. */
+export function OnboardingView({ captureOnly = false, onDone }: { captureOnly?: boolean; onDone?: () => void } = {}) {
   const { user, currencySymbol, refreshProfile } = useSystem()
-  const [step, setStep] = useState<1 | 2>(1)
+  const [step, setStep] = useState<1 | 2>(captureOnly ? 2 : 1)
 
   // Step 1: Start Fresh From Today (Current Balance + Payday Cadence)
   const [currentBalance, setCurrentBalance] = useState("")
@@ -296,7 +297,7 @@ export function OnboardingView() {
 
   const handleFinishOnboarding = async () => {
     setIsFinishing(true)
-    if (!(await saving.current)) {
+    if (!captureOnly && !(await saving.current)) {
       toast.error(tr("Could not save your balance. Check your connection and try again."))
       setIsFinishing(false)
       setStep(1)
@@ -308,6 +309,10 @@ export function OnboardingView() {
         const BankSync = registerPlugin<any>(NATIVE_BANK_SYNC)
         BankSync?.setSelectedBankPackages({ packages: selectedBankApps, userId: targetId }).catch(() => {})
         syncDeviceContext(targetId).catch(() => {})
+      }
+      if (captureOnly) {
+        onDone?.()
+        return
       }
       await supabase
         .from("profiles")
@@ -354,7 +359,7 @@ export function OnboardingView() {
       {/* Top Bar */}
       <header className="w-full shrink-0 space-y-3 pt-1">
         <div className="flex items-center justify-between">
-          {step === 2 ? (
+          {step === 2 && !captureOnly ? (
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -377,11 +382,14 @@ export function OnboardingView() {
             </div>
           )}
 
-          <div className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider">{tr("Step ")}{step} / 2
-          </div>
+          {!captureOnly && (
+            <div className="text-[11px] font-mono font-medium text-muted-foreground uppercase tracking-wider">{tr("Step ")}{step} / 2
+            </div>
+          )}
         </div>
 
         {/* 2-Step Progress Bar */}
+        {!captureOnly && (
         <div className="grid grid-cols-2 gap-1.5">
           {[1, 2].map((s) => (
             <div key={s} className="h-1 rounded-full bg-secondary/80 overflow-hidden">
@@ -394,6 +402,7 @@ export function OnboardingView() {
             </div>
           ))}
         </div>
+        )}
       </header>
 
       {/* Main Content */}
@@ -542,7 +551,8 @@ export function OnboardingView() {
                   <p className="text-xs text-muted-foreground leading-relaxed">{tr("Optional — capture future card payments automatically with zero bank logins, or skip and log manually anytime.")}</p>
                 </div>
 
-                {/* OS Selector */}
+                {/* OS Selector: the app already knows its phone */}
+                {!Capacitor.isNativePlatform() && (
                 <div className="grid grid-cols-2 gap-1.5 p-1 rounded-[10px] surface-well shrink-0">
                   <button
                     type="button"
@@ -555,7 +565,7 @@ export function OnboardingView() {
                     )}
                   >
                     <Smartphone className="h-3.5 w-3.5" />
-                    <span>{tr("Android Auto")}</span>
+                    <span>{tr("Android")}</span>
                   </button>
                   <button
                     type="button"
@@ -568,14 +578,19 @@ export function OnboardingView() {
                     )}
                   >
                     <Apple className="h-3.5 w-3.5" />
-                    <span>{tr("Apple Pay")}</span>
+                    <span>{tr("iPhone")}</span>
                   </button>
                 </div>
+                )}
 
                 {deviceOs === "android" && !Capacitor.isNativePlatform() ? (
                   <div className="p-4 rounded-xl bg-card/60 border border-border/70 space-y-3">
-                    <p className="text-sm text-foreground leading-relaxed">{tr("This works in the Android app: it reads the payment alerts of the banks you choose.")}</p>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{tr("Here in the browser you add spending by hand, by voice or from a bank statement. You can install the app later with this same account.")}</p>
+                    <p className="text-sm text-foreground leading-relaxed">{tr("The app logs your purchases from your bank's notifications. A website cannot read them, so this part happens on the phone:")}</p>
+                    <ol className="space-y-1.5 text-xs text-muted-foreground leading-relaxed list-decimal list-inside">
+                      <li>{tr("Install the app and sign in with this same account.")}</li>
+                      <li>{tr("Choose your bank's app.")}</li>
+                      <li>{tr("Allow access to notifications.")}</li>
+                    </ol>
                     <a
                       href="/downloads/veril-latest.apk"
                       download="Veril.apk"
@@ -585,6 +600,7 @@ export function OnboardingView() {
                       <Smartphone className="h-4 w-4" />
                       {tr("Get the Android app")}
                     </a>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">{tr("Until then, here in the browser you add spending by hand, by voice or from a bank statement.")}</p>
                   </div>
                 ) : deviceOs === "android" ? (
                   <div className="flex-1 flex flex-col min-h-0 space-y-2.5">
