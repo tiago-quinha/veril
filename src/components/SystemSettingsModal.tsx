@@ -1238,7 +1238,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                   <div className="text-right shrink-0">
                     <span className="text-xl font-bold num-tabular text-foreground">
                       {getProPrice(currencyInput).formatted}
-                      <span className="text-xs text-muted-foreground font-sans font-normal">/mo</span>
+                      <span className="text-xs text-muted-foreground font-sans font-normal">{tr("/mo")}</span>
                     </span>
                     <p className="text-[10px] text-muted-foreground">{tr("Cancel anytime")}</p>
                   </div>
@@ -1299,7 +1299,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     type="button"
                     onClick={upgradeToPro}
                     className="w-full rounded-xl text-xs font-semibold h-11 bg-emerald-600 text-white hover:bg-emerald-500 transition-all cursor-pointer shadow-lg"
-                  >{tr("Start Veril PRO · ")}{getProPrice(currencyInput).formatted}/mo
+                  >{tr("Start Veril PRO · ")}{getProPrice(currencyInput).formatted}{tr("/mo")}
                   </Button>
                 )}
               </div>
@@ -1311,7 +1311,7 @@ export function SystemSettingsModal({ open, onOpenChange }: SystemSettingsModalP
                     <h5 className="font-semibold text-xs text-foreground">{tr("Veril Free")}</h5>
                     <p className="text-[11px] text-muted-foreground">{tr("Manual expense logging & calendar month tracking")}</p>
                   </div>
-                  <span className="text-xs font-mono font-semibold text-muted-foreground">{currencySymbol}0/mo</span>
+                  <span className="text-xs font-mono font-semibold text-muted-foreground">{currencySymbol}0{tr("/mo")}</span>
                 </div>
                 <Button 
                   type="button"

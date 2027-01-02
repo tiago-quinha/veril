@@ -138,7 +138,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                 <div className="space-y-6">
                   <div className="space-y-1">
                     <h3 className="text-base font-bold uppercase tracking-wide text-foreground">{tr("We'd hate to see you go")}</h3>
-                    <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Downgrading to Free pauses automatic capture and AI forecasts ")}{paidUntil ? tr("on {0}", { "0": paidUntil }) : tr("immediately")} ({fullPriceFormatted}/mo).
+                    <p className="text-xs text-muted-foreground font-sans leading-relaxed">{tr("Downgrading to Free pauses automatic capture and AI forecasts ")}{paidUntil ? tr("on {0}", { "0": paidUntil }) : tr("immediately")} ({fullPriceFormatted}{tr("/mo")}).
                     </p>
                   </div>
 
@@ -160,7 +160,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                     <Button
                       onClick={handleKeepPro}
                       className="w-full h-11 rounded-[8px] bg-emerald-600 text-white hover:bg-emerald-500 text-xs uppercase font-bold tracking-wider cursor-pointer shadow-sm"
-                    >{tr("Keep My PRO Access — ")}{fullPriceFormatted}/mo
+                    >{tr("Keep My PRO Access — ")}{fullPriceFormatted}{tr("/mo")}
                     </Button>
                     <button
                       type="button"
@@ -256,7 +256,7 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                         <Button
                           onClick={handleKeepPro}
                           className="w-full h-11 rounded-[8px] bg-foreground text-background hover:bg-foreground/90 text-xs uppercase font-bold tracking-wider cursor-pointer"
-                        >{tr("Actually, I'll Stay on PRO (")}{fullPriceFormatted}/mo)
+                        >{tr("Actually, I'll Stay on PRO (")}{fullPriceFormatted}{tr("/mo")})
                         </Button>
                         <button
                           type="button"
@@ -289,8 +289,8 @@ export function CancelProModal({ isOpen, onClose }: CancelProModalProps) {
                             <p className="text-xs font-bold text-foreground mt-1">{tr("Save ")}{totalSavedFormatted}{tr(" over next 3 months")}</p>
                           </div>
                           <div className="text-right shrink-0 ml-2">
-                            <p className="text-[10px] text-muted-foreground line-through">{fullPriceFormatted}/mo</p>
-                            <p className="text-sm font-bold text-emerald-500">{halfPriceFormatted}<span className="text-[10px] text-emerald-600/80 font-normal">/mo</span></p>
+                            <p className="text-[10px] text-muted-foreground line-through">{fullPriceFormatted}{tr("/mo")}</p>
+                            <p className="text-sm font-bold text-emerald-500">{halfPriceFormatted}<span className="text-[10px] text-emerald-600/80 font-normal">{tr("/mo")}</span></p>
                           </div>
                         </div>
 

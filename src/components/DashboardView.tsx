@@ -1422,7 +1422,7 @@ export function DashboardView({
                       {expenses.length === 0 && balances.length === 0
                         ? "—"
                         : viewMode === 'all-time'
-                          ? `${currencySymbol}${Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString(getLocale())}/mo`
+                          ? `${currencySymbol}${Math.round(allTimeTotals.allOut / Math.max(1, allTimeTotals.monthsElapsed)).toLocaleString(getLocale())}${tr("/mo")}`
                           : `${currencySymbol}${dailyBurn.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/d`}
                     </PrivacyValue>
                   </span>

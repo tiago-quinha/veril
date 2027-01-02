@@ -230,7 +230,7 @@ export function StripePaymentModal({
           <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
             <div className="space-y-0.5">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold whitespace-nowrap">{tr("Veril · Secure Checkout")}</p>
-              <p className="text-xs font-bold text-foreground whitespace-nowrap">{tr("Upgrade to PRO — ")}{amountFormatted}/mo
+              <p className="text-xs font-bold text-foreground whitespace-nowrap">{tr("Upgrade to PRO — ")}{amountFormatted}{tr("/mo")}
               </p>
             </div>
             <button
