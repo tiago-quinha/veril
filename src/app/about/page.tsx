@@ -4,9 +4,9 @@ import { ArrowRight, ShieldCheck, CalendarClock, Radar, PiggyBank, TrendingUp, S
 import { t as tr } from "@/lib/i18n"
 
 export const metadata: Metadata = {
-  title: "About Veril — Payday-Cycle Personal Finance App (EN / PT)",
+  title: "Como funciona a app de finanças pessoais",
   description:
-    "Discover Veril (getveril.com): the personal finance app built around your real payday cycle without sharing bank passwords. Works with MB WAY, Revolut, European banks, Apple Pay, and multi-asset portfolios.",
+    "A Veril faz as contas de um ordenado ao outro: quanto podes gastar por dia, que subscrições te saem e quanto sobra. Sem password do banco, na web e no Android.",
   alternates: {
     canonical: "https://getveril.com/about",
   },
