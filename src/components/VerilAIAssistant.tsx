@@ -1548,7 +1548,7 @@ export function VerilAIAssistant() {
     }
     const controller = new AbortController()
     abortControllerRef.current = controller
-    const timeoutId = setTimeout(() => controller.abort(), 60000)
+    const timeoutId = setTimeout(() => controller.abort(), 95000)
 
     try {
       const { data: categoriesData } = await supabase
@@ -1655,7 +1655,7 @@ export function VerilAIAssistant() {
       let displayError = ""
       if (isSuperUser) {
         displayError = err?.name === "AbortError" 
-          ? "Query timed out after 60s. [Super User Debug: AbortError]"
+          ? "Query timed out after 95s. [Super User Debug: AbortError]"
           : `Connection lost. [Super User Debug: ${err?.message || "Unable to reach AI engine"}]`
       } else {
         displayError = err?.name === "AbortError"

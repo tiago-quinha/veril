@@ -15,7 +15,7 @@ import { buildTemporalContext, detectDeterministicWebSearch } from "@/lib/ai-tem
 import { describeActions, historyBlock, merchantsBlock, savingsBlock } from "@/lib/ai-answer";
 import { voiceOf } from "@/lib/voice";
 
-export const maxDuration = 60;
+export const maxDuration = 100;
 
 export async function POST(request: Request) {
   try {

@@ -12,7 +12,7 @@ export interface AIBridgeOptions {
   imageMimeType?: string;
   audioBase64?: string;
   audioMimeType?: string;
-  /** Someone is waiting for the answer: when every model is busy, wait a little and ask once more. */
+  /** Someone is waiting for the answer: when every model is busy, keep trying for about a minute. */
   waitWhenBusy?: boolean;
 }
 
@@ -141,11 +141,13 @@ export async function generateAIContent(prompt: string, options: AIBridgeOptions
     let success = false;
 
     let errors: string[] = [];
-    for (let round = 0; round < 2 && !success; round++) {
+    const giveUpAt = Date.now() + 65_000;
+    for (let round = 0; !success; round++) {
     if (round > 0) {
-      const wait = options.waitWhenBusy ? retryWaitMs(errors) : null;
+      const wait = options.waitWhenBusy ? retryWaitMs(errors, giveUpAt - Date.now()) : null;
       if (wait === null) break;
-      await new Promise((resolve) => setTimeout(resolve, wait));
+      // Spread out, or everyone who is waiting comes back in the same second
+      await new Promise((resolve) => setTimeout(resolve, wait + Math.random() * 3000));
       errors = [];
     }
     for (const activeKey of keysToTry) {
