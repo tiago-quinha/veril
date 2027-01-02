@@ -104,7 +104,7 @@ export default function PrivacyPolicyPage() {
               <p>{tr("We process your personal data under the following GDPR legal bases:")}</p>
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
                 <li><strong>{tr("Contractual Performance (Art. 6(1)(b)):")}</strong>{tr(" Processing transactions and calculating paycheck cycle burn rates to deliver the core service you requested.")}</li>
-                <li><strong>{tr("Legitimate Interests (Art. 6(1)(f)):")}</strong>{tr(" Maintaining server security, diagnosing crash reports, and preventing brute-force abuse.")}</li>
+                <li><strong>{tr("Legitimate Interests (Art. 6(1)(f)):")}</strong>{tr(" Maintaining server security, diagnosing crash reports, and preventing brute-force abuse. To stop made-up accounts, we count how many founding places each network has used, as a scrambled code with no link to your account.")}</li>
                 <li><strong>{tr("Consent (Art. 6(1)(a)):")}</strong>{tr(" Reading payment notifications and sending you push notifications, both of which you switch on and can switch off.")}</li>
               </ul>
             </section>
@@ -115,7 +115,7 @@ export default function PrivacyPolicyPage() {
                 <span className="font-mono text-xs text-muted-foreground">03.</span>{tr(" AI Ingestion & Multi-Provider Architecture")}</h2>
               <p>{tr("AI runs when you use an AI feature. On PRO it also runs on its own for bank alerts that our rules cannot read with certainty. Depending on the case, we send the provider (Google Gemini by default, or OpenAI or Groq if you configure them):")}</p>
               <ul className="list-disc pl-4 sm:pl-5 space-y-1.5 text-xs sm:text-sm">
-                <li><strong>{tr("Assistant questions:")}</strong>{tr(" your question, your profile name, account identifier, income and spending targets, categories, budgets, recent transactions (up to 300), monthly totals of your whole history, cards, investments and saved memories.")}</li>
+                <li><strong>{tr("Assistant questions:")}</strong>{tr(" your question, your profile name, account identifier, income and spending targets, categories, budgets, some of your transactions, totals by month and by shop of your whole history, cards, savings goals, debts, investments and saved memories.")}</li>
                 <li><strong>{tr("Voice entry, receipt scan and statement import:")}</strong>{tr(" the audio recording, the image or the statement text.")}</li>
                 <li><strong>{tr("Unclear bank alerts (PRO):")}</strong>{tr(" the text of the alert, up to 600 characters.")}</li>
                 <li><strong>{tr("Web questions:")}</strong>{tr(" search terms may be sent to DuckDuckGo.")}</li>

@@ -86,6 +86,8 @@ export async function POST(request: Request) {
       }
     } catch {}
 
+    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
     const body = await request.json().catch(() => ({}))
     const { category, message, includeTelemetry, telemetryData } = body
 
@@ -93,8 +95,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Message is required" }, { status: 400 })
     }
 
-    const cleanCategory = category || "General Feedback"
-    const cleanMessage = message.trim()
+    const cleanCategory = String(category || "General Feedback").slice(0, 60)
+    const cleanMessage = message.trim().slice(0, 5000)
+    // A few screen details, never a payload
+    const cleanTelemetry = JSON.stringify(telemetryData ?? {}).length <= 4000 ? telemetryData : {}
     const userAgent = request.headers.get("user-agent") || "Unknown"
 
     const feedbackRecord = {
@@ -103,12 +107,21 @@ export async function POST(request: Request) {
       category: cleanCategory,
       message: cleanMessage,
       include_telemetry: !!includeTelemetry,
-      telemetry: includeTelemetry ? { ...telemetryData, userAgent } : { userAgent },
+      telemetry: includeTelemetry ? { ...cleanTelemetry, userAgent } : { userAgent },
       status: "open",
       created_at: new Date().toISOString(),
     }
 
     const adminDb = getAdminClient()
+    const { count } = await adminDb
+      .from("system_feedback")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", new Date(Date.now() - 86_400_000).toISOString())
+    if ((count ?? 0) >= 20) {
+      return NextResponse.json({ error: "You have sent many messages today. Please try again tomorrow." }, { status: 429 })
+    }
+
     const { data: inserted, error: insertErr } = await adminDb
       .from("system_feedback")
       .insert(feedbackRecord)
@@ -116,7 +129,8 @@ export async function POST(request: Request) {
       .single()
 
     if (insertErr) {
-      console.warn("[Feedback Route] Error inserting feedback:", insertErr)
+      console.error("[Feedback Route] Error inserting feedback:", insertErr)
+      return NextResponse.json({ error: "Your message could not be saved. Please try again." }, { status: 500 })
     }
 
     return NextResponse.json({

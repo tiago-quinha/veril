@@ -119,7 +119,7 @@ function summarizeWindow(
 
   const topCategories = Array.from(catTotals.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
+    .slice(0, 20)
     .map(([name, amount]) => ({ name, amount }));
 
   return {
@@ -273,7 +273,8 @@ export function buildTemporalContext(params: {
     // Check explicit month name mention (e.g. "November", "novembro", "outubro")
     for (const [alias, monthIdx] of Object.entries(MONTH_ALIASES)) {
       if (new RegExp(`\\b${alias}\\b`, "i").test(qLower)) {
-        const targetYear = monthIdx > month ? year - 1 : year;
+        const askedYear = qLower.match(/\b20\d{2}\b/);
+        const targetYear = askedYear ? Number(askedYear[0]) : monthIdx > month ? year - 1 : year;
         sliceStart = toISODateUTC(new Date(Date.UTC(targetYear, monthIdx, 1)));
         sliceEnd = toISODateUTC(new Date(Date.UTC(targetYear, monthIdx + 1, 0)));
         matchedWindowLabel = `Calendar Month ${sliceStart.slice(0, 7)} (${sliceStart} to ${sliceEnd})`;
@@ -326,7 +327,7 @@ export function buildTemporalContext(params: {
 ${windows
   .map((w) => {
     const topStr = w.topCategories.length > 0
-      ? ` | Top: ${w.topCategories.map((c) => `${c.name} ${currencySymbol}${c.amount.toFixed(2)}`).join(", ")}`
+      ? ` | By category: ${w.topCategories.map((c) => `${c.name} ${currencySymbol}${c.amount.toFixed(2)}`).join(", ")}`
       : "";
     return `- ${w.label}: Outflow ${currencySymbol}${w.outflow.toFixed(2)}, Inflow ${currencySymbol}${w.inflow.toFixed(2)}, Net ${w.netDelta >= 0 ? "+" : ""}${currencySymbol}${w.netDelta.toFixed(2)} (${w.txCount} tx${topStr})`;
   })
@@ -343,7 +344,7 @@ ${mergedTxs
     return `- [ID:${tx.id}] ${tx._isoDate} (${dayShort}) | ${tx.merchant || "Unknown"} | ${amtStr} | ${catName}${tx.is_anomaly ? " | [ANOMALY]" : ""}`;
   })
   .join("\n")}`
-    : "No transactions found in the requested time window.";
+    : `No transactions found in ${matchedWindowLabel}. Say there is no record for that period; never answer with another one.`;
 
   return {
     calendarAnchorBlock,

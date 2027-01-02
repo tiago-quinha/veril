@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { FIGURE, describeActions, historyBlock, usableActions } from "./ai-answer"
+import { FIGURE, describeActions, historyBlock, merchantsBlock, savingsBlock, usableActions } from "./ai-answer"
 import { voiceOf } from "./voice"
 
 describe("historyBlock", () => {
@@ -77,5 +77,37 @@ describe("usableActions", () => {
   })
   it("accepts no actions at all", () => {
     expect(usableActions(null)).toBeNull()
+  })
+})
+
+describe("figures the model used to add up by itself", () => {
+  const rows = [
+    { date: "2026-11-03", amount: -20, category_id: 1, merchant: "Lidl" },
+    { date: "2026-12-05", amount: "-10.10", category_id: 1, merchant: "LIDL" },
+    { date: "2026-12-09", amount: -5, category_id: 1, merchant: "Galp" },
+    { date: "2026-12-20", amount: 4, category_id: 1, merchant: "Lidl" },
+  ]
+  it("gives the count, total and last purchase of each shop", () => {
+    const block = merchantsBlock(rows, "€", "quanto gastei?")
+    expect(block).toContain("Lidl: 2 purchases, €30.10 in total, last 2026-12-05 €10.10")
+    expect(block).toContain("Galp: 1 purchase, €5.00 in total, last 2026-12-09 €5.00")
+  })
+  it("splits by month the shop that was asked about", () => {
+    const block = merchantsBlock(rows, "€", "Quanto gastei no Lidl em dezembro?")
+    expect(block).toContain("2026-11 €20.00 (1), 2026-12 €10.10 (1)")
+    expect(block).not.toContain("2026-12 €5.00")
+  })
+  it("gives every category of a month, not only the biggest", () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ date: "2026-12-01", amount: -(i + 1), category_id: i }))
+    expect(historyBlock(many, new Map(many.map((r) => [String(r.category_id), `C${r.category_id}`])), "€")).toContain("C0 €1.00")
+  })
+  it("names the largest purchase of each month", () => {
+    expect(historyBlock(rows, new Map(), "€")).toContain("largest purchase: Lidl €10.10 on 2026-12-05")
+  })
+  it("gives what is missing in each savings goal and what is owed", () => {
+    const block = savingsBlock({ pockets: [{ name: "Porto", savedAmount: 640, targetAmount: 850 }], liabilities: [{ name: "Car", balance: 4200, monthlyPayment: 195 }] }, "€")
+    expect(block).toContain("Porto: €640.00 saved of €850.00, €210.00 to go")
+    expect(block).toContain("Car: €4200.00 owed, €195.00 a month")
+    expect(savingsBlock([], "€")).toBe("")
   })
 })

@@ -1,15 +1,16 @@
 import type { Voice } from "./voice"
+import { enrichMerchant } from "./merchant-enrichment"
 
 /** What the assistant is given about the past, and what is let through from its answer. */
 
-type Row = { date: string; amount: number | string; category_id?: number | string | null }
+type Row = { date: string; amount: number | string; category_id?: number | string | null; merchant?: string | null }
 
 /** Amounts and percentages to emphasise, with either decimal separator. */
 const NUMBER = String.raw`\d+(?:[.,\u00a0\u202f]\d+)*`
 export const FIGURE = String.raw`(?:[+-]?(?:€|\$|£)${NUMBER}(?:\s*/\s*(?:day|month|mo|yr|dia|mês|d)\b)?|[+-]?\b${NUMBER}%)`
 
 export function historyBlock(rows: Row[], categoryNames: Map<string, string>, money: string, runningMonth?: string): string {
-  const months = new Map<string, { in: number; out: number; cats: Map<string, number> }>()
+  const months = new Map<string, { in: number; out: number; cats: Map<string, number>; largest?: Row }>()
   for (const row of rows) {
     const amount = Number(row.amount) || 0
     const key = String(row.date).slice(0, 7)
@@ -18,6 +19,7 @@ export function historyBlock(rows: Row[], categoryNames: Map<string, string>, mo
     if (amount > 0) month.in += amount
     else {
       month.out -= amount
+      if (row.merchant && amount < Number(month.largest?.amount ?? 0)) month.largest = row
       const name = categoryNames.get(String(row.category_id)) ?? "Uncategorized"
       month.cats.set(name, (month.cats.get(name) ?? 0) - amount)
     }
@@ -41,11 +43,64 @@ export function historyBlock(rows: Row[], categoryNames: Map<string, string>, mo
   return [
     "FULL HISTORY BY MONTH (every transaction on the main account; money in includes repayments from friends):",
     ...ordered.map(([key, m]) => {
-      const top = [...m.cats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, v]) => `${n} ${show(v)}`)
-      return `- ${line(key, m.in, m.out)} | ${top.join(", ")}`
+      const top = [...m.cats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([n, v]) => `${n} ${show(v)}`)
+      const big = m.largest ? ` | largest purchase: ${shopName(m.largest)} ${show(-Number(m.largest.amount))} on ${String(m.largest.date).slice(0, 10)}` : ""
+      return `- ${line(key, m.in, m.out)} | ${top.join(", ")}${big}`
     }),
     line(`${ordered.length} months`, total.in, total.out),
+    `There are no records before ${ordered[0][0]}.`,
     ...trend,
+  ].join("\n")
+}
+
+const shopName = (row: Row) => enrichMerchant(row.merchant || "Unknown").displayName
+
+const plainWords = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3)
+
+/** Count, total and last purchase of each shop, so the model never adds rows up. Shops named in the question also come month by month. */
+export function merchantsBlock(rows: Row[], money: string, question: string): string {
+  const shops = new Map<string, Row[]>()
+  for (const row of rows) {
+    if (!(Number(row.amount) < 0)) continue
+    const name = shopName(row)
+    shops.set(name, [...(shops.get(name) ?? []), row])
+  }
+  if (shops.size === 0) return ""
+
+  const show = (v: number) => `${money}${v.toFixed(2)}`
+  const total = (part: Row[]) => part.reduce((s, r) => s - Number(r.amount), 0)
+  const asked = new Set(plainWords(question))
+  const isAsked = (name: string) => plainWords(name).some((w) => asked.has(w))
+
+  return [
+    "TOTALS BY SHOP (whole history, already added up):",
+    ...[...shops.entries()]
+      .sort(([a, x], [b, y]) => Number(isAsked(b)) - Number(isAsked(a)) || y.length - x.length)
+      .slice(0, 80)
+      .map(([name, list]) => {
+        const last = list.reduce((a, b) => (String(b.date) > String(a.date) ? b : a))
+        const months = new Map<string, Row[]>()
+        if (isAsked(name)) for (const r of list) {
+          const key = String(r.date).slice(0, 7)
+          months.set(key, [...(months.get(key) ?? []), r])
+        }
+        const byMonth = [...months.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([m, part]) => `${m} ${show(total(part))} (${part.length})`)
+        return `- ${name}: ${list.length} ${list.length === 1 ? "purchase" : "purchases"}, ${show(total(list))} in total, last ${String(last.date).slice(0, 10)} ${show(-Number(last.amount))}${byMonth.length ? ` | by month: ${byMonth.join(", ")}` : ""}`
+      }),
+  ].join("\n")
+}
+
+/** Savings goals and debts, kept next to the memories in the profile. */
+export function savingsBlock(journal: any, money: string): string {
+  const show = (v: unknown) => `${money}${(Number(v) || 0).toFixed(2)}`
+  const pockets = Array.isArray(journal?.pockets) ? journal.pockets : []
+  const debts = Array.isArray(journal?.liabilities) ? journal.liabilities : []
+  return [
+    ...(pockets.length ? ["SAVINGS GOALS:", ...pockets.map((p: any) =>
+      `- ${p.name}: ${show(p.savedAmount)} saved of ${show(p.targetAmount)}, ${show(Math.max(0, (Number(p.targetAmount) || 0) - (Number(p.savedAmount) || 0)))} to go${p.monthlyContribution ? `, ${show(p.monthlyContribution)} a month` : ""}${p.targetDate ? `, by ${p.targetDate}` : ""}`)] : []),
+    ...(debts.length ? ["DEBTS:", ...debts.map((d: any) =>
+      `- ${d.name}: ${show(d.balance)} owed${d.monthlyPayment ? `, ${show(d.monthlyPayment)} a month` : ""}${d.apr ? `, ${d.apr}% a year` : ""}`)] : []),
   ].join("\n")
 }
 

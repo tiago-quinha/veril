@@ -85,7 +85,7 @@ export function FeedbackDrawer({
         setMessage("")
         onClose()
       } else {
-        toast.error(data.error || tr("Failed to submit feedback report"))
+        toast.error(tr(data.error) || tr("Failed to submit feedback report"))
       }
     } catch (err: any) {
       toast.dismiss(toastId)

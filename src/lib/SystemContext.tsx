@@ -523,7 +523,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   // PRO given to one of the first 100 accounts: nothing to manage or cancel
   const foundingNote =
     isPaidPro && !hasSubscription && profile?.founding_number
-      ? `Founding member #${profile.founding_number} · PRO free until ${new Date(profile.pro_expires_at).toLocaleDateString(getLocale(), { day: "numeric", month: "long", year: "numeric" })}`
+      ? tr("Founding member #{number} · PRO free until {date}", { number: profile.founding_number, date: new Date(profile.pro_expires_at).toLocaleDateString(getLocale(), { day: "numeric", month: "long", year: "numeric" }) })
       : null
   const isAdmin = profile?.is_admin === true || profile?.role === "admin" || profile?.role === "super_admin"
   const aiProvider = profile?.ai_provider || "gemini"

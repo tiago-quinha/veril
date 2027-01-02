@@ -12,7 +12,7 @@ import { searchFinancialWeb } from "@/lib/web-search";
 import { detectRecurringCadence } from "@/lib/cadence-detector";
 import { VERIL_KNOWLEDGE_BASE } from "@/lib/veril-knowledge";
 import { buildTemporalContext, detectDeterministicWebSearch } from "@/lib/ai-temporal";
-import { describeActions, historyBlock } from "@/lib/ai-answer";
+import { describeActions, historyBlock, merchantsBlock, savingsBlock } from "@/lib/ai-answer";
 import { voiceOf } from "@/lib/voice";
 
 export async function POST(request: Request) {
@@ -404,6 +404,10 @@ export async function POST(request: Request) {
       ${categoriesContext || "No categories defined."}
 
       ${fullHistory}
+
+      ${merchantsBlock(recentTxRows, money, String(query || ""))}
+
+      ${savingsBlock(profileData?.ai_journal, money)}
 
       ${dbContextStr ? `DYNAMICAL DATABASE QUERY RESULTS:\n${dbContextStr}` : "No additional database records queried."}
 
