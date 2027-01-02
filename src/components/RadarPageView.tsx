@@ -6,7 +6,7 @@ import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
   CreditCard, 
-  AlertTriangle, 
+  ArrowUp, 
   Clock, 
   Plus, 
   Search, 
@@ -302,6 +302,110 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
   const totalMonthly = radarData.totalMonthlyCommitment
   const totalAnnual = radarData.totalAnnualCommitment
 
+  // Price rises sit at the top; while nothing is filtered they are not repeated in the list
+  const raisedSubscriptions = radarData.subscriptions.filter(sub => radarData.priceIncreases.some(h => h.merchant === sub.merchant))
+  const isFiltering = filterCadence !== "all" || searchQuery.trim() !== ""
+  const listedSubscriptions = isFiltering ? filteredSubscriptions : filteredSubscriptions.filter(sub => !raisedSubscriptions.includes(sub))
+
+  const renderSubscription = (sub: DetectedSubscription) => {
+    const isHiked = sub.status === "price_jump" || (sub.priceChangePercent && sub.priceChangePercent > 5)
+    const hike = radarData.priceIncreases.find(h => h.merchant === sub.merchant)
+    // A monthly plan turned annual is compared per month, so its old price cannot sit next to the new charge
+    const sameBasis = !!hike && Math.abs(hike.newAmount - sub.latestAmount) < 0.01
+    const dueInfo = getDueDateInfo(sub.nextExpectedDate)
+    const cat = categories.find(c => (sub.categoryId && c.id === sub.categoryId) || (sub.categoryName && c.name.toUpperCase() === sub.categoryName.toUpperCase()))
+    
+    return (
+      <div
+        key={sub.id}
+        onClick={() => setSelectedSubForDetails(sub)}
+        className={cn(
+          "p-4 sm:p-5 rounded-[10px] surface-instrument hover:border-foreground/20 transition-colors space-y-3.5 flex flex-col justify-between relative group cursor-pointer active:scale-[0.992]",
+          isHiked && "!border-amber-500/40"
+        )}
+      >
+        <div className="space-y-3">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <MerchantTile merchant={sub.merchant} categoryColor={cat?.color} size="md" isRecurring />
+              <div className="min-w-0 flex-1">
+                <div className="text-sm sm:text-base font-bold text-foreground uppercase truncate tracking-tight">{sub.merchant}</div>
+                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase font-mono truncate">
+                  {cat && (
+                    <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                  )}
+                  <span className="truncate">{tr(sub.categoryName || "") || tr("RECURRING COMMITMENT")}</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {/* Interactive Cadence Toggle Pill */}
+              <button
+                type="button"
+                onClick={(e) => handleToggleCadence(sub.merchant, sub.cadence, e)}
+                title={tr("Click to switch between Monthly and Annual (currently {toUpperCase})", { toUpperCase: sub.cadence.toUpperCase() })}
+                className={cn(
+                  "min-h-[32px] px-2.5 py-1 text-[9px] font-mono font-bold uppercase tracking-wider border rounded-[7px] transition-all cursor-pointer flex items-center gap-1.5 hover:border-foreground bg-secondary text-foreground border-border"
+                )}
+              >
+                <span>{tr(sub.cadence.toUpperCase())}</span>
+                <RefreshCw className="h-2.5 w-2.5 opacity-60 hover:opacity-100" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-baseline justify-between pt-3 border-t border-border/30">
+            {hike ? (
+              <span className="self-center inline-flex items-center gap-1 rounded-[6px] border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-500">
+                <ArrowUp className="h-3 w-3" strokeWidth={3} />
+                <PrivacyValue>{tr("UP {0}", { "0": sameBasis ? `${currencySymbol}${dec(hike.newAmount - hike.previousAmount, 2)}` : `${dec(hike.increasePercent, 1)}%` })}</PrivacyValue>
+              </span>
+            ) : (
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr("LATEST CHARGE")}</span>
+            )}
+            <div className="flex items-baseline gap-1">
+              {sameBasis && (
+                <PrivacyValue>
+                  <span className="mr-1 text-xs text-muted-foreground line-through decoration-muted-foreground/60">{currencySymbol}{dec(hike!.previousAmount, 2)}</span>
+                </PrivacyValue>
+              )}
+              <PrivacyValue>
+                <CurrencyFigure amount={sub.latestAmount} symbol={currencySymbol} size="md" mutedDecimals={!hike} className={hike ? "text-amber-500" : "text-foreground"} />
+              </PrivacyValue>
+              <span className="text-[10px] font-mono text-muted-foreground">/{sub.cadence === "annual" ? tr("YR") : tr("MO")}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-border/30 text-[10px] text-muted-foreground flex items-center justify-between font-mono">
+          <div className="flex items-center gap-1.5">
+            {dueInfo.isDueSoon || dueInfo.isOverdue ? (
+              <span className={cn(
+                "text-[9px] font-mono font-bold px-2 py-0.5 rounded-[5px] border uppercase",
+                dueInfo.isDueToday || dueInfo.isDueTomorrow ? "text-amber-400 bg-amber-500/10 border-amber-500/30" :
+                "text-foreground bg-secondary border-border"
+              )}>
+                {tr(dueInfo.text)}
+              </span>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5 text-muted-foreground/70" />
+                <span>{tr("NEXT: ")}{dueInfo.formattedDate}</span>
+              </div>
+            )}
+          </div>
+          {sameBasis && sub.cadence === "monthly" ? (
+            <span className="text-[9px] font-bold uppercase text-amber-500">
+              <PrivacyValue>{tr("+{0} PER YEAR", { "0": `${currencySymbol}${dec((hike!.newAmount - hike!.previousAmount) * 12, 2)}` })}</PrivacyValue>
+            </span>
+          ) : (
+            <span className="text-[9px] uppercase opacity-70">{sub.occurrences}{tr("X LOGGED")}</span>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-[1500px] p-3.5 md:p-6 space-y-4 md:space-y-6 pb-36 md:pb-8 w-full">
       {/* 1. Header — right-aligned Restore/Pin action on mobile */}
@@ -369,26 +473,10 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
         </Tilt>
       </section>
 
-      {/* 3. Silent Price Hike Alert Banner (if any) */}
-      {radarData.priceIncreases.length > 0 && (
-        <section className="p-4 sm:p-5 bg-amber-500/10 border border-amber-500/30 rounded-[12px] space-y-2.5">
-          <div className="flex items-center gap-2 text-amber-500 text-xs font-bold uppercase tracking-wider font-mono">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{tr("SUBSCRIPTION PRICE INCREASE DETECTED")}</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {radarData.priceIncreases.map((hike, idx) => (
-              <div key={idx} className="p-3 bg-background/90 border border-border/80 rounded-[9px] text-xs space-y-1 shadow-xs">
-                <div className="font-bold text-foreground uppercase truncate text-xs">{hike.merchant}</div>
-                <div className="text-[11px] text-muted-foreground flex items-center justify-between font-mono">
-                  <span>{tr("WAS ")}{currencySymbol}{dec(hike.previousAmount, 2)}</span>
-                  <span className="text-amber-500 font-bold">→ {currencySymbol}{dec(hike.newAmount, 2)}</span>
-                </div>
-                <div className="text-[9px] text-amber-500 font-bold uppercase tracking-widest pt-1 border-t border-border/30 font-mono">
-                  +{dec(hike.increasePercent, 1)}{tr("% RATE INCREASE")}</div>
-              </div>
-            ))}
-          </div>
+      {/* 3. Subscriptions that went up, in the same card as the others */}
+      {raisedSubscriptions.length > 0 && (
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-5">
+          {raisedSubscriptions.map(renderSubscription)}
         </section>
       )}
 
@@ -482,85 +570,7 @@ export function RadarPageView({ expenses, categories }: RadarPageViewProps) {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-5">
-            {filteredSubscriptions.map((sub) => {
-              const isHiked = sub.status === "price_jump" || (sub.priceChangePercent && sub.priceChangePercent > 5)
-              const dueInfo = getDueDateInfo(sub.nextExpectedDate)
-              const cat = categories.find(c => (sub.categoryId && c.id === sub.categoryId) || (sub.categoryName && c.name.toUpperCase() === sub.categoryName.toUpperCase()))
-              
-              return (
-                <div
-                  key={sub.id}
-                  onClick={() => setSelectedSubForDetails(sub)}
-                  className={cn(
-                    "p-4 sm:p-5 rounded-[10px] surface-instrument hover:border-foreground/20 transition-colors space-y-3.5 flex flex-col justify-between relative group cursor-pointer active:scale-[0.992]",
-                    isHiked && "border-amber-500/45"
-                  )}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <MerchantTile merchant={sub.merchant} categoryColor={cat?.color} size="md" isRecurring />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm sm:text-base font-bold text-foreground uppercase truncate tracking-tight">{sub.merchant}</div>
-                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase font-mono truncate">
-                            {cat && (
-                              <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                            )}
-                            <span className="truncate">{tr(sub.categoryName || "") || tr("RECURRING COMMITMENT")}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {/* Interactive Cadence Toggle Pill */}
-                        <button
-                          type="button"
-                          onClick={(e) => handleToggleCadence(sub.merchant, sub.cadence, e)}
-                          title={tr("Click to switch between Monthly and Annual (currently {toUpperCase})", { toUpperCase: sub.cadence.toUpperCase() })}
-                          className={cn(
-                            "min-h-[32px] px-2.5 py-1 text-[9px] font-mono font-bold uppercase tracking-wider border rounded-[7px] transition-all cursor-pointer flex items-center gap-1.5 hover:border-foreground bg-secondary text-foreground border-border",
-                            isHiked && "bg-amber-500/10 text-amber-400 border-amber-500/35"
-                          )}
-                        >
-                          <span>{tr(sub.cadence.toUpperCase())}</span>
-                          <RefreshCw className="h-2.5 w-2.5 opacity-60 hover:opacity-100" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="flex items-baseline justify-between pt-3 border-t border-border/30">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr("LATEST CHARGE")}</span>
-                      <div className="flex items-baseline gap-1">
-                        <PrivacyValue>
-                          <CurrencyFigure amount={sub.latestAmount} symbol={currencySymbol} size="md" className="text-foreground" />
-                        </PrivacyValue>
-                        <span className="text-[10px] font-mono text-muted-foreground">/{sub.cadence === "annual" ? tr("YR") : tr("MO")}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-border/30 text-[10px] text-muted-foreground flex items-center justify-between font-mono">
-                    <div className="flex items-center gap-1.5">
-                      {dueInfo.isDueSoon || dueInfo.isOverdue ? (
-                        <span className={cn(
-                          "text-[9px] font-mono font-bold px-2 py-0.5 rounded-[5px] border uppercase",
-                          dueInfo.isDueToday || dueInfo.isDueTomorrow ? "text-amber-400 bg-amber-500/10 border-amber-500/30" :
-                          "text-foreground bg-secondary border-border"
-                        )}>
-                          {tr(dueInfo.text)}
-                        </span>
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="h-3.5 w-3.5 text-muted-foreground/70" />
-                          <span>{tr("NEXT: ")}{dueInfo.formattedDate}</span>
-                        </div>
-                      )}
-                    </div>
-                    <span className="text-[9px] uppercase opacity-70">
-                      {sub.occurrences}{tr("X LOGGED")}</span>
-                  </div>
-                </div>
-              )
-            })}
+            {listedSubscriptions.map(renderSubscription)}
           </div>
         )}
       </div>
